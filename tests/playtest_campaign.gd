@@ -1,11 +1,26 @@
 extends "res://tests/bot_base.gd"
 ## Plays campaign levels end to end with an input-driven bot.
 ## Usage: godot --path . res://tests/playtest_campaign.tscn -- <level id> [<level id> ...]
-## (no ids = every LevelBuilder level). The bot heals itself in fights: this
-## proves each level can be finished and its systems fire, not that it is easy.
+## (no ids = every LevelBuilder level).
+##
+## BOT_SKILL picks how the bot fights (platforming is the same for all):
+##   perfect (default) - blocks every wind-up at once and heals itself below 45 health.
+##                       Proves a level can be finished; says nothing about difficulty.
+##   good    - a practised player: reacts after 0.28 s, answers 75% of wind-ups, no healing.
+##   casual  - a first-time player: reacts after 0.42 s, answers 45% of wind-ups, no healing.
+## The skilled profiles print a "difficulty:" line per level (deaths, falls, where).
 
 const SPEED := 3.0
+const SKILLS := {
+	"perfect": {"react": 0.0, "answer": 1.0, "heal": true},
+	"good": {"react": 0.28, "answer": 0.75, "heal": false},
+	"casual": {"react": 0.42, "answer": 0.45, "heal": false},
+}
 var _air_mode := ""
+var skill: Dictionary = SKILLS.perfect
+var skill_name := "perfect"
+var _answer := {}   ## soldier instance id -> will we answer its current wind-up?
+var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -18,6 +33,10 @@ func _ready() -> void:
 			if Campaigns.LEVELS[id].get("kind", "") != "scene":
 				ids.append(id)
 	Engine.max_physics_steps_per_frame = 24
+	skill_name = OS.get_environment("BOT_SKILL") if OS.has_environment("BOT_SKILL") else "perfect"
+	skill = SKILLS.get(skill_name, SKILLS.perfect)
+	Game.settings.difficulty = OS.get_environment("BOT_DIFF") if OS.has_environment("BOT_DIFF") else "normal"
+	_rng.seed = int(OS.get_environment("BOT_SEED")) if OS.has_environment("BOT_SEED") else 1
 	for id in ids:
 		await _play(id)
 	Engine.time_scale = 1.0
@@ -43,6 +62,24 @@ func _play(id: String) -> void:
 	var saw := {"arena": false, "boss": false, "spike_hit": 0, "mounted": false}
 	var hits := [0]
 	p.health.damaged.connect(func(_a): hits[0] += 1)
+	var deaths: Array = []   # checkpoint index at each defeat
+	p.defeated.connect(func(): deaths.append(m.current_cp))
+	var by := {}             # attacker kind -> damage
+	p.hurt_by.connect(func(src, a):
+		var k := "other"
+		if src is Soldier:
+			k = (src as Soldier).archetype
+		elif src is SpikeTrap:
+			k = "spikes"
+		elif src is FallingStones:
+			k = (src as FallingStones).style
+		elif src != null and src.get("shooter") is Soldier:
+			k = (src.shooter as Soldier).archetype + "_shot"
+			if OS.has_environment("BOT_TRACE"):
+				print("shot hit: state=%s facing=%d arrow_vx=%.0f answered=%s shooter_dx=%.0f block_held=%s" % [p.state_name(), p.facing, src.velocity.x, _answer.get(src.shooter.get_instance_id(), "none"), src.shooter.global_position.x - p.global_position.x, Input.is_action_pressed("block")])
+		by[k] = by.get(k, 0.0) + a)
+	var lost := {}           # checkpoint index -> damage taken in that section
+	p.health.damaged.connect(func(a): lost[m.current_cp] = lost.get(m.current_cp, 0.0) + a)
 	var t := 0.0
 	var last_x := p.global_position.x
 	var stuck := 0.0
@@ -81,6 +118,12 @@ func _play(id: String) -> void:
 				if s.visible and s.state != Soldier.S.DEFEATED and absf(s.global_position.x - p.global_position.x) < 1500.0:
 					alive += 1
 			print("status %s t=%.0f x=%.0f y=%.0f %s retries=%d arenas=%s foes_near=%d" % [id, m._elapsed, p.global_position.x, p.global_position.y, p.state_name(), m.retries, m.arena_state, alive])
+		if OS.has_environment("BOT_ARENA") and Engine.get_physics_frames() % 120 == 0 and "active" in m.arena_state.values():
+			var foes := []
+			for s in get_tree().get_nodes_in_group("imperial"):
+				if s.visible and s.state != Soldier.S.DEFEATED:
+					foes.append("%s@%.0f,%.0f(%s hp%.0f)" % [s.archetype, s.global_position.x - p.global_position.x, s.global_position.y - p.global_position.y, Soldier.S.keys()[s.state], s.health.current])
+			print("arena px=%.0f hp=%.0f st=%.0f %s %s" % [p.global_position.x, p.health.current, p.stamina, p.state_name(), " ".join(foes)])
 		if OS.has_environment("BOT_TRACE") and Engine.get_physics_frames() % 240 == 0:
 			print("trace t=%.0f x=%.0f y=%.0f %s floor=%s wall=%s vx=%.0f" % [m._elapsed, p.global_position.x, p.global_position.y, p.state_name(), p.is_on_floor(), p.is_on_wall(), p.velocity.x])
 		if absf(p.global_position.x - last_x) > 60.0:
@@ -105,6 +148,14 @@ func _play(id: String) -> void:
 	if nxt != "":
 		check("%s unlocks %s" % [id, nxt], Game.is_level_unlocked(nxt))
 	print("info: %s  time %.0fs  retries %d  hits taken %d" % [id, m._elapsed, m.retries, hits[0]])
+	var sec := []
+	for k in lost.keys():
+		sec.append("%d:%.0f" % [k, lost[k]])
+	var bys := []
+	for k in by.keys():
+		bys.append("%s:%.0f" % [k, by[k]])
+	print("damage_by_source: %s %s" % [id, " ".join(bys)])
+	print("difficulty: %s skill=%s diff=%s done=%s time=%.0f deaths=%d falls=%d died_at=%s damage_by_section=%s" % [id, skill_name, Game.settings.difficulty, m._complete, m._elapsed, deaths.size(), m.retries - deaths.size(), str(deaths), " ".join(sec)])
 	get_tree().paused = false
 	mission.queue_free()
 	await get_tree().process_frame
@@ -129,8 +180,8 @@ func _landing() -> Array:
 
 
 func _step() -> void:
-	if p.health.current < 45.0:
-		p.health.heal(60.0)   # the bot tests mechanics, not skill
+	if skill.heal and p.health.current < 45.0:
+		p.health.heal(60.0)   # perfect profile only: tests mechanics, not skill
 	var px := p.global_position.x
 	var py := p.global_position.y
 	# ladders: climb whenever one is in reach and we are below its top
@@ -139,11 +190,17 @@ func _step() -> void:
 		press("move_up")
 		return
 	release("move_up")
+	var td := _threat()
+	if td != 0:
+		p.facing = td
+		release("move_left"); release("move_right")
+		press("block")
+		return
 	var e := nearest_imperial(90.0)
 	if e and absf(e.global_position.x - px) < 300.0 and p.is_on_floor():
 		# only close in if there is ground between us; otherwise cross the gap first
 		var toward := signf(e.global_position.x - px)
-		if absf(e.global_position.x - px) < 70.0 or not _ray(px + 24.0 * toward, py - 20.0, py + 90.0).is_empty():
+		if absf(e.global_position.x - px) < 70.0 or not _ray(px + 24.0 * toward, py - 140.0, py + 90.0).is_empty():
 			await fight_step(e)
 			return
 	release("block")
@@ -176,7 +233,7 @@ func _step() -> void:
 		await wait(0.28)
 		release("jump")
 		return
-	if _ray(px + 22.0, py - 20.0, py + 90.0).is_empty():
+	if _ray(px + 22.0, py - 140.0, py + 90.0).is_empty():
 		var land := _landing()
 		var d: float = land[0]
 		var speed := absf(p.velocity.x)
@@ -215,10 +272,77 @@ func _step() -> void:
 			await wait(0.35)
 		else:
 			release("move_right")
-			if p.velocity.x > 40.0 and _ray(px + 8.0, py - 20.0, py + 90.0).is_empty():
+			if p.velocity.x > 40.0 and _ray(px + 8.0, py - 140.0, py + 90.0).is_empty():
 				press("move_left")
 				await wait(0.05)
 				release("move_left")
 		return
 	press("move_right")
 	release("move_left")
+
+
+## Perception, every physics frame: decide once per wind-up whether this player
+## answers it (skill.answer), like a person who sometimes misses a cue.
+func _physics_process(_d: float) -> void:
+	if p == null or not is_instance_valid(p):
+		return
+	for r in get_tree().get_nodes_in_group("imperial"):
+		if not (r is Soldier):
+			continue
+		var key: int = r.get_instance_id()
+		if r.state == Soldier.S.TELEGRAPH:
+			if not _answer.has(key):
+				_answer[key] = _rng.randf() < skill.answer
+		elif not (r.is_ranged() and r.state == Soldier.S.RECOVER):
+			_answer.erase(key)
+
+
+## Direction to raise the shield (+1 / -1), or 0 if nothing answered is coming.
+func _threat() -> int:
+	if skill.heal or not p.is_on_floor():
+		return 0
+	var px := p.global_position.x
+	for r in get_tree().get_nodes_in_group("imperial"):
+		if r is Soldier and r.state == Soldier.S.TELEGRAPH and _answer.get(r.get_instance_id(), false) and r._t >= skill.react:
+			var dx: float = r.global_position.x - px
+			if absf(dx) < (700.0 if r.is_ranged() else 200.0) and absf(r.global_position.y - p.global_position.y) < 160.0:
+				return 1 if dx > 0 else -1
+	for a in mission.get_children():
+		if a is Area2D and a.get("shooter") is Soldier and a.get("team") == "imperial" and is_instance_valid(a.shooter):
+			var adx: float = px - a.global_position.x
+			if absf(adx) < 450.0 and signf(a.velocity.x) == signf(adx) and _answer.get(a.shooter.get_instance_id(), false):
+				return -1 if adx > 0 else 1
+	return 0
+
+
+## Melee step. The perfect profile blocks every wind-up and heals; the skilled
+## profiles use _threat() (reaction time, missed cues). Overrides bot_base.
+func fight_step(s: Soldier) -> void:
+	if skill.heal:
+		await super.fight_step(s)
+		return
+	var dx := s.global_position.x - p.global_position.x
+	var td := _threat()
+	if td != 0:
+		p.facing = td
+		release("move_left"); release("move_right")
+		press("block")
+		return
+	release("block")
+	if absf(dx) > 62:
+		press("move_right" if dx > 0 else "move_left")
+		release("move_left" if dx > 0 else "move_right")
+		if p.is_on_wall() and p.is_on_floor():
+			await tap("jump", 0.2)
+	else:
+		release("move_left"); release("move_right")
+		if p.state == Player.State.NORMAL and p.is_on_floor():
+			if s.archetype in ["armoured", "champion"] and p.stamina > 40:
+				press("attack")
+				for i in 54:   # charge a heavy blow, but break off to block a threat
+					await get_tree().physics_frame
+					if _threat() != 0:
+						break
+				release("attack")
+			else:
+				await tap("attack", 0.03)

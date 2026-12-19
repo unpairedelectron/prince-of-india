@@ -32,7 +32,23 @@ var settings := {
 	"music_volume": 0.7,
 	"sfx_volume": 0.9,
 	"touch_controls": "auto",   # auto / on / off
+	"difficulty": "normal",     # easy / normal / hard
 }
+
+## Player-facing difficulty. Applied to enemies (Soldier.apply_tier), hazards and
+## healing (MissionCampaign). "tokens" = extra enemies allowed to attack at once.
+const DIFFICULTY := {
+	"easy": {"label": "Easy", "damage": 0.6, "windup": 1.25, "foe_health": 0.8, "hazard": 0.6, "tokens": 0, "gap": 1.3, "heal": 1.5,
+		"text": "For the story. Enemies hit softer and wind up slower."},
+	"normal": {"label": "Normal", "damage": 1.0, "windup": 1.0, "foe_health": 1.0, "hazard": 1.0, "tokens": 0, "gap": 0.9, "heal": 1.0,
+		"text": "The intended challenge."},
+	"hard": {"label": "Hard", "damage": 1.3, "windup": 0.9, "foe_health": 1.1, "hazard": 1.3, "tokens": 0, "gap": 0.75, "heal": 0.8,
+		"text": "For masters. Enemies hit harder and attack with barely a pause."},
+}
+
+
+func difficulty() -> Dictionary:
+	return DIFFICULTY.get(settings.get("difficulty", "normal"), DIFFICULTY.normal)
 
 var progress := {
 	"missions_unlocked": ["gogunda"],

@@ -51,6 +51,11 @@ var _screen_layers: Array = []
 func _ready() -> void:
 	C = _layout_map()
 	Soldier.faction = faction
+	var diff := Game.difficulty()
+	Soldier.attack_tokens = 1 + int(diff.tokens)
+	# early levels give a little more room between attacks, finales a little less
+	Soldier.attack_gap = diff.gap * clampf(1.15 - 0.07 * (tier - 1.0), 0.85, 1.15)
+	Soldier._last_windup = -100.0
 	if next_mission == "" and next_scene == "":
 		next_mission = Campaigns.next_level(mission_id)
 	_build_sky()
@@ -247,6 +252,7 @@ func _build_objects() -> void:
 	for s in C.get("SUPPLIES", []):
 		var c := Collectible.new()
 		c.kind = "supply"
+		c.heal *= Game.difficulty().heal
 		c.position = Vector2(s[0], s[1])
 		add_child(c)
 	for t in C.get("TRIGGERS", []):

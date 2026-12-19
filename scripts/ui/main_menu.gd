@@ -184,7 +184,16 @@ func _on_levels(h: String) -> void:
 		if not b.disabled:
 			first = b   # focus the furthest level reached
 	v.add_child(UiKit.label("Each level is harder than the last. Clear one to open the next.", 15, Color(0.85, 0.8, 0.7)))
-	v.add_child(UiKit.button("Back", _on_heroes))
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 12)
+	var diff_btn := UiKit.button("Difficulty: " + Game.difficulty().label, func(): pass, 270)
+	diff_btn.pressed.connect(func():
+		var keys: Array = Game.DIFFICULTY.keys()
+		Game.set_setting("difficulty", keys[(keys.find(Game.settings.get("difficulty", "normal")) + 1) % keys.size()])
+		diff_btn.text = "Difficulty: " + Game.difficulty().label)
+	row2.add_child(diff_btn)
+	row2.add_child(UiKit.button("Back", _on_heroes, 270))
+	v.add_child(row2)
 	_modal(p)
 	if first:
 		first.grab_focus()

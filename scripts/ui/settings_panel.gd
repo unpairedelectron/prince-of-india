@@ -26,6 +26,22 @@ func _ready() -> void:
 	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(opt)
 	v.add_child(h)
+	var dh := HBoxContainer.new()
+	dh.add_child(UiKit.label("Difficulty", 22, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
+	var dopt := OptionButton.new()
+	var keys := Game.DIFFICULTY.keys()
+	for k in keys:
+		dopt.add_item(Game.DIFFICULTY[k].label)
+	dopt.selected = keys.find(Game.settings.get("difficulty", "normal"))
+	var note := UiKit.label(Game.difficulty().text, 16, Color(0.85, 0.8, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
+	dopt.item_selected.connect(func(i):
+		Game.set_setting("difficulty", keys[i])
+		note.text = Game.difficulty().text)
+	dopt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dh.add_child(dopt)
+	v.add_child(dh)
+	v.add_child(note)
+	v.add_child(UiKit.label("Takes effect from the next checkpoint or level.", 14, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_LEFT))
 	v.add_child(UiKit.button("Close", _close))
 
 

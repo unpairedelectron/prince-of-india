@@ -1,5 +1,18 @@
 # Test results
 
+## Milestone 5: difficulty tuning (19 Dec 2026)
+| Suite | Result |
+|---|---|
+| Practised-player bot, Normal, all 17 data-driven levels (seed 4) | all finished; 0-2 deaths up to Level 4, 2-3 on finales |
+| First-time-player bot, Easy, all 17 | all finished, at most 1 death in a level |
+| First-time-player bot, Normal, all 17 | all finished, at most 2 deaths in a level |
+| Practised-player bot, Hard, 4 finales + Pratap 4 | all finished, 0-4 deaths |
+| `playtest.tscn` / `playtest_m2` / `playtest_m3` / `asset_test` / `smoke` | 50/50, 21/21, 15/15, 35/35, clean |
+
+Details, rules changed and the limits of bot-based tuning: `DIFFICULTY.md`.
+Bot fixes along the way: it now notices wind-ups anywhere on screen (it used to look only between moves), keeps the
+shield up for arrows in flight, can cancel a heavy charge to block, and no longer mistakes a tall step for a pit.
+
 Engine: Godot 4.3-stable (Linux), gl_compatibility renderer, under Xvfb (Mesa llvmpipe), 1280x720.
 
 ## Milestone 4: four heroes, twenty levels (14 Nov 2026)

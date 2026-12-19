@@ -11,6 +11,7 @@ signal stamina_changed(current: float, maximum: float)
 signal defeated
 signal mounted_changed(is_mounted: bool, horse: Node)
 signal context_changed
+signal hurt_by(source: Node, amount: float)   ## for tuning tools: who dealt the damage
 
 enum State { NORMAL, CLIMB, ATTACK, HEAVY_WINDUP, HEAVY, BLOCK, DODGE, HURT, DEAD, MOUNTED, LOCKED }
 
@@ -598,6 +599,7 @@ func take_hit(info: Dictionary) -> void:
 			return
 		dmg *= 0.5  # guard broken
 	if health.damage(dmg):
+		hurt_by.emit(src, dmg)
 		Audio.sfx("hurt", 0.1, -2.0)
 		Fx.spark(global_position + Vector2(0, -55), Color(1, 1, 1), 6)
 		CameraRig.shake_global(6.0)

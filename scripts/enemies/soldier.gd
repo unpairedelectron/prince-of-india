@@ -18,6 +18,20 @@ const ARROW := preload("res://scripts/enemies/arrow.gd")
 ## the original Mewar look (asset-pack imperial soldiers, Mewar allies).
 static var faction := {}
 
+## Attack tokens: how many imperial soldiers may wind up on the PLAYER at once,
+## melee and ranged together ("one threat at a time" on Normal). The others hold
+## their distance and wait, so a crowd stays readable. Set per mission from the
+## difficulty setting.
+static var attack_tokens := 1
+## Breather: minimum game seconds between two soldiers starting a wind-up on the
+## player, so turns are not chained back to back.
+static var attack_gap := 0.9
+static var _last_windup := -100.0
+
+
+static func _clock() -> float:
+	return Engine.get_physics_frames() / 60.0
+
 @export var archetype := "training"
 @export var team := "imperial"
 @export var max_health := 60.0
@@ -95,8 +109,8 @@ func _apply_archetype() -> void:
 			attack_cooldown = Vector2(2.0, 3.0); defeat_text = "Falls back"
 		"champion":
 			# Boss: fictional composite commander. Chains blows, and fights harder below half health.
-			max_health = 300.0; attack_damage = 18.0; attack_range = 86.0; telegraph_time = 0.52
-			move_speed = 125.0; block_chance = 0.4; recover_time = 0.5; attack_cooldown = Vector2(0.6, 1.1)
+			max_health = 300.0; attack_damage = 15.0; attack_range = 86.0; telegraph_time = 0.55
+			move_speed = 125.0; block_chance = 0.3; recover_time = 0.6; attack_cooldown = Vector2(0.8, 1.3)
 			_hitbox_reach = Vector2(86, 56); _size = 1.22; defeat_text = "Is beaten"
 	if team == "mewar":
 		defeat_text = "Withdraws"
@@ -107,15 +121,39 @@ func is_ranged() -> bool:
 
 
 ## Difficulty scaling (MissionBase.tier): later levels hit harder and attack sooner.
+## Only the player is protected by tokens; fights between soldiers are free.
+## The boss always may attack and holds a token, so its adds wait for it.
+func _may_attack() -> bool:
+	if team != "imperial" or not (target is Player):
+		return true
+	if archetype == "champion":
+		_last_windup = _clock()
+		return true
+	if _clock() - _last_windup < attack_gap:
+		return false
+	var used := 0
+	for s in get_tree().get_nodes_in_group("imperial"):
+		if s != self and s is Soldier and s.target is Player and (s.state == S.TELEGRAPH or s.state == S.ATTACK \
+				or (s.is_ranged() and s.state == S.RECOVER and s._t < 0.7)):   # shot still in the air
+			used += 1
+	if used >= attack_tokens:
+		return false
+	_last_windup = _clock()
+	return true
+
+
+## Difficulty scaling (MissionBase.tier) and the player's difficulty setting.
+## Later levels hit harder and attack sooner, but wind-ups never get too short to read.
 func apply_tier(t: float, scale_health := true) -> void:
 	var k := maxf(0.0, t - 1.0)
-	attack_damage *= 1.0 + 0.07 * k
-	telegraph_time *= maxf(0.72, 1.0 - 0.04 * k)   # never faster than a player can read
-	recover_time *= maxf(0.7, 1.0 - 0.04 * k)
-	attack_cooldown *= maxf(0.65, 1.0 - 0.05 * k)
+	var d := Game.difficulty()
+	attack_damage *= (1.0 + 0.06 * k) * d.damage
+	telegraph_time *= maxf(0.75, 1.0 - 0.035 * k) * d.windup
+	recover_time *= maxf(0.75, 1.0 - 0.035 * k)
+	attack_cooldown *= maxf(0.7, 1.0 - 0.05 * k) * d.windup
 	move_speed *= 1.0 + 0.03 * k
 	if scale_health:
-		max_health *= 1.0 + 0.12 * k
+		max_health *= (1.0 + 0.08 * k) * d.foe_health
 		health.max_health = max_health
 		health.current = max_health
 
@@ -252,7 +290,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				_brake(delta)
 				rig.play("block")
-				if _cooldown <= 0.0:
+				if _cooldown <= 0.0 and _may_attack():
 					_go(S.TELEGRAPH)
 			if health.current < max_health * 0.35 and randf() < 0.004:
 				_go(S.RETREAT)
@@ -291,14 +329,14 @@ func _physics_process(delta: float) -> void:
 					_chain -= 1
 					_face(dx)
 					_go(S.TELEGRAPH)
-					_t = telegraph_time * 0.45
+					_t = maxf(0.0, telegraph_time - 0.42)   # shorter wind-up, but still readable
 				else:
 					_go(S.RECOVER)
 		S.RECOVER:
 			_brake(delta)
 			rig.play("idle")
 			if _t >= recover_time:
-				_cooldown = randf_range(attack_cooldown.x, attack_cooldown.y) * (0.6 if _enraged else 1.0)
+				_cooldown = randf_range(attack_cooldown.x, attack_cooldown.y) * (0.75 if _enraged else 1.0)
 				_chain = 2 if _enraged else 1
 				_go(S.APPROACH)
 		S.BLOCK:
@@ -346,7 +384,7 @@ func _approach_ranged(delta: float, dx: float, dist: float) -> void:
 	else:
 		_brake(delta)
 		rig.play("idle")
-		if _cooldown <= 0.0:
+		if _cooldown <= 0.0 and _may_attack():
 			_go(S.TELEGRAPH)
 
 

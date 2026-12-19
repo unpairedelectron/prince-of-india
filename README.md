@@ -35,7 +35,8 @@ To try the touch buttons on desktop, set Settings > Touch controls > On. Mouse c
 ## Tests (need a window; under CI use `xvfb-run`)
 - `res://tests/smoke.tscn`: every level builds and loads; menu, hero select and level select open.
 - `res://tests/playtest_campaign.tscn -- <level id> ...`: a bot plays the given levels (default: all 17 data-driven ones)
-  from start to finish.
+  from start to finish. `BOT_SKILL=good|casual`, `BOT_DIFF=easy|normal|hard`, `BOT_SEED=n` turn it into a difficulty
+  probe (see `documentation/DIFFICULTY.md`).
 - `res://tests/playtest.tscn`, `playtest_m2.tscn`, `playtest_m3.tscn`: Pratap's missions 1-3. `asset_test.tscn`: asset pack.
 - Screenshots: `res://tests/screens_campaign.tscn -- <output folder> [<level id> <x,x,...>]`.
 
@@ -49,7 +50,8 @@ fictional composite; opponents are armies, never faiths or communities. See `doc
   Borphukan, their allies and enemies are code-drawn figures. The two styles do not match. Real character art, tilesets
   per region and backgrounds are the biggest gap between this build and a shippable game.
 - **Audio.** All music and sound are synthesised placeholders.
-- **Balance with human players.** Bots prove every level can be finished; nobody has tuned the difficulty by hand yet.
+- **Balance with human players.** Difficulty was tuned with bots that react like people (Easy / Normal / Hard setting,
+  see `documentation/DIFFICULTY.md`), but no human has played it yet. That playtest is the next step.
 - **Android APK** has not been built (`export_presets.cfg` is included). Not tested on a phone.
 - No voice, no localisation (Hindi / Marathi / Assamese text would matter for this audience), no store assets.
 

@@ -61,7 +61,7 @@ func _build_mission() -> void:
 		t.position = s.pos
 		t.phase = s.phase
 		t.period = maxf(1.7, 2.7 - 0.2 * tier)
-		t.damage = 10.0 + 2.0 * tier
+		t.damage = (10.0 + 2.0 * tier) * Game.difficulty().hazard
 		add_child(t)
 	for m in built.movers:
 		var mp := MovingPlatform.new()
@@ -80,7 +80,7 @@ func _build_mission() -> void:
 		fs.period = maxf(1.0, 2.1 - 0.2 * tier)
 		fs.warn_time = maxf(0.75, 1.1 - 0.06 * tier)
 		fs.radius = 52.0 if v.style == "arrows" else 62.0
-		fs.damage = 8.0 + 2.0 * tier
+		fs.damage = (8.0 + 2.0 * tier) * Game.difficulty().hazard
 		fs.z_index = 3
 		add_child(fs)
 	for a in built.arenas:
@@ -171,7 +171,7 @@ func _start_arena(id: String) -> void:
 	if arena_state[id] != "idle":
 		return
 	arena_state[id] = "active"
-	_arena_wave[id] = 0
+	# _arena_wave is kept across a defeat: waves already won stay won
 	(_arena_gates[id][0] as Gate).close()
 	var a := _arena(id)
 	if not a.boss.is_empty():
@@ -201,7 +201,7 @@ func _arena_spawn(a: Dictionary, type: String, frac: float, extra := {}) -> Sold
 
 func _start_boss(a: Dictionary) -> void:
 	var cfg: Dictionary = a.boss
-	boss = _arena_spawn(a, "champion", 0.72, {"max_health": float(cfg.get("hp", 300.0))})
+	boss = _arena_spawn(a, "champion", 0.72, {"max_health": float(cfg.get("hp", 300.0)) * Game.difficulty().foe_health})
 	boss.display_name = cfg.get("name", "Champion")
 	for e in cfg.get("adds", []):
 		_arena_spawn(a, e[0], e[1])
