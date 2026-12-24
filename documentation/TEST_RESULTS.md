@@ -13,6 +13,7 @@ Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels
 | Cost, software renderer | Dewair court up to 336k triangles and 221 draw calls; Haldighati ghati up to 229k and 227 |
 | Music | 80-112 s a piece, -21 to -23 LUFS, no clipping, no step where it loops, layers of equal length |
 | The game's own mix, recorded from the engine, about 30 s of each | Before: loud seconds peaked at -1.2 dB. After (effects 3 dB lower, limiter on the output): -3.7 dB in the ride, -5.0 dB in the duel, no clipping |
+| Browser, phone-sized window, 38 s of Haldighati and of the duel | Ran without script errors; sound peaked at 0.50 of full scale (1.31 before) |
 
 
 ## 0.5.0: Dewair (24 Dec 2026)

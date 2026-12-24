@@ -322,7 +322,7 @@ def master(name, x, lufs):
         over = np.abs(y).max()
         if over > .7:                                                # round off the few highest peaks
             y = np.where(np.abs(y) > .55, np.sign(y) * (.55 + .30 * np.tanh((np.abs(y) - .55) / .30)), y)
-        # half the sample rate: nothing is left above 9 kHz, and a browser keeps the whole piece decoded in memory.
+        # half the sample rate: nothing is left above 9 kHz, and the files are 40% smaller.
         # Done on the whole loop at once, so the end still meets the beginning.
         Y = np.fft.rfft(y, axis=0)
         n = len(y) // 2
