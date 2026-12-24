@@ -10,6 +10,7 @@ const SAVE_VERSION := 1
 
 const SCENE_MENU := "res://scenes/menus/main_menu.tscn"
 const SCENE_MAP := "res://scenes/menus/campaign_map.tscn"
+const SCENE_CHRONICLE := "res://scenes/menus/chronicle.tscn"
 const SCENE_STORY := "res://scenes/menus/story_card.tscn"
 ## level id -> scene path. Filled in _ready() from data/campaigns.gd: the
 ## hand-built missions have their own scenes, every other level shares one.

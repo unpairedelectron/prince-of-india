@@ -52,6 +52,8 @@ func _ready() -> void:
 		var has_scene: bool = m.places[i].scene != ""
 		honest = honest and buttons(m).size() == int(has_scene) and (not has_scene or ResourceLoader.exists(m.places[i].scene))
 	check("only finished chapters offer a button", honest)
+	m.choose(0)
+	check("a new chapter opens with its story page", m._box.get_node_or_null("Next") == null and m._box.get_node_or_null("Ride") != null)
 	m._pins[2].pressed.emit()
 	check("tapping a place opens its card", m.chosen == 2)
 	m.queue_free()
@@ -72,6 +74,8 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	check("banner up, road drawn, next chapter is the hills", m.raise == 1.0 and m.road == 1.0 and MewarCampaign.STOPS[MewarCampaign.next_index()].id == "hills")
 	check("only celebrated once", CampaignMap.just_won == "")
+	var on := m._box.get_node_or_null("Next") as Button
+	check("the won place sends him on to the next chapter: %s" % (on.text if on else "-"), on != null and on.text.contains("2.  The Aravalli Hills"))
 	m.queue_free()
 	await frames(2)
 	Game.progress.side_done = {"haldighati": true, "hills": true}
@@ -85,7 +89,73 @@ func _ready() -> void:
 	Game.progress.side_done["udaipur"] = true
 	check("then to Chavand, which is not built yet", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "chavand" and MewarCampaign.STOPS[MewarCampaign.next_index()].scene == "" and MewarCampaign.last_won() == 4)
 	check("and Chittor is never won", not MewarCampaign.STOPS.any(func(s): return s.id == "chittor"))
+	await stories()
 	Game.progress.side_done = {}
 	Game.save_game()
 	print("RESULT %d/%d passed" % [ok, n])
 	get_tree().quit()
+
+
+## The story pages and the menu: every chapter has its passages, each with a
+## label, and the campaign leads from one to the next.
+func stories() -> void:
+	const LABELS := ["HISTORICAL RECORD", "TRADITIONAL ACCOUNT", "GAMEPLAY - FICTIONAL"]
+	var good := true
+	for s in MewarCampaign.STOPS:
+		if s.scene == "":
+			continue
+		good = good and s.has("tale") and s.tale.size() >= 2 and s.tale.all(func(p): return p[0] in LABELS and str(p[1]).length() > 20)
+		for f in Poster.files(s.get("poster", s.id)):
+			good = good and ResourceLoader.exists(f)
+	check("every chapter has a story with labels, and a picture", good)
+	Game.progress.side_done = {}
+	var order := []
+	while MewarCampaign.ahead() >= 0 and order.size() < 20:
+		var i := MewarCampaign.ahead()
+		order.append(i)
+		Game.progress.side_done[MewarCampaign.STOPS[i].id] = true
+	var built := MewarCampaign.STOPS.filter(func(s): return s.scene != "").size()
+	check("won one after another, the chapters come in their order %s" % [order], order == range(built))
+	Game.progress.side_done = {}
+	for shape in [Vector2i(1560, 720), Vector2i(1280, 720)]:
+		get_window().size = shape
+		await frames(3)
+		var view := get_viewport().get_visible_rect()
+		var bad := []
+		for s in MewarCampaign.STOPS:
+			if s.scene == "":
+				continue
+			Chronicle.stop = s.id
+			var c: Chronicle = load(Game.SCENE_CHRONICLE).instantiate()
+			add_child(c)
+			await frames(4)
+			if not view.encloses(c._words.get_global_rect()):
+				bad.append([s.id, c._words.get_global_rect()])
+			for k in s.tale.size():
+				c._next()
+			if c._shown != s.tale.size() or c._scene != s.scene:
+				bad.append(s.id)
+			c.queue_free()
+			await frames(2)
+		check("the story pages fit at %s %s" % [shape, bad], bad.is_empty())
+	var menu: Control = load(Game.SCENE_MENU).instantiate()
+	add_child(menu)
+	await frames(4)
+	check("the menu offers the first chapter to a new player", menu._where().contains("1.  Haldighati"))
+	var show: MenuShow = menu._show
+	var seen := []
+	for k in range(1, MenuShow.SLIDES.size()):
+		show.turn(k)
+		await frames(2)
+		seen.append(show._now != null and show._now.id == MenuShow.SLIDES[k][0] and show._now._set != null)
+	show.turn(0)
+	check("every picture of the menu can be shown", seen.all(func(v): return v) and show._now == null)
+	menu._on_chapters()
+	await frames(3)
+	var view := get_viewport().get_visible_rect()
+	var panel: Control = menu._overlay.get_child(0).get_child(0)
+	check("the chapter list fits the screen", view.encloses(panel.get_global_rect()))
+	menu.queue_free()
+	await frames(2)
+	Game.progress.side_done = {"haldighati": true, "hills": true}
+	check("and later the next one", MewarCampaign.STOPS[MewarCampaign.ahead()].id == "dewair")

@@ -37,21 +37,17 @@ const GALLERY := [
 ]
 
 var _menu: VBoxContainer
+var _show: MenuShow
 var _continue_btn: Button
 var _overlay: Control
 static var _greeted := false
 
 
-## The 2.5D chapters, in story order. A chapter with no scene is still being made.
-const CHAPTERS := [
-	["haldighati", "Haldighati", "Maharana Pratap and Chetak, 1576", "res://scenes/side/haldighati.tscn"],
-	["hills", "The Aravalli Hills", "Rana Punja and the raid in the rains, 1576", "res://scenes/side/hills.tscn"],
-	["dewair", "Dewair", "Mewar comes down from the hills, 1582", "res://scenes/side/dewair.tscn"],
-	["kumbhalgarh", "Kumbhalgarh", "Over the great wall by night, after Dewair", "res://scenes/side/kumbhalgarh.tscn"],
-	["udaipur", "Udaipur", "Across the lake to his father's city, after Dewair", "res://scenes/side/udaipur.tscn"],
-	["sinhagad", "Sinhagad", "Tanaji and the night climb, 1670", ""],
-	["jhansi", "Jhansi", "Rani Lakshmibai's leap from the fort, 1858", ""],
-	["saraighat", "Saraighat", "Lachit Borphukan on the Brahmaputra, 1671", ""],
+## Heroes whose chapters are planned; nothing of them can be played yet.
+const PLANNED := [
+	["Sinhagad", "Tanaji and the night climb, 1670"],
+	["Jhansi", "Rani Lakshmibai's leap from the fort, 1858"],
+	["Saraighat", "Lachit Borphukan on the Brahmaputra, 1671"],
 ]
 
 
@@ -60,60 +56,95 @@ func _play_haldighati() -> void:
 	Game.goto("res://scenes/side/haldighati.tscn")
 
 
+## The campaign in its order. Any chapter can be opened from here.
 func _on_chapters() -> void:
 	var p := PanelContainer.new()
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 12)
 	p.add_child(v)
-	v.add_child(UiKit.label("CHAPTERS", 34, Game.C_GOLD))
-	var done: Dictionary = Game.progress.get("side_done", {})
-	var both := HBoxContainer.new()                  # what can be played, and what is being made
-	both.add_theme_constant_override("separation", 48)
-	v.add_child(both)
-	var ready_ones := VBoxContainer.new()
-	var others := VBoxContainer.new()
-	for side in [ready_ones, others]:
-		side.add_theme_constant_override("separation", 14)
-		both.add_child(side)
-	for c in CHAPTERS:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 16)
-		var info := VBoxContainer.new()
-		info.custom_minimum_size.x = 390
-		info.add_child(UiKit.label(c[1] + ("   [done]" if done.get(c[0], false) else ""), 24, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
-		info.add_child(UiKit.label(c[2], 16, Color(0.9, 0.85, 0.75, 0.8), HORIZONTAL_ALIGNMENT_LEFT))
-		row.add_child(info)
-		var path: String = c[3]
-		if path == "":
-			row.custom_minimum_size.y = 64
-			info.add_child(UiKit.label("In production", 16, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
-			others.add_child(row)
+	v.add_child(UiKit.label("Winning Back Mewar", 34, Game.C_GOLD))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
+	v.add_child(grid)
+	var next := MewarCampaign.ahead()
+	var first: Button = null
+	for i in MewarCampaign.STOPS.size():
+		var s: Dictionary = MewarCampaign.STOPS[i]
+		if s.scene == "":
 			continue
-		row.add_child(UiKit.button("Play", func():
-			Audio.stop_all_loops()
-			Game.goto(path), 170))
-		ready_ones.add_child(row)
-	var cc := CenterContainer.new()
-	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.6)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
-	v.add_child(UiKit.button("Back", func():
-		bg.queue_free()
-		cc.queue_free()))
-	cc.add_child(p)
-	add_child(cc)
+		var card := _ChapterCard.new(i, i == next)
+		card.pressed.connect(func():
+			Audio.sfx("ui", 0.02, -6.0)
+			Chronicle.open(s.id))
+		grid.add_child(card)
+		if first == null or i == next:
+			first = card
+	var names := PackedStringArray()
+	for c in PLANNED:
+		names.append("%s (%s)" % [c[0], c[1]])
+	var l := UiKit.label("Planned after Mewar: " + ";  ".join(names), 15, Color(0.9, 0.85, 0.75, 0.75))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	var back := UiKit.button("Back", _close_overlay, 220)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(back)
+	_modal(p)
+	if first:
+		first.grab_focus.call_deferred()
+
+
+## A chapter as a picture with its number and name.
+class _ChapterCard extends Button:
+	var i := 0
+	var next := false
+	var _pic: Texture2D
+	var _men: Texture2D
+
+	func _init(which := 0, is_next := false) -> void:
+		i = which
+		next = is_next
+		custom_minimum_size = Vector2(318, 168)
+		tooltip_text = MewarCampaign.STOPS[i].name
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		var id: String = MewarCampaign.STOPS[i].get("poster", MewarCampaign.STOPS[i].id)
+		_pic = load(Poster.files(id)[0])
+		_men = load(Poster.files(id)[1])
+		for sg in [mouse_entered, mouse_exited, focus_entered, focus_exited, button_down, button_up]:
+			sg.connect(queue_redraw)
+
+	func _draw() -> void:
+		var s: Dictionary = MewarCampaign.STOPS[i]
+		var lit := has_focus() or is_hovered()
+		var id: String = s.get("poster", s.id)
+		# a window on the picture around the hero
+		var k := size.y / Poster.SIZE.y * 1.12
+		var span := size / k
+		var from := Vector2(clampf(Poster.ALL[id].hero * Poster.SIZE.x - span.x * 0.46, 0, Poster.SIZE.x - span.x), (Poster.SIZE.y - span.y) * 0.75)
+		draw_texture_rect_region(_pic, Rect2(Vector2.ZERO, size), Rect2(from, span))
+		var men: Rect2 = Poster.ALL[id].men
+		var part := men.intersection(Rect2(from, span))
+		draw_texture_rect_region(_men, Rect2((part.position - from) * k, part.size * k), Rect2(part.position - men.position, part.size))
+		var c := Color(0.07, 0.03, 0.08)
+		draw_polygon([Vector2(0, size.y * 0.42), Vector2(size.x, size.y * 0.42), size, Vector2(0, size.y)], [Color(c, 0), Color(c, 0), Color(c, 0.92), Color(c, 0.92)])
+		var f := UiKit.HEAD
+		draw_string(f, Vector2(14, size.y - 34), "%d.  %s" % [i + 1, s.name], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("fff0cc"))
+		draw_string(UiKit.BODY, Vector2(14, size.y - 13), "%s.  %s" % [s.when, s.line], HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 13, Color("f0dcb4"))
+		var word := "Won" if MewarCampaign.won(s.id) else ("Next" if next else "")
+		if word != "":
+			var w := UiKit.BODY.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+			draw_rect(Rect2(size.x - w - 26, 0, w + 26, 28), Color("a8281a") if word == "Won" else Color("b8701c"))
+			draw_string(UiKit.BODY, Vector2(size.x - w - 13, 20), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("fff0cc"))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(Game.C_GOLD, 1.0 if lit else 0.45), false, 3.0 if lit else 1.0)
 
 
 func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(MenuStage.new())
-	var veil := _Veil.new()
-	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(veil)
+	_show = MenuShow.new()
+	add_child(_show)
 	var title := VBoxContainer.new()
 	title.position = Vector2(64, 30)
 	title.add_theme_constant_override("separation", -14)
@@ -125,37 +156,49 @@ func _ready() -> void:
 		l.add_theme_constant_override("shadow_offset_x", 2)
 		l.add_theme_constant_override("shadow_offset_y", 3)
 	_menu = VBoxContainer.new()
-	_menu.add_theme_constant_override("separation", 12)
+	_menu.add_theme_constant_override("separation", 2)
 	add_child(_menu)
 	# One game: the 2.5D campaign. (The old 2D levels, the daily rewards and the
 	# armoury belong to the earlier game and change nothing here, so they are not
 	# offered; their code stays until it is removed.)
-	_continue_btn = UiKit.button("Play", func(): Game.goto(Game.SCENE_MAP), 330)
+	_continue_btn = _Row.new("Play", _play, _where())
 	_menu.add_child(_continue_btn)
-	_menu.add_child(UiKit.button("Chapters", _on_chapters, 330))
-	_menu.add_child(UiKit.button("Historical Codex", _on_gallery, 330))
-	_menu.add_child(UiKit.button("Settings", _on_settings, 330))
-	_menu.add_child(UiKit.button("Credits", _on_credits, 330))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 14
+	_menu.add_child(gap)
+	_menu.add_child(_Row.new("Chapters", _on_chapters))
+	_menu.add_child(_Row.new("Historical Codex", _on_gallery))
+	_menu.add_child(_Row.new("Settings", _on_settings))
+	_menu.add_child(_Row.new("Credits", _on_credits))
 	Meta.check_in()
-	if OS.is_debug_build() or OS.has_feature("web"):   # test builds only: straight to the duel
-		_menu.add_child(UiKit.button("Test: the duel", func():
-			Haldighati.start_at = "duel"
-			_play_haldighati(), 330))
-		_menu.add_child(UiKit.button("Test: the roofs", func():
-			Audio.stop_all_loops()
-			Udaipur.start_at = "roofs"
-			Game.goto("res://scenes/side/udaipur.tscn"), 330))
+	if OS.is_debug_build() or OS.has_feature("web"):   # test builds only: straight to a fight
+		var tests := HBoxContainer.new()
+		tests.add_theme_constant_override("separation", 8)
+		_menu.add_child(tests)
+		for t in [["Test: the duel", func():
+				Haldighati.start_at = "duel"
+				_play_haldighati()], ["Test: the roofs", func():
+				Audio.stop_all_loops()
+				Udaipur.start_at = "roofs"
+				Game.goto("res://scenes/side/udaipur.tscn")]]:
+			var b := UiKit.button(t[0], t[1], 0)
+			b.add_theme_font_size_override("font_size", 16)
+			b.custom_minimum_size.y = 48
+			tests.add_child(b)
 	(_menu.get_child(0) as Button).grab_focus()
 	var edge := UiKit.safe_margins(get_viewport()) if OS.has_feature("mobile") else {"left": 0.0, "right": 0.0}
 	title.position.x += edge.left
+	_show.left = 64.0 + edge.left
 	_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	_menu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_menu.offset_right = -64.0 - edge.right
-	_menu.offset_left = _menu.offset_right - 330.0
+	_menu.offset_left = _menu.offset_right - 360.0
 	var note := UiKit.label("Test build " + str(ProjectSettings.get_setting("application/config/version")), 14, Color(0.9, 0.85, 0.75, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
-	note.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	note.position = Vector2(20, -34)
+	note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	note.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	note.offset_right = -20.0 - edge.right
+	note.offset_top = -30.0
 	add_child(note)
 	# the web page asks for a mode up front: go there without the menu, once
 	if OS.has_feature("web") and not CrashGuard.has_meta("web_started"):
@@ -178,6 +221,67 @@ func _ready() -> void:
 		CrashGuard.set_meta("told", true)
 		_greeted = true
 		_crash_notice.call_deferred()
+
+
+## A new Rana begins the story; one on the way opens the map, where he left off.
+func _play() -> void:
+	if MewarCampaign.last_won() < 0:
+		Chronicle.open(MewarCampaign.STOPS[0].id)
+	else:
+		Game.goto(Game.SCENE_MAP)
+
+
+func _where() -> String:
+	var i := MewarCampaign.ahead()
+	if i < 0:
+		return "Every banner in the story is raised"
+	return ("Begin:  %d.  %s" if MewarCampaign.last_won() < 0 else "Next:  %d.  %s") % [i + 1, MewarCampaign.STOPS[i].name]
+
+
+## A line of the menu: words on the dusk, a gold mark and a glow when chosen.
+class _Row extends Button:
+	var _words := ""
+	var _under := ""
+	var _lit := 0.0
+
+	func _init(words := "", cb := Callable(), under := "") -> void:
+		_words = words
+		_under = under
+		name = words.validate_node_name()
+		custom_minimum_size = Vector2(360, 104 if under != "" else 54)
+		tooltip_text = ""
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+			add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		pressed.connect(func():
+			CrashGuard.crumb("tap " + _words)
+			Audio.sfx("ui", 0.02, -6.0)
+			cb.call())
+
+	func _process(delta: float) -> void:
+		var want := 1.0 if has_focus() or is_hovered() or button_pressed else 0.0
+		if _lit != want:
+			_lit = move_toward(_lit, want, delta * 6.0)
+			queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var main := _under != ""
+		var c := Color("a5301a") if main else Color("7a2a1c")
+		var a := 0.92 if main else 0.75 * _lit
+		draw_polygon([Vector2.ZERO, Vector2(w, 0), size, Vector2(0, h)], [Color(c, a), Color(c, a * 0.12), Color(c, a * 0.12), Color(c, a)])
+		if main:
+			draw_polygon([Vector2.ZERO, Vector2(w, 0), Vector2(w, h * 0.5), Vector2(0, h * 0.5)], [Color(1, 0.75, 0.4, 0.22), Color(1, 0.75, 0.4, 0.0), Color(1, 0.75, 0.4, 0.0), Color(1, 0.75, 0.4, 0.0)])
+			for y in [0.5, h - 0.5]:
+				draw_polyline_colors([Vector2(0, y), Vector2(w, y)], [Color(Game.C_GOLD, 0.95), Color(Game.C_GOLD, 0.0)], 1.5)
+		draw_rect(Rect2(0, 0, 4, h), Color(Game.C_GOLD, 1.0 if main else 0.25 + 0.75 * _lit))
+		var x := 26.0 + 8.0 * _lit
+		var f := UiKit.HEAD
+		if main:
+			draw_string(f, Vector2(x, 54), _words, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("fff4dc"))
+			draw_string(UiKit.BODY, Vector2(x + 2, 84), _under, HORIZONTAL_ALIGNMENT_LEFT, w - x - 8, 20, Color("ffe2a6"))
+		else:
+			draw_string(f, Vector2(x, h * 0.5 + 9), _words, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("f3e3c0").lerp(Color.WHITE, _lit))
 
 
 func _modal(content: Control) -> void:
@@ -469,13 +573,3 @@ func _on_credits() -> void:
 		v.add_child(UiKit.label(line, 18))
 	v.add_child(UiKit.button("Close", _close_overlay))
 	_modal(p)
-
-
-## Dusk gathers at the edges, so the words on both sides can be read.
-class _Veil extends Control:
-	func _draw() -> void:
-		var c := Color(0.10, 0.04, 0.09)
-		var w := size.x
-		var h := size.y
-		draw_polygon([Vector2(w * 0.52, 0), Vector2(w, 0), Vector2(w, h), Vector2(w * 0.52, h)], [Color(c, 0.0), Color(c, 0.72), Color(c, 0.72), Color(c, 0.0)])
-		draw_polygon([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * 0.42), Vector2(0, h * 0.42)], [Color(c, 0.5), Color(c, 0.3), Color(c, 0.0), Color(c, 0.0)])

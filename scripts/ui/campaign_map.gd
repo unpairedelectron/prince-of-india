@@ -137,7 +137,7 @@ func choose(i: int) -> void:
 	_clear()
 	var is_won := MewarCampaign.won(s.id)
 	_box.add_child(UiKit.label(s.name, 38, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
-	_box.add_child(UiKit.label(s.when, 20, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
+	_box.add_child(UiKit.label(("Chapter %d  ·  " % (i + 1) if i < MewarCampaign.STOPS.size() else "") + s.when, 20, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
 	_box.add_child(_para(s.won if is_won and s.has("won") else s.text, 21, Color("f3e3c0")))
 	if is_won and s.has("army"):
 		_box.add_child(_para(s.army, 18, Game.C_SAFFRON))
@@ -148,10 +148,22 @@ func choose(i: int) -> void:
 	if s.scene != "":
 		if WarPrizes.any_won():
 			_box.add_child(_carrying())
-		go = UiKit.button(s.get("again", "Ride again") if is_won else s.get("go", "Ride out"), func():
-			Audio.stop_all_loops()
-			Game.goto(s.scene), 0)
-		_box.add_child(go)
+		var on := MewarCampaign.after(i) if is_won else -1
+		if on >= 0:                    # the march goes on: from a won place straight to the next chapter
+			go = UiKit.button("Next:  %d.  %s" % [on + 1, places[on].name], func(): Chronicle.open(places[on].id), 0)
+			go.name = "Next"
+			go.add_theme_stylebox_override("normal", UiKit.theme().get_stylebox("hover", "Button"))
+			_box.add_child(go)
+		var ride := UiKit.button(s.get("again", "Ride again") if is_won else s.get("go", "Ride out"), func():
+			if is_won:                 # he knows the story by now
+				Audio.stop_all_loops()
+				Game.goto(s.scene)
+			else:
+				Chronicle.open(s.id), 0)
+		ride.name = "Ride"
+		_box.add_child(ride)
+		if go == null:
+			go = ride
 	elif s.id != "chittor":
 		_box.add_child(_para("This chapter is still being made.", 18, Color(0.9, 0.85, 0.75, 0.75)))
 	if go:
@@ -345,11 +357,16 @@ class _Marks extends Control:
 			var beat := fmod(_t * 0.7, 1.0)
 			draw_arc(p, 14.0 + beat * 26.0, 0, TAU, 48, Color(1.0, 0.86, 0.5, 0.9 * (1.0 - beat)), 3.0, true)
 		if on:
-			draw_arc(p, 19.0, 0, TAU, 40, Color("ffe9bd"), 2.5, true)
-		draw_circle(p + Vector2(1, 2), 11.0, Color(INK, 0.55))
-		draw_circle(p, 10.0, INK)
-		draw_arc(p, 9.0, 0, TAU, 32, Game.C_GOLD, 2.0, true)
-		draw_circle(p, 3.6, Color("ffe2a6"))
+			draw_arc(p, 20.0, 0, TAU, 40, Color("ffe9bd"), 2.5, true)
+		draw_circle(p + Vector2(1, 2), 14.0, Color(INK, 0.55))
+		draw_circle(p, 13.0, INK)
+		draw_arc(p, 12.0, 0, TAU, 32, Game.C_GOLD, 2.0, true)
+		if i < MewarCampaign.STOPS.size():             # its place in the campaign
+			var no := str(i + 1)
+			var nw := UiKit.HEAD.get_string_size(no, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			draw_string(UiKit.HEAD, p + Vector2(-nw * 0.5, 6), no, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("ffe2a6"))
+		else:
+			draw_circle(p, 3.6, Color("ffe2a6"))
 		if mine and up >= 0.5:
 			_banner(p, true, (up - 0.5) * 2.0, i)
 		elif s.holder != "":

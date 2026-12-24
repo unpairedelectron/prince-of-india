@@ -10,44 +10,79 @@ const LAT := Vector2(25.80, 23.70)
 
 ## holder: whose banner flies before you win it ("mughal", or "" for nobody's).
 const STOPS := [
-	{"id": "haldighati", "name": "Haldighati", "at": Vector2(73.698, 24.892), "holder": "mughal", "when": "18 June 1576",
-		"scene": "res://scenes/side/haldighati.tscn", "prize": "khan_tegha", "tag": "HISTORICAL RECORD  (the duel: TRADITIONAL ACCOUNT)",
+	{"id": "haldighati", "line": "Ride with Chetak against an empire", "name": "Haldighati", "at": Vector2(73.698, 24.892), "holder": "mughal", "when": "18 June 1576",
+		"scene": "res://scenes/side/haldighati.tscn", "go": "Ride out", "prize": "khan_tegha", "tag": "HISTORICAL RECORD  (the duel: TRADITIONAL ACCOUNT)",
 		"text": "Akbar's army under Man Singh waits at the pass. Ride with Chetak, break the line, and face Bahlol Khan.",
 		"won": "The imperial army held the field that day, but it never held the Rana. He got away to the hills, and men gathered to his banner.",
-		"army": "With you now: Mewar's swordsmen, Bhil archers, and men who served Bahlol Khan."},
-	{"id": "hills", "name": "The Aravalli Hills", "at": Vector2(73.27, 24.60), "holder": "", "when": "After Haldighati", "side": -1,
+		"army": "With you now: Mewar's swordsmen, Bhil archers, and men who served Bahlol Khan.",
+		"tale": [
+			["HISTORICAL RECORD", "Chittor fell to Akbar in 1568. Four years later Pratap was made Maharana of Mewar, in the hill town of Gogunda."],
+			["HISTORICAL RECORD", "Most of the great houses of Rajputana made their peace with the emperor. Four times his envoys came to Pratap. He would not go to court."],
+			["HISTORICAL RECORD", "In June 1576 an imperial army under Man Singh of Amber marched on Mewar. The Rana waited for it at a narrow pass of yellow earth: Haldighati."],
+		]},
+	{"id": "hills", "line": "The raid in the rains", "name": "The Aravalli Hills", "at": Vector2(73.27, 24.60), "holder": "", "when": "After Haldighati", "side": -1,
 		"scene": "res://scenes/side/hills.tscn", "prize": "salar_shamshir", "go": "Go up into the hills", "again": "Raid again",
 		"tag": "GAMEPLAY - FICTIONAL  (the hunger at Gogunda, and the Bhils: HISTORICAL RECORD)",
 		"text": "The army at Gogunda waits for grain that must come by the hill roads. Go with Rana Punja's Bhils, strike the column, and vanish.",
 		"won": "The army at Gogunda was short of grain, and went back that autumn. The hills stayed with the Rana.",
-		"army": "With you now: Mewar's swordsmen, and Rana Punja's Bhil archers."},
-	{"id": "dewair", "name": "Dewair", "at": Vector2(73.804, 25.416), "holder": "mughal", "when": "1582",
+		"army": "With you now: Mewar's swordsmen, and Rana Punja's Bhil archers.",
+		"tale": [
+			["HISTORICAL RECORD", "The imperial army kept the field at Haldighati. The Rana got away to the hills."],
+			["TRADITIONAL ACCOUNT", "Chetak carried him out of the battle, wounded, and died when he was safe."],
+			["HISTORICAL RECORD", "The army lay at Gogunda through the rains, waiting for grain that had to come over the hill roads. Little came. And the Bhils, who knew those hills, stood with Pratap."],
+		]},
+	{"id": "dewair", "line": "Break the gate, take the pass", "name": "Dewair", "at": Vector2(73.804, 25.416), "holder": "mughal", "when": "1582",
 		"scene": "res://scenes/side/dewair.tscn", "prize": "kiladar_dhal", "go": "March out", "again": "March again",
 		"tag": "HISTORICAL RECORD  (the fort's look, its commander and the duel: GAMEPLAY - FICTIONAL)",
 		"text": "Six years on, Mewar comes down from the hills. Lead your men to the Mughal post in the pass, break its gate, and face the commander.",
 		"won": "The post at Dewair fell in 1582. Other posts in Mewar were given up after it.",
-		"army": "With you now: Mewar's swordsmen, Bhil archers, a ram and its crew, and the men of the garrison."},
-	{"id": "kumbhalgarh", "name": "Kumbhalgarh", "at": Vector2(73.580, 25.149), "holder": "mughal", "when": "After Dewair", "side": -1,
+		"army": "With you now: Mewar's swordsmen, Bhil archers, a ram and its crew, and the men of the garrison.",
+		"tale": [
+			["HISTORICAL RECORD", "The next armies came in the years that followed. In April 1578 Kumbhalgarh fell to Shahbaz Khan, and Pratap went back to the hills."],
+			["TRADITIONAL ACCOUNT", "When there was nothing to pay an army with, the minister Bhamashah laid his own fortune at the Rana's feet."],
+			["HISTORICAL RECORD", "In 1582 Mewar came down from the hills. The attack fell on the Mughal post in the pass of Dewair."],
+		]},
+	{"id": "kumbhalgarh", "line": "Over the great wall by night", "name": "Kumbhalgarh", "at": Vector2(73.580, 25.149), "holder": "mughal", "when": "After Dewair", "side": -1,
 		"scene": "res://scenes/side/kumbhalgarh.tscn", "prize": "khan_gurz", "go": "Climb the wall", "again": "Climb again",
 		"tag": "HISTORICAL RECORD  (the climb, the guns, the commander's look and the duel: GAMEPLAY - FICTIONAL)",
 		"text": "The great fort of Mewar, traditionally linked with Pratap's birth. The Mughals took it in 1578. Go over the wall by night, open the gate, and take it back.",
 		"won": "Mewar had its great fort again. Writers differ on the year, and on whether there was a fight at all.",
-		"army": "With you now: Mewar's swordsmen under Amar Singh, Bhil archers, Bhamashah's men, and the guns of the fort."},
-	{"id": "udaipur", "name": "Udaipur", "at": Vector2(73.680, 24.580), "holder": "mughal", "when": "After Dewair",
+		"army": "With you now: Mewar's swordsmen under Amar Singh, Bhil archers, Bhamashah's men, and the guns of the fort.",
+		"tale": [
+			["HISTORICAL RECORD", "Dewair fell, and other imperial posts in Mewar were given up after it."],
+			["TRADITIONAL ACCOUNT", "To the south stands the great fort of Rana Kumbha, among the clouds. Tradition says that Pratap was born there."],
+			["GAMEPLAY - FICTIONAL", "No army breaks that wall by day, with the guns on the gate. So he goes by night, with ladders, and over the top."],
+		]},
+	{"id": "udaipur", "line": "Across the lake to his father's city", "name": "Udaipur", "at": Vector2(73.680, 24.580), "holder": "mughal", "when": "After Dewair",
 		"scene": "res://scenes/side/udaipur.tscn", "prize": "faujdar_dhal", "go": "Cross the lake", "again": "Cross again",
 		"tag": "HISTORICAL RECORD  (the crossing, the roofs, the commander and the duel: GAMEPLAY - FICTIONAL)",
 		"text": "Gogunda, where Pratap was made Maharana in 1572, is his again. One garrison still sits in Udaipur, his father's city. The way in is across the lake.",
 		"won": "Mewar held Gogunda and Udaipur again. When, and how, the writers do not agree.",
-		"army": "With you now: Mewar's swordsmen under Amar Singh, Bhil archers, and the boatmen of the lake."},
-	{"id": "chavand", "name": "Chavand", "at": Vector2(73.810, 24.188), "holder": "", "when": "To 1597",
+		"army": "With you now: Mewar's swordsmen under Amar Singh, Bhil archers, and the boatmen of the lake.",
+		"tale": [
+			["HISTORICAL RECORD", "Mewar had Kumbhalgarh again, and Gogunda, the town where Pratap was made Maharana."],
+			["HISTORICAL RECORD", "South of them lay Udaipur, beside the lake. His father, Udai Singh, had founded the city; Mewar lost it after Haldighati."],
+			["GAMEPLAY - FICTIONAL", "The streets are watched. The water is not. At first light the boats push off."],
+		]},
+	{"id": "chavand", "line": "The last capital", "name": "Chavand", "at": Vector2(73.810, 24.188), "holder": "", "when": "To 1597",
 		"scene": "", "tag": "HISTORICAL RECORD",
 		"text": "The last capital. Pratap ruled from here until his death in 1597."},
 ]
+
+## The page after the last chapter.
+const EPILOGUE := {"id": "epilogue", "name": "", "when": "", "poster": "udaipur", "go": "Close the book", "tale": []}
 
 ## On the map, but never won.
 const CHITTOR := {"id": "chittor", "name": "Chittor", "at": Vector2(74.640, 24.883), "holder": "mughal", "when": "Lost in 1568",
 	"scene": "", "tag": "HISTORICAL RECORD",
 	"text": "The old capital fell to Akbar in 1568, before Pratap's reign. He never won it back."}
+
+
+static func index_of(id: String) -> int:
+	for i in STOPS.size():
+		if STOPS[i].id == id:
+			return i
+	return -1
 
 
 static func won(id: String) -> bool:
@@ -75,6 +110,21 @@ static func last_won() -> int:
 		if won(STOPS[i].id):
 			far = i
 	return far
+
+
+## The chapter that the march goes on to from a place that is won: the next one
+## in the order that is still to be won, or -1.
+static func after(i: int) -> int:
+	for k in range(i + 1, STOPS.size()):
+		if not won(STOPS[k].id):
+			return k if STOPS[k].scene != "" else -1
+	return ahead()
+
+
+## Where the story stands, for the menu: the stop that Play leads to, or -1.
+static func ahead() -> int:
+	var i := next_index()
+	return i if i >= 0 and STOPS[i].scene != "" else -1
 
 
 ## Longitude and latitude to 0..1 on the picture.
