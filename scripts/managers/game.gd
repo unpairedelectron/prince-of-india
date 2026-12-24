@@ -66,6 +66,9 @@ var progress := {
 	"premium": [],
 	"meta": {},
 	"side_done": {},
+	"arms_won": [],          # taken from commanders (WarPrizes)
+	"sword": "talwar",
+	"shield": "dhal",
 }
 
 signal coins_changed(total: int, gained: int)
@@ -193,6 +196,8 @@ func load_game() -> void:
 	progress.checkpoint = int(progress.checkpoint)
 	if typeof(progress.side_done) != TYPE_DICTIONARY:
 		progress.side_done = {}
+	if typeof(progress.arms_won) != TYPE_ARRAY:
+		progress.arms_won = []
 	if typeof(progress.stars) != TYPE_DICTIONARY:
 		progress.stars = {}
 	if not _valid_hero(progress.hero):
@@ -224,6 +229,9 @@ func reset_progress() -> void:
 		"premium": [],
 		"meta": {},
 		"side_done": {},
+		"arms_won": [],
+		"sword": "talwar",
+		"shield": "dhal",
 	}
 	save_game()
 

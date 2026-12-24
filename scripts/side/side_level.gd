@@ -454,6 +454,69 @@ func cinematic(on: bool) -> void:
 	hud.cinematic(on)
 
 
+## GAMEPLAY - FICTIONAL. The beaten commander's sword or shield lies on the
+## ground. The player walks Pratap to it (or, after a while, he goes himself);
+## he kneels, takes it up, and carries it from then on. Once only.
+func claim(id: String, from: Foe3D) -> void:
+	if WarPrizes.owned(id) or not is_instance_valid(from):
+		return
+	while hero.state == Hero3D.S.DEAD:
+		await get_tree().physics_frame
+	var side := signf(from.global_position.x - hero.global_position.x + 0.01)
+	var x := from.global_position.x - side * 0.9                 # clear of the man himself
+	if absf(x - hero.global_position.x) < 1.0:                  # leave him a step to take
+		x = hero.global_position.x + side * 1.0
+	var prize := WarPrize.drop(self, from, id, Vector3(x, from.global_position.y, 0.35))
+	await wait(0.7)
+	var arm: Dictionary = WarPrizes.ARMS[id]
+	hud.toast(String(arm.name).to_upper(), 3.0)
+	hud.prompt(arm.ask)
+	var t := 0.0
+	while t < 7.0 and absf(hero.global_position.x - x) > 0.7:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	hud.prompt("")
+	cinematic(true)
+	await _step_to(x)
+	hero._act("kneel" if hero._anim.has_animation("kneel") else "idle", 0.3)
+	await wait(0.65)
+	prize.take()
+	WarPrizes.win(id)
+	hero.arm()
+	await wait(0.35)
+	hero._act("guard", 0.35)
+	await wait(0.4)
+	hud.caption(String(arm.name).to_upper(), arm.line + ".\nGAMEPLAY - FICTIONAL", 2.0)
+	hero._act("cleave" if arm.slot == "sword" else "block", 0.3, 0.6)
+	await wait(1.5)
+	hero._play("guard", 0.4)
+	await wait(1.6)
+	hero.set_physics_process(true)
+	cinematic(false)
+
+
+## Walks him along the lane until `x` is a short reach in front of him. Leaves
+## his own movement switched off.
+func _step_to(x: float) -> void:
+	while not hero.is_on_floor():
+		await get_tree().physics_frame
+	hero.set_physics_process(false)
+	hero.velocity = Vector3.ZERO
+	hero._go(Hero3D.S.MOVE)
+	var side := signf(x - hero.global_position.x + 0.01)
+	var stop := x - side * 0.55
+	var dir := signf(stop - hero.global_position.x + 0.001)
+	var t := 0.0
+	while absf(stop - hero.global_position.x) > 0.05 and t < 6.0:
+		var d := get_physics_process_delta_time()
+		t += d
+		hero.global_position.x = move_toward(hero.global_position.x, stop, 2.4 * d)
+		hero.rotation.y = lerp_angle(hero.rotation.y, -PI * 0.5 * dir, minf(1.0, 12.0 * d))
+		hero._play("walk", 0.2, 1.3)
+		await get_tree().physics_frame
+	hero.rotation.y = -PI * 0.5 * side
+
+
 func slowmo(scale: float, real_seconds: float) -> void:
 	Engine.time_scale = scale
 	get_tree().create_timer(real_seconds, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)

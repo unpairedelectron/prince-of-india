@@ -11,7 +11,7 @@ const LAT := Vector2(25.80, 23.70)
 ## holder: whose banner flies before you win it ("mughal", or "" for nobody's).
 const STOPS := [
 	{"id": "haldighati", "name": "Haldighati", "at": Vector2(73.698, 24.892), "holder": "mughal", "when": "18 June 1576",
-		"scene": "res://scenes/side/haldighati.tscn", "tag": "HISTORICAL RECORD  (the duel: TRADITIONAL ACCOUNT)",
+		"scene": "res://scenes/side/haldighati.tscn", "prize": "khan_tegha", "tag": "HISTORICAL RECORD  (the duel: TRADITIONAL ACCOUNT)",
 		"text": "Akbar's army under Man Singh waits at the pass. Ride with Chetak, break the line, and face Bahlol Khan.",
 		"won": "The imperial army held the field that day, but it never held the Rana. He got away to the hills, and men gathered to his banner.",
 		"army": "With you now: Mewar's swordsmen, Bhil archers, and men who served Bahlol Khan."},
@@ -19,7 +19,7 @@ const STOPS := [
 		"scene": "", "tag": "GAMEPLAY - FICTIONAL",
 		"text": "Pratap fights on from the hills, with Bhil archers who know every path. Strike the supply columns and vanish."},
 	{"id": "dewair", "name": "Dewair", "at": Vector2(73.804, 25.416), "holder": "mughal", "when": "1582",
-		"scene": "res://scenes/side/dewair.tscn", "go": "March out", "again": "March again",
+		"scene": "res://scenes/side/dewair.tscn", "prize": "kiladar_dhal", "go": "March out", "again": "March again",
 		"tag": "HISTORICAL RECORD  (the fort's look, its commander and the duel: GAMEPLAY - FICTIONAL)",
 		"text": "Six years on, Mewar comes down from the hills. Lead your men to the Mughal post in the pass, break its gate, and face the commander.",
 		"won": "The post at Dewair fell in 1582. Other posts in Mewar were given up after it.",

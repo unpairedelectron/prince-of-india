@@ -760,11 +760,18 @@ if full:                                                       # rows from ear t
 _bm.free()
 
 # ---------------------------------------------------------------- dhal
-if R["shield"]:
+# "gilt" is the Kiladar's: green lacquer, a gold sun, six bosses. The game can show either on Pratap's arm.
+GREEN = (0.018, 0.120, 0.085)
+def dhal(style):
+    got = []
     c = (bone("LeftForeArm") + bone("LeftHand")) * .5 + Vector((.075, -.01, 0))
     vs, fs = [], []
     P = [(.0, .078), (.028, .074), (.034, .060), (.10, .050), (.165, .030), (.198, .010), (.205, .010), (.215, .0), (.205, -.006), (.10, .036), (0, .046)]
     sg = 28
+    if style == "gilt":
+        P = [(.0, .092), (.014, .088), (.026, .070), (.040, .062), (.046, .062), (.060, .0595), (.076, .056), (.092, .0525), (.108, .0485), (.124, .0435), (.140, .039),
+             (.150, .037), (.168, .030), (.188, .019), (.192, .022), (.212, .016), (.222, .004), (.212, -.004), (.10, .036), (0, .046)]
+        sg = 40
     for r, h in P:
         for k in range(sg):
             a = 2 * math.pi * k / sg
@@ -776,13 +783,41 @@ if R["shield"]:
 
     def dcol(p, n):
         r = math.hypot(p.y - c.y, p.z - c.z)
+        if style == "gilt":
+            return GOLD if r > .189 or r < .047 else GREEN
         return R["trim"] if r > .194 or r < .032 else tuple(x * (1.25 if .09 < r < .11 else 1) for x in R["shield"])
-    finish(o, "metal", dcol, lambda c: {"LeftForeArm": 1.0}); parts.append(o)
-    for k in range(4):
-        a = math.radians(45 + 90 * k)
+    finish(o, "metal", dcol, lambda c: {"LeftForeArm": 1.0}); got.append(o)
+    if style == "gilt":                                # a gold sun: ten rays laid on the face, each narrowing to a point
+        rs, hs = [p[0] for p in P[:14]], [p[1] for p in P[:14]]
+        for k in range(10):
+            a = 2 * math.pi * (k + .5) / 10; vs, fs = [], []
+            for i in range(7):
+                r = .040 + (.160 - .040) * i / 6; w = .0135 * (1 - (i / 6) ** 1.3) + .0004
+                x = c.x + float(np.interp(r, rs, hs)) + .0022
+                for q in (-w, w):
+                    vs.append((x, c.y + math.cos(a) * r - math.sin(a) * q, c.z + math.sin(a) * r + math.cos(a) * q))
+            for i in range(6): fs.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
+            o = new("ray", vs, fs); recalc(o)
+            if o.data.polygons[0].normal.x < 0: o.data.flip_normals()
+            finish(o, "metal", GOLD, lambda c: {"LeftForeArm": 1.0}); got.append(o)
+    nb, br, bh = (6, .170, .030) if style == "gilt" else (4, .115, .046)
+    for k in range(nb):
+        a = math.radians(45 + 360 / nb * k)
         o = lathe("boss", (0, 0, 0), [(.019, 0), (.016, .010), (.0, .016)], 10)
-        o.data.transform(Matrix.Translation((c.x + .046, c.y + math.cos(a) * .115, c.z + math.sin(a) * .115)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
-        finish(o, "metal", R["trim"], lambda c: {"LeftForeArm": 1.0}); parts.append(o)
+        o.data.transform(Matrix.Translation((c.x + bh, c.y + math.cos(a) * br, c.z + math.sin(a) * br)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
+        finish(o, "metal", GOLD if style == "gilt" else R["trim"], lambda c: {"LeftForeArm": 1.0}); got.append(o)
+    return got
+
+
+# arms are meshes of their own, so the game can hide, trace, drop or swap them
+arms = {}
+if R["shield"]:
+    if recipe in ("pratap", "kiladar"):
+        arms["_shield_LeftForeArm"] = dhal("gilt" if recipe == "kiladar" else "plain")
+    else:
+        parts += dhal("plain")
+if recipe == "pratap":
+    arms["_gilt_LeftForeArm"] = dhal("gilt")
 
 # ---------------------------------------------------------------- cloak: hangs from the shoulders, moved by the shader (UV.y = distance down)
 if R["cloak"]:
@@ -817,37 +852,53 @@ if R["cloak"]:
         o = lathe("clasp", (sg * .150, -.035, top - .045), [(0, -.018), (.018, -.012), (.022, 0), (.018, .012), (0, .018)], 10)
         finish(o, "metal", GOLD, lambda c: {"Spine1": 1.0}); parts.append(o)
 
-# ---------------------------------------------------------------- talwar: own mesh, so the game can hide or trace it
+# ---------------------------------------------------------------- swords
 old = part("_weapon_RightHand")
-hand, tip = bone("RightHand"), None
 b = rig.data.bones["RightHand"]
 wv = [v.co.copy() for v in old.data.vertices]
 grip = rig.matrix_world @ b.tail_local
 far = max(wv, key=lambda v: (v - grip).length)
 ax = (far - grip).normalized()
-pc = sum(wv, Vector()) / len(wv)
-edge = (far - grip) - ax * 0
 flat = ax.cross(Vector((0, 1, 0))).normalized()
 cv = flat.cross(ax).normalized()
-L, N = .80, 18
-vs, fs = [], []
-for i in range(N + 1):
-    f = i / N
-    c0 = grip + ax * (.075 + L * f) + cv * (.115 * f ** 2.1)
-    w = .040 * (1 - .15 * f) * (1 if f < .80 else max(.03, 1 - ((f - .80) / .20) ** 1.7))
-    vs += [c0 + cv * w * .5, c0 + flat * .0042 * (1 - .6 * f), c0 - cv * w * .5, c0 - flat * .0042 * (1 - .6 * f)]
-for i in range(N):
-    a = i * 4
-    for k in range(4):
-        fs.append((a + k, a + (k + 1) % 4, a + 4 + (k + 1) % 4, a + 4 + k))
-bl = new("blade", vs, fs); recalc(bl)
-finish(bl, "metal", (.72, .72, .74), lambda c: {"RightHand": 1.0})
-for p in bl.data.polygons:
-    p.use_smooth = False
-hp = [bl]
-o = tube("grip", [grip + ax * t for t in (-.065, -.02, .03, .07)], lambda t: .0145 + .004 * math.sin(t * math.pi), 8); finish(o, "metal", GOLD, lambda c: {"RightHand": 1.0}); hp.append(o)
-o = tube("quillon", [grip + ax * .078 + cv * t for t in np.linspace(-.058, .058, 7)], lambda t: .0085 + .006 * abs(t * 2 - 1) ** 3, 7); finish(o, "metal", GOLD, lambda c: {"RightHand": 1.0}); hp.append(o)
-o = tube("pommel", [grip + ax * -.070, grip + ax * -.066, grip + ax * -.060], .031, 14); finish(o, "metal", GOLD, lambda c: {"RightHand": 1.0}); hp.append(o)
+def sword(style):
+    """"talwar", or "tegha": Bahlol Khan's, nearly twice the breadth, gold at its root, with a guard over the knuckles."""
+    big = style == "tegha"
+    L, N = (.79, 24) if big else (.80, 18)
+    vs, fs = [], []
+    for i in range(N + 1):
+        f = i / N
+        c0 = grip + ax * (.075 + L * f) + cv * ((.150 if big else .115) * f ** 2.1)
+        w = .040 * (1 - .15 * f) * (1 if f < .80 else max(.03, 1 - ((f - .80) / .20) ** 1.7))
+        if big:                                       # swells toward the point, then is cut off at a slant
+            w = (.060 + .038 * math.sin(min(1, f / .82) * math.pi / 2) ** 2) * (1 if f < .82 else max(.03, 1 - ((f - .82) / .18) ** 1.35))
+        th = (.0055 if big else .0042) * (1 - .6 * f)
+        vs += [c0 + cv * w * .5, c0 + flat * th, c0 - cv * w * .5, c0 - flat * th]
+    for i in range(N):
+        a = i * 4
+        for k in range(4):
+            fs.append((a + k, a + (k + 1) % 4, a + 4 + (k + 1) % 4, a + 4 + k))
+    bl = new("blade", vs, fs); recalc(bl)
+    root = lambda p, n: GOLD if (p - grip).dot(ax) < .075 + L * 3.2 / N else (.60, .61, .65)
+    finish(bl, "metal", root if big else (.72, .72, .74), lambda c: {"RightHand": 1.0})
+    for p in bl.data.polygons:
+        p.use_smooth = False
+    hp = [bl]
+    def add(o, col=GOLD): finish(o, "metal", col, lambda c: {"RightHand": 1.0}); hp.append(o)
+    add(tube("grip", [grip + ax * t for t in (-.065, -.02, .03, .07)], lambda t: .0145 + .004 * math.sin(t * math.pi), 8), (.10, .035, .028) if big else GOLD)
+    q = .078 if big else .058
+    add(tube("quillon", [grip + ax * .078 + cv * t for t in np.linspace(-q, q, 7)], lambda t: (.011 if big else .0085) + .006 * abs(t * 2 - 1) ** 3, 7))
+    r = .040 if big else .031
+    add(tube("pommel", [grip + ax * -.070, grip + ax * -.066, grip + ax * -.060], r, 14))
+    if big:
+        add(tube("guard", [grip + ax * (.078 - .146 * t) + cv * (.030 + .044 * math.sin(math.pi * (.18 + .82 * t))) for t in np.linspace(0, 1, 8)], .0065, 6))
+        add(tube("spike", [grip + ax * -.070, grip + ax * -.085, grip + ax * -.102], lambda t: .012 * (1 - t) + .002, 8))
+    return hp
+
+
+hp = sword("tegha" if recipe == "bahlol" else "talwar")
+if recipe == "pratap":
+    arms["_tegha_RightHand"] = sword("tegha")
 
 # ---------------------------------------------------------------- baked shade: folds, armpits, under the chin, under the armour
 from mathutils.bvhtree import BVHTree as BT
@@ -879,12 +930,14 @@ def bake(objs, blockers):
             a = lo + (1 - lo) * min(1, val[l.vertex_index] * 1.12); c = ca.data[l.index].color
             w_ = (1, .93, .90) if kind_ == "skin" else (1, .97, 1)
             ca.data[l.index].color = tuple(min(1, x * a * (1 if a > .97 else w_[i])) for i, x in enumerate(c[:3])) + (1,)
-bake(parts + parts_stand, parts + parts_stand)
+worn = arms.get("_shield_LeftForeArm", [])
+bake(parts + parts_stand + worn, parts + parts_stand + worn)
+if "_gilt_LeftForeArm" in arms: bake(arms["_gilt_LeftForeArm"], parts + parts_stand + arms["_gilt_LeftForeArm"])
 if parts_ride: bake(parts_ride, parts_ride)
 
 # ---------------------------------------------------------------- merge by material, name, export
 for o in [o for o in bpy.data.objects if o.type == "MESH"]:
-    if o not in parts and o not in hp and o not in parts_stand and o not in parts_ride:
+    if o not in parts and o not in hp and not any(o in l_ for l_ in arms.values()) and o not in parts_stand and o not in parts_ride:
         bpy.data.objects.remove(o)
 
 
@@ -900,7 +953,7 @@ def join(lst, name):
 
 
 # one UV map name everywhere, or join() makes extra layers
-for o in parts + hp + parts_stand + parts_ride:
+for o in parts + hp + parts_stand + parts_ride + sum(arms.values(), []):
     if o.data.uv_layers:
         o.data.uv_layers[0].name = "UVMap"
         while len(o.data.uv_layers) > 1:
@@ -921,6 +974,7 @@ def group(lst, name):
 if parts_ride:                                       # the game shows one or the other
     group(parts_stand, "_skirt"); group(parts_ride, "_rideskirt")
 w = join(hp, recipe + "_weapon_RightHand")
+for n_, l_ in arms.items(): join(l_, recipe + n_)
 rig.data.pose_position = "POSE"
 for a in bpy.data.actions:                       # the importer appended the rig's name
     a.name = a.name.split("_")[0]

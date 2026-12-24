@@ -787,7 +787,9 @@ func _boss_down() -> void:
 	for w in band.men:
 		if w.clash == null:
 			w.hail(2.2)
-	await wait(2.4)
+	await wait(1.3)
+	await claim("kiladar_dhal", boss)
+	await wait(0.6)
 	await _surrender()
 	await wait(1.4)
 	complete("DEWAIR", "In 1582 Mewar's men came down from the hills and took the Mughal post at Dewair.\n\nOther posts in Mewar were given up after it. Chittor was not, and Pratap never won it back.\n\nThe commander, his duel and the look of the fort are invented.")

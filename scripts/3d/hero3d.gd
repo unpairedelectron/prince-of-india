@@ -27,6 +27,8 @@ var model_path := "res://assets/3d/characters/shivaji.glb"
 var state := S.MOVE
 var hp := MAX_HP
 var stamina := MAX_ST
+var _cut_k := 1.0               ## what he carries: his cuts, times this
+var _block_k := 1.0             ## and what a caught blow costs him
 var veer := 0.0
 var cam_yaw := 0.0              ## set by the camera rig every frame
 var input_enabled := true
@@ -90,11 +92,32 @@ func _ready() -> void:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	_play("idle")
-	_blade = Combat3D.blade_of(_model)
+	arm()
 	if not _blade.is_empty():
 		_trail = SwordTrail3D.new()
 		_trail.color = Color(1.0, 0.85, 0.55)
 		add_child(_trail)
+
+
+## Puts what he carries into his hands (WarPrizes). A model without spare arms
+## keeps its own, and gains nothing from them.
+func arm() -> void:
+	var tag := {"sword": "_weapon_", "shield": "_shield_"}
+	_cut_k = 1.0
+	_block_k = 1.0
+	for slot in tag:
+		var a: Dictionary = WarPrizes.ARMS[WarPrizes.carried(slot)]
+		if _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false).is_empty():
+			continue
+		tag[slot] = a.mesh
+		_cut_k *= float(a.get("cut", 1.0))
+		_block_k *= float(a.get("block", 1.0))
+	for id in WarPrizes.ARMS:
+		var a: Dictionary = WarPrizes.ARMS[id]
+		for mi in _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false):
+			(mi as Node3D).visible = tag[a.slot] == a.mesh
+	_blade = Combat3D.blade_of(_model, tag.sword)
+	_last_blade = []
 
 
 func _play(a: String, blend := 0.15, speed := 1.0) -> void:
@@ -608,7 +631,7 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 			if _swordsman:
 				_act("hit", 0.04, 0.7)
 		return
-	var res: String = f.take_hit({"damage": dmg * (3.0 if mount != null else 1.0), "heavy": heavy, "dir": d, "source": self})
+	var res: String = f.take_hit({"damage": dmg * _cut_k * (3.0 if mount != null else 1.0), "heavy": heavy, "dir": d, "source": self})
 	if res == "guarded":
 		# steel meets steel: sparks, a clang, and our blade is thrown back
 		contacts_steel += 1
@@ -777,7 +800,7 @@ func take_hit(info: Dictionary) -> String:
 			veer = minf(MAX_VEER, veer + 20.0)
 			veer_changed.emit(veer, MAX_VEER)
 			return "parried"
-		_use_stamina(14.0)
+		_use_stamina(14.0 * _block_k)
 		if stamina > 0.0:
 			Combat3D.sparks(at, from_dir.normalized(), 12)
 			Audio.sfx("block", 0.08, -2.0)

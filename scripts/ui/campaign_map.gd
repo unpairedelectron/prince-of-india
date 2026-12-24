@@ -125,12 +125,16 @@ func _place_panel() -> void:
 	_panel.position = Vector2(size.x - PANEL_W - 40 - edge.right, (size.y - _panel.size.y) * 0.5)
 
 
-func choose(i: int) -> void:
-	chosen = i
-	var s: Dictionary = places[i]
+func _clear() -> void:
 	for c in _box.get_children():
 		_box.remove_child(c)
 		c.queue_free()
+
+
+func choose(i: int) -> void:
+	chosen = i
+	var s: Dictionary = places[i]
+	_clear()
 	var is_won := MewarCampaign.won(s.id)
 	_box.add_child(UiKit.label(s.name, 38, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
 	_box.add_child(UiKit.label(s.when, 20, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
@@ -139,7 +143,11 @@ func choose(i: int) -> void:
 		_box.add_child(_para(s.army, 18, Game.C_SAFFRON))
 	_box.add_child(_para(s.tag + ("\nMen coming over to Pratap: GAMEPLAY - FICTIONAL" if is_won and s.has("army") else ""), 14, Color(Game.C_GOLD, 0.85)))
 	var go: Button = null
+	if s.has("prize") and not WarPrizes.owned(s.prize):
+		_box.add_child(_prize(s.prize, is_won))
 	if s.scene != "":
+		if WarPrizes.any_won():
+			_box.add_child(_carrying())
 		go = UiKit.button(s.get("again", "Ride again") if is_won else s.get("go", "Ride out"), func():
 			Audio.stop_all_loops()
 			Game.goto(s.scene), 0)
@@ -151,6 +159,90 @@ func choose(i: int) -> void:
 	else:
 		_pins[i].grab_focus.call_deferred()
 	_place_panel.call_deferred()
+
+
+## What is to be won there.
+func _prize(id: String, is_won: bool) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(_picture(id, 78))
+	var a: Dictionary = WarPrizes.ARMS[id]
+	var l := _para(("Still to be taken: " if is_won else "To be won: ") + "%s.\n%s." % [a.name, a.line], 17, Color("ffe2a6"))
+	l.custom_minimum_size.x = PANEL_W - 46 - 90
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(l)
+	return row
+
+
+func _picture(id: String, px: int) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = WarPrizes.picture(id)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(px, px)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## His sword and shield as they are now; a tap opens the choice.
+func _carrying() -> Button:
+	var b := UiKit.button("", _arms, 0)
+	b.name = "Carrying"
+	b.custom_minimum_size.y = 76
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_picture(WarPrizes.carried("sword"), 64))
+	row.add_child(_picture(WarPrizes.carried("shield"), 64))
+	row.add_child(UiKit.label("Change arms", 20, Color("f3e3c0")))
+	b.add_child(row)
+	return b
+
+
+## Pratap's arms: one of each, chosen before he sets out.
+func _arms() -> void:
+	_clear()
+	_box.add_child(UiKit.label("Pratap's arms", 34, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
+	for slot in ["sword", "shield"]:
+		for id in WarPrizes.in_slot(slot):
+			_box.add_child(_arm_button(id))
+	_box.add_child(UiKit.label("Arms taken in battle: GAMEPLAY - FICTIONAL", 14, Color(Game.C_GOLD, 0.85), HORIZONTAL_ALIGNMENT_LEFT))
+	var done := UiKit.button("Done", func(): choose(chosen), 0)
+	_box.add_child(done)
+	done.grab_focus.call_deferred()
+	_place_panel.call_deferred()
+
+
+func _arm_button(id: String) -> Button:
+	var a: Dictionary = WarPrizes.ARMS[id]
+	var on := WarPrizes.carried(a.slot) == id
+	var b := UiKit.button("", func():
+		WarPrizes.carry(id)
+		Audio.sfx("block" if a.slot == "shield" else "swing", 0.05, -10.0)
+		_arms(), 0)
+	b.name = "Arm_" + id
+	b.custom_minimum_size.y = 84
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 10
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_picture(id, 72))
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", -2)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(UiKit.label(a.name, 20, Color("fff0cc") if on else Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
+	words.add_child(UiKit.label(a.line, 14, Color(0.9, 0.85, 0.75, 0.9), HORIZONTAL_ALIGNMENT_LEFT))
+	if on:
+		words.add_child(UiKit.label("CARRIED", 14, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
+	row.add_child(words)
+	b.add_child(row)
+	if not on:
+		row.modulate = Color(0.78, 0.76, 0.74)
+	return b
 
 
 func _para(t: String, px: int, c: Color) -> Label:

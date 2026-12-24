@@ -439,10 +439,6 @@ func _boss_down() -> void:
 	slowmo(0.25, 1.2)
 	hud.toast("BAHLOL KHAN FALLS", 2.6)
 	Audio.sfx("victory", 0.0, -4.0)
-	for w in _walls:
-		w.queue_free()
-	_walls.clear()
-	cam.bounds = Vector2(-INF, INF)
 	# anyone left behind on the road is out of this
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if f.alive() and f.global_position.x < ARENA.y + 4.0:
@@ -450,7 +446,13 @@ func _boss_down() -> void:
 	for w in band.men:
 		if w.clash == null:
 			w.hail(2.2)
-	await wait(2.4)
+	await wait(1.3)
+	await claim("khan_tegha", boss)
+	for w in _walls:
+		w.queue_free()
+	_walls.clear()
+	cam.bounds = Vector2(-INF, INF)
+	await wait(0.6)
 	await _khan_men_come_over()
 	_escape()
 

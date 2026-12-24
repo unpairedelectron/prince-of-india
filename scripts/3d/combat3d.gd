@@ -221,17 +221,17 @@ static func rumble(shake: float, ms := 0) -> void:
 
 ## Where the sword sits in a model: the bone it is skinned to and the hilt and
 ## tip in that bone's space. {} if the model has no weapon mesh.
-static func blade_of(model: Node) -> Dictionary:
+static func blade_of(model: Node, tag := "_weapon_") -> Dictionary:
 	var sk: Skeleton3D = model.find_child("Skeleton3D", true, false)
 	if sk == null:
 		return {}
 	var mi: MeshInstance3D = null
 	for c in sk.get_children():
-		if c is MeshInstance3D and String(c.name).contains("_weapon_"):
+		if c is MeshInstance3D and String(c.name).contains(tag):
 			mi = c
 	if mi == null or mi.mesh == null:
 		return {}
-	var bone := sk.find_bone(String(mi.name).get_slice("_weapon_", 1))
+	var bone := sk.find_bone(String(mi.name).get_slice(tag, 1))
 	if bone < 0:
 		return {}
 	var rest := sk.get_bone_global_rest(bone)
@@ -246,6 +246,16 @@ static func blade_of(model: Node) -> Dictionary:
 	var inv := rest.affine_inverse()
 	var tip := inv * far
 	return {"skeleton": sk, "bone": bone, "tip": tip, "hilt": tip * 0.18, "mesh": mi}
+
+
+## A sword or shield that is a mesh of its own: {"mesh", "skeleton", "bone"}.
+static func arm_of(model: Node, tag: String) -> Dictionary:
+	for mi in model.find_children("*" + tag + "*", "MeshInstance3D", true, false):
+		var sk := mi.get_parent() as Skeleton3D
+		var bone := sk.find_bone(String(mi.name).get_slice(tag, 1)) if sk else -1
+		if bone >= 0:
+			return {"mesh": mi, "skeleton": sk, "bone": bone}
+	return {}
 
 
 static func blade_world(b: Dictionary) -> Array:
