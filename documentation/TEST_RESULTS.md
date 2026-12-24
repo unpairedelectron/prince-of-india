@@ -117,3 +117,19 @@ full horse course, dismount, multi-touch (move + jump together), mission complet
 ## Known issues
 - All art and audio are placeholders (see ASSET_MANIFEST.md). Mounted enemy soldiers are not implemented (scope).
 - Godot prints harmless "resources still in use at exit" warnings.
+
+## Milestone 6 - daily loop, Endless, 3D Arena, game feel (Godot 4.5.1)
+| Suite | Result |
+|---|---|
+| smoke | OK, 0 bad |
+| combat_test | 28/28 |
+| meta_test (streak, quests, achievements, mastery, Endless, Raid) | 20/20 |
+| screens3d (3D fort + 3D Arena) | 11/11 |
+| playtest_campaign, chapter-2 levels + Gauntlet, "good" bot, Normal | 9/9 completed |
+
+Deaths with the "good" bot (reacts like a practised player, not perfectly), Normal:
+Kumbhalgarh 0, Bhamashah 1, Agra 3, Sinhagad 6 -> **1** after easing its last arena wave, Kalpi 1, Gwalior 1,
+Fireboats 3, Hills 2. **Gauntlet 21 -> 4-6** (two seeds) after replacing the brute + musket wave and the boss's brute add
+(the "perfect" bot: 0). Turning the new lights/bloom off made no difference, so effects were not the cause.
+
+Not verified: phones (frame rate with lights on mid-range Android), purchases and Play Games on a device, human players.

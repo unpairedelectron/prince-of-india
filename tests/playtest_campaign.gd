@@ -46,6 +46,7 @@ func _ready() -> void:
 func _play(id: String) -> void:
 	Game.reset_progress()
 	Game.settings.touch_controls = "off"
+	Game.settings.effects = OS.get_environment("BOT_FX") if OS.has_environment("BOT_FX") else "high"
 	Game.progress.missions_completed = []
 	for h in Campaigns.HERO_ORDER:   # open every hero; the level under test stays uncompleted
 		if Campaigns.HEROES[h].levels[0] != id:
