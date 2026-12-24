@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(out))
 
 GOLD, STEEL, DARK = (0.78, 0.56, 0.22), (0.50, 0.50, 0.52), (0.16, 0.13, 0.12)
 SILVER = (0.66, 0.66, 0.69)
+BRONZE = (0.58, 0.33, 0.13)
 R = {
     "pratap": dict(robe=(0.042, 0.045, 0.145), trim=GOLD, pants=(0.80, 0.74, 0.62), sash=(0.52, 0.07, 0.05), boots=(0.17, 0.085, 0.045),
         head="pagri", turban=(0.80, 0.42, 0.09), band=(0.55, 0.07, 0.05), plate=(0.33, 0.31, 0.31), cloak=(0.50, 0.055, 0.045), face="moustache",
@@ -61,6 +62,14 @@ R = {
     "salar": dict(robe=(0.022, 0.120, 0.140), trim=SILVER, pants=(0.42, 0.38, 0.31), sash=(0.46, 0.09, 0.15), boots=(0.09, 0.05, 0.035),
         head="pagri", turban=(0.66, 0.63, 0.55), band=(0.03, 0.20, 0.22), plate=(0.44, 0.45, 0.48), cloak=(0.150, 0.040, 0.080), face="beard",
         brocade=True, shield=(0.055, 0.075, 0.085), keep=0.5),
+    # Abdullah Khan, who held Kumbhalgarh in the later accounts (his look is invented): aubergine and bronze, dark iron, a slate cloak, greying
+    "abdulla": dict(robe=(0.130, 0.026, 0.085), trim=BRONZE, pants=(0.36, 0.33, 0.29), sash=(0.50, 0.31, 0.06), boots=(0.08, 0.045, 0.03),
+        head="helmet", turban=(0.20, 0.20, 0.22), band=BRONZE, plate=(0.26, 0.26, 0.29), cloak=(0.120, 0.150, 0.210), face="beard", beard=(0.34, 0.33, 0.32), plume=True,
+        brocade=True, shield=(0.10, 0.045, 0.030), keep=0.5),
+    # Bhamashah, Pratap's minister and treasurer, who also led men (his look is invented): white and gold, a rose pagri, a wine shawl
+    "bhama": dict(robe=(0.74, 0.69, 0.58), trim=GOLD, pants=(0.72, 0.67, 0.57), sash=(0.46, 0.035, 0.115), boots=(0.17, 0.085, 0.045),
+        head="pagri", turban=(0.74, 0.17, 0.24), band=GOLD, plate=None, cloak=(0.330, 0.022, 0.070), face="beard", beard=(0.30, 0.27, 0.25),
+        brocade=True, shield=(0.11, 0.055, 0.035), keep=0.42),
 }[recipe]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -762,7 +771,7 @@ for sg in (-1, 1):                                             # swept out and u
             for k in range(6):
                 s_ = k / 5; x = x0 + L * s_
                 e = max(0, x - .036)
-                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol", "kiladar", "salar") else e * .25), .0035 + .0022 * row + .003 * s_))
+                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol", "kiladar", "salar", "abdulla") else e * .25), .0035 + .0022 * row + .003 * s_))
                 pts[-1].x = sg * x
             lock(pts, .0050 if recipe == "pratap" else .0060, Vector((sg * .25, -1, .15)), rnd.uniform(.75, 1.35))
 if full:                                                       # rows from ear to ear along the jaw, combed down
@@ -920,9 +929,42 @@ far = max(wv, key=lambda v: (v - grip).length)
 ax = (far - grip).normalized()
 flat = ax.cross(Vector((0, 1, 0))).normalized()
 cv = flat.cross(ax).normalized()
+def gurz():
+    """Abdullah Khan's mace: a dark steel shaft and a head of eight flanges, bronze at every joint."""
+    got = []
+    def add(o, col): finish(o, "metal", col, lambda c: {"RightHand": 1.0}); got.append(o)
+    at = lambda t: grip + ax * t
+    IRON = (.34, .34, .37)
+    add(tube("shaft", [at(t) for t in (-.10, .0, .10, .30, .48, .60)], lambda t: .0135 + .0015 * t, 9), IRON)
+    add(tube("grip", [at(t) for t in (-.080, -.03, .03, .085)], lambda t: .0165 + .0035 * math.sin(t * math.pi), 9), (.13, .035, .030))
+    for t, r in ((-.092, .023), (.092, .023), (.30, .019), (.505, .027)):
+        add(tube("ring", [at(t - .010), at(t), at(t + .010)], lambda k, r=r: r * (.80 + .20 * math.sin(k * math.pi)), 12), BRONZE)
+    add(tube("pommel", [at(-.128), at(-.116), at(-.104), at(-.094)], lambda k: .010 + .017 * math.sin(k * math.pi * .8), 12), BRONZE)
+    add(tube("core", [at(t) for t in (.505, .54, .60, .66, .695)], lambda k: .020 + .016 * math.sin(k * math.pi), 12), IRON)
+    P = [(.512, .024), (.540, .050), (.575, .073), (.610, .080), (.645, .070), (.675, .046), (.692, .022)]
+    vs, fs = [], []
+    for k in range(8):                                 # the flanges
+        a = 2 * math.pi * k / 8
+        d, e = cv * math.cos(a) + flat * math.sin(a), flat * math.cos(a) - cv * math.sin(a)
+        m = len(vs)
+        for t, r in P:
+            vs += [at(t) + d * .012 + e * .0060, at(t) + d * r + e * .0022, at(t) + d * r - e * .0022, at(t) + d * .012 - e * .0060]
+        for i in range(len(P) - 1):
+            for q in range(4):
+                fs.append((m + i * 4 + q, m + i * 4 + (q + 1) % 4, m + (i + 1) * 4 + (q + 1) % 4, m + (i + 1) * 4 + q))
+        fs += [(m, m + 1, m + 2, m + 3), tuple(m + (len(P) - 1) * 4 + q for q in (3, 2, 1, 0))]
+    o = new("flanges", vs, fs); recalc(o)
+    add(o, lambda p, n: BRONZE if (p - grip - ax * (p - grip).dot(ax)).length > .058 else (.46, .46, .49))
+    for p in o.data.polygons: p.use_smooth = False
+    add(tube("finial", [at(.690), at(.704), at(.722), at(.748)], lambda k: .020 * (1 - k) ** .7 + .002, 10), BRONZE)
+    return got
+
+
 def sword(style):
     """"talwar"; "tegha": Bahlol Khan's, nearly twice the breadth, gold at its root, with a guard over the knuckles;
     "shamshir": the column captain's, slender and deeply curved, silver, with a pistol grip of pale jade."""
+    if style == "gurz":
+        return gurz()
     big, slim = style == "tegha", style == "shamshir"
     L, N = (.79, 24) if big else ((.84, 24) if slim else (.80, 18))
     vs, fs = [], []
@@ -965,10 +1007,11 @@ def sword(style):
     return hp
 
 
-hp = sword({"bahlol": "tegha", "salar": "shamshir"}.get(recipe, "talwar"))
+hp = sword({"bahlol": "tegha", "salar": "shamshir", "abdulla": "gurz"}.get(recipe, "talwar"))
 if recipe == "pratap":
     arms["_tegha_RightHand"] = sword("tegha")
     arms["_shamshir_RightHand"] = sword("shamshir")
+    arms["_gurz_RightHand"] = sword("gurz")
 
 # ---------------------------------------------------------------- baked shade: folds, armpits, under the chin, under the armour
 from mathutils.bvhtree import BVHTree as BT

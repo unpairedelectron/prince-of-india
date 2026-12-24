@@ -51,7 +51,7 @@ func _fall(from: Transform3D, shield: bool) -> void:
 		face = line[1]
 		goal_long = Vector3(0.34, -1, -0.12).normalized()     # point down, its broad side to us
 		goal_face = Vector3(0.1, 0, 1).normalized()
-		lift = line[3] * k.y * 0.5 * 0.93 - 0.17
+		lift = line[3] * k.y * 0.5 * 0.93 - (0.03 if WarPrizes.ARMS[id].has("head") else 0.17)      # a mace rests on its head
 	var turned := _frame(goal_long, goal_face) * _frame(long, face).inverse()
 	var a := from.basis.orthonormalized()
 	var start := from * mid
@@ -90,6 +90,10 @@ func _blade_line() -> Array:
 	for p in v:
 		if p.distance_squared_to(tip) > butt.distance_squared_to(tip):
 			butt = p
+	if WarPrizes.ARMS.has(id) and WarPrizes.ARMS[id].has("head"):      # the thick end is not the hilt
+		var t := tip
+		tip = butt
+		butt = t
 	var long := (tip - butt).normalized()
 	var bow := Vector3.ZERO                      # the way the blade curves
 	for p in v:

@@ -13,6 +13,10 @@ const GALLERY := [
 	["The raid in the rains", "GAMEPLAY - FICTIONAL", "Raids on supply columns are often mentioned in retellings, but we have found no account of one like this. The high path, the column and its ponies, the captain (a qafila-salar is the leader of a caravan), the bridge and the duel are invented."],
 	["Dewair", "HISTORICAL RECORD", "In 1582 Mewar's forces attacked the Mughal post at Dewair, in the hills north of Kumbhalgarh, and took it. Other imperial posts in Mewar were given up afterwards. Pratap later ruled from Chavand and died in 1597."],
 	["The Kiladar", "GAMEPLAY - FICTIONAL", "Retellings name different men as the commander at Dewair, and some seem to mix it with a later battle there in 1606. So the game gives him no name: a kiladar is simply the keeper of a fort. He, his duel, the ram, the beacon and the look of the fort are invented."],
+	["Kumbhalgarh won back", "HISTORICAL RECORD", "Shahbaz Khan took the fort for Akbar in April 1578; Pratap had left it before it fell. Mewar held it again in the years after Dewair. Writers differ on the year (1583 and 1585 are both given), and some say the garrison left without a fight. The night climb, the guns, the opened gate and the duel are invented."],
+	["Abdullah Khan", "GAMEPLAY - FICTIONAL", "Several general histories name an Abdullah Khan as the commander who lost Kumbhalgarh; we have not found this in a scholarly source yet. His look, his mace and his duel are invented."],
+	["Bhamashah", "HISTORICAL RECORD", "Pratap's minister and treasurer, remembered for giving his fortune to the struggle after Haldighati, and named in accounts as a leader of men with his brother Tarachand. We know of no account that places him at Kumbhalgarh: that he leads the climbers here is invented."],
+	["The great lamps", "TRADITIONAL ACCOUNT", "Folklore says that Rana Kumbha burned huge lamps on the fort, fed with ghee and cotton, so that the farmers in the valley could work by night. That Pratap lights one again in this game is invented."],
 	["Chhatrapati Shivaji Maharaj", "HISTORICAL RECORD", "Shivaji Bhonsle (1630-1680) built an independent Maratha kingdom in the Sahyadri mountains from a chain of hill forts, and was crowned Chhatrapati at Raigad in 1674. He is remembered for his forts, his navy and his administration."],
 	["Ganimi Kava", "HISTORICAL RECORD", "The Maratha way of war: speed, surprise, knowledge of the hills, and refusing battle on the enemy's terms."],
 	["Pavan Khind", "HISTORICAL RECORD", "The pass where Baji Prabhu Deshpande's rear guard held off the pursuit in July 1660 so that Shivaji could reach Vishalgad."],
@@ -24,7 +28,7 @@ const GALLERY := [
 	["Hakim Khan Sur", "HISTORICAL RECORD", "An Afghan commander in Mewar's service. He led the vanguard at Haldighati and died in the battle. His look and what he does in the game are invented."],
 	["Kunwar Amar Singh", "TRADITIONAL ACCOUNT", "Pratap's eldest son, Maharana after him from 1597. Several accounts give him one wing of the army at Dewair in 1582; we have not found this in a scholarly source yet. His look and what he does in the game are invented."],
 	["Bahlol Khan's men", "GAMEPLAY - FICTIONAL", "In this game some of Bahlol Khan's men lay down their swords and join Pratap. No record of that is known to us. The soldiers who march with him here are invented."],
-	["Arms taken in battle", "GAMEPLAY - FICTIONAL", "The tegha, a broad curved sword, the shamshir, a slender one, and the dhal, a round shield, are real kinds of arms. The ones that Pratap takes from his beaten opponents in this game, and what they do for him, are invented."],
+	["Arms taken in battle", "GAMEPLAY - FICTIONAL", "The tegha, a broad curved sword, the shamshir, a slender one, the gurz, a flanged mace, and the dhal, a round shield, are real kinds of arms. The ones that Pratap takes from his beaten opponents in this game, and what they do for him, are invented."],
 	["About this game", "GAMEPLAY - FICTIONAL", "Level layouts, traps, ordinary soldiers and the way every duel is fought are invented. These were wars between kingdoms and empires, with people of many communities on every side; no opponent in the game stands for a faith or a people."],
 ]
 
@@ -39,6 +43,7 @@ const CHAPTERS := [
 	["haldighati", "Haldighati", "Maharana Pratap and Chetak, 1576", "res://scenes/side/haldighati.tscn"],
 	["hills", "The Aravalli Hills", "Rana Punja and the raid in the rains, 1576", "res://scenes/side/hills.tscn"],
 	["dewair", "Dewair", "Mewar comes down from the hills, 1582", "res://scenes/side/dewair.tscn"],
+	["kumbhalgarh", "Kumbhalgarh", "Over the great wall by night, after Dewair", "res://scenes/side/kumbhalgarh.tscn"],
 	["sinhagad", "Sinhagad", "Tanaji and the night climb, 1670", ""],
 	["jhansi", "Jhansi", "Rani Lakshmibai's leap from the fort, 1858", ""],
 	["saraighat", "Saraighat", "Lachit Borphukan on the Brahmaputra, 1671", ""],
@@ -120,10 +125,10 @@ func _ready() -> void:
 		_menu.add_child(UiKit.button("Test: the duel", func():
 			Haldighati.start_at = "duel"
 			_play_haldighati(), 330))
-		_menu.add_child(UiKit.button("Test: the ambush", func():
+		_menu.add_child(UiKit.button("Test: the climb", func():
 			Audio.stop_all_loops()
-			Hills.start_at = "ambush"
-			Game.goto("res://scenes/side/hills.tscn"), 330))
+			Kumbhalgarh.start_at = "climb"
+			Game.goto("res://scenes/side/kumbhalgarh.tscn"), 330))
 	(_menu.get_child(0) as Button).grab_focus()
 	var edge := UiKit.safe_margins(get_viewport()) if OS.has_feature("mobile") else {"left": 0.0, "right": 0.0}
 	title.position.x += edge.left
@@ -143,7 +148,7 @@ func _ready() -> void:
 		if asked.has("map"):
 			Game.goto.call_deferred(Game.SCENE_MAP)
 			return
-		for chapter in ["hills", "dewair"]:
+		for chapter in ["hills", "dewair", "kumbhalgarh"]:
 			if asked.has(chapter):
 				Audio.stop_all_loops()
 				Game.goto.call_deferred("res://scenes/side/%s.tscn" % chapter)

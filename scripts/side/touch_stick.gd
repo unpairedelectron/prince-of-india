@@ -12,6 +12,7 @@ var radius := 105.0
 var home := Vector2.ZERO           ## where the pad rests
 var zone := Rect2()                ## where a thumb may pick it up
 var back_only := false             ## in the saddle: only pulling back does anything
+var ladder := false                ## on a ladder: up and down (a thumb pushed forward counts as up)
 
 var _finger := -1
 var _knob := Vector2.ZERO          ## -1..1
@@ -46,6 +47,13 @@ func _lean(at: Vector2) -> void:
 
 
 func _press() -> void:
+	if ladder:
+		var up := maxf(-_knob.y, _knob.x) if _knob.y < 0.35 else -_knob.y
+		for a in ["move_left", "move_right", "move_up", "move_down"]:
+			Input.action_release(a)
+		if absf(up) > DEAD:
+			Input.action_press("move_up" if up > 0.0 else "move_down", minf(1.0, absf(up) * 1.3))
+		return
 	var v := value()
 	if back_only:
 		v = minf(v, 0.0)
@@ -83,7 +91,11 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, radius, Color(0.1, 0.08, 0.18, 0.42 * a + (0.12 if on else 0.0)))
 	draw_arc(Vector2.ZERO, radius - 2, 0, TAU, 56, Color(Game.C_GOLD, 0.8 * a + (0.2 if on else 0.0)), 3.0, true)
 	var c := Color(1, 0.93, 0.8, minf(1.0, a + 0.15))
-	for sd in ([-1.0] if back_only else [-1.0, 1.0]):
+	for sd in ([-1.0, 1.0] if ladder else []):
+		var lit := 1.0 if -_knob.y * sd > DEAD else 0.6
+		var h: float = -sd * radius * 0.80
+		draw_polyline(PackedVector2Array([Vector2(-13, h + sd * 9), Vector2(0, h - sd * 4), Vector2(13, h + sd * 9)]), Color(c, c.a * lit), 5.0, true)
+	for sd in ([] if ladder else ([-1.0] if back_only else [-1.0, 1.0])):
 		var lit := 1.0 if _knob.x * sd > DEAD else 0.6
 		var x: float = sd * radius * 0.80
 		draw_polyline(PackedVector2Array([Vector2(x - sd * 9, -13), Vector2(x + sd * 4, 0), Vector2(x - sd * 9, 13)]), Color(c, c.a * lit), 5.0, true)

@@ -29,6 +29,8 @@ var _btn := {}
 var _prompt: Label
 var _pause_btn: Button
 var riding := false
+var climbing := false
+var only: Array = []               ## at the gun: nothing to press but these
 var _horse := ""
 var _cine := false
 
@@ -192,6 +194,7 @@ func _build_touch() -> void:
 		_stick = TouchStick.new()
 		_pads.add_child(_stick)
 	_stick.radius = 105.0 * k
+	_stick.ladder = climbing
 	_stick.home = bl + Vector2(135, -135) * k
 	_stick.zone = Rect2(0, vs.y * 0.38, vs.x * 0.42, vs.y * 0.62)
 	_stick.release()
@@ -202,6 +205,26 @@ func set_riding(on: bool) -> void:
 	riding = on
 	if _stick:
 		_stick.back_only = on
+		_stick.release()
+	_show_buttons(true)
+
+
+## On a ladder the pad goes up and down, and there is nothing to swing at.
+func set_climbing(on: bool) -> void:
+	climbing = on
+	for a in ["move_left", "move_right", "move_up", "move_down"]:
+		Input.action_release(a)
+	if _stick:
+		_stick.release()
+		_stick.ladder = on
+		_stick.queue_redraw()
+	_show_buttons(true)
+
+
+## Shows just these buttons and no pad; an empty list brings everything back.
+func show_only(keys: Array) -> void:
+	only = keys
+	if _stick and not keys.is_empty():
 		_stick.release()
 	_show_buttons(true)
 
@@ -219,10 +242,14 @@ func horse_button(label: String) -> void:
 
 func _show_buttons(on: bool) -> void:
 	if _stick:
-		_stick.visible = on and not _cine
+		_stick.visible = on and not _cine and only.is_empty()
 	for k in _btn:
 		var show := on and not _cine
 		if k == "dodge" and riding:
+			show = false
+		if climbing and k in ["attack", "jump", "special"]:
+			show = false
+		if not only.is_empty() and k not in only:
 			show = false
 		if k == "horse" and _horse == "":
 			show = false

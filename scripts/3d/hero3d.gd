@@ -30,6 +30,7 @@ var stamina := MAX_ST
 var _cut_k := 1.0               ## what he carries: his cuts, times this
 var _block_k := 1.0             ## and what a caught blow costs him
 var _tire_k := 1.0              ## and what a cut costs him
+var _shake_k := 1.0             ## and how hard it shakes a commander's guard
 var hidden := false             ## in tall grass: watchers see him only from close by
 var _push_t := 0.0
 var veer := 0.0
@@ -110,6 +111,7 @@ func arm() -> void:
 	_cut_k = 1.0
 	_block_k = 1.0
 	_tire_k = 1.0
+	_shake_k = 1.0
 	for slot in tag:
 		var a: Dictionary = WarPrizes.ARMS[WarPrizes.carried(slot)]
 		if _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false).is_empty():
@@ -118,6 +120,7 @@ func arm() -> void:
 		_cut_k *= float(a.get("cut", 1.0))
 		_block_k *= float(a.get("block", 1.0))
 		_tire_k *= float(a.get("tire", 1.0))
+		_shake_k *= float(a.get("shake", 1.0))
 	for id in WarPrizes.ARMS:
 		var a: Dictionary = WarPrizes.ARMS[id]
 		for mi in _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false):
@@ -662,7 +665,7 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 			if _swordsman:
 				_act("hit", 0.04, 0.7)
 		return
-	var res: String = f.take_hit({"damage": dmg * _cut_k * (3.0 if mount != null else 1.0), "heavy": heavy, "dir": d, "source": self})
+	var res: String = f.take_hit({"damage": dmg * _cut_k * (3.0 if mount != null else 1.0), "heavy": heavy, "dir": d, "source": self, "shake": _shake_k})
 	if res == "guarded":
 		# steel meets steel: sparks, a clang, and our blade is thrown back
 		contacts_steel += 1
@@ -831,7 +834,7 @@ func take_hit(info: Dictionary) -> String:
 			veer = minf(MAX_VEER, veer + 20.0)
 			veer_changed.emit(veer, MAX_VEER)
 			return "parried"
-		_use_stamina(14.0 * _block_k)
+		_use_stamina(14.0 * _block_k * float(info.get("weight", 1.0)))
 		if stamina > 0.0:
 			Combat3D.sparks(at, from_dir.normalized(), 12)
 			Audio.sfx("block", 0.08, -2.0)

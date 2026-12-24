@@ -444,6 +444,9 @@ def stores():
 UVS = {"stone": 2.6, "trim": 2.0, "wood": 1.2, "cloth": 1.0}
 
 
+LEAST = {}          # the darkest a part may be shaded: big plain walls take blots from what stands on them
+
+
 def finish(name, p, cut=1.3):
     objs = []
     for m, b in p.b.items():
@@ -465,6 +468,19 @@ def finish(name, p, cut=1.3):
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0005)
         bmesh.ops.triangulate(bm, faces=bm.faces)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces) if m not in ("dark",) else None
+        seen = set()                                                 # paving is loose sheets: those lie face up
+        for f0 in bm.faces if m != "dark" else ():
+            if f0 in seen:
+                continue
+            isle, todo = [], [f0]; seen.add(f0)
+            while todo:
+                f = todo.pop(); isle.append(f)
+                for e in f.edges:
+                    for g in e.link_faces:
+                        if g not in seen:
+                            seen.add(g); todo.append(g)
+            if all(f.normal.z < -.9 for f in isle):
+                bmesh.ops.reverse_faces(bm, faces=isle)
         bm.to_mesh(o.data); bm.free()
         k = len(allv)
         allv += [v.co.copy() for v in o.data.vertices]
@@ -507,7 +523,7 @@ def finish(name, p, cut=1.3):
                         if r[0] is not None:
                             hit += w * (1 - r[3] / 2.4) ** .5
                     ao = 1 - hit / tot
-                    cache[key] = max(.12, min(1, .22 + .85 * ao))
+                    cache[key] = max(LEAST.get(name, .12), min(1, .22 + .85 * ao))
                 c = cache[key]
                 ca.data[li].color_srgb = (c, c, c, 1)
         me.color_attributes.active_color = ca
@@ -528,5 +544,6 @@ def finish(name, p, cut=1.3):
 
 PARTS = {"wall": wall, "bastion": bastion, "gatehouse": gatehouse, "door_l": lambda: door(1), "door_r": lambda: door(-1), "hall": hall, "gallery": gallery,
          "chhatri": chhatri, "ram": ram, "ram_log": ram_log, "gun": gun, "brazier": brazier, "beacon": beacon, "stores": stores}
-for n in (only or PARTS):
-    finish(n, PARTS[n]())
+if __name__ == "__main__":
+    for n in (only or PARTS):
+        finish(n, PARTS[n]())

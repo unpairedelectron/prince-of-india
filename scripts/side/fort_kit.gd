@@ -5,6 +5,7 @@ extends Node3D
 ## repeat are drawn in batches like the scenery.
 
 const DIR := "res://assets/env/fort/"
+const KUMBHAL := "res://assets/env/kumbhal/" ## build_kumbhal.py: the great wall, gate, palace, lamp
 const HILLS := "res://assets/env/hills/"     ## build_hills.py: platform, bridge, logs, sacks
 const CHUNK := 40.0
 ## colour, and what the shader should make of it (1 stone, 0.5 wood, 0 plain)
@@ -46,7 +47,12 @@ static func part(piece: String) -> ArrayMesh:
 		return _parts[piece]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n: Node3D = (load((DIR if ResourceLoader.exists(DIR + piece + ".glb") else HILLS) + piece + ".glb") as PackedScene).instantiate()
+	var from := DIR
+	for d in [DIR, KUMBHAL, HILLS]:
+		if ResourceLoader.exists(d + piece + ".glb"):
+			from = d
+			break
+	var n: Node3D = (load(from + piece + ".glb") as PackedScene).instantiate()
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for s in mi.mesh.get_surface_count():

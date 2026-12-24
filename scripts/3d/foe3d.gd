@@ -24,6 +24,8 @@ signal read_him
 signal errand_done
 ## The captain has lost half his strength: the level says what he does about it.
 signal turned
+## his great blow missed, and the weapon is stuck in the ground
+signal held_fast
 ## A man on watch has seen the hero.
 signal spotted(foe: Foe3D)
 
@@ -104,6 +106,8 @@ var _look := 0.0
 var _away := 3.0             ## looks up the road for this long,
 var _back := 1.6             ## then back over his shoulder for this long
 var _eye: Sprite3D
+var weight := 1.0            ## captain: what catching his blow costs, times this (a mace)
+var sticks := 0.0            ## and if his great blow finds only air, he is held fast for this long
 var quiet := false           ## 2.5D: no name label over the head (the HUD shows it)
 
 
@@ -485,7 +489,7 @@ func _physics_process(delta: float) -> void:
 				if hero and dist < reach + 0.45 and absf(hero.global_position.y - global_position.y) < 1.5 \
 						and (-global_transform.basis.z).angle_to(to.normalized()) < deg_to_rad(70):
 					var dmg: float = (damage if not has_meta("melee") else 6.0) * (c[3] if archetype != "brute" else 1.0)
-					hero.take_hit({"damage": dmg, "dir": to.normalized(), "source": self, "unblockable": _unblockable(), "knock": _unblockable()})
+					hero.take_hit({"damage": dmg, "dir": to.normalized(), "source": self, "unblockable": _unblockable(), "knock": _unblockable(), "weight": weight})
 				if hero and hero.hp >= before and hero.state != Hero3D.S.BLOCK:
 					_seen = 0                    # his blow was avoided: the opening is earned
 					_open = true
@@ -501,11 +505,20 @@ func _physics_process(delta: float) -> void:
 				else:
 					_chain = []
 					_go(S.RECOVER)
+					if sticks > 0.0 and _open and CUTS[_cut][4]:
+						set_meta("reload", sticks)
+						set_meta("held", true)
+						_anim.pause()                    # bent over it, pulling
+						held_fast.emit()
 		S.RECOVER:
 			_brake(delta)
-			_play("guard" if _swordsman and not ranged else "idle")
+			if has_meta("held"):
+				_model.position.x = sin(_t * 26.0) * 0.012
+			else:
+				_play("guard" if _swordsman and not ranged else "idle")
 			if _t > (1.2 if archetype == "brute" else float(get_meta("reload", 0.6))):
 				remove_meta("reload")
+				remove_meta("held")
 				_cool = randf_range(0.9, 1.7) * (0.6 if archetype == "captain" else 1.0)
 				state = S.CHASE
 		S.STAGGER:
@@ -682,6 +695,9 @@ func _tip() -> Vector3:
 
 func _go(s: S) -> void:
 	state = s
+	if has_meta("held"):
+		remove_meta("held")
+		_model.position.x = 0.0
 	if _hold and s != S.TELEGRAPH and _hold.bent():     # struck while he aims: the arrow is not loosed
 		_hold.loose()
 	_t = 0.0
@@ -896,7 +912,7 @@ func take_hit(info: Dictionary) -> String:
 			_t = held
 			_answer = 0.3
 			if _seen < 2:
-				add_posture(3.0)
+				add_posture(3.0 * float(info.get("shake", 1.0)))
 			if broken:
 				return "guarded"
 		_act("block" if _swordsman else "dodge", 0.03, 1.0, 0.04)
@@ -934,7 +950,7 @@ func take_hit(info: Dictionary) -> String:
 		if broken:
 			_act("hit", 0.03, 0.6)
 			return "hit"
-		if add_posture(16.0 if heavy else 6.0):
+		if add_posture((16.0 if heavy else 6.0) * float(info.get("shake", 1.0))):
 			return "hit"
 		if state in [S.TELEGRAPH, S.ATTACK] and _unblockable():
 			return "absorbed"

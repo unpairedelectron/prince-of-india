@@ -488,6 +488,26 @@ def varsha():
     p.record(-22, -23)
 
 
+def raat():
+    """Kumbhalgarh by night. Bageshri: S g M D n, with P and R only touched coming down; late night, patient and warm."""
+    p = Piece("raat", 57, 60, 28, "M")
+    p.made(drone(p.sa, p.secs, "M"), -25, wet=.34, high=2600)
+    p.add(p.pick(["S M - D S' - D M", "S M - g M - g S", "D, S - g M - g S", "n, S - M D - M g"], step=.5, vel=40), HARP, -28, pan=-.26, wet=.52, high=3600, ring=1.1)
+    p.add(p.pad(["S M", "S g", "D, M", "n, M", "S M", "D, g", "n, M"] * 2, vel=50), STRINGS, -30, wet=.55, high=2400, human=.03)
+    p.add(p.pad(["S,", "S,", "D,,", "n,,", "S,", "D,,", "n,,"] * 2), CELLI, -29, pan=.12, wet=.42, high=1600, human=.03)
+    p.add(p.bar(3, "g:1 M:1 ~D:2 | n:1 ~D:1 M:2 | g:1.5 M:.5 ~g:1 R:.5 S:.5 | S:4")
+          + p.bar(13, "M:1 D:1 ~n:2 | S':2 n:1 ~D:1 | M:1 P:.5 D:.5 ~M:1 g:1 | g:1 R:.5 ~S:2.5")
+          + p.bar(22, "D,:1 n,:1 ~S:2 | g:1 M:1 ~g:1 R:1 | ~S:4"), FLUTE, -23, pan=.05, wet=.62, high=3000, dip=3, vel=60, sing=True)
+    p.add(p.bar(8, "M:1 ~g:1 S:2 | n,:1 S:.5 g:.5 ~M:2 | D:1 ~M:1 g:1 S:1")
+          + p.bar(18, "S:.5 g:.5 M:1 ~D:2 | n:.5 D:.5 M:1 ~g:2 | R:.5 ~S:3.5"), SITAR, -28, pan=.3, wet=.5, high=2800, dip=4, vel=52, ring=1.4)
+    f = "_fight"
+    p.made(drums(p.sa, 60, 28, ["Dha - ge na Dhin - na ge", "Dha - ge na Dhin - ge na", "Dha - ge na Dhin - na ge", "Dha ge na te Dhin - na -"], p.room), -25, f, wet=.26, high=3000, dip=3)
+    p.add(p.beat(["X - - x X - - -", "X - - x X - x -"], 38, 72), TAIKO, -24, f, wet=.42, low=36, high=750)
+    p.add(p.pick(["S, - S, M, S, - g, M,", "S, - S, g, S, - M, g,", "D,, - D,, M, D,, - g, M,", "n,, - n,, M, n,, - D, M,"], step=.5, vel=56), CELLI_SHORT, -28, f, pan=.2, wet=.34, high=1600, human=.01)
+    p.add(p.pad(["S M", "S g", "D, M", "n, M", "S M", "D, g", "n, M"] * 2, vel=54), VIOLAS, -32, f, pan=-.2, wet=.48, high=2000, human=.03)
+    p.record(-22.5, -23.5)
+
+
 def duel():
     """One man against another. Malkauns: S g M d n, midnight, deep and steady. The second layer comes as he weakens."""
     p = Piece("duel", 60, 72, 28, "M")
@@ -518,7 +538,7 @@ def farewell():
     p.record(-22)
 
 
-ALL = dict(mewar=mewar, ghati=ghati, dawn=dawn, varsha=varsha, duel=duel, farewell=farewell)
+ALL = dict(mewar=mewar, ghati=ghati, dawn=dawn, varsha=varsha, raat=raat, duel=duel, farewell=farewell)
 if __name__ == "__main__":
     for n in sys.argv[1:] or ALL:
         rng = np.random.default_rng(sum(map(ord, n)))

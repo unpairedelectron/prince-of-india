@@ -83,6 +83,14 @@ func in_fight() -> int:
 	return n
 
 
+## Nobody is left for him to fight: what is still going on at the side ends soon.
+func settle() -> void:
+	for w in men:
+		if is_instance_valid(w) and w.clash != null:
+			w.clash.beats = mini(w.clash.beats, 1)
+			w.clash.hold = false
+
+
 func _spot(i: int, hx: float) -> Vector2:
 	var s: Vector2 = LEAD if men[i] == leader and may_help else STATION[i % STATION.size()]
 	var x := hx + s.x + ahead

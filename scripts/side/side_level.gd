@@ -250,6 +250,11 @@ func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> vo
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+	footing(profile)
+
+
+## Something to stand on along a profile, without the land around it.
+func footing(profile: PackedVector2Array) -> void:
 	var faces := PackedVector3Array()
 	for i in profile.size() - 1:
 		var a := profile[i]

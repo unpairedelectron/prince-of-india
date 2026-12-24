@@ -7,3 +7,4 @@ build/
 *.keystore
 android/build/
 android/.build_version
+__pycache__/

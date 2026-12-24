@@ -8,12 +8,15 @@ extends RefCounted
 ## mesh: part of the model that shows it. cut: his cuts, times this.
 ## tire: what each cut costs his stamina, times this.
 ## block: what a caught blow costs his stamina, times this.
+## shake: how much his cuts shake a commander's guard, times this.
 const ARMS := {
 	"talwar": {"slot": "sword", "name": "Pratap's talwar", "line": "The sword he rode out with", "mesh": "_weapon_"},
 	"khan_tegha": {"slot": "sword", "name": "Bahlol Khan's tegha", "line": "Broad and heavy: cuts strike 12% harder", "mesh": "_tegha_",
 		"cut": 1.12, "from": "_weapon_", "ask": "Take up his sword"},
 	"salar_shamshir": {"slot": "sword", "name": "The Salar's shamshir", "line": "Light in the hand: cuts tire him 15% less", "mesh": "_shamshir_",
 		"tire": 0.85, "from": "_weapon_", "ask": "Take up his sword"},
+	"khan_gurz": {"slot": "sword", "name": "Abdullah Khan's gurz", "line": "A flanged mace: a commander's guard breaks 15% sooner", "mesh": "_gurz_",
+		"shake": 1.15, "head": true, "from": "_weapon_", "ask": "Take up his mace"},
 	"dhal": {"slot": "shield", "name": "Pratap's dhal", "line": "The shield he rode out with", "mesh": "_shield_"},
 	"kiladar_dhal": {"slot": "shield", "name": "The Kiladar's gilt dhal", "line": "Well made: blocks tire him 15% less", "mesh": "_gilt_",
 		"block": 0.85, "from": "_shield_", "ask": "Take up his shield"},

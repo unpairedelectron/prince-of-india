@@ -13,6 +13,7 @@ const DETAIL := 0.3               ## share of full mesh detail kept at a given s
 signal arrived
 
 var level: SideLevel
+var who := ""                    ## whose model he wears: "mewar", "amar", "bhama" ...
 var side := "mewar"              ## mewar | mughal
 var archer := false
 var clash: Clash                 ## the fight he is in, or null
@@ -22,6 +23,7 @@ var foot := Vector2.ZERO         ## where he stands: x and z
 var yaw := 1.0                   ## +1 faces along the lane, -1 back down it
 var rest := "guard"              ## what he does when he stands still
 var posed := false               ## somebody else moves him and chooses his pose
+var carried := false             ## he is not on the ground: somebody else places him
 var _goal := Vector2.INF
 var _pace := RUN
 var _model: Node3D
@@ -35,7 +37,8 @@ var _laid: MeshInstance3D        ## his sword, laid on the ground
 static func enlist(lv: SideLevel, model: String, at: Vector2, facing := 1.0, shadow := true, bow := false) -> Warrior:
 	var w := Warrior.new()
 	w.level = lv
-	w.side = "mewar" if model in ["mewar", "bhil", "hakim", "amar", "punja"] else "mughal"
+	w.who = model
+	w.side = "mewar" if model in ["mewar", "bhil", "hakim", "amar", "punja", "bhama"] else "mughal"
 	w.archer = bow or model == "bhil"
 	w.foot = at
 	w.yaw = facing
@@ -77,7 +80,7 @@ func _dress(model: String, shadow: bool) -> void:
 
 
 func free_to_fight() -> bool:
-	return clash == null and not fallen and not archer and not posed and _laid == null
+	return clash == null and not fallen and not archer and not posed and not carried and _laid == null
 
 
 func go(to: Vector2, pace := RUN) -> void:
@@ -237,6 +240,8 @@ func _stand() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if carried:
+		return
 	if posed and not fallen:
 		rotation.y = -PI * 0.5 * yaw
 	elif not fallen:

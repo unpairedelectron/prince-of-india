@@ -31,6 +31,7 @@ func _ready() -> void:
 		sun.rotation_degrees = Vector3(-58, -38, 0)
 		vp.add_child(sun)
 		var prize := WarPrize.new()                     # it knows the shape of a blade
+		prize.id = id
 		prize._mi = MeshInstance3D.new()
 		prize._mi.mesh = src.mesh
 		for i in src.mesh.get_surface_count():

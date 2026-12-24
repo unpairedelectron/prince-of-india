@@ -144,7 +144,7 @@ func _close(sk: Skeleton3D, side: String, k: float) -> void:
 
 
 ## Two bones and a target: shoulder and elbow turn until the hand is there.
-func _reach(sk: Skeleton3D, upper: int, lower: int, hand: int, to: Vector3, elbow: Vector3, k: float) -> void:
+static func _reach(sk: Skeleton3D, upper: int, lower: int, hand: int, to: Vector3, elbow: Vector3, k: float) -> void:
 	var a := sk.get_bone_global_pose(upper)
 	var b := sk.get_bone_global_pose(lower)
 	var c := sk.get_bone_global_pose(hand)
