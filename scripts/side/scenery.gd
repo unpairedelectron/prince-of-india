@@ -29,7 +29,8 @@ static func material(kind: String, tint := Color.WHITE) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	match kind:
 		"foliage", "grass":
-			m.shader = preload("res://shaders/foliage.gdshader")
+			# grass is everywhere and thin: lit by the corner, no shadow falls on it (a third of the hills' frame)
+			m.shader = preload("res://shaders/foliage.gdshader") if kind == "foliage" else preload("res://shaders/foliage_wet.gdshader")
 			m.set_shader_parameter("tex", preload("res://assets/env/props/foliage.png"))
 			m.set_shader_parameter("sway", 0.012 if kind == "foliage" else 0.09)
 			m.set_shader_parameter("root", 1.2 if kind == "foliage" else 0.05)
