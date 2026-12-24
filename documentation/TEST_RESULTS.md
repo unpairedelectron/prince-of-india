@@ -1,5 +1,24 @@
 # Test results
 
+## 0.8.0: Udaipur (24-25 Dec 2026)
+Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music.
+| Check | Result |
+|---|---|
+| `udaipur_test` (new: lake 12, boats 10, ghat 5, roofs 11, court 5, duel 14) | 57/57 |
+| `kumbhalgarh_test` / `hills_test` / `dewair_test` / `allies_test` | 54/54, 39/39, 28/28, 30/30 |
+| `prizes_test` / `music_test` / `map_test` / `bow_test` / `combat_test` | 32/32, 34/34, 19/19, 12/12, 28/28 |
+| `physics3d` / `settings_test` / `meta_test` / `smoke` | 13/13, 24/24, 20/20, clean |
+| Udaipur, whole chapter | practised bot, 4 runs: finished each time, 0-2 defeats, 256-286 s; clumsy bot, 3 runs: finished each time, 3-4 defeats, 327-347 s. All defeats in the duel |
+| Men on both sides, two whole runs | none off the ground, none running on the spot, none standing idle beside the hero over 6 s |
+| Arrows, one whole run | 79 watched: none hung in the air |
+| Best time a frame, software renderer, only for comparing chapters | Udaipur 196-232 ms, Dewair 254-259, Kumbhalgarh 85-153 |
+
+Found by testing and fixed:
+- Even the practised bot fell twelve seconds into the duel: he came to it with half his strength from the court. He gets his breath back on the way now.
+- The street and the roofs took 238-259 ms a frame. Buildings are now drawn only near the screen, the far rows throw no shadow, and a wall reads only the pictures it needs. Every fort in the game gains by it.
+- A man struck down at the edge of a boat lay on the air beside it. He goes overboard now.
+- In the court there were as many of his men as of theirs. Three more of the garrison come out.
+
 ## 0.7.0: Kumbhalgarh (24 Dec 2026)
 Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music.
 | Check | Result |

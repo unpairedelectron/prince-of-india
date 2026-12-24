@@ -84,6 +84,27 @@ https://wikipedia.com/wiki/Shahbaz_khan%27s_invasions_of_mewar , https://kambojs
 https://indianculture.gov.in/node/2801042 , https://www.heritagedaily.com/2020/03/kumbhalgarh-the-great-wall-of-india/126940 ,
 https://udaipurbeats.com/?p=843 , https://en.wikipedia.com/wiki/Bhamashah
 
+## Udaipur (0.8.0)
+All pages below are secondary, and they do not agree. **An academic source is needed before release.**
+| Claim in game | Label | Basis, and what to verify |
+|---|---|---|
+| Pratap was made Maharana at Gogunda in 1572 | **Record** | Agreed by the pages read |
+| Mewar lost Gogunda and Udaipur after Haldighati, and held both again in his later years | **Record** | Agreed. Dates and manner are not: Gogunda is said to have been won back in 1576 already, and lost and won again. The game gives no year and says that the writers do not agree |
+| Chittor was never won back | **Record** | Agreed. Said on the end card, and it stays green on the map |
+| Udai Singh II founded the city beside the lake, 1559 the year most often given | **Record** | 1553, 1559 and 1568 are all found |
+| Lake Pichola was made in the 14th century by a Banjara, and enlarged by Udai Singh | **Traditional account** | 1362 in most; a report on the site of the Archaeological Survey puts the first dam in the 15th century |
+| The commander of Udaipur | **Fiction** | No page names one, so he has only a title. A faujdar commanded the troops of a district |
+| The crossing, the boats and the chain, the roofs, the awning, the gate, the duel, the lamps on the water | **Fiction** | Said on the map, the end card and in the codex |
+| The look of the city, the ghat, the palace court and the terrace | **Interpretation** | White lime walls, jharokhas and chhatris are of the region; nothing is measured from the City Palace, most of which is later. The island palaces, the Tripolia (1725) and the Jagdish temple (1651) are not shown |
+| Amar Singh at the gate | **Fiction** | His place in this scene is ours |
+
+Pages read: https://en.wikipedia.org/wiki/Udai_Singh_II , https://en.wikipedia.org/wiki/City_Palace,_Udaipur ,
+https://en.wikipedia.com/wiki/History_of_Udaipur , https://en.wikipedia.org/wiki/Lake_Pichola ,
+https://ignca.gov.in/asi_reports/rjudp001.pdf , https://www.sahapedia.org/marvels-mewar-lakes-udaipur ,
+https://sacredplacesindia.com/history/maharana-pratap , https://india.fandom.com/wiki/Maharana_Pratap ,
+https://www.studiomatrx.org/guides/udaipur-city-palace-architecture , https://kupi.com/en/explore/india/udaipur/history ,
+https://www.feeltheudaipur.com/blog/maharana-pratap-the-celebrated-gem-of-rajasthan/
+
 ## The two commanders and the captured arms (0.5.1)
 | Claim in game | Label | Basis, and what to verify |
 |---|---|---|
@@ -110,6 +131,7 @@ https://en.wikipedia.org/wiki/Battle_of_Dewair_(1606) , https://en.wikipedia.org
 - Replace secondary/encyclopedic citations for Haldighati numbers with an academic source (e.g. Satish Chandra, Medieval India).
 - The hills: Badayuni's own text (Muntakhab-ut-Tawarikh, vol. 2) for the want at Gogunda, and a scholarly source for Punja of Panarwa.
 - Kumbhalgarh: the year and manner of its recovery, and the commander's name (same books as for Dewair).
+- Udaipur and Gogunda: when and how Mewar held them again, and who commanded there (same books as for Dewair).
 - Dewair: find an academic source (G. N. Sharma, *Mewar and the Mughal Emperors*; the Amar Kavya; the Raj Prashasti) before release.
 
 ## Sources consulted (Nov 2026)

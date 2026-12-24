@@ -26,6 +26,7 @@ recorded by `tools/audio_pipeline/build_music.py`. The tunes are original. Each 
 | `dawn` | Durga, 80 | Dewair | `dawn_fight` |
 | `varsha` (0.6.0) | Desh, 66 | The Aravalli hills | `varsha_fight` |
 | `raat` (0.7.0) | Bageshri, 60 | Kumbhalgarh by night | `raat_fight` |
+| `sanjh` (0.8.0) | Yaman, 63 | Udaipur, the lake and the city | `sanjh_fight` |
 | `duel` | Malkauns, 72 | All the commanders' duels | `duel_fight`, grows as he weakens |
 | `farewell` | Shivaranjani, 54 | After Bahlol Khan: Chetak's last ride | - |
 

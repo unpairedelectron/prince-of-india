@@ -95,3 +95,12 @@ A MakeHuman beard pack was tried and left out: its page says CC0 but some files 
 | Bhamashah, Abdullah Khan, the flanged mace | `assets/3d/cast/{bhama,abdulla}.glb`, `assets/ui/arms/khan_gurz.webp` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0. Not likenesses |
 | Hands and feet on the ladder | `scripts/3d/climb_hold.gd` | Original: placed by calculation, no recorded clip |
 | Night music `raat` | `assets/audio/music/raat*.ogg` | Original; see `AUDIO_CREDITS.md` |
+
+## Udaipur (0.8.0)
+| Asset | Files | Source and licence |
+|---|---|---|
+| Boats, ghat, landing, gate, houses and roofs, court, terrace pavilions, railings, pots, awning frame | `assets/env/udai/*.glb` | Original, modelled by our own `tools/environment_pipeline/build_udai.py`. Not a reconstruction of the city |
+| The city across the water, hills, day and evening sky | `assets/env/udai_*.webp`, `sky_lake.jpg`, `sky_eve.jpg` | Original, rendered by `render_udai.py` and `make_udai.py` |
+| Water, lamps on the water, cloth of the awning, pigeons | `shaders/{lake,lamps,awning,bird}.gdshader`, `scripts/side/pigeons.gd` | Original |
+| The Faujdar, his steel shield and second sword | `assets/3d/cast/faujdar.glb`, `assets/ui/arms/faujdar_dhal.webp` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0. Not a likeness |
+| Music `sanjh` | `assets/audio/music/sanjh*.ogg` | Original; see `AUDIO_CREDITS.md` |

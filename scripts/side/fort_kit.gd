@@ -9,6 +9,9 @@ const KUMBHAL := "res://assets/env/kumbhal/" ## build_kumbhal.py: the great wall
 const HILLS := "res://assets/env/hills/"     ## build_hills.py: platform, bridge, logs, sacks
 const UDAI := "res://assets/env/udai/"       ## build_udai.py: boats, ghats, white houses, roofs, court
 const CHUNK := 40.0
+const HEAVY := 1100                          ## triangles: from here on a part is drawn only near the screen
+const HEAVY_CHUNK := 13.0
+const FAR_Z := -13.0                         ## what stands behind this throws no shadow anyone could see
 ## colour, and what the shader should make of it (1 stone, 0.5 wood, 0.15 lime-wash, 0 plain)
 const LOOK := {
 	"stone": [Color(0.51, 0.445, 0.415), 1.0],
@@ -95,7 +98,8 @@ static func single(piece: String) -> MeshInstance3D:
 
 
 func put(piece: String, p: Vector3, yaw := 0.0, s := Vector3.ONE) -> void:
-	var key := [piece, int(floorf(p.x / CHUNK))]
+	var heavy := part(piece).surface_get_array_index_len(0) > HEAVY * 3
+	var key := [piece, int(floorf(p.x / (HEAVY_CHUNK if heavy else CHUNK))), p.z < FAR_Z]
 	if not _queue.has(key):
 		_queue[key] = []
 	_queue[key].append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(s), p))
@@ -113,6 +117,8 @@ func flush() -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
 		mi.material_override = material()
+		if key[2]:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 	_queue.clear()
 

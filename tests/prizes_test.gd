@@ -164,6 +164,28 @@ func _ready() -> void:
 	check("cuts tire him 15% less", absf(after / before - 0.85) < 0.005, "%.1f, was %.1f" % [after, before])
 	WarPrizes.carry("khan_tegha")
 
+	# --- the Faujdar's shield: a little longer to turn a blow
+	var turned := func(h: Hero3D, late: float) -> bool:
+		h.hp = 100.0
+		h.stamina = 100.0
+		h._iframes = 0.0
+		h.state = Hero3D.S.BLOCK
+		h._block_t = late
+		var word: String = h.take_hit({"damage": 10.0, "dir": -h.forward()})
+		Engine.time_scale = 1.0
+		h.state = Hero3D.S.MOVE
+		return word == "parried" and h.stamina >= 100.0
+	var late := Hero3D.PARRY * 1.08
+	var early: bool = turned.call(hero, Hero3D.PARRY * 0.9)
+	var was_late: bool = turned.call(hero, late)
+	Game.progress.arms_won.append("faujdar_dhal")
+	WarPrizes.carry("faujdar_dhal")
+	hero.arm()
+	check("the steel shield is on his arm, and only it", seen(hero._model, "_steel_") and not seen(hero._model, "_gilt_") and not seen(hero._model, "_shield_"))
+	check("it gives him longer to turn a blow", early and not was_late and turned.call(hero, late))
+	Game.progress.arms_won.erase("faujdar_dhal")
+	WarPrizes.carry("kiladar_dhal")
+
 	# --- kept, and once only
 	Game.progress.arms_won = []
 	Game.progress.sword = "talwar"

@@ -22,7 +22,7 @@ Mughal commanders holding them, not invented kings. It is the same game loop, an
 | 2 | Aravalli hills, 1576 (built) | A supply column, by ambush, and its captain | Bhil archers | Hunger at Gogunda, Bhil support: record. The raid shown: fiction |
 | 3 | Dewair, 1582 (built) | The Mughal post and its commander | The garrison that surrenders | Battle: record. Numbers: disputed, so none are shown |
 | 4 | Kumbhalgarh (built) | Over the wall by night, the gate, the guns, and Abdullah Khan | Bhamashah's men and the fort's guns; a mace | Won back after Dewair: secondary sources only, and they differ |
-| 5 | Gogunda and Udaipur | Two gates, last commander | Mewar's own banner | Same |
+| 5 | Udaipur (built) | Over the lake, the ghat, the roofs, the palace court, and the Faujdar | Mewar's own banner; a steel shield | Held again in his later years: secondary sources only, and they differ |
 | 6 | Chavand | Epilogue, no fight | The new capital | Record |
 
 Chittor stays green on the map to the end. Pratap never won it back, and that is a strong last picture.
@@ -33,7 +33,8 @@ Chittor stays green on the map to the end. Pratap never won it back, and that is
 3. Done in 0.5.0: Dewair as the second full chapter, with its own fort, light and commander (below).
 4. Done in 0.6.0: the Aravalli hills as the second chapter in story order (below).
 5. Done in 0.7.0: Kumbhalgarh (below).
-6. Then Gogunda and Udaipur, and the epilogue at Chavand.
+6. Done in 0.8.0: Udaipur (below). Gogunda is told on the map, not played.
+7. Then Chavand.
 
 ## Kumbhalgarh (0.7.0)
 One night, from the cloud in the valley to sunrise on the palace terrace. Each part asks for something the earlier chapters did not.
@@ -46,6 +47,20 @@ One night, from the cloud in the valley to sunrise on the palace terrace. Each p
 | The guns | Shells fall where the ground glows: keep moving. Then take one gun and bring the palace gate down with three shots, one button |
 | Abdullah Khan | Alone. His mace costs almost twice as much to block, but his great blow sticks in the stones when it misses. The sun rises when he is half beaten |
 | The lamp | The garrison is spared, and Pratap lights the great lamp |
+
+## Udaipur (0.8.0)
+One day, from morning on the lake to lamps at dusk. `scripts/side/udaipur.gd`; test entry points `Udaipur.start_at` = `boats`, `ghat`, `roofs`, `awning`, `court`, `duel`.
+| Part | What the player does |
+|---|---|
+| The crossing | In a boat with Amar Singh. Arrows: raise the shield. Then a boat comes alongside and her men leap across |
+| The chained boats | Jump from deck to deck. Who is struck down at the edge goes overboard; Pratap is pulled out again and loses a little. Three cuts part the chain, and the other boats land |
+| The ghat and the street | Up the steps with the men, 17 against 10. The city gate is barred |
+| The roofs | Amar Singh stays with a beam at the gate. Pratap goes over the roofs with two men: jumps, and an awning whose rope can be cut to bring it down on the men under it |
+| The palace court | He holds it with two men until the gate gives and Amar Singh comes through; 10 against 7 |
+| The Faujdar | Alone, on the terrace at sunset. Light cuts ring on his steel shield; a heavy cut or a turned blow opens him. Half beaten he throws it down and draws a second sword |
+| The lamps | The garrison is let go, the banners change, and lamps are set on the lake |
+
+Not shown, because they are later: Jag Mandir (17th century), the Lake Palace (18th), the Tripolia gate, the Jagdish temple.
 
 ## How the allies work (0.4.8, commanders since 0.5.1)
 The owner's word on 0.5.0: "your army does not help you in the fight". Since 0.5.1:
