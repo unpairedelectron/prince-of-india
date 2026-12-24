@@ -19,6 +19,7 @@ uniform float glitter = 1.0;
 uniform float slide = 0.0;                                    // how far the shore still is: the water runs past the boat
 uniform vec4 hulls[4];                                        // x, half length, z, half beam: a boat sits in the water, not on it
 uniform vec2 quay = vec2(1000.0, 3.0);                        // from this x on, the ghat's edge at this z
+uniform vec3 haze : source_color = vec3(0.94, 0.83, 0.66);    // what the far water is lost in
 varying vec3 w;
 
 void vertex() {
@@ -45,13 +46,18 @@ void fragment() {
 		vec2 uv = vec2((h.x - town_at.x - slide) / town_at.y, 1.0 - (h.y - town_at.z) / town_at.w);
 		if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 0.985) {
 			vec4 t = texture(town, uv);
-			c = mix(c, t.rgb * town_tint, t.a * 0.86);
+			c = mix(c, t.rgb * town_tint, t.a * 0.86 * smoothstep(0.0, 0.05, uv.x) * smoothstep(1.0, 0.95, uv.x));
 		}
 	}
 	float f = 0.10 + 0.90 * pow(1.0 - clamp(dot(-v, n), 0.0, 1.0), 3.0);
 	c = mix(deep, c, f);
-	float s = max(dot(normalize(m), normalize(sun_dir)), 0.0);
-	c += sun_color * glitter * (pow(s, 900.0) * 1.5 + pow(s, 60.0) * 0.16);
+	// the sun's road: narrow, broken by every ripple, brightest far out
+	vec2 to_sun = normalize(sun_dir.xz), go = normalize(v.xz);
+	float side = go.x * to_sun.y - go.y * to_sun.x;
+	float road = exp(-pow(abs(side + r.x * 0.05) / (0.020 + 0.055 * calm), 1.5)) * step(0.0, dot(to_sun, go));
+	float glint = smoothstep(0.44, 0.74, b.y + (a.y - 0.5) * 0.7);
+	c += sun_color * glitter * road * (0.10 + 0.95 * glint * smoothstep(8.0, 60.0, far)) * mix(1.0, 0.55, smoothstep(120.0, 380.0, far));
+	c = mix(c, haze, smoothstep(90.0, 400.0, far) * 0.85);
 	// hulls and the quay: a dark seam, and a broken line of foam that comes and goes
 	float edge = 9.0;
 	for (int i = 0; i < 4; i++) {
@@ -59,7 +65,7 @@ void fragment() {
 		float k = pow(pow(abs(q.x), 3.2) + pow(abs(q.y), 3.2), 1.0 / 3.2);
 		edge = min(edge, (k - 0.86) * hulls[i].w);
 	}
-	if (w.x > quay.x - 0.4) edge = min(edge, w.z - quay.y);
+	if (w.x > quay.x - 0.4) edge = min(edge, abs(w.z - quay.y + 9.0) - 9.0);
 	if (edge < 1.6) {
 		c *= mix(0.42, 1.0, smoothstep(0.0, 1.5, edge));
 		float line = smoothstep(0.30, 0.10, abs(edge - 0.20 - (a.x - 0.5) * 0.7));

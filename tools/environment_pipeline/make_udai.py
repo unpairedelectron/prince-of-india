@@ -30,8 +30,8 @@ grad = lambda st: np.stack([np.interp(v, [s[0] for s in st], [s[1][k] for s in s
 rng = np.random.default_rng(1559)
 # long feathered bands, thicker toward the horizon, and a few high ripples
 warp, warp2 = noise(W, H, 5, 4, 91, 4), noise(W, H, 9, 7, 92, 4)
-q = np.clip(np.abs((np.arange(H)[:, None] + (warp - .5) * 210).astype(int)), 0, H - 1)
-p_ = ((np.arange(W)[None] + (warp2 - .5) * 260).astype(int)) % W
+q = np.clip(np.abs((np.arange(H)[:, None] + (warp - .5) * 46).astype(int)), 0, H - 1)
+p_ = ((np.arange(W)[None] + (warp2 - .5) * 150).astype(int)) % W
 bands = noise(W, H, 3, 15, 14, 7, .57)[q, p_]
 m = 1 - np.exp(-np.clip((bands - .50 - .035 * (1 - v)) / .12, 0, 9) ** 1.25)
 rip = noise(W, H, 30, 46, 15, 5, .5)[q, p_] * noise(W, H, 3, 4, 16, 3)
@@ -47,7 +47,7 @@ c = grad([(0, (86, 128, 160)), (.30, (136, 166, 178)), (.56, (206, 198, 172)), (
 glow = np.exp(-(dist / .20) ** 1.25)
 c = lerp(c, flat((255, 232, 172)), glow * .72)
 cloud = lerp(flat((168, 142, 146)), flat((255, 228, 182)), np.clip(edge * .9 + glow * .5, 0, 1))
-c = lerp(c, cloud, m * .78)
+c = lerp(c, cloud, m * .56)
 c = lerp(c, flat((255, 246, 214)), np.exp(-(dist / .030) ** 2.2) * .96)
 Image.fromarray(np.clip(c + rng.normal(0, .9, (H, W, 1)), 0, 255).astype(np.uint8)).save(sys.argv[1] + "/sky_lake.jpg", quality=92)
 

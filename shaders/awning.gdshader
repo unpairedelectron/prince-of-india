@@ -15,8 +15,9 @@ float shape(vec2 p) {
 	float up = hang - 0.34 * (1.0 - u.x * u.x) * (1.0 - u.y * u.y * 0.6) + 0.05 * sin(TIME * 1.3 + p.x * 0.8) * (1.0 - u.x * u.x);
 	float down = 0.05 + 0.05 * sin(p.x * 5.1 + p.y * 2.0) + 0.05 * sin(p.y * 7.3 - p.x * 1.7);
 	for (int i = 0; i < 4; i++) {
-		vec2 d = p - men[i].xy;
-		down = max(down, men[i].z * exp(-pow(length(d * vec2(1.0, 0.85)) / 0.72, 2.6)) + 0.05 * sin(atan(d.y, d.x) * 7.0) * men[i].z * exp(-dot(d, d)));
+		float id = float(i) * 2.1;                               // they are fighting to get out
+		vec2 d = p - men[i].xy - 0.10 * vec2(sin(TIME * 5.3 + id), cos(TIME * 4.1 + id)) * step(0.6, men[i].z);
+		down = max(down, men[i].z * (0.95 + 0.07 * sin(TIME * 7.7 + id)) * exp(-pow(length(d * vec2(1.0, 0.8)) / 0.60, 2.2)) + 0.05 * sin(atan(d.y, d.x) * 7.0) * men[i].z * exp(-dot(d, d)));
 	}
 	return mix(up, down, drop);
 }
@@ -34,7 +35,7 @@ void vertex() {
 void fragment() {
 	float band = smoothstep(0.44, 0.50, abs(fract(at.x * 0.62) - 0.5) * 2.0);
 	vec3 c = mix(color_b, color_a, band);
-	c *= 0.86 + 0.14 * sin(at.y * 90.0) * sin(at.x * 90.0);
+	c *= 0.93 + 0.07 * sin(at.x * 23.0 + 2.0 * sin(at.y * 3.0));
 	ALBEDO = c * (FRONT_FACING ? 1.0 : 0.62);
 	ROUGHNESS = 1.0;
 	if (!FRONT_FACING) NORMAL = -NORMAL;

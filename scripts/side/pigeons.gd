@@ -15,23 +15,25 @@ static func bird() -> ArrayMesh:
 		return _bird
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var grey := Color(0.30, 0.32, 0.37)
-	var pale := Color(0.55, 0.56, 0.60)
+	var grey := Color(0.40, 0.42, 0.48)
+	var pale := Color(0.72, 0.73, 0.76)
 	var tri := func(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
 		for v in [a, b, c]:
-			st.set_color(col)
+			st.set_uv(Vector2(col.g, col.r - col.b))       # a grey and how warm it is: a multimesh has its own idea of vertex colour
 			st.set_normal(Vector3.UP)
 			st.add_vertex(v)
 	# a body of eight faces, a tail, a head; then the wings
-	var nose := Vector3(0, 0.05, -0.13)
-	var rump := Vector3(0, 0.03, 0.12)
-	var ring := [Vector3(0, 0.10, -0.02), Vector3(0.045, 0.05, -0.02), Vector3(0, 0.0, -0.01), Vector3(-0.045, 0.05, -0.02)]
+	var nose := Vector3(0, 0.09, -0.13)
+	var rump := Vector3(0, 0.05, 0.13)
+	var ring := [Vector3(0, 0.15, -0.02), Vector3(0.06, 0.08, -0.02), Vector3(0, 0.01, -0.01), Vector3(-0.06, 0.08, -0.02)]
 	for i in 4:
 		tri.call(nose, ring[i], ring[(i + 1) % 4], grey)
 		tri.call(rump, ring[(i + 1) % 4], ring[i], grey)
 	tri.call(rump, Vector3(0.045, 0.035, 0.22), Vector3(-0.045, 0.035, 0.22), grey.darkened(0.3))
-	tri.call(Vector3(0, 0.13, -0.17), Vector3(0.026, 0.09, -0.11), Vector3(-0.026, 0.09, -0.11), grey.darkened(0.25))
-	tri.call(Vector3(0, 0.10, -0.20), Vector3(0, 0.13, -0.15), Vector3(0, 0.08, -0.15), grey.darkened(0.25))
+	tri.call(Vector3(0, 0.21, -0.13), Vector3(0.03, 0.12, -0.07), Vector3(-0.03, 0.12, -0.07), grey.darkened(0.25))
+	tri.call(Vector3(0, 0.215, -0.15), Vector3(0, 0.10, -0.13), Vector3(0, 0.12, -0.04), grey.darkened(0.25))
+	tri.call(Vector3(0, 0.215, -0.15), Vector3(0, 0.12, -0.04), Vector3(0, 0.21, -0.08), grey.darkened(0.25))
+	tri.call(Vector3(0, 0.20, -0.15), Vector3(0, 0.17, -0.145), Vector3(0, 0.18, -0.19), Color(0.62, 0.45, 0.30))
 	for s in [-1.0, 1.0]:
 		tri.call(Vector3(s * 0.03, 0.08, -0.08), Vector3(s * 0.19, 0.08, -0.05), Vector3(s * 0.03, 0.08, 0.07), pale)
 		tri.call(Vector3(s * 0.19, 0.08, -0.05), Vector3(s * 0.33, 0.08, 0.05), Vector3(s * 0.03, 0.08, 0.07), grey)

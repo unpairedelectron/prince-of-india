@@ -81,6 +81,7 @@ var _said_ms := -20000
 
 func build() -> void:
 	level_id = "udaipur"
+	FortKit.material().set_shader_parameter("sat", 0.26)           # the pale stone of the ghats, not red sandstone
 	hero_id = "pratap"
 	captain_model = "faujdar"
 	build_environment(Color("efd3a8"), preload("res://assets/env/sky_lake.jpg"))
@@ -127,6 +128,8 @@ func _road(x: float) -> float:
 
 ## 0 on firm ground, else how far across a gap, 0..1.
 func _gap(x: float) -> Vector2:
+	if x < FIRM[0].x:
+		return Vector2(0, 0)
 	for i in FIRM.size() - 1:
 		if x > FIRM[i].y and x < FIRM[i + 1].x:
 			return Vector2(i, (x - FIRM[i].y) / (FIRM[i + 1].x - FIRM[i].y))
@@ -167,22 +170,23 @@ func _daylight(k: float) -> void:
 	env.background_color = haze
 	env.fog_light_color = haze
 	env.fog_density = lerpf(0.0040, 0.0052, set_)
-	env.ambient_light_color = Color("aab0c8").lerp(Color("a08cb0"), set_).lerp(Color("6c74b4"), eve)
+	env.ambient_light_color = Color("aab0c8").lerp(Color("949cc6"), set_).lerp(Color("6c74b4"), eve)
 	env.ambient_light_energy = lerpf(lerpf(0.78, 0.82, set_), 0.94, eve)
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.80, lerpf(-0.46, -0.26, set_), -0.40))
-	sun.light_color = Color("ffe0b0").lerp(Color("ff9a5e"), set_).lerp(Color("a48ed0"), eve)
+	sun.light_color = Color("ffe0b0").lerp(Color("ffbd80"), set_).lerp(Color("a48ed0"), eve)
 	sun.light_energy = lerpf(lerpf(1.55, 1.30, set_), 0.42, eve)
 	sky.set_shader_parameter("turn", smoothstep(0.35, 0.92, k))
 	sky.set_shader_parameter("tint", Color.WHITE.lerp(Color(1.05, 0.90, 0.80), set_ * (1.0 - eve)))
-	FortKit.material().set_shader_parameter("tint", Color.WHITE.lerp(Color(1.0, 0.92, 0.88), set_).lerp(Color(0.80, 0.80, 0.98), eve))
+	FortKit.material().set_shader_parameter("tint", Color.WHITE.lerp(Color(1.0, 0.97, 0.94), set_).lerp(Color(0.80, 0.80, 0.98), eve))
 	for s in _strips:
 		var m := s[0] as ShaderMaterial
 		m.set_shader_parameter("haze", (s[1] as Color).lerp(s[2], set_).lerp(s[3], eve))
 		m.set_shader_parameter("tint", Color.WHITE.lerp(Color(1.06, 0.80, 0.70), set_).lerp(Color(0.40, 0.36, 0.60), eve))
+	_lake.set_shader_parameter("haze", haze)
 	_lake.set_shader_parameter("low", Color("f6dca6").lerp(Color("f0935e"), set_).lerp(Color("d07a72"), eve))
 	_lake.set_shader_parameter("high", Color("7f9ca6").lerp(Color("8a6f92"), set_).lerp(Color("343a78"), eve))
 	_lake.set_shader_parameter("deep", Color("123236").lerp(Color("1c2338"), set_).lerp(Color("0b1030"), eve))
-	_lake.set_shader_parameter("hill", Color("a08c70").lerp(Color("7c5060"), set_).lerp(Color("33284e"), eve))
+	_lake.set_shader_parameter("hill", Color("b09a7c").lerp(Color("bb7f6c"), set_).lerp(Color("41345e"), eve))
 	_lake.set_shader_parameter("town_tint", Color(0.92, 0.88, 0.80).lerp(Color(0.95, 0.68, 0.56), set_).lerp(Color(0.32, 0.29, 0.50), eve))
 	_lake.set_shader_parameter("sun_color", Color("ffe9b8").lerp(Color("ffa25c"), set_))
 	_lake.set_shader_parameter("glitter", lerpf(lerpf(0.9, 1.1, set_), 0.0, eve))
@@ -191,7 +195,7 @@ func _daylight(k: float) -> void:
 
 
 func _light_for(x: float) -> float:
-	return smoothstep(60.0, 236.0, x) * 0.42
+	return smoothstep(60.0, 200.0, x) * 0.20 + smoothstep(222.0, 250.0, x) * 0.20
 
 
 func _fire(p: Vector3, size := 0.85, basket := true) -> Node3D:
@@ -240,7 +244,8 @@ func _the_lake() -> void:
 	for i in 3:
 		var m := _strip(far, -470 + i * 742.0, -3.0, -430, 800, 0.44, 0.40, i == 1, -50, Color("e9d3ad"), Color("dd9a80"), Color("5a4a7c"), 0.55)
 		m.set_shader_parameter("ends", 0.05)
-	_strip(town, 100, -1.0, -128, 176, 0.14, 0.16, false, -40, Color("eed6b0"), Color("e3a184"), Color("5c4c7e"), 0.16)
+	var c := _strip(town, 100, -1.0, -128, 176, 0.14, 0.16, false, -40, Color("eed6b0"), Color("e3a184"), Color("5c4c7e"), 0.16)
+	c.set_shader_parameter("ends", 0.03)
 	var mi := MeshInstance3D.new()
 	var q := PlaneMesh.new()
 	q.size = Vector2(1700, 436)
@@ -367,7 +372,7 @@ func _the_ghat() -> void:
 	kit.put("leaf_r", Vector3(GATE.x + 1.75, TOP, GATE.y - 0.5))
 	kit.put("house_b", Vector3(GATE.x + 7.6, TOP, GATE.y - 1.2))
 	kit.put("stair", Vector3(92.8, TOP, 0))
-	_flags.append(banner(Vector3(GATE.x - 3.2, TOP, GATE.y - 0.1), Color("22402c"), 4.6, Color(0.86, 0.78, 0.58)))
+	_flags.append(banner(Vector3(GATE.x - 4.4, TOP, GATE.y + 0.5), Color("22402c"), 4.6, Color(0.86, 0.78, 0.58)))
 	_flags.append(banner(Vector3(57.2, 2.4, -3.4), Color("22402c"), 4.2, Color(0.86, 0.78, 0.58)))
 	for p in [["pots", 58.2, 2.4, -3.2], ["pots", 77.0, TOP, -3.6], ["line", 63.6, 2.4, -8.6], ["cot", 86.4, TOP, -3.4], ["pots", 88.0, TOP, -3.0]]:
 		kit.put(p[0], Vector3(p[1], p[2], p[3]), randf_range(-0.3, 0.3))
@@ -430,8 +435,10 @@ func _the_roofs() -> void:
 
 
 func _the_court() -> void:
-	for x in [205.1, 213.1, 221.1, 229.1, 237.1, 245.1, 253.1, 261.1, 269.1, 277.1, 285.1, 293.1]:
+	for x in [205.1, 213.1, 221.1, 229.1, 237.1, 245.1, 285.1, 293.1]:
 		kit.put("landing", Vector3(x, LOW, 0))
+	for x in [253.1, 261.1, 269.1, 277.1]:               # out here the lake comes right up behind him
+		kit.put("landing", Vector3(x, LOW, 1.35), 0.0, Vector3(1, 1, 0.5))
 	kit.put("court", Vector3(209.1 - 0.0, LOW, COURT_GATE.y - 1.4))
 	kit.put("dwar", Vector3(COURT_GATE.x, LOW, COURT_GATE.y))
 	for s in [-1.0, 1.0]:
@@ -462,20 +469,20 @@ func _the_court() -> void:
 	for x in [213.4, 220.8]:
 		_fire(Vector3(x, LOW, -4.9), 0.7)
 	_flags.append(banner(Vector3(213.0, LOW, -5.6), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58)))
-	kit.put("polside", Vector3(238.6, LOW, 0))
+	kit.put("pier", Vector3(238.4, LOW, -3.0))
 
 
 func _the_terrace() -> void:
-	for x in [254.4, 262.4, 270.4, 278.4]:
-		kit.put("jrail", Vector3(x, LOW, -9.6), 0.0, Vector3(1, 0.72, 1))
-	kit.put("baradari", Vector3(245.6, LOW, -7.6))
-	kit.put("baradari", Vector3(288.4, LOW, -7.2))
+	for x in [253.1, 261.1, 269.1, 277.1]:
+		kit.put("jrail", Vector3(x, LOW, -5.0), 0.0, Vector3(1, 0.72, 1))
+	kit.put("baradari", Vector3(243.6, LOW, -7.4))
+	kit.put("baradari", Vector3(287.4, LOW, -7.2))
 	kit.put("kiosk", Vector3(296.8, LOW - 0.4, -9.0))
-	for x in [251.2, 262.4, 274.0]:
-		_fire(Vector3(x, LOW, -6.6), 0.8)
-	_flags.append(banner(Vector3(253.4, LOW, -8.6), Color("22402c"), 5.6, Color(0.86, 0.78, 0.58)))
-	_flags.append(banner(Vector3(279.4, LOW, -8.6), Color("22402c"), 5.6, Color(0.86, 0.78, 0.58)))
-	kit.put("pots", Vector3(256.8, LOW, -7.9))
+	for x in [251.4, 262.2, 273.0]:
+		_fire(Vector3(x, LOW, -4.1), 0.8)
+	_flags.append(banner(Vector3(256.4, LOW, -4.6), Color("22402c"), 5.0, Color(0.86, 0.78, 0.58)))
+	_flags.append(banner(Vector3(280.2, LOW, -4.6), Color("22402c"), 5.0, Color(0.86, 0.78, 0.58)))
+	kit.put("pots", Vector3(258.0, LOW, -4.3))
 	kit.put("pots", Vector3(283.0, LOW, -4.4))
 	# the lamps, waiting for dark
 	var mm := MultiMesh.new()
@@ -547,11 +554,25 @@ func _fights() -> void:
 
 func spawned(f: Foe3D) -> void:
 	_keep_to(f)
+	f.defeated.connect(_over_he_goes)
 	if absf(f.global_position.x - AWNING.x) < 4.2 and not cut_rope:       # they take their rest in the shade
 		f.set_physics_process(false)
 		f._anim.play("idle")
 		f.rotation.y = -PI * 0.5 * (1.0 if _under.size() % 2 == 0 else -1.0)
 		_under.append(f)
+
+
+## Struck down at the edge, he goes over it: nobody is left lying on thin air.
+func _over_he_goes(f: Foe3D) -> void:
+	if is_inf(f.ground.x) or f == boss:
+		return
+	var way := signf(f.velocity.x) if absf(f.velocity.x) > 0.2 else signf(f.global_position.x - hero.global_position.x)
+	var edge := (f.ground.y if way > 0.0 else f.ground.x) + way * 0.35
+	var left := absf(edge - f.global_position.x)
+	if left < 2.1 and absf(edge) < 300.0:
+		f.set_meta("over", way * (left + 1.1) / 0.5)
+		f.velocity.y = maxf(f.velocity.y, 3.0)
+		f.collision_mask = 0
 
 
 ## He fights on the boat or the roof he stands on.
@@ -623,8 +644,10 @@ func _walk_path(pts: Array, pace := 3.4, clip := "jog") -> void:
 
 func _splash(at: Vector3, size := 1.0) -> void:
 	at.y = WATER + 0.05
-	Combat3D._burst("splash%d" % int(size * 10.0), at, int(12 * size) + 6, 0.75, 0.09 * sqrt(size), Combat3D._mat_spark(), Combat3D._ramp(Color(0.95, 0.93, 0.86, 0.9), Color(0.8, 0.85, 0.86, 0)),
-		Vector2(1.6, 4.6 * sqrt(size)), Vector3.UP, 34.0)
+	var white := Combat3D._ramp(Color(0.97, 0.94, 0.86, 0.95), Color(0.85, 0.88, 0.88, 0))
+	Combat3D._burst("drops%d" % int(size * 10.0), at, int(18 * size) + 6, 0.8, 0.07 * sqrt(size), Combat3D._mat_spark(), white, Vector2(1.8, 5.4 * sqrt(size)), Vector3.UP, 30.0)
+	if size > 0.5:                              # and the sheet of water a man throws up
+		Combat3D._burst("sheet%d" % int(size * 10.0), at, 14, 0.62, 0.42 * size, Combat3D._mat_smoke(), Combat3D._ramp(Color(0.95, 0.94, 0.88, 0.62), Color(0.9, 0.92, 0.92, 0)), Vector2(1.6, 4.2), Vector3.UP, 24.0, Vector3(0, -8.0, 0))
 	var ring := Kumbhalgarh._glow(1.0, Color(0.96, 0.92, 0.82), 0.5)
 	ring.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	ring.axis = Vector3.AXIS_Y
@@ -706,6 +729,8 @@ func _over_the_side() -> void:
 	var hx := hero.global_position.x
 	for f: Foe3D in get_tree().get_nodes_in_group("foe3d"):
 		var fx := f.global_position.x
+		if f.has_meta("over"):
+			f.velocity.x = f.get_meta("over")
 		if f.global_position.y < _road(fx) - 1.3 and _gap(fx).x >= 0.0:
 			_gone(f)
 	if _wet or hero.state == Hero3D.S.DEAD:
@@ -854,18 +879,28 @@ func _alongside(kinds: Array) -> void:
 		_riders.append([f, -3.4 + i * 1.5])
 	hud.objective("They are coming alongside. Throw them back!")
 	var t := 0.0
-	while _raider.position.x > 21.6:
+	_view = "raid"
+	_look_from(Vector3(hero.global_position.x + 1.5, DECK, 0))
+	while _raider.position.x > 18.95:
 		var d := get_physics_process_delta_time()
 		t += d
-		_raider.position.x = move_toward(_raider.position.x, 21.6, minf(8.5, 1.2 + (_raider.position.x - 21.6) * 1.1) * d)
+		_raider.position.x = move_toward(_raider.position.x, 18.9, minf(9.0, 1.2 + (_raider.position.x - 18.9) * 1.1) * d)
+		_eye_at.global_position.x = lerpf(_eye_at.global_position.x, 12.6, 1.3 * d)
 		for r in _riders:
-			r[0].global_position = Vector3(_raider.position.x + r[1], DECK, 0)
+			if is_instance_valid(r[0]) and r[0].alive():
+				r[0].global_position = Vector3(_raider.position.x + r[1], DECK, 0)
 		await get_tree().physics_frame
 	Audio.sfx("heavy", 0.05, -6.0)
 	cam.shake(2.5)
 	for i in _riders.size():
-		await _leap(_riders[i][0], 11.2 - 0.5 * (i % 2))
-		await _until(1.1)
+		if is_instance_valid(_riders[i][0]) and _riders[i][0].alive():       # an archer may have been quicker
+			await _leap(_riders[i][0], 11.2 - 0.5 * (i % 2))
+			if i == 0:
+				cam.target = hero
+				_view = ""
+			await _until(1.1)
+	cam.target = hero
+	_view = ""
 	_riders.clear()
 	while _foes(-5.0, 15.0) > 0 or hero.state == Hero3D.S.DEAD:
 		await get_tree().physics_frame
@@ -873,8 +908,8 @@ func _alongside(kinds: Array) -> void:
 	hud.objective("Across the lake to the ghats of Udaipur.")
 	var gone := _raider
 	var tw := create_tween()                    # she drops back past us, empty
-	tw.tween_property(gone, "position", Vector3(4.0, 0, -7.0), 5.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_property(gone, "position", Vector3(-46.0, 0, -8.5), 9.0)
+	tw.tween_property(gone, "position", Vector3(8.0, 0, -5.9), 5.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(gone, "position", Vector3(-46.0, 0, -5.9), 10.0)
 	tw.tween_callback(func():
 		_afloat = _afloat.filter(func(a): return a[0] != gone)
 		if _raider == gone:
@@ -1032,7 +1067,7 @@ func _drop_the_awning() -> void:
 	var spots: Array = []
 	for f in _under:
 		if is_instance_valid(f) and f.alive():
-			spots.append(Vector4(f.global_position.x - AWNING.x, 0.8, 1.86, 0))
+			spots.append(Vector4(f.global_position.x - AWNING.x, 0.8, 1.62, 0))
 			f.set_physics_process(true)
 			f._stagger = 5.2
 			f._go(Foe3D.S.STAGGER)
@@ -1066,7 +1101,9 @@ func _awning_men(delta: float) -> void:
 	for i in mini(_under.size(), 4):
 		var f = _under[i]
 		var up: bool = is_instance_valid(f) and f.alive() and f.state == Foe3D.S.STAGGER and f._stagger > 3.0
-		spots[i].z = move_toward(spots[i].z, 1.86 if up else 0.12, 3.2 * delta)
+		if is_instance_valid(f):
+			f._model.visible = not up or spots[i].z < 1.0
+		spots[i].z = move_toward(spots[i].z, 1.62 if up else 0.12, 3.2 * delta)
 	m.set_shader_parameter("men", spots)
 
 
@@ -1115,9 +1152,9 @@ func _gate_goes_down() -> void:
 	tw.tween_property(_doors[1], "rotation:y", -1.72, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	hud.caption("THE GATE IS DOWN", "Amar Singh is through, and the men with him.", 1.6)
 	var first := true
-	for i in 6:
-		var w := Warrior.enlist(self, ["amar", "mewar", "bhama", "mewar", "punja" if MewarCampaign.won("hills") else "mewar", "mewar"][i],
-			Vector2(COURT_GATE.x + [0.0, -0.8, 0.8, -0.5, 0.6, 0.0][i], COURT_GATE.y - 2.4 - i * 0.9), 1.0, i < 3)
+	for i in 4:                                 # few against many: his son goes first
+		var w := Warrior.enlist(self, ["amar", "mewar", "punja" if MewarCampaign.won("hills") else "mewar", "bhama"][i],
+			Vector2(COURT_GATE.x + [0.0, -0.8, 0.8, -0.3][i], COURT_GATE.y - 2.4 - i * 0.9), 1.0, i < 3)
 		band.men.append(w)
 		if first:
 			band.leader = w
@@ -1166,7 +1203,7 @@ func _enter_terrace() -> void:
 		if now - _said_ms > 12000:
 			_said_ms = now
 			hud.toast("The shield is always there. Hold ATTACK for a heavy cut, or turn his blow with BLOCK.", 3.0))
-	for p in [[279.5, -3.4, "sipahi"], [281.0, -4.6, "paidal"], [282.6, -3.5, "sipahi"], [284.2, -4.7, "paidal"], [285.6, -3.3, "sipahi"], [287.0, -4.4, "paidal"]]:
+	for p in [[279.5, -3.4, "sipahi"], [281.0, -4.6, "paidal"], [282.6, -3.5, "sipahi"], [284.2, -4.2, "paidal"], [285.6, -3.3, "sipahi"], [287.0, -4.4, "paidal"]]:
 		garrison.append(Warrior.enlist(self, p[2], Vector2(p[0], p[1]), -1.0))
 
 
@@ -1265,14 +1302,14 @@ func _light_the_lamps() -> void:
 	_view = "lamps"
 	Audio.play_music("sanjh")
 	var x := clampf(hero.global_position.x, ARENA.x + 9.0, ARENA.y - 9.0)
-	_look_from(Vector3(x, LOW, -3.0))
+	_look_from(Vector3(x, LOW, -1.4))
 	band.following = false
 	for i in band.men.size():                       # they come to the water's edge
 		if band.men[i].clash == null:
-			band.men[i].go(Vector2(x + [-2.8, 2.6, -4.6, 4.4, -6.2, 6.0, -7.6, 7.6][i % 8], [-7.6, -7.9, -7.2, -7.5, -7.9, -7.0, -7.4, -7.8][i % 8]), 3.0)
+			band.men[i].go(Vector2(x + [-2.8, 2.6, -4.6, 4.4, -6.2, 6.0, -7.6, 7.6][i % 8], [-4.1, -4.3, -3.7, -3.9, -4.3, -3.6, -3.9, -4.2][i % 8]), 3.0)
 	var tw := create_tween()
 	tw.tween_method(_daylight, _day, 1.0, 6.0)
-	await _walk_path([Vector3(x - 0.2, LOW, -3.0), Vector3(x, LOW, -7.4)], 2.2, "walk")
+	await _walk_path([Vector3(x - 0.2, LOW, -1.6), Vector3(x, LOW, -4.0)], 2.2, "walk")
 	hero.rotation.y = 0.0
 	hero._play("idle", 0.4)
 	for w in band.men:
@@ -1443,8 +1480,10 @@ func _physics_process(d: float) -> void:
 	var set_: Array = [6.9 if close else 9.4, 2.4, 1.45 if close else 1.9, 2.2]       # distance, height, aim, lead
 	if _view == "gate":
 		set_ = [11.5, 2.5, 2.7, 0.0]
+	elif _view == "raid":
+		set_ = [13.6, 2.9, 1.7, 0.0]
 	elif _view == "lamps":
-		set_ = [12.4, 4.4, 1.7, 0.0]
+		set_ = [11.6, 2.9, 2.35, 0.0]
 	elif _phase in ["intro", "lake"]:
 		set_ = [7.6 if close else 10.6, 2.5, 1.5 if close else 2.0, 1.6]
 	elif _phase == "roofs":
@@ -1452,7 +1491,7 @@ func _physics_process(d: float) -> void:
 	elif _phase in ["court", "together"]:
 		set_ = [7.6 if close else 10.2, 2.5, 1.5 if close else 2.1, 1.6]
 	elif _phase in ["boss", "won"]:
-		set_ = [7.2 if close else 9.4, 3.0, 1.4 if close else 1.7, 1.6]
+		set_ = [7.2 if close else 9.4, 2.35, 1.72 if close else 1.95, 1.6]
 	var k := 0.05 if _view == "" else 0.03
 	cam.distance = lerpf(cam.distance, set_[0], k)
 	cam.height = lerpf(cam.height, set_[1], k)

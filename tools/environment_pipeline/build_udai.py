@@ -469,9 +469,9 @@ def dwar():
     p = Lime()
     a, big = arch(PW, PH), arch(2.6, 5.9)
     panel(p.stone, 0, -4, 4, 7.0, big, -.9, -.1)
-    panel(p.trim, 0, -2.7, 2.7, 6.0, a, -.1, .7)
+    panel(p.stone, 0, -2.7, 2.7, 6.0, a, -.1, .7)
     rib(p.trim, 0, -.9, big, .22, .12); rib(p.madder, 0, -.92, [(x * 1.10, z * 1.045) for x, z in big], .07, .04)
-    rib(p.stone, 0, -.1, a, .15, .10)
+    rib(p.trim, 0, -.1, a, .17, .10)
     slab(p.stone, -PW - .7, -PW, .7, 4.4, 0, 5.2); slab(p.stone, PW, PW + .7, .7, 4.4, 0, 5.2); slab(p.stone, -PW - .7, PW + .7, .7, 4.4, PH, 5.2)
     for s in (-1, 1):                                                # an elephant would be painted here; a niche will do
         q = arch(.42, 1.5, 5, 30, .6)
@@ -482,7 +482,7 @@ def dwar():
     for i in range(3):
         q = [(u, 7.2 + v) for u, v in arch(.8, 1.5, 7, 42, .55)]
         q[0], q[-1] = (q[0][0], 7.2), (q[-1][0], 7.2)
-        panel(p.stone, (i - 1) * 2.4, (i - 1) * 2.4 - 1.2, (i - 1) * 2.4 + 1.2, 9.1, q, -.7, -.35)
+        panel(p.stone, (i - 1) * 2.4, (i - 1) * 2.4 - 1.2, (i - 1) * 2.4 + 1.2, 9.1, q, -.7, -.35, 7.2)
     slab(p.dark, -3.5, 3.5, .5, .6, 7.2, 9.0); slab(p.stone, -4, -3.6, -.7, 2, 7.2, 9.1); slab(p.stone, 3.6, 4, -.7, 2, 7.2, 9.1)
     p.trim.add([(-4.3, -1.7, 8.9), (4.3, -1.7, 8.9), (4.0, -.6, 9.3), (-4.0, -.6, 9.3), (-4.3, -1.7, 8.82), (4.3, -1.7, 8.82)], [(0, 1, 2, 3), (4, 5, 1, 0), (4, 0, 3), (5, 2, 1)])
     slab(p.stone, -4, 4, -.6, 2, 9.1, 9.5)
@@ -542,6 +542,20 @@ def jrail():
     return p
 
 
+def pier():
+    """The garden wall between the court and the terrace: it ends beside the way
+    through in a tall pier with a small pavilion on top."""
+    p = Lime()
+    slab(p.trim, -1.0, 1.0, -1.0, 1.0, 0, .34); slab(p.stone, -.82, .82, -.82, .82, .34, 4.5)
+    for x in (-1, 1): rib(p.trim, 0, -.82, arch(.46, 1.9, 5, 30, .6), .10, .07, 1.0)
+    p.dark.add([(a, -.826, 1.0 + b) for a, b in arch(.42, 1.86, 5, 30, .6)], [tuple(range(len(arch(.42, 1.86, 5, 30, .6))))])
+    slab(p.trim, -1.02, 1.02, -1.02, 1.02, 4.5, 4.68)
+    chhatri_at(p, (0, 0, 4.68), .86)
+    slab(p.stone, -.42, .42, .8, 11, 0, 3.5); slab(p.trim, -.56, .56, .8, 11, 3.5, 3.64)
+    for i in range(16): p.stone.merlon((0, 1.2 + i * .62, 3.64), .52, .56, .2, math.pi / 2)
+    return p
+
+
 def pool():
     """A shallow tank with a lotus rim. Its water is the game's."""
     p = Lime()
@@ -567,8 +581,8 @@ def diya():
 PARTS = {"nao": nao, "naya": naya, "oar": oar, "chain": chain, "post": post, "ghat": ghat, "landing": landing, "kiosk": kiosk, "shrine": shrine,
          "house_a": lambda: house(9.0, 2, 3, True), "house_b": lambda: house(7.4, 3, 11), "house_c": lambda: house(11.0, 2, 8), "stair": stair, "down": mirrored(stair),
          "roof_14": lambda: roof(14.0, 5), "roof_10": lambda: roof(10.0, 9), "roof_8": lambda: roof(8.0, 2), "frame": frame, "pots": pots, "cot": cot, "line": line,
-         "court": court, "dwar": dwar, "baradari": baradari, "jrail": jrail, "pool": pool, "diya": diya}
-F.LEAST.update(ghat=.45, landing=.45, roof_14=.42, roof_10=.42, roof_8=.42, stair=.36, down=.36, court=.22, dwar=.28, house_a=.34, house_b=.34, house_c=.34, line=.6, nao=.22, naya=.22)
+         "court": court, "dwar": dwar, "baradari": baradari, "jrail": jrail, "pier": pier, "pool": pool, "diya": diya}
+F.LEAST.update(ghat=.45, landing=.45, roof_14=.42, roof_10=.42, roof_8=.42, stair=.36, down=.36, court=.44, dwar=.48, house_a=.52, house_b=.52, house_c=.52, baradari=.58, kiosk=.5, shrine=.5, pier=.5, line=.6, nao=.22, naya=.22)
 if __name__ == "__main__":
     for n in (F.only or PARTS):
         R.seed(n)

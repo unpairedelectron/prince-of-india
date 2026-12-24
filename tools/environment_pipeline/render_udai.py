@@ -32,11 +32,6 @@ if which == "udai_far":                                 # three ranks of low hil
         x, y = rnd.uniform(-550, 550), rnd.uniform(-70, 200)
         if Z(x, y) > .5: P.append(Vector((x, y, Z(x, y) - .4)))
     scatter(tm, P, .5, 1.2)
-    b = Builder()                                       # a few white shrines and walls among the trees
-    for x, y in ((-410, -40), (-262, -46), (-120, 24), (36, -44), (190, 30), (300, -42), (455, -38)):
-        q = Z(x, y)
-        b.box((x, y, q - 3), (7, 5, 7)); b.lathe((x, y, q + 4), [(2.6, 0), (2.5, 1.5), (1.2, 3.4), (0, 4.6)], 12); b.box((x + 8, y, q - 3), (8, 4, 5))
-    b.obj("white", flat("lime", (.80, .76, .68), .95))
     ortho(sc, 0, H / 2 - 4, W, res(6144, 560), 4)
 else:                                                   # the town: tier over tier of white houses, the palace on the ridge
     W, H = 210.0, 210.0 * 1180 / 5120

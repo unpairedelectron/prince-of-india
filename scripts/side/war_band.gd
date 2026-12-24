@@ -172,7 +172,7 @@ func _shoot(delta: float, hx: float) -> void:
 	for f: Foe3D in get_tree().get_nodes_in_group("foe3d"):
 		var d := f.global_position.x - hx
 		# never the man he is fighting: only those still coming
-		if f.alive() and not f.watching and f.archetype not in ["captain", "brute"] and d > 4.0 and d < 17.0 and (best == null or f.ranged or d > best.global_position.x - hx):
+		if f.alive() and f.is_physics_processing() and not f.watching and f.archetype not in ["captain", "brute"] and d > 4.0 and d < 17.0 and (best == null or f.ranged or d > best.global_position.x - hx):
 			best = f
 	if best == null:
 		return
@@ -210,7 +210,7 @@ func _stage_rivals(hx: float) -> void:
 		var c := _nearest_free(w.foot.x)
 		if c:
 			r[4] = true
-			var x := level.firm(clampf((c.foot.x + w.foot.x) * 0.5, c.foot.x + 0.7, hx + 5.0), 1.2)
+			var x := level.firm(clampf((c.foot.x + w.foot.x) * 0.5, c.foot.x + 0.7, hx + 5.0), 2.1)
 			_loose.append(w)
 			Clash.between(c, w, Vector2(x, _room(x, r[1])), randi_range(4, 6))
 
@@ -225,7 +225,7 @@ func _help(delta: float, hx: float) -> void:
 	_help_t = 0.25
 	var near: Array[Foe3D] = []
 	for f: Foe3D in get_tree().get_nodes_in_group("foe3d"):
-		if f.alive() and not f.watching and f.global_position.x - hx < SEEK and hx - f.global_position.x < 9.0:
+		if f.alive() and f.is_physics_processing() and not f.watching and f.global_position.x - hx < SEEK and hx - f.global_position.x < 9.0:
 			near.append(f)
 	if near.size() < 2:
 		return
@@ -263,7 +263,7 @@ func _take_on(c: Warrior, f: Foe3D, hx: float) -> void:
 	for o in men:                    # not on top of the fight next to it
 		if o != c and is_instance_valid(o) and o.clash and absf(o.clash.where.x - x) < 1.9:
 			x = o.clash.where.x + 2.1 * signf(x - o.clash.where.x + 0.01)
-	x = level.firm(minf(x, limit), 1.2)
+	x = level.firm(minf(x, limit), 2.0)
 	var blows := randi_range(0, 1) if small else randi_range(2, 3)
 	if c != leader:
 		blows = randi_range(2, 4) if small else randi_range(4, 6)

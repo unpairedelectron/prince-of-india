@@ -9,13 +9,14 @@ void vertex() {
 	float span = abs(VERTEX.x) - 0.03;
 	if (side != 0.0) {
 		vec2 open = vec2(cos(beat), sin(beat)) * span;
-		vec2 shut = vec2(0.25, -0.12) * span;
+		vec2 shut = vec2(0.10, -0.16) * span;
 		vec2 o = mix(shut, open, flap);
 		VERTEX.x = side * (0.03 + o.x);
 		VERTEX.y += o.y;
 	}
 }
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.2, 1.0, 0.5, 0.0)).xyz);   // so small, one soft light will do
+	ALBEDO = vec3(UV.x + UV.y * 0.5, UV.x, UV.x - UV.y * 0.5);
 	ROUGHNESS = 1.0;
 }
