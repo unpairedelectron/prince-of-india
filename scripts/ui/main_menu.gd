@@ -24,6 +24,55 @@ var _overlay: Control
 static var _greeted := false
 
 
+## The 2.5D chapters, in story order. Only Haldighati is playable yet.
+const CHAPTERS := [
+	["haldighati", "Haldighati", "Maharana Pratap and Chetak, 1576", "res://scenes/side/haldighati.tscn"],
+	["sinhagad", "Sinhagad", "Tanaji and the night climb, 1670", ""],
+	["jhansi", "Jhansi", "Rani Lakshmibai's leap from the fort, 1858", ""],
+	["saraighat", "Saraighat", "Lachit Borphukan on the Brahmaputra, 1671", ""],
+]
+
+
+func _play_haldighati() -> void:
+	Audio.stop_all_loops()
+	Game.goto("res://scenes/side/haldighati.tscn")
+
+
+func _on_chapters() -> void:
+	var p := PanelContainer.new()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	v.add_child(UiKit.label("CHAPTERS", 34, Game.C_GOLD))
+	var done: Dictionary = Game.progress.get("side_done", {})
+	for c in CHAPTERS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		var info := VBoxContainer.new()
+		info.custom_minimum_size.x = 460
+		info.add_child(UiKit.label(c[1] + ("   [done]" if done.get(c[0], false) else ""), 24, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
+		info.add_child(UiKit.label(c[2], 16, Color(0.9, 0.85, 0.75, 0.8), HORIZONTAL_ALIGNMENT_LEFT))
+		row.add_child(info)
+		var path: String = c[3]
+		var b := UiKit.button("Play" if path != "" else "In production", func():
+			Audio.stop_all_loops()
+			Game.goto(path), 220)
+		b.disabled = path == ""
+		row.add_child(b)
+		v.add_child(row)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Color(0, 0, 0, 0.6)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	v.add_child(UiKit.button("Back", func():
+		bg.queue_free()
+		cc.queue_free()))
+	cc.add_child(p)
+	add_child(cc)
+
+
 func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -47,22 +96,19 @@ func _ready() -> void:
 	_menu.position = Vector2(-400, -190)
 	_menu.add_theme_constant_override("separation", 12)
 	add_child(_menu)
-	_continue_btn = UiKit.button("Continue", Game.continue_game)
-	_continue_btn.disabled = not Game.has_continue()
+	# One game: the 2.5D campaign. (The old 2D levels and the free-roam 3D
+	# preview are no longer offered; their code stays until it is removed.)
+	_continue_btn = UiKit.button("Play: Haldighati", _play_haldighati)
 	_menu.add_child(_continue_btn)
-	_menu.add_child(UiKit.button("Play", _on_heroes))
+	_menu.add_child(UiKit.button("Chapters", _on_chapters))
 	Meta.check_in()
 	var n := Meta.unclaimed_count()
 	_menu.add_child(UiKit.button("Daily Rewards" + ("  (%d)" % n if n > 0 else ""), _on_daily))
-	_menu.add_child(UiKit.button("Endless & Daily Raid", _on_endless))
 	_menu.add_child(UiKit.button("Armoury", _on_armoury))
-	_menu.add_child(UiKit.button("3D Preview", func():
-		Audio.stop_all_loops()
-		Game.goto("res://scenes/3d/fort3d.tscn")))
 	_menu.add_child(UiKit.button("Settings", _on_settings))
 	_menu.add_child(UiKit.button("Historical Gallery", _on_gallery))
 	_menu.add_child(UiKit.button("Credits", _on_credits))
-	(_menu.get_child(0 if Game.has_continue() else 1) as Button).grab_focus()
+	(_menu.get_child(0) as Button).grab_focus()
 	var note := UiKit.label("Development build - placeholder art & audio", 14, Color(0.9, 0.85, 0.75, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
 	note.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	note.position = Vector2(20, -34)

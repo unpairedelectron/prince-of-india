@@ -1,0 +1,52 @@
+class_name SideCamera
+extends Camera3D
+## 2.5D camera: looks at the action from the side (slightly above, a gentle
+## downward tilt), leads the hero in the direction they face, pulls back when
+## several foes are near, and shakes on heavy blows.
+
+var target: Node3D
+var distance := 8.0
+var height := 2.4
+var lead := 1.8
+var _shake := 0.0
+var _x := 0.0
+var _extra := 0.0
+var bounds := Vector2(-INF, INF)     ## camera x limits for the level
+
+
+func _ready() -> void:
+	fov = 38.0
+	far = 600.0
+	current = true
+	if target:
+		_x = target.global_position.x
+
+
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
+func _process(delta: float) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	var fwd := -target.global_transform.basis.z
+	if target.has_method("facing_yaw"):
+		fwd = target.global_transform.basis.z      # Chetak's model faces +Z
+	var facing := signf(fwd.x) if absf(fwd.x) > 0.3 else 0.0
+	var want_x := target.global_position.x + facing * lead
+	_x = lerpf(_x, want_x, minf(1.0, 3.0 * delta))
+	_x = clampf(_x, bounds.x, bounds.y)
+	# pull back a little when a crowd is near
+	var near := 0
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		if f.alive() and absf(f.global_position.x - target.global_position.x) < 7.0:
+			near += 1
+	_extra = lerpf(_extra, clampf((near - 2) * 0.8, 0.0, 3.0), minf(1.0, 1.5 * delta))
+	var d := distance + _extra
+	var y := target.global_position.y + height + _extra * 0.25
+	var pos := Vector3(_x, y, target.global_position.z + d)
+	if _shake > 0.0:
+		pos += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.02
+		_shake = maxf(0.0, _shake - 40.0 * delta)
+	global_position = pos
+	look_at(Vector3(_x, target.global_position.y + 1.1, target.global_position.z), Vector3.UP)

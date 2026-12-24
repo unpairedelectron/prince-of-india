@@ -1,0 +1,279 @@
+class_name SideHud
+extends CanvasLayer
+## HUD for the 2.5D game, laid out like a fighting game on a phone:
+## hero portrait and bars top-left, boss bar top-right, movement buttons
+## bottom-left, a large attack button with jump / block / dodge / special
+## around it bottom-right. Riding swaps to a riding set (attack, block, jump).
+
+var hero: Hero3D
+var fade: ColorRect
+var _hp: ProgressBar
+var _st: ProgressBar
+var _veer: ProgressBar
+var _obj: Label
+var _toast: Label
+var _toast_t := 0.0
+var _boss_box: VBoxContainer
+var _boss_bar: ProgressBar
+var _boss_label: Label
+var _boss: Foe3D
+var _root: Control
+var _bars: Array = []
+var _caption: VBoxContainer
+var _cap_title: Label
+var _cap_body: Label
+var _btn := {}
+var _prompt: Label
+var _pause_btn: Button
+var riding := false
+
+
+func _ready() -> void:
+	layer = 40
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.theme = UiKit.theme()
+	add_child(_root)
+	# vitals
+	var tl := VBoxContainer.new()
+	tl.position = Vector2(28, 20)
+	tl.add_theme_constant_override("separation", 4)
+	_root.add_child(tl)
+	_hp = UiKit.bar(Color("c0392b"), 300, 20)
+	_st = UiKit.bar(Color("d9a441"), 240, 10)
+	_veer = UiKit.bar(Color("e8892b"), 240, 10)
+	tl.add_child(_hp)
+	tl.add_child(_st)
+	var vh := HBoxContainer.new()
+	vh.add_child(_veer)
+	var vl := UiKit.label("VEER", 12, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
+	vh.add_child(vl)
+	tl.add_child(vh)
+	_veer.value = 0
+	_obj = UiKit.label("", 19, Color("f3e3c0"))
+	_obj.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_obj.position = Vector2(-320, 18)
+	_obj.custom_minimum_size = Vector2(640, 0)
+	_obj.add_theme_constant_override("outline_size", 6)
+	_obj.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	_root.add_child(_obj)
+	_toast = UiKit.label("", 32, Game.C_GOLD)
+	_toast.set_anchors_preset(Control.PRESET_CENTER)
+	_toast.position = Vector2(-350, -150)
+	_toast.custom_minimum_size = Vector2(700, 0)
+	_toast.add_theme_constant_override("outline_size", 8)
+	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_root.add_child(_toast)
+	_boss_box = VBoxContainer.new()
+	_boss_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_boss_box.position = Vector2(-370, 20)
+	_boss_box.visible = false
+	_boss_label = UiKit.label("", 20, Game.C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_boss_bar = UiKit.bar(Color("b3261e"), 340, 18)
+	_boss_box.add_child(_boss_label)
+	_boss_box.add_child(_boss_bar)
+	_root.add_child(_boss_box)
+	_prompt = UiKit.label("", 40, Color(1, 0.95, 0.8))
+	_prompt.set_anchors_preset(Control.PRESET_CENTER)
+	_prompt.position = Vector2(-300, 40)
+	_prompt.custom_minimum_size = Vector2(600, 0)
+	_prompt.add_theme_constant_override("outline_size", 10)
+	_prompt.add_theme_color_override("font_outline_color", Color(0.5, 0.1, 0.0, 0.9))
+	_root.add_child(_prompt)
+	# cinematic bars and captions
+	for top in [true, false]:
+		var b := ColorRect.new()
+		b.color = Color.BLACK
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
+		b.custom_minimum_size.y = 0
+		b.size.y = 0
+		_root.add_child(b)
+		_bars.append(b)
+	_caption = VBoxContainer.new()
+	_caption.set_anchors_preset(Control.PRESET_CENTER)
+	_caption.position = Vector2(-420, -110)
+	_caption.custom_minimum_size = Vector2(840, 0)
+	_caption.modulate.a = 0.0
+	_cap_title = UiKit.label("", 52, Game.C_GOLD)
+	_cap_title.add_theme_constant_override("outline_size", 10)
+	_cap_title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_cap_body = UiKit.label("", 22, Color("f3e3c0"))
+	_cap_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cap_body.add_theme_constant_override("outline_size", 6)
+	_cap_body.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_caption.add_child(_cap_title)
+	_caption.add_child(_cap_body)
+	_root.add_child(_caption)
+	_pause_btn = UiKit.button("II", func(): _pause())
+	_pause_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_pause_btn.position = Vector2(-74, 90)
+	_pause_btn.custom_minimum_size = Vector2(54, 48)
+	_root.add_child(_pause_btn)
+	if Game.touch_controls_enabled():
+		_build_touch()
+	fade = ColorRect.new()
+	fade.color = Color(0, 0, 0, 1)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(fade)
+	create_tween().tween_property(fade, "color:a", 0.0, 1.2)
+
+
+func _build_touch() -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var bl := Vector2(30, vs.y - 30)
+	var br := Vector2(vs.x - 30, vs.y - 30)
+	var specs := [
+		["left", "left", "move_left", bl + Vector2(95, -110), 70],
+		["right", "right", "move_right", bl + Vector2(265, -110), 70],
+		["attack", "attack", "attack", br + Vector2(-125, -135), 86],
+		["jump", "jump", "jump", br + Vector2(-305, -85), 58],
+		["block", "block", "block", br + Vector2(-110, -330), 58],
+		["dodge", "dodge", "dodge", br + Vector2(-285, -265), 52],
+		["special", "special", "special", br + Vector2(-440, -110), 46],
+	]
+	for s in specs:
+		var b := TouchButton.new()
+		add_child(b)
+		b.configure(s[4], s[1], s[2], s[0] in ["left", "right"])
+		b.position = s[3]
+		_btn[s[0]] = b
+
+
+func set_riding(on: bool) -> void:
+	riding = on
+	for k in ["left", "right", "dodge"]:
+		if _btn.has(k):
+			_btn[k].visible = not on
+
+
+func bind(h: Hero3D) -> void:
+	hero = h
+	h.health_changed.connect(func(c, m): _hp.max_value = m; _hp.value = c)
+	h.stamina_changed.connect(func(c, m): _st.max_value = m; _st.value = c)
+	h.veer_changed.connect(func(c, m): _veer.max_value = m; _veer.value = c)
+	_hp.max_value = h.MAX_HP
+	_hp.value = h.hp
+	_st.value = h.stamina
+
+
+func objective(t: String) -> void:
+	_obj.text = t
+
+
+func toast(t: String, dur := 2.0) -> void:
+	_toast.text = t
+	_toast_t = dur
+	_toast.modulate.a = 1.0
+
+
+func prompt(t: String) -> void:
+	_prompt.text = t
+
+
+func show_boss(f: Foe3D) -> void:
+	_boss = f
+	_boss_label.text = f.display_name
+	_boss_bar.max_value = f.max_hp
+	_boss_box.visible = true
+
+
+## Letterbox bars in/out; controls hidden during cinematics.
+func cinematic(on: bool) -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var h := vs.y * 0.11 if on else 0.0
+	for i in 2:
+		var b: ColorRect = _bars[i]
+		var tw := create_tween()
+		tw.tween_property(b, "size:y", h, 0.5)
+		if i == 1:
+			tw.parallel().tween_property(b, "position:y", vs.y - h, 0.5)
+	for k in _btn:
+		_btn[k].visible = not on and not (riding and k in ["left", "right", "dodge"])
+	_pause_btn.visible = not on
+
+
+## A title card that fades in, holds, and fades out.
+func caption(t: String, body := "", hold := 3.0) -> void:
+	_cap_title.text = t
+	_cap_body.text = body
+	var tw := create_tween()
+	tw.tween_property(_caption, "modulate:a", 1.0, 0.8)
+	tw.tween_interval(hold)
+	tw.tween_property(_caption, "modulate:a", 0.0, 0.8)
+
+
+func end_card(t: String, body: String) -> void:
+	cinematic(true)
+	var p := PanelContainer.new()
+	p.theme = UiKit.theme()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	p.add_child(v)
+	v.add_child(UiKit.label(t, 40, Game.C_GOLD))
+	var l := UiKit.label(body, 20)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(640, 0)
+	v.add_child(l)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 20)
+	row.add_child(UiKit.button("Play again", func(): get_tree().reload_current_scene()))
+	row.add_child(UiKit.button("Main menu", func(): Game.goto(Game.SCENE_MENU)))
+	v.add_child(row)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(p)
+	c.modulate.a = 0.0
+	_root.add_child(c)
+	create_tween().tween_property(c, "modulate:a", 1.0, 1.0)
+
+
+func _pause() -> void:
+	if get_tree().paused:
+		return
+	get_tree().paused = true
+	var c := CenterContainer.new()
+	c.process_mode = Node.PROCESS_MODE_ALWAYS
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Color(0, 0, 0, 0.55)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(bg)
+	var p := PanelContainer.new()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	v.add_child(UiKit.label("PAUSED", 34, Game.C_GOLD))
+	var close := func():
+		get_tree().paused = false
+		bg.queue_free()
+		c.queue_free()
+	v.add_child(UiKit.button("Resume", close))
+	v.add_child(UiKit.button("Restart level", func():
+		get_tree().paused = false
+		get_tree().reload_current_scene()))
+	v.add_child(UiKit.button("Main menu", func():
+		get_tree().paused = false
+		Game.goto(Game.SCENE_MENU)))
+	c.add_child(p)
+	_root.add_child(c)
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel"):
+		_pause()
+
+
+func _process(delta: float) -> void:
+	if _toast_t > 0.0:
+		_toast_t -= delta
+		_toast.modulate.a = clampf(_toast_t / 0.5, 0.0, 1.0)
+	if _boss_box.visible and _boss:
+		_boss_bar.value = maxf(0.0, _boss.hp)
+		if not _boss.alive():
+			_boss_box.visible = false
+	if _prompt.text != "":
+		_prompt.modulate.a = 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.012)

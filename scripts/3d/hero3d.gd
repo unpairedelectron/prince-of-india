@@ -45,6 +45,12 @@ var _blade := {}
 var _trail: SwordTrail3D
 var chakram_ready := true
 var _was_air := false
+## 2.5D: when set, the hero lives on the line z = lane (moves along X only,
+## faces left or right). NAN = free 3D movement.
+static var lane := NAN
+## Riding: the horse we sit on (it moves us); null when on foot.
+var mount: Node3D = null
+var _ride: RidePose
 
 
 func _ready() -> void:
@@ -95,6 +101,8 @@ func _move_input() -> Vector3:
 	var v := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if touch_move.length() > 0.05:
 		v = touch_move
+	if not is_nan(lane):
+		return Vector3(v.x if absf(v.x) > 0.2 else 0.0, 0, 0)
 	var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, cam_yaw)
 	return dir
 
@@ -106,6 +114,9 @@ func _physics_process(delta: float) -> void:
 	if _regen <= 0.0 and stamina < MAX_ST and state != S.BLOCK:
 		stamina = minf(MAX_ST, stamina + 35.0 * delta)
 		stamina_changed.emit(stamina, MAX_ST)
+	if mount != null:
+		_ride_step(delta)
+		return
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	match state:
@@ -119,7 +130,11 @@ func _physics_process(delta: float) -> void:
 				_go(S.MOVE)
 		S.DEAD: _brake(delta, 12.0)
 		S.SPECIAL: _st_special(delta)
+	if not is_nan(lane):
+		velocity.z = 0.0
 	move_and_slide()
+	if not is_nan(lane):
+		global_position.z = lane
 	if _was_air and is_on_floor() and velocity.y <= 0.0:
 		Combat3D.dust(global_position + Vector3(0, 0.05, 0), 0.8)
 		Audio.sfx("land", 0.1, -8.0)
@@ -127,6 +142,70 @@ func _physics_process(delta: float) -> void:
 	if _trail:
 		var on := state in [S.ATTACK, S.HEAVY, S.SPECIAL]
 		if on:
+			var pts: Array = Combat3D.blade_world(_blade)
+			_trail.push(pts[0], pts[1])
+		else:
+			_trail.fade()
+
+
+# ------------------------------------------------------------------ riding
+
+func mount_on(horse: Node3D) -> void:
+	mount = horse
+	velocity = Vector3.ZERO
+	if _ride == null:
+		var sk: Skeleton3D = _model.find_child("Skeleton3D", true, false)
+		_ride = RidePose.new()
+		sk.add_child(_ride)
+	_ride.active = true
+	_go(S.MOVE)
+	_play("idle", 0.2)
+
+
+func dismount(at: Vector3) -> void:
+	mount = null
+	if _ride:
+		_ride.active = false
+	global_position = at
+	rotation = Vector3(0, rotation.y, 0)
+	velocity = Vector3.ZERO
+	_go(S.MOVE)
+
+
+func _ride_step(delta: float) -> void:
+	match state:
+		S.MOVE:
+			_play("idle", 0.25, 1.4)
+			if _pressed("attack"):
+				_start_attack(0)
+			elif _pressed("special") and veer >= MAX_VEER:
+				_start_attack(2)
+				_go(S.HEAVY)
+				_play("heavy", 0.05, 1.3)
+				veer = 0.0
+				veer_changed.emit(veer, MAX_VEER)
+			elif _held("block"):
+				_block_t = 0.0
+				_go(S.BLOCK)
+			elif _pressed("jump") and mount.has_method("jump"):
+				mount.jump()
+		S.ATTACK, S.HEAVY: _st_attack(delta)
+		S.BLOCK: _st_block(delta)
+		S.HURT:
+			if _t > 0.3:
+				_go(S.MOVE)
+		_:
+			pass
+	if _pressed("jump") and state != S.MOVE and mount.has_method("jump"):
+		mount.jump()
+	if is_instance_valid(mount):
+		var seat: Transform3D = mount.seat_transform()
+		global_position = seat.origin
+		rotation.y = mount.facing_yaw()
+		if _ride:
+			_ride.bob = mount.bob() if mount.has_method("bob") else 0.0
+	if _trail:
+		if state in [S.ATTACK, S.HEAVY]:
 			var pts: Array = Combat3D.blade_world(_blade)
 			_trail.push(pts[0], pts[1])
 		else:
@@ -145,6 +224,11 @@ func _brake(delta: float, k: float) -> void:
 
 
 func _face(dir: Vector3, delta: float, rate := 12.0) -> void:
+	if not is_nan(lane):
+		if absf(dir.x) < 0.05:
+			return
+		dir = Vector3(signf(dir.x), 0, 0)
+		rate = maxf(rate, 18.0)
 	if dir.length() < 0.05:
 		return
 	var target := atan2(-dir.x, -dir.z)
@@ -260,7 +344,7 @@ func _strike(reach: float, cone_deg: float, dmg: float, heavy: bool) -> void:
 			continue
 		var d: Vector3 = f.global_position - global_position
 		d.y = 0
-		if d.length() > reach:
+		if d.length() > reach + (1.0 if mount != null else 0.0):   # from the saddle the talwar reaches further
 			continue
 		if rad_to_deg(forward().angle_to(d.normalized())) > cone_deg:
 			continue

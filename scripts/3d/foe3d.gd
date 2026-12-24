@@ -366,7 +366,11 @@ func _physics_process(delta: float) -> void:
 				state = S.CHASE
 		S.DEAD:
 			_brake(delta)
+	if not is_nan(Hero3D.lane):
+		velocity.z = 0.0
 	move_and_slide()
+	if not is_nan(Hero3D.lane) and state != S.DEAD:
+		global_position.z = Hero3D.lane
 	_update_bar()
 
 
@@ -382,6 +386,10 @@ func _brake(delta: float, k := 12.0) -> void:
 
 
 func _face(dir: Vector3, delta: float) -> void:
+	if not is_nan(Hero3D.lane):
+		if absf(dir.x) < 0.05:
+			return
+		dir = Vector3(signf(dir.x), 0, 0)
 	if dir.length() > 0.05:
 		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 8.0 * delta))
 

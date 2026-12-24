@@ -33,6 +33,12 @@ func _ready() -> void:
 	if previous_crashed:
 		crumb("previous session crashed -> safe mode")
 	get_tree().node_added.connect(_on_node_added)
+	OS.add_logger(_ErrorLog.new(self))
+	var hb := Timer.new()
+	hb.wait_time = 5.0
+	hb.autostart = true
+	hb.timeout.connect(func(): crumb("alive fps %d, mem %d MB" % [Engine.get_frames_per_second(), OS.get_static_memory_usage() / 1048576]))
+	add_child(hb)
 
 
 func _on_node_added(n: Node) -> void:
@@ -106,3 +112,24 @@ func _last_log_tail() -> String:
 		if "ERROR" in l or "SCRIPT" in l or "at:" in l or "crumb" in l or "signal" in l.to_lower():
 			keep.append(l)
 	return "\n".join(keep.slice(maxi(0, keep.size() - 40)))
+
+
+## Engine errors and warnings go into the breadcrumbs too (file logging is
+## not always available on phones), so a crash report shows what went wrong.
+class _ErrorLog extends Logger:
+	var _g: Node
+	var _n := 0
+
+	func _init(g: Node) -> void:
+		_g = g
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _script_backtrace: Array[ScriptBacktrace]) -> void:
+		_n += 1
+		if _n > 40:
+			return
+		var kind := "WARN" if error_type == ERROR_TYPE_WARNING else "ERR"
+		var msg := "%s %s %s (%s:%d %s)" % [kind, code.left(120), rationale.left(120), file.get_file(), line, function]
+		_g.call_deferred("crumb", msg)
+
+	func _log_message(_message: String, _error: bool) -> void:
+		pass

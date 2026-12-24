@@ -71,6 +71,7 @@ static func button(text: String, cb: Callable, min_w := 300.0) -> Button:
 	b.text = text
 	b.custom_minimum_size = Vector2(min_w, 60)
 	b.pressed.connect(func():
+		CrashGuard.crumb("tap " + text.strip_edges().left(32))
 		Audio.sfx("ui", 0.02, -6.0)
 		cb.call())
 	return b

@@ -365,6 +365,7 @@ func goto(path: String) -> void:
 	if not ResourceLoader.exists(path):
 		push_error("Missing scene: " + path)
 		path = SCENE_MENU
+	CrashGuard.crumb("load " + path.get_file())
 	get_tree().change_scene_to_file.call_deferred(path)
 
 
