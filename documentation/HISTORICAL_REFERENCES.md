@@ -47,6 +47,24 @@ https://en.wikipedia.org/wiki/Battle_of_Dewair_(1606) , https://en.wikipedia.org
 https://www.india.gov.in/explore-india/travel-and-tourism/details/victory-memorial-in-dewair-3179634927032207 ,
 https://historicindia.org/article/first-battle-of-dewair
 
+## The Aravalli hills, 1576 (0.6.0)
+Searched in December 2026. General and popular pages only; Badayuni is quoted through them, not read.
+| Claim | In the game | Notes |
+|---|---|---|
+| After Haldighati the imperial army held Gogunda and went hungry there | **Record** | Pages citing Badayuni agree: grain hardly reached it |
+| It left in late September 1576 | **Record** | 27 September is given; the game says "late September" and "that autumn" |
+| Bhil archers fought at Pratap's side at Haldighati | **Record** | About 400 in most accounts; no number shown |
+| Punja of Panarwa led them | **Record** | Named in most accounts |
+| Whether Punja was a Bhil or a Solanki Rajput | **Said to be disputed** | Argued over in public in 2022. The game says he led the Bhils, and the codex names the dispute |
+| Raids on supply columns | **Fiction** | Often claimed in retellings; no account of a particular raid found |
+| The column, its captain, the platforms, the bridge, the duel | **Fiction** | Said in the codex and on the end card. "Qafila-Salar" (leader of a caravan) is a description, not a known post |
+| Punja's face, dress and part in the raid | **Interpretation** | Not a likeness |
+
+Pages read: https://en.wikipedia.org/wiki/Battle_of_Haldighati , https://en.wikipedia.org/wiki/Man_Singh_I ,
+https://hritambhara.com/2019/06/06/haldighati-the-thermopylae-of-rajasthan-v/ ,
+https://theprint.in/pageturner/excerpt/after-haldighati-this-is-how-maharana-pratap-used-guerrilla-warfare-to-elude-akbar/134497 ,
+https://www.pressreader.com/india/india-today/20220620/282192244637964 , https://vajiramandravi.com/current-affairs/rana-punja-bhil/
+
 ## The two commanders and the captured arms (0.5.1)
 | Claim in game | Label | Basis, and what to verify |
 |---|---|---|
@@ -71,6 +89,7 @@ https://en.wikipedia.org/wiki/Battle_of_Dewair_(1606) , https://en.wikipedia.org
 
 ## Still to verify
 - Replace secondary/encyclopedic citations for Haldighati numbers with an academic source (e.g. Satish Chandra, Medieval India).
+- The hills: Badayuni's own text (Muntakhab-ut-Tawarikh, vol. 2) for the want at Gogunda, and a scholarly source for Punja of Panarwa.
 - Dewair: find an academic source (G. N. Sharma, *Mewar and the Mughal Emperors*; the Amar Kavya; the Raj Prashasti) before release.
 
 ## Sources consulted (Nov 2026)

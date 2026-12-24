@@ -1,6 +1,6 @@
 # Campaign: Winning Back Mewar
 
-Status: **map built in 0.4.7, allies in 0.4.8, Dewair in 0.5.0, captured weapons and commanders in 0.5.1; the other chapters are not built yet** (24 December 2026). The owner's idea: beat a commander, take over his army,
+Status: **map built in 0.4.7, allies in 0.4.8, Dewair in 0.5.0, captured weapons and commanders in 0.5.1, the Aravalli hills in 0.6.0; the other chapters are not built yet** (24 December 2026). The owner's idea: beat a commander, take over his army,
 march to the next palace, and see the conquest grow on a map. The owner left the final call to the developer.
 
 ## The call
@@ -19,7 +19,7 @@ Mughal commanders holding them, not invented kings. It is the same game loop, an
 | # | Place | What you fight | What you gain | Basis |
 |---|---|---|---|---|
 | 1 | Haldighati, 1576 (built) | Bahlol Khan | His captured horses, arms, and the men who come over | Battle: record. Duel: tradition. Men joining: fiction |
-| 2 | Aravalli hills | Supply columns, by ambush | Bhil archers | Bhil support: record. The raids shown: fiction |
+| 2 | Aravalli hills, 1576 (built) | A supply column, by ambush, and its captain | Bhil archers | Hunger at Gogunda, Bhil support: record. The raid shown: fiction |
 | 3 | Dewair, 1582 (built) | The Mughal post and its commander | The garrison that surrenders | Battle: record. Numbers: disputed, so none are shown |
 | 4 | Kumbhalgarh | Climb and storm the hill fort | Fort guns | Won back after Dewair: secondary sources only |
 | 5 | Gogunda and Udaipur | Two gates, last commander | Mewar's own banner | Same |
@@ -31,7 +31,8 @@ Chittor stays green on the map to the end. Pratap never won it back, and that is
 1. Done in 0.4.7: map screen, with only finished places open (no buttons that lead nowhere).
 2. Done in 0.4.8: allies in the Haldighati chapter (below).
 3. Done in 0.5.0: Dewair as the second full chapter, with its own fort, light and commander (below).
-4. Then the hills, Kumbhalgarh, Gogunda and Udaipur, one at a time.
+4. Done in 0.6.0: the Aravalli hills as the second chapter in story order (below).
+5. Then Kumbhalgarh, Gogunda and Udaipur, one at a time.
 
 ## How the allies work (0.4.8, commanders since 0.5.1)
 The owner's word on 0.5.0: "your army does not help you in the fight". Since 0.5.1:
@@ -53,7 +54,7 @@ The owner's word on 0.5.0: "your army does not help you in the fight". Since 0.5
 - Cost, software renderer: usually 115-245k triangles and 150-250 draw calls (was 75-150k and 100-180). Not measured on a phone yet.
 
 ## How Dewair works (0.5.0)
-On the road: Haldighati, then Dewair; the hills chapter is not built, so the map sends the player on to the next place that is.
+Third on the road, after Haldighati and the hills. If the hills are won, one of his three swordsmen is a second Bhil archer.
 `scripts/side/dewair.gd` runs it, `fort_kit.gd` builds the fort from parts, `ram.gd` is the ram and its crew.
 1. **The hills, before dawn.** Pickets in the mist. One runs to light the beacon. Caught, the fort sleeps on. If he lights it, arrows fall on the road and the first men out of the gate are one more.
 2. **The ram.** It rolls only while Pratap is near and nobody is fighting beside it.
@@ -65,11 +66,38 @@ On the road: Haldighati, then Dewair; the hills chapter is not built, so the map
 Cost, software renderer: 130-285 draw calls and 130-310k triangles, the most at the gate (Haldighati: usually 150-250 and 115-245k). **Not measured on a phone.** If the gate is slow on the S24, take men off the band or the wall first.
 Test entry points: `Dewair.start_at` = `gate`, `yard` or `duel`; the debug menu has a button for the gate. Suite: `tests/dewair_test.tscn`.
 
+## How the Aravalli hills work (0.6.0)
+`scripts/side/hills.gd` runs it, `pony.gd` is a pack pony, `rope_bridge.gd` the bridge. On foot all through, with Rana Punja leading.
+1. **The high path.** Ten men on watch look away and back by turns; an eye over each shows which. In tall grass he is seen only
+   from 2 m, in the open from 7.5 m. Struck before he has noticed, a man falls to one cut. One shout wakes those within 12 m.
+   There is grass between any two of them, so every man can be reached unseen. Being seen only means a fight.
+2. **The ambush.** From the edge he sees the column and gives the signal himself (ATTACK). Rocks close the road, Bhils shoot from
+   three platforms, his men fight beside him. When the guards of one string of ponies are down, a Bhil leads it into the trees.
+   The road ahead opens when all three are away.
+3. **Vanish.** Seven men chase him to the bridge. They gain when he stumbles; caught, he takes one blow and gets a lead again.
+   Logs and streams can be jumped; run into, he climbs over by himself but loses ground.
+4. **The captain, below the falls.** Fast light cuts in strings: turn the first aside. At half strength he throws down his shield
+   and gets quicker. His shamshir is the prize.
+
+| Bot | Seen on the path | Falls |
+|---|---|---|
+| Careful, waits in the grass (5 arrival times) | 0-2 of 10 men | path only |
+| Practised, walks straight on | 3 | 0 |
+| Clumsy | 4 | 3-4, all in the duel |
+
+Cost: 125-280 draw calls and 60-205k triangles. Leaves cover the screen many times over, so triangles alone mislead. Time a frame,
+same software renderer: the hills 204-229 ms, Haldighati 157-243, Dewair's gate 177-181 (the hills were 277-306 before the leaves
+got `foliage_wet.gdshader`, no shadows, and fewer far trees). Good only for comparing chapters. **Not measured on a phone.**
+If the hills are slow on the S24, take bamboo and near teak away first; the rain costs almost nothing.
+Test entry points: `Hills.start_at` = `ambush`, `vanish` or `duel`; the debug menu has a button for the ambush.
+Suite: `tests/hills_test.tscn` (PART=watch, road, run or duel runs one part).
+
 ## Arms taken from commanders (0.5.1)
 The owner's idea, approved on 24 December 2026. `data/war_prizes.gd` holds the list, `scripts/side/war_prize.gd` the piece on the ground.
 | From | Piece | What it does |
 |---|---|---|
 | Bahlol Khan | Khan's tegha, a broad sword | cuts 12% harder |
+| The Qafila-Salar, captain of the column (0.6.0) | his shamshir, a light curved sword | a cut costs 15% less stamina |
 | The Kiladar of Dewair | his gilt shield | a blocked blow costs 15% less |
 
 - It stays where he fell; walk to it and take it. It is kept from then on, and seen in Pratap's hand.

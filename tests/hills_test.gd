@@ -217,6 +217,10 @@ func _run() -> void:
 	check("he gets over every log and stream without a jump", lv._phase == "bridge", "%.0f s" % (t / 60.0))
 	check("and is never held up", worst < 50, "%.2f s at the most" % (worst / 60.0))
 	Input.action_release("move_right")
+	Projectile3D.fire(lv, "arrow", Vector3(392.0, 8.0, 0), Vector3(1.0, -12.0, 0), 0.0, lv)    # one that sticks in the deck
+	await until(func(): return lv.bridge.gone, 600)
+	await frames(3)
+	check("no arrow is left hanging over the gorge", lv.find_children("*", "Projectile3D", true, false).all(func(a): return a.is_queued_for_deletion() or a.global_position.x < Hills.BRIDGE.x or a.global_position.x > Hills.BRIDGE.y))
 	await until(func(): return lv._phase == "clear", 600)
 	check("the bridge is cut behind him", lv.bridge.gone and lv.pursuers.all(func(w): return not is_instance_valid(w) or w.foot.x < Hills.BRIDGE.x))
 	put(Hills.BRIDGE.y + 3.0)

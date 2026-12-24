@@ -315,15 +315,16 @@ func _volley(damage := 8.0) -> bool:
 		return false
 	hud.prompt("RAISE SHIELD!")
 	for w: Warrior in near:
-		w.act("heavy", 0.15, 0.5)
+		w.bend(hero.global_position + Vector3(0, 1.2, 0))
 		w._holding = 1.5
 	Audio.sfx("bow", 0.1, -6.0)
 	await wait(0.95)
 	Audio.sfx("arrow_volley", 0.05, -2.0)
 	for w: Warrior in near:
 		if is_instance_valid(w) and not w.fallen:
+			w._hold.loose()
 			for k in 2:
-				_drop_arrow(w.global_position + Vector3(0, 1.45, 0.4), 1.0 + k * 0.6, damage, w)
+				_drop_arrow(w.bow_at(), 1.0 + k * 0.6, damage, w)
 	await wait(0.9)
 	hud.prompt("")
 	return true
@@ -362,12 +363,14 @@ func _answer() -> void:
 			t = w
 	b.halt()
 	b.yaw = clampf((t.foot.x - b.foot.x) / 14.0, -0.6, 0.6)
-	b.act("heavy", 0.15, 0.5)
+	b.bend(t.global_position + Vector3(0, 1.2, 0), 0.6)
 	b._holding = 1.2
 	await wait(0.8)
+	if is_instance_valid(b):
+		b._hold.loose()
 	if not is_instance_valid(b) or not is_instance_valid(t):
 		return
-	var from := b.global_transform * Vector3(0.2, 1.5, -0.5)
+	var from := b.bow_at()
 	var to := t.global_position + Vector3(0, 1.2, 0)
 	var p := Projectile3D.fire(self, "arrow", from, Combat3D.ballistic(from, to, 26.0, 9.8), 0.0, b)
 	p.friendly = true

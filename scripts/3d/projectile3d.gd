@@ -45,14 +45,14 @@ static func fire(parent: Node, k: String, from: Vector3, v: Vector3, dmg: float,
 
 func _ready() -> void:
 	match kind:
-		"arrow": _mesh = _arrow_mesh()
+		"arrow": _mesh = arrow_model()
 		"ball": _mesh = _ball_mesh()
 		"chakram": _mesh = _chakram_mesh()
 	add_child(_mesh)
 	_orient()
 
 
-func _mat(c: Color, metal := 0.0, rough := 0.6, emit := 0.0) -> StandardMaterial3D:
+static func _mat(c: Color, metal := 0.0, rough := 0.6, emit := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.metallic = metal
@@ -67,7 +67,7 @@ func _mat(c: Color, metal := 0.0, rough := 0.6, emit := 0.0) -> StandardMaterial
 static var _arrow: ArrayMesh
 
 ## One shared mesh for every arrow: a volley is many of them.
-func _arrow_mesh() -> Node3D:
+static func arrow_model() -> Node3D:
 	if _arrow == null:
 		var shaft := SurfaceTool.new()
 		shaft.begin(Mesh.PRIMITIVE_TRIANGLES)

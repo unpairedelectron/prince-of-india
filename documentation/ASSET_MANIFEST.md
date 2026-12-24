@@ -71,6 +71,17 @@ A MakeHuman beard pack was tried and left out: its page says CC0 but some files 
 | Hakim Khan Sur, Amar Singh | `assets/3d/cast/hakim.glb`, `amar.glb` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0. No portrait was copied; faces are not likenesses |
 | Five pieces of music | `assets/audio/music/*.ogg` | Original compositions; instruments MuseScore General, MIT (`AUDIO_CREDITS.md`) |
 
+## The Aravalli hills (0.6.0)
+| Asset | Files | Source and licence |
+|---|---|---|
+| Teak, bamboo, ferns, shrubs, creepers, cliffs, the falls, deadwood | `assets/env/props/{teak,bamboo,fern,shrub,creeper,cliff,deadwood}*.glb`, `fallscliff.glb`, `leaves.png` | Original, modelled and drawn by our own `tools/environment_pipeline/build_hills.py` |
+| Platforms, bridge posts and planks, logs, grain sacks, falling water | `assets/env/hills/*.glb` | Same |
+| Monsoon forest, rain sky | `assets/env/nal_*.webp`, `sky_rain.jpg` | Original, rendered by `render_hills.py` and `make_hills.py` |
+| Rana Punja, the Qafila-Salar, his shamshir | `assets/3d/cast/punja.glb`, `salar.glb`; the sword is in `pratap.glb` too | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0. Faces are not likenesses |
+| Pack pony | `assets/3d/pony/pony.glb` | Quaternius horse, CC0, as Chetak; reshaped and loaded by our own `build_chetak.py` |
+| Watcher's eye | `assets/ui/eye.png` | Original |
+| Music `varsha` and its battle layer | `assets/audio/music/varsha*.ogg` | Original (`AUDIO_CREDITS.md`) |
+
 ## Campaign map (0.4.7)
 | Asset | File | Source and licence |
 |---|---|---|

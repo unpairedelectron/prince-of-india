@@ -31,7 +31,7 @@ static func material(kind: String, tint := Color.WHITE) -> ShaderMaterial:
 			m.set_shader_parameter("sway", 0.012 if kind == "foliage" else 0.09)
 			m.set_shader_parameter("root", 1.2 if kind == "foliage" else 0.05)
 		"leaf", "fern":
-			m.shader = preload("res://shaders/foliage.gdshader")
+			m.shader = preload("res://shaders/foliage_wet.gdshader")
 			m.set_shader_parameter("tex", preload("res://assets/env/props/leaves.png"))
 			m.set_shader_parameter("sway", 0.010 if kind == "leaf" else 0.045)
 			m.set_shader_parameter("root", 2.0 if kind == "leaf" else 0.1)
@@ -145,6 +145,7 @@ func add(prop: String, p: Vector3, s := Vector3.ONE, yaw := 0.0, tilt := 0.0) ->
 func flush() -> void:
 	for key in _queue:
 		var list: Array = _queue[key]
+		list.sort_custom(func(a, b): return a.origin.z > b.origin.z)     # nearest first: what it hides costs nothing
 		for part in _load(key[0]):
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -155,7 +156,7 @@ func flush() -> void:
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.material_override = material(part[2], {"foliage": leaf_tint, "grass": grass_tint, "leaf": wood_tint, "fern": wood_tint, "culm": Color.WHITE, "mossy": Color.WHITE}.get(part[2], rock_tint))
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part[2] in ["grass", "fern"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part[2] in ["grass", "fern", "leaf"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			add_child(mi)
 	_queue.clear()
 

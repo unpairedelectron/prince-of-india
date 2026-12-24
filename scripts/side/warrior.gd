@@ -27,6 +27,7 @@ var _pace := RUN
 var _model: Node3D
 var _anim: AnimationPlayer
 var _blade := {}
+var _hold: BowHold               ## an archer's hands on his bow
 var _holding := 0.0              ## a posture (sword raised, bow drawn) he keeps for this long
 var _laid: MeshInstance3D        ## his sword, laid on the ground
 
@@ -63,7 +64,7 @@ func _dress(model: String, shadow: bool) -> void:
 	if archer:
 		if not _blade.is_empty():
 			(_blade.mesh as MeshInstance3D).visible = false
-		add_child(Foe3D.make_bow())
+		_hold = BowHold.give(_model)
 	# he keeps walking off-screen, but nobody pays for a pose that is not seen
 	var vis := VisibleOnScreenEnabler3D.new()
 	vis.aabb = AABB(Vector3(-1.6, 0, -1.6), Vector3(3.2, 2.8, 3.2))
@@ -140,16 +141,30 @@ func hail(seconds := 1.4) -> void:
 	_holding = seconds
 
 
+## He stands, and bends his bow toward `at` over `seconds`.
+func bend(at: Vector3, seconds := 0.7) -> void:
+	halt()
+	play("idle")
+	if _hold:
+		var to := at - bow_at()
+		_hold.bend(seconds, atan2(to.y, Vector2(to.x, to.z).length()) + 0.05)
+
+
+func bow_at() -> Vector3:
+	return global_transform * Vector3(0.02, 1.45, -0.6)
+
+
 ## Bow up, then the arrow goes. `target` is a man on the lane.
 func loose_at(target: Foe3D) -> void:
-	halt()
 	face(target.global_position.x - foot.x)
-	act("heavy", 0.15, 0.5)
+	bend(target.global_position + Vector3(0, 1.2, 0), 0.6)
 	_holding = 1.1
 	await get_tree().create_timer(0.8, false).timeout
+	if _hold:
+		_hold.loose()
 	if fallen or not is_instance_valid(target) or not target.alive():
 		return
-	var from := global_transform * Vector3(0.2, 1.4, -0.5)
+	var from := bow_at()
 	var at := target.global_position + Vector3(randf_range(-0.3, 0.3), randf_range(0.9, 1.35), 0)
 	var p := Projectile3D.fire(level, "arrow", from, Combat3D.ballistic(from, at, 24.0, 9.8), 7.0, self)
 	p.friendly = true
@@ -205,6 +220,8 @@ func take_up_sword() -> void:
 
 func fall(heavy: bool, dir: float) -> void:
 	fallen = true
+	if _hold:
+		_hold.loose()
 	halt()
 	act("knock" if heavy else "fall", 0.06, 1.2, 0.0 if heavy else 0.2)
 	Audio.sfx("fall", 0.05, -12.0)

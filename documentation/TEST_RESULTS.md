@@ -1,5 +1,28 @@
 # Test results
 
+## 0.6.0: the Aravalli hills (24 Dec 2026)
+Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music.
+| Check | Result |
+|---|---|
+| `hills_test` (new: watch 9, road 13, run 10, duel 7) | 39/39 |
+| `bow_test` (new: how archers hold, draw and loose) | 12/12 |
+| `prizes_test` / `allies_test` / `dewair_test` / `music_test` | 30/30, 30/30, 28/28, 30/30 |
+| `map_test` / `physics3d` / `combat_test` / `settings_test` / `meta_test` / `smoke` | 16/16, 13/13, 28/28, 24/24, 20/20, clean |
+| The hills, whole chapter, 2 runs each | practised bot 0 defeats, 175-192 s; clumsy bot 3-4 defeats, all in the duel, about 255 s |
+| The high path only, a careful bot, 5 arrival times | seen by 0, 1, 1, 1 and 2 of 10 men; the bots that walk straight on are seen 3-4 times |
+| Haldighati and Dewair, whole chapters | practised bot 0-1 defeats in each, clumsy bot 4 and 4 (clumsy not rerun after the bow change) |
+| Arrows in the hills, two whole runs | 87 watched: none hung in the air |
+| His men and the pursuers, one whole run | none off the ground, none over the cut gorge, none fighting nobody |
+| Time a frame, software renderer, only for comparing chapters | the hills 204-229 ms, Haldighati 157-243, Dewair's gate 177-181 |
+| Browser, phone-sized window, 38 s | ran without script errors; sound peaked at 0.35 of full scale |
+
+Found by testing and fixed:
+- Every archer's bow floated beside him and neither hand held it. Now it is in his fist, and he draws the string to his cheek with an arrow on it (`bow_hold.gd`).
+- The forest cost up to 60% more a frame than Dewair, though it had fewer triangles: leaves drawn over leaves, and again for their shadows.
+- The careful bot could not get past the last two groups unseen: there was no grass between the men. Now there is.
+- Two arrows stuck in the bridge would have hung in the air when it fell. The volleys stop short of it now.
+- After the bridge was cut, his men could stand on the air where it had been.
+
 ## 0.5.1: captured arms, commanders, new music (24 Dec 2026)
 Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music.
 | Check | Result |

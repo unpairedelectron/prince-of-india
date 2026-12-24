@@ -63,6 +63,7 @@ var _eye_at: Node3D                  ## what the camera looks at when it leaves 
 var _view := ""
 var _day := 0.0
 var _shield: Node3D
+var _titled := 0.0                   ## his name is on the screen: the camera stays wide
 
 
 func build() -> void:
@@ -235,8 +236,8 @@ func _country() -> void:
 		if not falls:
 			if randf() < 0.80 - 0.35 * gorge:
 				_put("teak%d" % (randi() % 3), x, randf_range(-11.0, -6.6) - gorge * 2.0, Vector3(1.0, randf_range(0.9, 1.15), 1.0) * randf_range(0.80, 1.05))
-			for k in randi_range(1, 2):
-				_put("teak%d" % (randi() % 3), x + randf_range(-4, 4), randf_range(-38, -13), Vector3.ONE * randf_range(0.95, 1.4))
+			# one farther back; beyond them the painted wood takes over (more only costs frames)
+			_put("teak%d" % (randi() % 3), x + randf_range(-4, 4), randf_range(-34, -13), Vector3.ONE * randf_range(1.0, 1.4))
 			if randf() < 0.42:
 				_put("bamboo%d" % (randi() % 2), x + randf_range(-3, 3), randf_range(-9.0, -4.6), Vector3.ONE * randf_range(0.75, 1.1), 0.1)
 		elif absf(x - FALLS_X) > 17.0:
@@ -249,7 +250,7 @@ func _country() -> void:
 			_put("shrub%d" % (randi() % 2), x + randf_range(-1, 1), randf_range(-8.5, -3.4), Vector3.ONE * randf_range(0.8, 1.45))
 		if randf() < 0.5:
 			_put("fern%d" % (randi() % 3), x + randf_range(-1, 1), randf_range(-12.0, -6.0), Vector3.ONE * randf_range(1.0, 1.7))
-		x += randf_range(1.3, 2.6)
+		x += randf_range(1.5, 2.9)
 	x = -40.0
 	while x < 470.0:                                   # and at the frame's edge, low
 		if randf() < 0.45:
@@ -850,7 +851,7 @@ func _chase(delta: float) -> void:
 		chase_x = hx - 7.0
 		hud.toast("Too slow! Keep running.", 1.4)
 	_arrow_t -= delta
-	if _arrow_t <= 0.0:                  # arrows drop where he was
+	if _arrow_t <= 0.0 and hx < BRIDGE.x - 2.0:      # arrows drop where he was; none into the bridge
 		_arrow_t = randf_range(1.6, 2.6)
 		for k in 2:
 			var at := Vector3(hx - randf_range(0.6, 2.6), y(hx) + 0.1, randf_range(-1.2, 0.9))
@@ -930,6 +931,9 @@ func _cut_bridge() -> void:
 		p.act("cleave", 0.1, 1.2, 0.1)
 	await wait(0.32)
 	bridge.cut()
+	for a in find_children("*", "Projectile3D", true, false):     # what stuck in it goes with it
+		if a.global_position.x > BRIDGE.x - 0.5 and a.global_position.x < BRIDGE.y + 0.5:
+			a.queue_free()
 	cam.shake(5.0)
 	_run_pursuers(0.0)
 	slowmo(0.6, 0.8)
@@ -986,7 +990,8 @@ func _boss_start() -> void:
 	cam.bounds = Vector2(ARENA.x + 7.0, ARENA.y - 7.0)
 	hud.show_boss(boss)
 	boss.state = Foe3D.S.CHASE
-	hud.caption("THE QAFILA-SALAR", "Captain of the supply column. Light, fast cuts, one after another:\nturn the first aside and he is open.", 2.2)
+	hud.caption("THE QAFILA-SALAR", "Captain of the supply column. Light, fast cuts, one after another:\nturn the first aside and he is open.", 1.8)
+	_titled = 2.9
 	hud.objective("Defeat the captain of the column.")
 	Audio.play_music("duel")
 
@@ -1194,7 +1199,8 @@ func _post(x: float) -> float:
 	return best
 
 
-func _physics_process(_d: float) -> void:
+func _physics_process(d: float) -> void:
+	_titled -= d
 	if cam == null or hero == null:
 		return
 	for w in band.men:                    # in single file over the bridge
@@ -1220,6 +1226,8 @@ func _physics_process(_d: float) -> void:
 	elif hero.state != Hero3D.S.DEAD and cam.target == hero:
 		cam.focus = hero._nearest_foe(4.5)
 		if cam.focus and (cam.focus as Foe3D).watching:
+			cam.focus = null
+		if _titled > 0.0:
 			cam.focus = null
 		var falls := _phase in ["clear", "boss", "won"] and hero.global_position.x > ARENA.x - 5.0
 		if cam.focus:

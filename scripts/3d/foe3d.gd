@@ -88,6 +88,7 @@ var _band := Vector2(6.0, 13.0)       ## preferred distance for ranged foes
 var _aim_line: MeshInstance3D
 var _aim_dir := Vector3.FORWARD
 var _prop: Node3D
+var _hold: BowHold                ## an archer's hands on his bow
 var shots := 0
 var strings: Array = []      ## captain: his own strings, [first half, second half]; "~" = holds the blade back
 var hold_off := 0.0          ## stands away from the hero for this long, shield up
@@ -160,11 +161,16 @@ func _mat(c: Color, metal := 0.0, rough := 0.6) -> StandardMaterial3D:
 	return m
 
 
-## Swap the sword for a bow or a matchlock, held in front of the body.
+## Swap the sword for a bow in his left hand, or a matchlock held in front of the body.
 func _arm_ranged() -> void:
 	var b := Combat3D.blade_of(_model)
 	if not b.is_empty():
 		(b.mesh as MeshInstance3D).visible = false
+	if archetype == "archer":
+		_hold = BowHold.give(_model)
+		if _hold:
+			_prop = _hold.bow
+			return
 	_prop = make_bow() if archetype == "archer" else Node3D.new()
 	add_child(_prop)
 	if archetype == "musket":
@@ -201,8 +207,11 @@ func _arm_ranged() -> void:
 
 
 static var _bow: ArrayMesh
+static var _cord: Mesh
+const STRING_Z := 0.1407          ## how far behind the grip the string stands
+const TIP := Vector3(0, 0.4505, STRING_Z)
 
-## A recurve bow, held in front of the body: one shared mesh, stave and string.
+## The stave of a recurve bow, one shared mesh, its grip at the origin.
 static func make_bow() -> Node3D:
 	if _bow == null:
 		var stave := SurfaceTool.new()
@@ -221,15 +230,19 @@ static func make_bow() -> Node3D:
 			prev = p
 		stave.set_material(_plain(Color(0.35, 0.2, 0.1)))
 		_bow = stave.commit()
-		var line := SurfaceTool.new()
-		line.begin(Mesh.PRIMITIVE_TRIANGLES)
-		line.append_from(_rod(0.003, 2.0 * sin(span / 2.0) * r), 0, Transform3D(Basis(), Vector3(0, 0, (cos(span / 2.0) * r - r) * -0.6)))
-		line.set_material(_plain(Color(0.9, 0.88, 0.8)))
-		line.commit(_bow)
 	var bow := MeshInstance3D.new()
 	bow.mesh = _bow
-	bow.position = Vector3(0.28, 1.3, -0.32)
 	return bow
+
+
+## Half the string: a cord one metre long, scaled between a tip and the hand.
+static func bow_string() -> Mesh:
+	if _cord == null:
+		var c := _rod(0.003, 1.0)
+		c.radial_segments = 4
+		c.material = _plain(Color(0.9, 0.88, 0.8))
+		_cord = c
+	return _cord
 
 
 static func _rod(radius: float, length: float) -> CylinderMesh:
@@ -251,7 +264,7 @@ static func _plain(c: Color) -> StandardMaterial3D:
 
 func _muzzle() -> Vector3:
 	if archetype == "archer":
-		return global_transform * Vector3(0.2, 1.4, -0.5)
+		return global_transform * Vector3(0.02, 1.47, -0.62)
 	return global_transform * Vector3(-0.18, 1.42, -1.05)
 
 
@@ -268,6 +281,8 @@ func _shoot() -> void:
 		target += Vector3(randf_range(-0.6, 0.6), randf_range(-0.2, 0.3), randf_range(-0.6, 0.6))
 		Projectile3D.fire(get_parent(), "arrow", from, Combat3D.ballistic(from, target, spd, 9.8), damage, self)
 		Audio.sfx("bow", 0.1, -2.0)
+		if _hold:
+			_hold.loose()
 	else:
 		Projectile3D.fire(get_parent(), "ball", from, _aim_dir * 140.0, damage, self)
 		Audio.sfx("musket", 0.08, 0.0)
@@ -303,7 +318,11 @@ func _ranged_chase(to: Vector3, dist: float, delta: float) -> void:
 			_glinted = false
 			_tele = telegraph
 			_go(S.TELEGRAPH)
-			_act("heavy", 0.15, 0.5)
+			if _hold:
+				_hold.bend(telegraph * 0.75)
+				_play("idle")
+			else:
+				_act("heavy", 0.15, 0.5)
 
 
 func _keep_apart(delta: float) -> void:
@@ -663,6 +682,8 @@ func _tip() -> Vector3:
 
 func _go(s: S) -> void:
 	state = s
+	if _hold and s != S.TELEGRAPH and _hold.bent():     # struck while he aims: the arrow is not loosed
+		_hold.loose()
 	_t = 0.0
 	_hit_done = false
 
@@ -790,7 +811,11 @@ func finish(_by: Node) -> void:
 ## The weapon falls from the dead hand and tumbles to the ground.
 func _drop_prop(d: Vector3) -> void:
 	var keep := _prop.global_transform
-	remove_child(_prop)
+	_prop.get_parent().remove_child(_prop)
+	if _hold:                      # the string goes with it, the hands let go
+		_hold.loose()
+		_hold.queue_free()
+		_hold = null
 	get_parent().add_child(_prop)
 	_prop.global_transform = keep
 	var tw := _prop.create_tween().set_parallel(true)
