@@ -280,6 +280,15 @@ func _on_endless() -> void:
 	v.add_child(UiKit.button("Start today's raid", func():
 		Audio.stop_all_loops()
 		Endless.start("raid"), 400))
+	if PlayGames.available():
+		var lb := HBoxContainer.new()
+		lb.add_child(UiKit.button("Endless leaderboard", func(): PlayGames.show_leaderboard("endless"), 300))
+		lb.add_child(UiKit.button("Raid leaderboard", func(): PlayGames.show_leaderboard("daily_raid"), 300))
+		v.add_child(lb)
+	v.add_child(UiKit.label("3D ARENA  -  survive waves with the realistic 3D heroes.   Best: wave %d" % int(Meta._ensure().get("best_arena3d", 0)), 18, Game.C_GOLD))
+	v.add_child(UiKit.button("Enter the 3D Arena", func():
+		Audio.stop_all_loops()
+		Game.goto("res://scenes/3d/arena3d.tscn"), 400))
 	v.add_child(UiKit.button("Back", _close_overlay))
 	_modal(p)
 

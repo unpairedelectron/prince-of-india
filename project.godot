@@ -16,6 +16,7 @@ Game="*res://scripts/managers/game.gd"
 Audio="*res://scripts/managers/audio.gd"
 Store="*res://scripts/managers/store.gd"
 Meta="*res://scripts/managers/meta.gd"
+PlayGames="*res://scripts/managers/play_games.gd"
 
 [display]
 

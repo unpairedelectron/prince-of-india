@@ -1,11 +1,22 @@
 # AJEYA: Legends Who Never Bowed
-*4 legends. 20 battles. Zero surrender.*
+*4 legends. 29 battles. Zero surrender.*
 
-A 2D side-scrolling action-platformer set across India's history. Godot 4.3+ / GDScript, Android-first, landscape.
+A 2D side-scrolling action-platformer set across India's history, with a 3D mode using realistic character models.
+Godot 4.5.1 / GDScript, Android-first (signed App Bundle builds), landscape.
 ("Ajeya" = unconquered. Working title; the repository is still named `prince-of-india`.)
 
-**Status: all 20 levels are playable end to end.** Art and audio are still prototype placeholders (one asset pack for Mewar,
-code-drawn figures and synthesised sound for everything else). See "What is not done" below.
+**Status: all 29 levels (7 per hero + the Gauntlet of Legends finale) are playable end to end**, plus Endless Valour, a
+Daily Raid, a 3D fort level and a 3D wave arena. 2D art and all audio are still prototype placeholders. See "What is not done".
+
+## Modes and the daily loop
+- **Campaign**: 7 levels per hero, then the Gauntlet of Legends (any hero). Stars, Mohur (coins), the Armoury (4 weapons
+  bought with Mohur, 3 premium weapons as in-app purchases).
+- **Endless Valour** (`data/endless.gd`): 30 generated rooms that keep getting harder; one defeat ends the run.
+- **Daily Raid**: one generated run per day, the same hero, place and twist for every player (leaderboard-ready).
+- **3D**: "Assault on the Hill Fort" and the **3D Arena** (wave survival) with MakeHuman models and CMU motion capture.
+- **Come back tomorrow** (`scripts/managers/meta.gd`): 7-day login calendar, 3 daily quests + bonus, 23 achievements,
+  hero mastery levels 1-10 with small permanent bonuses. Everything is earnable by playing; a missed day only restarts
+  the calendar. Google Play Games achievements / leaderboards are wired (`play_games.gd`) and switch on once configured.
 
 ## The four legends
 | Hero | Where and when | Plays differently because | Levels |
@@ -20,7 +31,7 @@ up; later levels add musketeers, cannon fire and bosses). A hero opens when the 
 level awards up to three stars: finish / two or fewer falls / every Chronicle Leaf.
 
 ## Run
-Open the folder in Godot 4.3 or newer and press F5. Desktop keys: A/D move, W/S climb, Space jump, J attack (hold for heavy),
+Open the folder in Godot 4.5.1 or newer and press F5. Desktop keys: A/D move, W/S climb, Space jump, J attack (hold for heavy),
 K block (tap just before a hit lands to parry), L dodge, E/F interact/mount, Shift (or J) gallop, Esc pause.
 To try the touch buttons on desktop, set Settings > Touch controls > On. Mouse clicks act as touches.
 
@@ -33,6 +44,8 @@ To try the touch buttons on desktop, set Settings > Touch controls > On. Mouse c
 - Themes (sky, parallax, terrain style, weather, music) and enemy factions (colours, headgear) are tables in the same file.
 
 ## Tests (need a window; under CI use `xvfb-run`)
+- `res://tests/meta_test.tscn`: login streak, quests, achievements, mastery, Endless and Raid (20 checks).
+- `res://tests/combat_test.tscn`: combat, traps, weapons (28). `res://tests/screens3d.tscn -- <folder>`: 3D fort and arena.
 - `res://tests/smoke.tscn`: every level builds and loads; menu, hero select and level select open.
 - `res://tests/playtest_campaign.tscn -- <level id> ...`: a bot plays the given levels (default: all 17 data-driven ones)
   from start to finish. `BOT_SKILL=good|casual`, `BOT_DIFF=easy|normal|hard`, `BOT_SEED=n` turn it into a difficulty
@@ -52,7 +65,9 @@ fictional composite; opponents are armies, never faiths or communities. See `doc
 - **Audio.** All music and sound are synthesised placeholders.
 - **Balance with human players.** Difficulty was tuned with bots that react like people (Easy / Normal / Hard setting,
   see `documentation/DIFFICULTY.md`), but no human has played it yet. That playtest is the next step.
-- **Android APK** has not been built (`export_presets.cfg` is included). Not tested on a phone.
-- No voice, no localisation (Hindi / Marathi / Assamese text would matter for this audience), no store assets.
+- **Not tested on a phone.** A signed App Bundle builds (`documentation/PLAY_STORE.md`); purchases, Play Games and
+  performance on real devices are unverified.
+- **3D is a slice**, not the campaign. The 3D characters wear prototype costumes (modern base shirt, no beards).
+- No daily-reminder notification yet, no cloud save, no voice, no localisation (Hindi / Marathi / Assamese).
 
 See `documentation/` for history notes, the asset manifest and test results.

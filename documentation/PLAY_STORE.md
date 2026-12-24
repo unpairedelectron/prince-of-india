@@ -90,3 +90,22 @@ Balance rule kept in code: every level can be won with the free Talwar.
 - Historical text for three heroes is not source-checked (`HISTORICAL_REFERENCES.md`).
 - Placeholder audio. No localisation (Hindi and others).
 - The 3D mode is a one-level preview, clearly labelled as such in game.
+
+## Play Games Services (achievements, leaderboards) - optional, recommended
+The game already tracks 23 achievements and Endless / Daily Raid scores on the device.
+To show them in Google Play Games (and give players leaderboards to compete on):
+1. Play Console > Play Games Services > Setup: create the project (OAuth consent screen,
+   Android credential with your app signing SHA-1 from Play Console > App integrity).
+2. Create 2 leaderboards ("Endless Valour" - high score; "Daily Raid" - high score, optionally
+   reset daily) and 23 achievements named as in `scripts/managers/meta.gd` (ACHIEVEMENTS).
+3. Paste the Play ids into `PLAY_IDS` in `scripts/managers/play_games.gd`.
+4. Move `tools/play_games_addon/GodotPlayGameServices` to `addons/`, enable it in Project
+   Settings > Plugins, and set Export > Android > `godot_play_game_services/game_id`
+   (the numeric project id). **Do not enable it without the id: the Android build fails.**
+5. Data safety: Play Games collects data under Google's own policy; declare
+   "App interactions / In-game achievements & leaderboards (via Google Play Games)".
+
+## Daily reminders (not built yet)
+A local "your daily reward is ready" notification would help retention. The open-source
+plugin found (kyoz/godot-local-notification, MIT) uses Godot's older plugin format, so it
+was not added. A small Godot 4.5 v2 plugin (or a newer release of that one) is the next step.

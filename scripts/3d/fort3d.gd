@@ -1,3 +1,4 @@
+class_name Fort3D
 extends Node3D
 ## 3D PREVIEW level: "Assault on the Hill Fort". A playable vertical slice of the
 ## 3D direction: realistic MakeHuman characters with CMU motion capture, the
