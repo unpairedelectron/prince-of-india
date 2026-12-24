@@ -19,6 +19,10 @@ var arenas: Array = []     ## {id, x0, x1, y, waves, boss}
 var spikes: Array = []     ## {pos, phase}
 var movers: Array = []     ## {pos, travel, phase, style}
 var volleys: Array = []    ## {x0, x1, y, style}
+var pendulums: Array = []  ## {pos, phase}
+var firejets: Array = []   ## {pos, phase}
+var darts: Array = []      ## {pos, dx}
+var boulders: Array = []   ## {x0, x1, y}
 var hints := {}            ## trigger id -> text
 var objectives := {}       ## trigger id -> text
 var horse_home := Vector2.INF
@@ -39,9 +43,9 @@ var _riding := false
 var _min_y := 0.0
 
 
-func build(segments: Array, theme: Dictionary, tier: int, seed_value: int) -> LevelBuilder:
+func build(segments: Array, theme: Dictionary, tier: float, seed_value: int) -> LevelBuilder:
 	_style = theme.get("terrain", "ground")
-	_tier = tier
+	_tier = int(tier)
 	for k in ["BLOCKS", "CHECKPOINTS", "LADDERS", "CRUMBLING", "FALLING_STONES", "HURDLES", "LEAVES", "SUPPLIES", "TRIGGERS", "DECOR", "WATER"]:
 		C[k] = []
 	C.BLOCKS.append([-560, -900, 140, 1500, _wall_style()])
@@ -156,6 +160,41 @@ func _segment(s: Array) -> void:
 			pits.append([_gx0, _x, _gy])
 			_gx0 = _x
 			_x += LANDING
+		"horde":    # [_, count, width] - a crowd of one-hit minions
+			for i in s[1]:
+				foes.append({"type": "minion", "pos": Vector2(_x + 200.0 + i * (s[2] - 260.0) / maxf(1.0, s[1] - 1), _gy)})
+			_x += s[2]
+		"pendulum": # [_, count] - swinging blades over the walkway
+			_x += 160.0
+			for i in s[1]:
+				pendulums.append({"pos": Vector2(_x, _gy), "phase": i * 0.33})
+				_x += 440.0
+			_x += 60.0
+		"fire":     # [_, count] - floor vents
+			_x += 120.0
+			for i in s[1]:
+				firejets.append({"pos": Vector2(_x, _gy), "phase": i * 0.4})
+				_x += 190.0
+			_x += 60.0
+		"darts":    # [_, count] - pressure plates with a dart launcher ahead of each
+			for i in s[1]:
+				_x += 260.0
+				darts.append({"pos": Vector2(_x, _gy), "dx": 460.0})
+				_x += 240.0
+			_x += 300.0
+		"boulder":  # [_, length] - run! a boulder chase ending in a gorge
+			_x += 120.0
+			var b0 := _x
+			_x += s[1]
+			boulders.append({"x0": b0, "x1": _x, "y": _gy})
+			_trigger("boulder", b0 + 20.0)
+			_flush()
+			_x += 150.0
+			pits.append([_gx0, _x, _gy])
+			_gx0 = _x
+			_x += LANDING
+		"rings":    # chakram pickup
+			C.SUPPLIES.append([_x, _gy - 30.0, "chakram"])
 		"stones":   # [_, width]
 			var pts: Array = []
 			var px := 140.0

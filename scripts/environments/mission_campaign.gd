@@ -23,11 +23,11 @@ func _init() -> void:
 	if not Campaigns.LEVELS.has(mission_id) or Campaigns.LEVELS[mission_id].get("kind", "") == "scene":
 		mission_id = "shivaji_1"
 	level = Campaigns.LEVELS[mission_id]
-	hero_id = Campaigns.hero_of(mission_id)
+	hero_id = Campaigns.hero_for(mission_id)
 	theme = Campaigns.THEMES[level.theme]
 	tier = float(level.get("tier", 1)) + 0.15 * Campaigns.HERO_ORDER.find(hero_id)
 	built = LevelBuilder.new().build(level.segments, theme, int(level.get("tier", 1)), mission_id.hash())
-	title = "Level %d - %s" % [Campaigns.level_index(mission_id) + 1, level.title]
+	title = ("Finale - %s" % level.title) if level.get("any_hero", false) else "Level %d - %s" % [Campaigns.level_index(mission_id) + 1, level.title]
 	place_caption = level.get("caption", level.place.to_upper())
 	sky_colors = theme.sky
 	grade = theme.grade
@@ -71,6 +71,33 @@ func _build_mission() -> void:
 		mp.style = m.style
 		mp.period = maxf(2.6, 4.2 - 0.3 * tier)
 		add_child(mp)
+	for pd in built.pendulums:
+		var pb := PendulumBlade.new()
+		pb.position = pd.pos
+		pb.phase = pd.phase
+		pb.period = maxf(2.2, 2.8 - 0.08 * tier)
+		pb.damage = (18.0 + 2.0 * tier) * Game.difficulty().hazard
+		add_child(pb)
+	for fj in built.firejets:
+		var f := FireJet.new()
+		f.position = fj.pos
+		f.phase = fj.phase
+		f.period = maxf(2.2, 3.2 - 0.15 * tier)
+		f.damage = (12.0 + 2.0 * tier) * Game.difficulty().hazard
+		add_child(f)
+	for dt in built.darts:
+		var d := DartTrap.new()
+		d.position = dt.pos
+		d.launcher_dx = dt.dx
+		d.damage = (9.0 + 1.5 * tier) * Game.difficulty().hazard
+		add_child(d)
+	for bd in built.boulders:
+		var b := BoulderChase.new()
+		b.start_x = bd.x0
+		b.end_x = bd.x1
+		b.floor_y = bd.y
+		b.speed = 290.0 + 6.0 * tier
+		add_child(b)
 	for v in built.volleys:
 		var fs := FallingStones.new()
 		fs.style = v.style
@@ -149,6 +176,8 @@ func _on_trigger(id: String, body: Node) -> void:
 		_hint_once("horse", _k("%s is waiting. Press F to mount, hold SHIFT to gallop, SPACE to leap.", "%s is waiting. Tap MOUNT, hold GALLOP for speed, JUMP to leap.") % horse.horse_name, 8.0)
 	elif id == "end":
 		_finish()
+	elif id == "boulder":
+		_hint_once("boulder", "RUN! Keep running - sprint to stay ahead of the boulder.", 4.0)
 
 
 ## Hint text is written for keyboards; swap the key names on touch screens.
@@ -259,6 +288,9 @@ func _on_place_extra(_index: int, cp: Checkpoint) -> void:
 
 
 func _reset_encounters() -> void:
+	for b in get_tree().get_nodes_in_group("boulder"):
+		if not b.done:
+			b.reset()
 	for id in arena_state:
 		if arena_state[id] == "active":
 			for e in _arena_units[id]:

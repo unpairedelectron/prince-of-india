@@ -14,6 +14,7 @@ config/icon="res://assets/ui/icon.png"
 
 Game="*res://scripts/managers/game.gd"
 Audio="*res://scripts/managers/audio.gd"
+Store="*res://scripts/managers/store.gd"
 
 [display]
 

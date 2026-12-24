@@ -50,6 +50,7 @@ func _ready() -> void:
 	_continue_btn.disabled = not Game.has_continue()
 	_menu.add_child(_continue_btn)
 	_menu.add_child(UiKit.button("Play", _on_heroes))
+	_menu.add_child(UiKit.button("Armoury", _on_armoury))
 	_menu.add_child(UiKit.button("Settings", _on_settings))
 	_menu.add_child(UiKit.button("Historical Gallery", _on_gallery))
 	_menu.add_child(UiKit.button("Credits", _on_credits))
@@ -97,10 +98,45 @@ func _on_heroes() -> void:
 		row.add_child(card)
 		if first == null:
 			first = card.get_meta("button")
-	v.add_child(UiKit.button("Back", _close_overlay))
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 14)
+	var g_open := Game.is_gauntlet_unlocked()
+	var g := UiKit.button("FINALE: The Gauntlet of Legends" if g_open else "Gauntlet of Legends - win every hero's last level", _on_gauntlet, 640)
+	g.disabled = not g_open
+	g.add_theme_font_size_override("font_size", 18)
+	bottom.add_child(g)
+	bottom.add_child(UiKit.button("Armoury", _on_armoury, 200))
+	bottom.add_child(UiKit.button("Back", _close_overlay, 200))
+	v.add_child(bottom)
 	_modal(p)
 	if first:
 		first.grab_focus()
+
+
+## The end goal: the Gauntlet, played with any hero the player chooses.
+func _on_gauntlet() -> void:
+	var p := PanelContainer.new()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	v.add_child(UiKit.label("THE GAUNTLET OF LEGENDS", 32, Game.C_GOLD))
+	v.add_child(UiKit.label("Choose the legend who will face the Shadow of Conquest.", 18))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
+	for h in Campaigns.HERO_ORDER:
+		var col := VBoxContainer.new()
+		var pr := HeroPortrait.new()
+		pr.hero = h
+		pr.custom_minimum_size = Vector2(200, 170)
+		col.add_child(pr)
+		col.add_child(UiKit.button(Campaigns.HEROES[h].name.split(" ")[-1], func():
+			Game.progress.hero = h
+			Audio.stop_all_loops()
+			Game.play_chapter("gauntlet"), 200))
+		row.add_child(col)
+	v.add_child(UiKit.button("Back", _on_heroes))
+	_modal(p)
 
 
 func _hero_card(h: String) -> Control:
@@ -123,7 +159,7 @@ func _hero_card(h: String) -> Control:
 	card.add_child(UiKit.label(cfg.region, 15, Color(0.85, 0.8, 0.7)))
 	var b: Button
 	if unlocked:
-		card.add_child(UiKit.label("Stars  %d / 15" % Game.hero_stars(h), 17))
+		card.add_child(UiKit.label("Stars  %d / %d" % [Game.hero_stars(h), cfg.levels.size() * 3], 17))
 		b = UiKit.button("Select", _on_levels.bind(h), 262)
 	else:
 		var prev: String = Campaigns.HERO_ORDER[Campaigns.HERO_ORDER.find(h) - 1]
@@ -200,6 +236,12 @@ func _on_levels(h: String) -> void:
 
 
 # ------------------------------------------------------------- other panels
+
+func _on_armoury() -> void:
+	var a := ArmouryPanel.new()
+	a.closed.connect(_close_overlay)
+	_modal(a)
+
 
 func _on_settings() -> void:
 	var s := SettingsPanel.new()

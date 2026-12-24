@@ -399,7 +399,12 @@ func show_complete(stats: Dictionary) -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
-	v.add_child(UiKit.label("LEGEND COMPLETE" if stats.get("hero_done", false) else "LEVEL COMPLETE", 36, Game.C_GOLD))
+	var head := "LEVEL COMPLETE"
+	if stats.get("finale", false):
+		head = "AJEYA - UNCONQUERED"
+	elif stats.get("hero_done", false):
+		head = "LEGEND COMPLETE"
+	v.add_child(UiKit.label(head, 36, Game.C_GOLD))
 	v.add_child(UiKit.label(stats.get("title", ""), 24))
 	var stars: int = stats.get("stars", 0)
 	if stars > 0:

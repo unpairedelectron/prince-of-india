@@ -251,7 +251,7 @@ func _build_objects() -> void:
 		add_child(c)
 	for s in C.get("SUPPLIES", []):
 		var c := Collectible.new()
-		c.kind = "supply"
+		c.kind = s[2] if s.size() > 2 else "supply"
 		c.heal *= Game.difficulty().heal
 		c.position = Vector2(s[0], s[1])
 		add_child(c)
@@ -276,7 +276,7 @@ func _build_actors() -> void:
 	player = PLAYER_SCENE.instantiate()
 	player.position = checkpoints[0].position
 	add_child(player)
-	var hero := Campaigns.hero_of(mission_id)
+	var hero := Campaigns.hero_for(mission_id)
 	if hero != "":
 		player.apply_hero(Campaigns.HEROES[hero])
 	player.apply_weapon(Game.progress.weapon if Game.progress.weapon in Game.progress.owned_weapons else "talwar")
@@ -526,5 +526,6 @@ func complete_mission(extra_stats := {}) -> void:
 	stats["coins"] = Game.coins_this_level
 	Game.save_game()
 	stats["best"] = Game.record_stars(mission_id, stars)
-	stats["hero_done"] = next_mission == "" and Campaigns.hero_of(mission_id) != ""
+	stats["hero_done"] = next_mission == "" and Campaigns.hero_for(mission_id) != ""
+	stats["finale"] = Campaigns.LEVELS.get(mission_id, {}).get("any_hero", false)
 	ui.show_complete(stats)

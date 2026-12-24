@@ -20,7 +20,7 @@ const F := "GAMEPLAY - FICTIONAL"
 
 const GAME_TITLE := "AJEYA"
 const GAME_SUBTITLE := "LEGENDS WHO NEVER BOWED"
-const GAME_TAGLINE := "4 legends.  20 battles.  Zero surrender."
+const GAME_TAGLINE := "4 legends.  29 battles.  Zero surrender."
 
 const SCENE_LEVEL := "res://scenes/environments/campaign/campaign_level.tscn"
 const HERO_ORDER := ["pratap", "shivaji", "lakshmibai", "lachit"]
@@ -48,6 +48,11 @@ const FACTIONS := {
 		"foe_name": "Company soldier",
 		"imperial": {"turban": Color("26262e"), "turban_band": Color("c9a14a"), "jama": Color("b3261e"), "jama_trim": Color("efe6d2"), "sash": Color("efe6d2"), "pants": Color("3a3f52"), "headgear": "shako", "moustache": false},
 		"ally": {"turban": Color("2f7a5c"), "turban_band": Color("c9a14a"), "jama": Color("8c2f3a"), "jama_trim": Color("c9a14a"), "sash": Color("2f7a5c"), "pants": Color("efe6d2"), "headgear": "turban"},
+	},
+	"shadow": {
+		"foe_name": "Shadow warrior",
+		"imperial": {"turban": Color("2a2438"), "turban_band": Color("7a5ac8"), "jama": Color("1e1a2a"), "jama_trim": Color("7a5ac8"), "sash": Color("4a3a78"), "pants": Color("2e2a3a"), "headgear": "helmet", "moustache": false},
+		"ally": {"turban": Color("e8892b"), "turban_band": Color("c9a14a"), "jama": Color("f3ecd8"), "jama_trim": Color("c9a14a"), "sash": Color("b3392b"), "pants": Color("f3ecd8"), "headgear": "turban"},
 	},
 	"mughal_east": {
 		"foe_name": "Imperial soldier",
@@ -182,6 +187,17 @@ const THEMES := {
 		"ambient": {"color": Color(0.8, 1.0, 0.6, 0.6), "amount": 16, "speed": 25.0}, "music": "night_theme", "water": true,
 		"decor": [{"type": "tree", "size": 1.2}, {"type": "torch"}, {"type": "prop", "name": "bush", "size": 0.8}, {"type": "prop", "name": "crate", "size": 0.5}],
 	},
+	"dream": {
+		"terrain": "fort", "sky": [Color("120c24"), Color("3a2058"), Color("8a5a3a")], "grade": Color(0.82, 0.74, 1.0),
+		"parallax": [
+			[Vector2(0.05, 0.08), "bg:kumbhalgarh_parallax", 82.0, 85, -55, Color(0.45, 0.35, 0.7)],
+			[Vector2(0.2, 0.3), "fortline", 330.0, 71, -48, Color(0.35, 0.28, 0.55)],
+			[Vector2(0.45, 0.7), "rocks", 70.0, 17, -40, Color(0.5, 0.4, 0.7)],
+			[Vector2(1.25, 1.0), "foreground", 210.0, 19, 30],
+		],
+		"ambient": {"color": Color(0.9, 0.8, 1.0, 0.5), "amount": 40, "speed": 50.0}, "music": "boss_theme",
+		"decor": [{"type": "torch"}, {"type": "boulder", "size": 0.9}, {"type": "flag"}],
+	},
 	"brahmaputra": {
 		"terrain": "deck", "sky": [Color("5f8aa0"), Color("d8b888"), Color("f0d0a0")], "grade": Color(1.0, 0.96, 0.9),
 		"parallax": [
@@ -205,7 +221,7 @@ const HEROES := {
 		"horse": "Chetak", "faction": "",
 		"look": {"sprite": true},
 		"stats": {"block_cost": 0.55, "parry_refund": 30.0, "special": "lance"},
-		"levels": ["gogunda", "haldighati", "aravalli", "pratap_4", "pratap_5"],
+		"levels": ["gogunda", "haldighati", "aravalli", "pratap_4", "pratap_kumbhalgarh", "pratap_bhamashah", "pratap_5"],
 	},
 	"shivaji": {
 		"name": "Chhatrapati Shivaji Maharaj", "epithet": "Founder of Swarajya", "region": "The Sahyadri, Maharashtra", "years": "1630 - 1680",
@@ -215,7 +231,7 @@ const HEROES := {
 		"horse": "", "faction": "bijapur",
 		"look": {"headgear": "jiretop", "beard": true, "turban": Color("e8892b"), "turban_band": Color("c9a14a"), "jama": Color("f3ecd8"), "jama_trim": Color("c9a14a"), "sash": Color("b3392b"), "pants": Color("f3ecd8"), "shield": Color("2a1c14")},
 		"stats": {"speed": 1.08, "dodge_cost": 0.6, "dodge_crit": 2.0, "special": "tiger"},
-		"levels": ["shivaji_1", "shivaji_2", "shivaji_3", "shivaji_4", "shivaji_5"],
+		"levels": ["shivaji_1", "shivaji_2", "shivaji_3", "shivaji_4", "shivaji_agra", "shivaji_sinhagad", "shivaji_5"],
 	},
 	"lakshmibai": {
 		"name": "Rani Lakshmibai", "epithet": "The Queen of Jhansi", "region": "Jhansi, Bundelkhand", "years": "c. 1828 - 1858",
@@ -225,7 +241,7 @@ const HEROES := {
 		"horse": "Badal", "faction": "company",
 		"look": {"headgear": "pagdi_f", "female": true, "dual": true, "armour": false, "turban": Color("b3261e"), "turban_band": Color("c9a14a"), "jama": Color("f1e9d6"), "jama_trim": Color("b3261e"), "sash": Color("c9a14a"), "pants": Color("f1e9d6")},
 		"stats": {"attack_speed": 1.3, "light_cost": 0.7, "block_cost": 1.4, "parry_window": 1.4, "special": "whirl"},
-		"levels": ["lakshmibai_1", "lakshmibai_2", "lakshmibai_3", "lakshmibai_4", "lakshmibai_5"],
+		"levels": ["lakshmibai_1", "lakshmibai_2", "lakshmibai_3", "lakshmibai_4", "lakshmibai_kalpi", "lakshmibai_gwalior", "lakshmibai_5"],
 	},
 	"lachit": {
 		"name": "Lachit Borphukan", "epithet": "Guardian of the Brahmaputra", "region": "The Ahom kingdom, Assam", "years": "1622 - 1672",
@@ -235,7 +251,7 @@ const HEROES := {
 		"horse": "", "faction": "mughal_east",
 		"look": {"headgear": "ahom", "armour": false, "blade_length": 52.0, "turban": Color("f2ecdc"), "turban_band": Color("b3261e"), "jama": Color("f2ecdc"), "jama_trim": Color("b3261e"), "sash": Color("b3261e"), "pants": Color("e8dfc8"), "shield": Color("5a3a22"), "hilt": Color("e0b84a")},
 		"stats": {"health": 125.0, "speed": 0.95, "heavy_damage": 1.5, "heavy_windup": 0.75, "special": "quake"},
-		"levels": ["lachit_1", "lachit_2", "lachit_3", "lachit_4", "lachit_5"],
+		"levels": ["lachit_1", "lachit_2", "lachit_3", "lachit_4", "lachit_fireboats", "lachit_hills", "lachit_5"],
 	},
 }
 
@@ -261,9 +277,9 @@ const LEVELS := {
 		"segments": [
 			["hint", "Night raid. Spear traps guard the forest path - watch their rhythm and cross as they drop."],
 			["run", 500], ["spikes", 2], ["run", 300], ["foes", [["sword", 250], ["archer", 620]], 800], ["gap", 150], ["run", 260], ["leaf", -150],
-			["pillars", 3, 140], ["cp"], ["supply"],
+			["pillars", 3, 140], ["horde", 7, 1000], ["rings"], ["cp"], ["supply"],
 			["foes", [["spear", 260], ["sword", 480], ["armoured", 760]], 1000], ["stairs", 3, -80, 210], ["stones", 760],
-			["tower", 230], ["cp"], ["leaf", -150], ["crumble", 3], ["run", 260], ["spikes", 3], ["foes", [["archer", 300], ["spear", 520]], 760],
+			["tower", 230], ["pendulum", 2], ["cp"], ["leaf", -150], ["crumble", 3], ["run", 260], ["spikes", 3], ["foes", [["archer", 300], ["spear", 520]], 760],
 			["cp"], ["supply"], ["obj", "Break the garrison at the outpost."],
 			["arena", [[["sword", 0.55], ["spear", 0.8]], [["archer", 0.9], ["armoured", 0.6], ["sword", 0.75]], [["armoured", 0.6], ["sword", 0.85], ["archer", 0.95]]], 1100],
 			["run", 500],
@@ -271,7 +287,7 @@ const LEVELS := {
 	},
 	"pratap_5": {
 		"title": "The Return of Mewar", "place": "Dewair, 1582", "caption": "DEWAIR  -  1582",
-		"theme": "mewar", "faction": "", "tier": 5, "objective": "Storm the imperial post at Dewair.",
+		"theme": "mewar", "faction": "", "tier": 5.5, "objective": "Storm the imperial post at Dewair.",
 		"intro": [
 			{"tag": H, "title": "1582  -  Dewair", "body": "Six years after Haldighati, Pratap's forces attacked the imperial post at Dewair in the hills of Mewar and overran it. After Dewair the remaining imperial posts in Mewar were abandoned one after another."},
 			{"tag": F, "title": "Level 5  -  The Return of Mewar", "body": "The assault you play, the post commander and his guards are fictional composites. Mewar's allies fight beside you."},
@@ -284,8 +300,8 @@ const LEVELS := {
 			["hint", "Dewair. Your allies charge with you - keep them standing and they will keep you standing."],
 			["allies", [["sword", 120], ["sword", 220]]],
 			["run", 500], ["foes", [["sword", 300], ["spear", 560], ["archer", 900]], 1100], ["volley", 900, "arrows"], ["gap", 160], ["run", 280],
-			["cp"], ["supply"], ["spikes", 3], ["foes", [["armoured", 300], ["sword", 520], ["archer", 820]], 1000], ["stairs", 3, -85, 200], ["leaf", -150],
-			["crumble", 3], ["run", 250], ["stones", 800], ["cp"], ["allies", [["sword", 60], ["archer", 140]]],
+			["horde", 8, 1100], ["rings"], ["cp"], ["supply"], ["spikes", 3], ["foes", [["brute", 300], ["sword", 520], ["archer", 820]], 1000], ["stairs", 3, -85, 200], ["leaf", -150],
+			["crumble", 3], ["run", 250], ["stones", 800], ["fire", 3], ["darts", 1], ["cp"], ["allies", [["sword", 60], ["archer", 140]]],
 			["arena", [[["spear", 0.6], ["sword", 0.8], ["archer", 0.95]], [["armoured", 0.6], ["armoured", 0.8]], [["sword", 0.55], ["spear", 0.7], ["armoured", 0.85], ["archer", 0.95]]], 1200],
 			["tower", 240], ["leaf", -150], ["pillars", 3, 150], ["spikes", 3], ["cp"], ["supply"],
 			["obj", "Defeat the commander of the post."],
@@ -305,8 +321,8 @@ const LEVELS := {
 		"outro": [{"tag": H, "title": "Swarajya begins", "body": "Treasure found at Torna paid for a new fort nearby: Rajgad, his capital for the next quarter of a century. More forts followed."}],
 		"segments": [
 			["hint", "Run with A/D, jump with SPACE. Strike with J, block with K, dodge with L. Dodge, then strike: that is Ganimi Kava."],
-			["run", 500], ["gap", 110], ["run", 400], ["foes", [["sword", 300]], 600], ["stairs", 3, -70, 220], ["leaf", -140], ["cp"],
-			["tower", 220], ["run", 300], ["foes", [["sword", 250], ["spear", 520]], 760], ["pillars", 2, 120], ["supply"], ["run", 300], ["cp"],
+			["run", 500], ["gap", 110], ["run", 400], ["foes", [["sword", 300]], 600], ["stairs", 3, -70, 220], ["leaf", -140], ["hint", "New moves: fill the VEER bar by landing blows, then press I for your special. U throws the chakram. Strike a staggered foe for a FINISH. Attack in the air to plunge."], ["horde", 4, 700], ["rings"], ["cp"],
+			["tower", 220], ["run", 300], ["foes", [["sword", 250], ["spear", 520]], 760], ["pillars", 2, 120], ["supply"], ["run", 300], ["hint", "Crowds of levies fall to a single blow - and every defeat earns Mohur for the Armoury."], ["horde", 5, 800], ["cp"],
 			["hint", "Loose rock falls from the cliffs. Watch for the shadows."],
 			["stones", 700], ["stairs", 3, -80, 200], ["crumble", 2], ["run", 300], ["leaf", -150], ["tower", 240], ["cp"],
 			["obj", "Clear the guards at the gate."],
@@ -326,8 +342,8 @@ const LEVELS := {
 		"segments": [
 			["hint", "Mavala soldiers fight beside you. Spear traps mark the old hunting paths."],
 			["allies", [["sword", 140]]],
-			["run", 450], ["foes", [["sword", 300], ["sword", 560]], 800], ["gap", 130], ["run", 260], ["spikes", 2], ["leaf", -140], ["cp"],
-			["foes", [["spear", 280], ["archer", 620]], 820], ["pillars", 3, 130], ["supply"], ["stairs", 2, -80, 220], ["stones", 700], ["cp"],
+			["run", 450], ["foes", [["sword", 300], ["sword", 560]], 800], ["gap", 130], ["run", 260], ["spikes", 2], ["leaf", -140], ["horde", 5, 800], ["rings"], ["cp"],
+			["foes", [["spear", 280], ["archer", 620]], 820], ["pillars", 3, 130], ["supply"], ["stairs", 2, -80, 220], ["stones", 700], ["darts", 1], ["cp"],
 			["allies", [["sword", 60], ["archer", 150]]],
 			["arena", [[["sword", 0.6], ["spear", 0.85]], [["archer", 0.92], ["sword", 0.6], ["sword", 0.75]]], 1000],
 			["crumble", 3], ["run", 260], ["leaf", -150], ["foes", [["armoured", 320], ["archer", 700]], 900], ["tower", 220], ["cp"], ["supply"],
@@ -347,8 +363,8 @@ const LEVELS := {
 		"outro": [{"tag": H, "title": "Vishalgad", "body": "Shivaji reached Vishalgad. The rear guard at the pass paid for his escape with their lives."}],
 		"segments": [
 			["hint", "Rain and darkness hide you - but the ground is treacherous. Keep moving."],
-			["run", 450], ["gap", 140], ["run", 240], ["gap", 150], ["run", 260], ["foes", [["sword", 260], ["spear", 520]], 760], ["crumble", 3], ["run", 220], ["leaf", -150], ["cp"],
-			["spikes", 3], ["stairs", 3, -85, 190], ["foes", [["archer", 300], ["sword", 520], ["sword", 700]], 900], ["pillars", 4, 140], ["supply"], ["cp"],
+			["run", 450], ["gap", 140], ["run", 240], ["gap", 150], ["run", 260], ["foes", [["sword", 260], ["spear", 520]], 760], ["crumble", 3], ["run", 220], ["leaf", -150], ["horde", 6, 900], ["rings"], ["cp"],
+			["spikes", 3], ["stairs", 3, -85, 190], ["foes", [["archer", 300], ["sword", 520], ["sword", 700]], 900], ["pillars", 4, 140], ["supply"], ["fire", 2], ["cp"],
 			["volley", 900, "arrows"], ["gap", 150], ["run", 240], ["stones", 760], ["tower", 240], ["leaf", -150], ["cp"],
 			["foes", [["armoured", 300], ["spear", 560], ["archer", 860]], 1050], ["crumble", 4], ["run", 240], ["supply"], ["cp"],
 			["obj", "Hold the pass until the cannon sounds."], ["allies", [["sword", 60], ["sword", 140]]],
@@ -367,8 +383,8 @@ const LEVELS := {
 		"outro": [{"tag": H, "title": "An empire embarrassed", "body": "A handful of men had struck at the heart of a camp of tens of thousands and vanished into the night."}],
 		"segments": [
 			["hint", "Rooftops and courtyards. Crumbling tiles will not hold you for long."],
-			["run", 400], ["tower", 220], ["crumble", 3], ["run", 200], ["gap", 150], ["run", 220], ["foes", [["sword", 240], ["archer", 520]], 700], ["leaf", -150], ["cp"],
-			["spikes", 3], ["pillars", 4, 150], ["foes", [["armoured", 280], ["spear", 520]], 760], ["stairs", 3, -85, 180], ["supply"], ["cp"],
+			["run", 400], ["tower", 220], ["crumble", 3], ["run", 200], ["gap", 150], ["run", 220], ["foes", [["sword", 240], ["archer", 520]], 700], ["leaf", -150], ["horde", 7, 1000], ["rings"], ["cp"],
+			["spikes", 3], ["pillars", 4, 150], ["foes", [["brute", 280], ["spear", 520]], 760], ["stairs", 3, -85, 180], ["supply"], ["pendulum", 2], ["cp"],
 			["crumble", 4], ["run", 200], ["stones", 700], ["foes", [["archer", 260], ["archer", 520], ["sword", 700]], 900], ["tower", 240], ["leaf", -150], ["cp"],
 			["spikes", 4], ["gap", 160], ["run", 220], ["pillars", 3, 155], ["foes", [["armoured", 300], ["armoured", 560], ["archer", 820]], 1000], ["supply"], ["cp"],
 			["obj", "Break through the palace guard."],
@@ -379,7 +395,7 @@ const LEVELS := {
 	},
 	"shivaji_5": {
 		"title": "Road to Raigad", "place": "The Sahyadri forts, 1670 - 1674", "caption": "THE SAHYADRI  -  1670",
-		"theme": "sahyadri", "faction": "mughal", "tier": 5, "objective": "Retake the fort, wall by wall.",
+		"theme": "sahyadri", "faction": "mughal", "tier": 5.5, "objective": "Retake the fort, wall by wall.",
 		"intro": [
 			{"tag": H, "title": "1665 - 1670", "body": "By the Treaty of Purandar in 1665 Shivaji gave up twenty-three forts to the Mughal empire. He was detained at Agra in 1666, escaped, and from 1670 took his forts back one by one - Sinhagad first, stormed at night by Tanaji Malusare, who fell in the assault."},
 			{"tag": F, "title": "Level 5  -  Road to Raigad", "body": "The fort you storm is a composite of that campaign. Its defenders and its commander are fictional."},
@@ -391,8 +407,8 @@ const LEVELS := {
 		"segments": [
 			["hint", "The last climb. Everything you have learned, all at once."],
 			["allies", [["sword", 120], ["archer", 200]]],
-			["run", 400], ["foes", [["sword", 260], ["spear", 500], ["archer", 820]], 1000], ["spikes", 3], ["gap", 160], ["run", 220], ["tower", 240], ["leaf", -150], ["cp"],
-			["volley", 900, "arrows"], ["crumble", 4], ["run", 220], ["foes", [["armoured", 280], ["archer", 560], ["spear", 760]], 950], ["stairs", 4, -85, 180], ["supply"], ["cp"],
+			["run", 400], ["foes", [["sword", 260], ["spear", 500], ["archer", 820]], 1000], ["spikes", 3], ["gap", 160], ["run", 220], ["tower", 240], ["leaf", -150], ["horde", 8, 1100], ["rings"], ["cp"],
+			["volley", 900, "arrows"], ["crumble", 4], ["run", 220], ["foes", [["brute", 280], ["archer", 560], ["spear", 760]], 950], ["stairs", 4, -85, 180], ["supply"], ["fire", 3], ["darts", 1], ["cp"],
 			["stones", 800], ["pillars", 4, 155], ["spikes", 4], ["tower", 240], ["foes", [["armoured", 260], ["armoured", 500], ["archer", 800]], 980], ["leaf", -150], ["cp"],
 			["allies", [["sword", 60], ["sword", 140]]],
 			["arena", [[["sword", 0.55], ["spear", 0.75], ["archer", 0.95]], [["armoured", 0.6], ["spear", 0.8], ["archer", 0.95]], [["armoured", 0.55], ["armoured", 0.75], ["sword", 0.88], ["archer", 0.97]]], 1200],
@@ -415,8 +431,8 @@ const LEVELS := {
 		"outro": [{"tag": H, "title": "June 1857", "body": "When the Company's garrison at Jhansi mutinied in June 1857, the Rani took charge of the kingdom's administration and defence."}],
 		"segments": [
 			["hint", "Twin blades: strike fast with J, J, J. You have no shield - block with K only when you must, or dodge with L."],
-			["run", 500], ["gap", 110], ["run", 380], ["foes", [["sword", 280]], 600], ["stairs", 2, -70, 240], ["leaf", -140], ["cp"],
-			["crumble", 2], ["run", 300], ["foes", [["sword", 240], ["sword", 520]], 760], ["tower", 220], ["supply"], ["cp"],
+			["run", 500], ["gap", 110], ["run", 380], ["foes", [["sword", 280]], 600], ["stairs", 2, -70, 240], ["leaf", -140], ["hint", "New moves: fill the VEER bar by landing blows, then press I for your special. U throws the chakram. Strike a staggered foe for a FINISH. Attack in the air to plunge."], ["horde", 4, 700], ["rings"], ["cp"],
+			["crumble", 2], ["run", 300], ["foes", [["sword", 240], ["sword", 520]], 760], ["tower", 220], ["supply"], ["hint", "Crowds of levies fall to a single blow - and every defeat earns Mohur for the Armoury."], ["horde", 5, 800], ["cp"],
 			["hint", "The drill-master's spear traps rise and fall in rhythm. Cross as they drop."],
 			["spikes", 2], ["pillars", 2, 120], ["run", 260], ["leaf", -150], ["foes", [["spear", 300]], 600], ["cp"],
 			["obj", "Spar with the fort guard."],
@@ -435,8 +451,8 @@ const LEVELS := {
 		"segments": [
 			["hint", "Soldiers of Jhansi fight beside you. Keep them standing."],
 			["allies", [["sword", 140]]],
-			["run", 450], ["foes", [["sword", 280], ["spear", 560]], 820], ["gap", 130], ["run", 260], ["spikes", 2], ["leaf", -140], ["cp"],
-			["tower", 220], ["foes", [["archer", 300], ["sword", 560]], 800], ["crumble", 3], ["run", 240], ["supply"], ["cp"],
+			["run", 450], ["foes", [["sword", 280], ["spear", 560]], 820], ["gap", 130], ["run", 260], ["spikes", 2], ["leaf", -140], ["horde", 5, 800], ["rings"], ["cp"],
+			["tower", 220], ["foes", [["archer", 300], ["sword", 560]], 800], ["crumble", 3], ["run", 240], ["supply"], ["darts", 1], ["cp"],
 			["stones", 700], ["pillars", 3, 130], ["foes", [["armoured", 320]], 600], ["stairs", 3, -80, 200], ["leaf", -150], ["cp"],
 			["allies", [["sword", 60], ["archer", 150]]],
 			["arena", [[["sword", 0.6], ["spear", 0.85]], [["archer", 0.92], ["sword", 0.6], ["sword", 0.75]], [["armoured", 0.65], ["spear", 0.85]]], 1000],
@@ -456,8 +472,8 @@ const LEVELS := {
 		"outro": [{"tag": H, "title": "3 April 1858", "body": "The walls were breached and there was fighting from street to street. The Rani resolved to break out and carry on the war elsewhere."}],
 		"segments": [
 			["hint", "Cannon fire! Shadows show where each shell will land. Musketeers aim for a moment before they fire - dodge through the shot."],
-			["run", 450], ["volley", 900, "shells"], ["foes", [["musket", 520], ["sword", 300]], 760], ["gap", 140], ["run", 240], ["crumble", 3], ["run", 220], ["leaf", -150], ["cp"],
-			["tower", 230], ["foes", [["sword", 260], ["sword", 460], ["musket", 760]], 900], ["spikes", 3], ["supply"], ["cp"],
+			["run", 450], ["volley", 900, "shells"], ["foes", [["musket", 520], ["sword", 300]], 760], ["gap", 140], ["run", 240], ["crumble", 3], ["run", 220], ["leaf", -150], ["horde", 6, 900], ["rings"], ["cp"],
+			["tower", 230], ["foes", [["sword", 260], ["sword", 460], ["musket", 760]], 900], ["spikes", 3], ["supply"], ["fire", 2], ["cp"],
 			["volley", 1000, "shells"], ["pillars", 3, 140], ["stones", 700], ["foes", [["armoured", 300], ["musket", 620]], 820], ["stairs", 3, -85, 190], ["leaf", -150], ["cp"],
 			["crumble", 4], ["run", 220], ["foes", [["spear", 260], ["musket", 540], ["musket", 760]], 900], ["supply"], ["cp"],
 			["obj", "Throw back the storming party at the breach."], ["allies", [["sword", 60], ["sword", 140]]],
@@ -476,8 +492,8 @@ const LEVELS := {
 		"outro": [{"tag": H, "title": "Kalpi", "body": "She reached Kalpi and joined Tatya Tope and Rao Sahib. Defeated there in May, they did what no one expected: they marched on Gwalior."}],
 		"segments": [
 			["hint", "Down through the broken fort, then ride. Badal waits beyond the last picket."],
-			["run", 400], ["crumble", 3], ["run", 220], ["foes", [["sword", 240], ["musket", 540]], 720], ["spikes", 3], ["gap", 150], ["run", 220], ["leaf", -150], ["cp"],
-			["pillars", 4, 150], ["foes", [["armoured", 280], ["musket", 560]], 780], ["stones", 700], ["supply"], ["cp"],
+			["run", 400], ["crumble", 3], ["run", 220], ["foes", [["sword", 240], ["musket", 540]], 720], ["spikes", 3], ["gap", 150], ["run", 220], ["leaf", -150], ["horde", 7, 1000], ["rings"], ["cp"],
+			["pillars", 4, 150], ["foes", [["brute", 280], ["musket", 560]], 780], ["stones", 700], ["supply"], ["pendulum", 2], ["cp"],
 			["crumble", 4], ["run", 220], ["spikes", 4], ["foes", [["sword", 240], ["spear", 440], ["musket", 720]], 880], ["leaf", -150], ["cp"],
 			["arena", [[["sword", 0.6], ["spear", 0.8], ["musket", 0.95]], [["armoured", 0.6], ["armoured", 0.8], ["musket", 0.95]]], 1000],
 			["supply"], ["obj", "Reach Badal and ride for Kalpi."],
@@ -486,7 +502,7 @@ const LEVELS := {
 	},
 	"lakshmibai_5": {
 		"title": "The Last Charge", "place": "Kotah-ki-Serai, Gwalior, June 1858", "caption": "KOTAH-KI-SERAI, GWALIOR  -  17 JUNE 1858",
-		"theme": "gwalior", "faction": "company", "tier": 5, "objective": "Hold the eastern approach to Gwalior.",
+		"theme": "gwalior", "faction": "company", "tier": 5.5, "objective": "Hold the eastern approach to Gwalior.",
 		"intro": [
 			{"tag": H, "title": "June 1858  -  Gwalior", "body": "On 1 June the Rani, Tatya Tope and Rao Sahib took the great fortress of Gwalior. Hugh Rose's army came after them. The Rani commanded the defence of the eastern approach, at Kotah-ki-Serai."},
 			{"tag": F, "title": "Level 5  -  The Last Charge", "body": "The battle you fight and the cavalry officer who leads the attack are fictional composites. History decides how this day ends; you decide how it is fought."},
@@ -499,8 +515,8 @@ const LEVELS := {
 		"segments": [
 			["hint", "The last day. Give no ground."],
 			["allies", [["sword", 120], ["sword", 210]]],
-			["run", 400], ["volley", 900, "shells"], ["foes", [["sword", 260], ["musket", 520], ["musket", 760]], 950], ["gap", 160], ["run", 220], ["spikes", 3], ["leaf", -150], ["cp"],
-			["foes", [["armoured", 280], ["spear", 500], ["musket", 800]], 1000], ["crumble", 4], ["run", 220], ["stairs", 3, -85, 180], ["supply"], ["cp"],
+			["run", 400], ["volley", 900, "shells"], ["foes", [["sword", 260], ["musket", 520], ["musket", 760]], 950], ["gap", 160], ["run", 220], ["spikes", 3], ["leaf", -150], ["horde", 8, 1100], ["rings"], ["cp"],
+			["foes", [["brute", 280], ["spear", 500], ["musket", 800]], 1000], ["crumble", 4], ["run", 220], ["stairs", 3, -85, 180], ["supply"], ["fire", 3], ["darts", 1], ["cp"],
 			["volley", 1000, "shells"], ["pillars", 4, 155], ["foes", [["armoured", 260], ["armoured", 480], ["musket", 760]], 950], ["spikes", 4], ["leaf", -150], ["cp"],
 			["allies", [["sword", 60], ["sword", 140]]],
 			["arena", [[["sword", 0.55], ["spear", 0.75], ["musket", 0.95]], [["armoured", 0.6], ["sword", 0.78], ["musket", 0.9], ["musket", 0.97]], [["armoured", 0.55], ["sword", 0.72], ["spear", 0.85], ["musket", 0.97]]], 1200],
@@ -522,9 +538,9 @@ const LEVELS := {
 		"outro": [{"tag": H, "title": "August 1667", "body": "The army and its river fleet set out down the Brahmaputra for Guwahati."}],
 		"segments": [
 			["hint", "The Hengdang is heavy. Tap J to strike; HOLD J and release for a crushing blow that breaks any guard."],
-			["run", 500], ["gap", 110], ["run", 380], ["foes", [["sword", 280]], 600], ["movers", 1, "raft"], ["run", 260], ["leaf", -140], ["cp"],
+			["run", 500], ["gap", 110], ["run", 380], ["foes", [["sword", 280]], 600], ["movers", 1, "raft"], ["run", 260], ["leaf", -140], ["hint", "New moves: fill the VEER bar by landing blows, then press I for your special. U throws the chakram. Strike a staggered foe for a FINISH. Attack in the air to plunge."], ["horde", 4, 700], ["rings"], ["cp"],
 			["hint", "Rafts drift back and forth. Step on when they are close."],
-			["stairs", 2, -70, 240], ["foes", [["sword", 240], ["armoured", 540]], 800], ["pillars", 2, 120], ["supply"], ["cp"],
+			["stairs", 2, -70, 240], ["foes", [["sword", 240], ["armoured", 540]], 800], ["pillars", 2, 120], ["supply"], ["hint", "Crowds of levies fall to a single blow - and every defeat earns Mohur for the Armoury."], ["horde", 5, 800], ["cp"],
 			["movers", 2, "raft"], ["run", 260], ["tower", 220], ["leaf", -150], ["foes", [["spear", 300]], 600], ["cp"],
 			["obj", "Test the garrison's drill."],
 			["arena", [[["sword", 0.6], ["sword", 0.85]], [["armoured", 0.7], ["spear", 0.9]]], 900],
@@ -543,8 +559,8 @@ const LEVELS := {
 		"segments": [
 			["hint", "A night assault. Cross the moat on the rafts, then climb."],
 			["allies", [["sword", 140]]],
-			["run", 450], ["movers", 2, "raft"], ["run", 240], ["foes", [["sword", 280], ["spear", 540]], 800], ["spikes", 2], ["leaf", -140], ["cp"],
-			["tower", 220], ["foes", [["archer", 300], ["sword", 540]], 800], ["crumble", 3], ["run", 240], ["supply"], ["cp"],
+			["run", 450], ["movers", 2, "raft"], ["run", 240], ["foes", [["sword", 280], ["spear", 540]], 800], ["spikes", 2], ["leaf", -140], ["horde", 5, 800], ["rings"], ["cp"],
+			["tower", 220], ["foes", [["archer", 300], ["sword", 540]], 800], ["crumble", 3], ["run", 240], ["supply"], ["darts", 1], ["cp"],
 			["stairs", 3, -80, 200], ["stones", 700], ["pillars", 3, 130], ["foes", [["armoured", 320], ["archer", 640]], 860], ["tower", 220], ["leaf", -150], ["cp"],
 			["allies", [["sword", 60], ["archer", 150]]],
 			["arena", [[["sword", 0.6], ["spear", 0.85]], [["archer", 0.92], ["sword", 0.6], ["armoured", 0.78]]], 1000],
@@ -564,8 +580,8 @@ const LEVELS := {
 		"segments": [
 			["hint", "The field is lost. Fall back to the river - fight only to keep the way open."],
 			["allies", [["sword", 120], ["sword", 200]]],
-			["run", 450], ["volley", 1000, "arrows"], ["foes", [["sword", 260], ["sword", 460], ["archer", 780]], 950], ["gap", 140], ["run", 240], ["spikes", 3], ["leaf", -150], ["cp"],
-			["foes", [["armoured", 280], ["spear", 520], ["archer", 820]], 1000], ["pillars", 3, 140], ["supply"], ["cp"],
+			["run", 450], ["volley", 1000, "arrows"], ["foes", [["sword", 260], ["sword", 460], ["archer", 780]], 950], ["gap", 140], ["run", 240], ["spikes", 3], ["leaf", -150], ["horde", 6, 900], ["rings"], ["cp"],
+			["foes", [["armoured", 280], ["spear", 520], ["archer", 820]], 1000], ["pillars", 3, 140], ["supply"], ["fire", 2], ["cp"],
 			["volley", 1000, "arrows"], ["crumble", 3], ["run", 220], ["stones", 700], ["foes", [["armoured", 280], ["armoured", 520]], 800], ["leaf", -150], ["cp"],
 			["allies", [["sword", 60], ["archer", 140]]],
 			["arena", [[["sword", 0.6], ["sword", 0.75], ["spear", 0.9]], [["armoured", 0.6], ["archer", 0.92], ["spear", 0.78]], [["sword", 0.55], ["armoured", 0.7], ["armoured", 0.85], ["archer", 0.95]]], 1100],
@@ -585,8 +601,8 @@ const LEVELS := {
 		"outro": [{"tag": H, "title": "The river", "body": "With the land route shut, Ram Singh's fleet pushed up the Brahmaputra toward the narrows at Saraighat."}],
 		"segments": [
 			["hint", "Half-built walls, loose scaffolding, raiders in the dark. Keep the builders safe."],
-			["run", 400], ["tower", 220], ["crumble", 3], ["run", 200], ["foes", [["sword", 240], ["archer", 520]], 720], ["spikes", 3], ["leaf", -150], ["cp"],
-			["movers", 2, "lift"], ["run", 220], ["foes", [["armoured", 280], ["spear", 520]], 760], ["pillars", 4, 150], ["supply"], ["cp"],
+			["run", 400], ["tower", 220], ["crumble", 3], ["run", 200], ["foes", [["sword", 240], ["archer", 520]], 720], ["spikes", 3], ["leaf", -150], ["horde", 7, 1000], ["rings"], ["cp"],
+			["movers", 2, "lift"], ["run", 220], ["foes", [["brute", 280], ["spear", 520]], 760], ["pillars", 4, 150], ["supply"], ["pendulum", 2], ["cp"],
 			["allies", [["sword", 60], ["sword", 140]]],
 			["arena", [[["sword", 0.6], ["spear", 0.8], ["archer", 0.95]], [["armoured", 0.6], ["armoured", 0.8], ["archer", 0.95]]], 1000],
 			["stairs", 3, -85, 180], ["crumble", 4], ["run", 200], ["stones", 700], ["foes", [["archer", 260], ["archer", 520], ["sword", 720]], 900], ["leaf", -150], ["cp"],
@@ -598,7 +614,7 @@ const LEVELS := {
 	},
 	"lachit_5": {
 		"title": "Saraighat", "place": "The Brahmaputra, March 1671", "caption": "SARAIGHAT, THE BRAHMAPUTRA  -  MARCH 1671",
-		"theme": "brahmaputra", "tier": 5, "objective": "Boat to boat - carry the fight across the river.",
+		"theme": "brahmaputra", "tier": 5.5, "objective": "Boat to boat - carry the fight across the river.",
 		"intro": [
 			{"tag": H, "title": "March 1671  -  Saraighat", "body": "The Mughal fleet forced its way up the Brahmaputra to the narrows at Saraighat. The Ahom boats began to give way. Lachit was gravely ill - and had himself carried aboard a war boat and rowed straight at the enemy."},
 			{"tag": T, "title": "The commander on the river", "body": "The chronicles have him declaring that he would do his duty even if every man left him. The retreating boats turned around."},
@@ -611,8 +627,8 @@ const LEVELS := {
 		"segments": [
 			["hint", "Saraighat. The boats never stop moving - and neither should you."],
 			["allies", [["sword", 120]]],
-			["run", 400], ["foes", [["sword", 260], ["archer", 560]], 760], ["movers", 3, "boat"], ["run", 320], ["leaf", -150], ["cp"],
-			["volley", 800, "arrows"], ["foes", [["armoured", 280], ["spear", 520], ["archer", 780]], 950], ["movers", 3, "boat"], ["run", 300], ["supply"], ["cp"],
+			["run", 400], ["foes", [["sword", 260], ["archer", 560]], 760], ["movers", 3, "boat"], ["run", 320], ["leaf", -150], ["horde", 8, 1100], ["rings"], ["cp"],
+			["volley", 800, "arrows"], ["foes", [["brute", 280], ["spear", 520], ["archer", 780]], 950], ["movers", 3, "boat"], ["run", 300], ["supply"], ["fire", 3], ["darts", 1], ["cp"],
 			["spikes", 3], ["crumble", 3], ["run", 260], ["foes", [["armoured", 260], ["armoured", 480], ["archer", 760]], 950], ["pillars", 3, 150], ["leaf", -150], ["cp"],
 			["allies", [["sword", 60], ["sword", 140]]],
 			["arena", [[["sword", 0.55], ["spear", 0.75], ["archer", 0.95]], [["armoured", 0.6], ["spear", 0.8], ["archer", 0.95]], [["armoured", 0.55], ["armoured", 0.75], ["sword", 0.88], ["archer", 0.97]]], 1200],
@@ -622,6 +638,196 @@ const LEVELS := {
 			["run", 500],
 		],
 	},
+	# ============================== NEW LEVELS (chapter 2 content)
+	"pratap_kumbhalgarh": {
+		"title": "The Fall of Kumbhalgarh", "place": "Kumbhalgarh, 1578", "caption": "KUMBHALGARH  -  1578",
+		"theme": "mewar", "faction": "", "tier": 4.5, "objective": "The fort is lost. Get out alive.",
+		"intro": [
+			{"tag": H, "title": "1578  -  Kumbhalgarh", "body": "Two years after Haldighati an imperial army under Shahbaz Khan besieged Kumbhalgarh, the great hill fort of Mewar, and took it. Pratap was not captured: he slipped away into the hills to fight on."},
+			{"tag": F, "title": "Level 5  -  The Fall of Kumbhalgarh", "body": "The escape route, its traps and the rolling boulder are invented for gameplay. The defenders and attackers are fictional composites."},
+		],
+		"outro": [{"tag": H, "title": "Into the hills again", "body": "Losing his strongest fort did not end Pratap's resistance. Within a few years most of Mewar would be back in his hands."}],
+		"segments": [
+			["hint", "The walls are breached. Run, and cut down only what stands in your way."],
+			["run", 400], ["horde", 5, 900], ["fire", 3], ["foes", [["sword", 260], ["archer", 560]], 760], ["leaf", -150], ["cp"],
+			["pendulum", 2], ["horde", 4, 700], ["stairs", 3, -80, 200], ["foes", [["brute", 320]], 620], ["rings"], ["supply"], ["cp"],
+			["hint", "The defenders loosed the boulders from the upper gate - RUN!"],
+			["boulder", 1700], ["cp"], ["supply"],
+			["darts", 2], ["foes", [["armoured", 280], ["spear", 520], ["archer", 800]], 1000], ["crumble", 3], ["run", 240], ["leaf", -150], ["cp"],
+			["obj", "Break through the last gate."],
+			["arena", [[["minion", 0.5], ["minion", 0.6], ["minion", 0.7], ["sword", 0.85]], [["brute", 0.7], ["archer", 0.95]], [["armoured", 0.6], ["spear", 0.8], ["minion", 0.9], ["minion", 0.95]]], 1100],
+			["run", 500],
+		],
+	},
+	"pratap_bhamashah": {
+		"title": "Bhamashah's Gold", "place": "The Aravalli passes, c. 1578 - 1580", "caption": "THE ARAVALLI PASSES",
+		"theme": "aravalli_night", "faction": "", "tier": 5, "objective": "Bring the treasure caravan safely through the passes.",
+		"intro": [
+			{"tag": T, "title": "Bhamashah", "body": "Tradition holds that when Mewar's treasury was empty, the minister Bhamashah laid his family's fortune before Pratap - enough to raise and pay an army for years."},
+			{"tag": F, "title": "Level 6  -  Bhamashah's Gold", "body": "The night road, the ambushes and the treasure caravan you guard are invented gameplay."},
+		],
+		"outro": [{"tag": F, "title": "The army paid", "body": "In the game, the gold reaches Pratap's camp. With it, the march on Dewair can begin."}],
+		"segments": [
+			["hint", "Ambush country. Brutes swing maces you cannot block - dodge them, then strike."],
+			["allies", [["sword", 120]]],
+			["run", 400], ["foes", [["minion", 300], ["minion", 380], ["minion", 460], ["sword", 640]], 800], ["darts", 2], ["leaf", -150], ["cp"],
+			["fire", 3], ["foes", [["brute", 300], ["archer", 620]], 820], ["pillars", 3, 140], ["rings"], ["supply"], ["cp"],
+			["pendulum", 2], ["horde", 6, 1000], ["spikes", 3], ["foes", [["armoured", 280], ["spear", 520]], 760], ["leaf", -150], ["cp"],
+			["allies", [["sword", 60], ["archer", 140]]],
+			["arena", [[["minion", 0.5], ["minion", 0.62], ["minion", 0.74], ["spear", 0.88]], [["brute", 0.65], ["archer", 0.95]], [["brute", 0.6], ["sword", 0.78], ["minion", 0.9], ["archer", 0.97]]], 1200],
+			["cp"], ["supply"], ["obj", "Defeat the leader of the ambush."],
+			["boss", {"name": "Leader of the Ambush", "hp": 360.0, "adds": [["minion", 0.9], ["minion", 0.95]]}, 1100],
+			["run", 500],
+		],
+	},
+	"shivaji_agra": {
+		"title": "Escape from Agra", "place": "Agra, 1666", "caption": "AGRA  -  AUGUST 1666",
+		"theme": "pune_night", "faction": "mughal", "tier": 4.5, "objective": "Slip out of the guarded city before dawn.",
+		"intro": [
+			{"tag": H, "title": "1666  -  Agra", "body": "After the Treaty of Purandar, Shivaji travelled to the imperial court at Agra. Slighted at court, he was placed under house arrest - and in August 1666 he escaped and made his way back to the Deccan."},
+			{"tag": T, "title": "The baskets of sweets", "body": "The best-known story says he and his son were carried out of the city hidden in large baskets of sweets sent out as gifts."},
+			{"tag": F, "title": "Level 5  -  Escape from Agra", "body": "The rooftops, guards and traps of this escape are invented gameplay. No named historical person appears as an opponent."},
+		],
+		"outro": [{"tag": H, "title": "Home", "body": "Shivaji reached Rajgad months later. Within four years he would begin taking back the forts he had surrendered."}],
+		"segments": [
+			["hint", "Quietly - then quickly. Pressure plates in the palace floors set off dart launchers."],
+			["run", 400], ["darts", 2], ["foes", [["minion", 260], ["minion", 340], ["sword", 560]], 760], ["tower", 220], ["leaf", -150], ["cp"],
+			["crumble", 4], ["run", 200], ["pendulum", 2], ["foes", [["archer", 300], ["brute", 560]], 820], ["rings"], ["supply"], ["cp"],
+			["fire", 3], ["horde", 6, 1000], ["pillars", 3, 145], ["darts", 2], ["leaf", -150], ["cp"],
+			["obj", "Break through the city gate."],
+			["arena", [[["minion", 0.5], ["minion", 0.6], ["minion", 0.7], ["minion", 0.8], ["sword", 0.9]], [["armoured", 0.6], ["archer", 0.95]], [["brute", 0.65], ["spear", 0.82], ["archer", 0.96]]], 1100],
+			["run", 500],
+		],
+	},
+	"shivaji_sinhagad": {
+		"title": "The Lion's Fort", "place": "Kondhana, February 1670", "caption": "KONDHANA  -  A NIGHT IN FEBRUARY 1670",
+		"theme": "sahyadri_rain", "faction": "mughal", "tier": 5, "objective": "Climb the cliff and open the gates of Kondhana.",
+		"intro": [
+			{"tag": H, "title": "February 1670", "body": "Shivaji's general Tanaji Malusare led a night assault up the cliffs of Kondhana, a fort surrendered at Purandar. Tanaji fell in the fighting, but his men took the fort. It became known as Sinhagad - the Lion's Fort."},
+			{"tag": T, "title": "\"The fort is won, but the lion is lost\"", "body": "Tradition gives Shivaji these words on hearing of Tanaji's death. Popular tellings also say the climbers' ropes were carried up the cliff by a monitor lizard."},
+			{"tag": F, "title": "Level 6  -  The Lion's Fort", "body": "The climb, the wall fights and the fort's captain are invented gameplay. Tanaji is honoured in the story, not played or fought."},
+		],
+		"outro": [{"tag": H, "title": "The reconquest", "body": "Sinhagad was the first of many forts retaken that year. The road to Raigad was open."}],
+		"segments": [
+			["hint", "Up the cliff in the dark. Loose rock, blades and fire guard the walls."],
+			["allies", [["sword", 120]]],
+			["run", 400], ["tower", 240], ["stones", 700], ["foes", [["minion", 260], ["minion", 340], ["spear", 540]], 760], ["tower", 240], ["leaf", -150], ["cp"],
+			["pendulum", 2], ["foes", [["brute", 320], ["archer", 640]], 840], ["crumble", 3], ["run", 220], ["rings"], ["supply"], ["cp"],
+			["fire", 4], ["horde", 6, 1000], ["tower", 240], ["darts", 2], ["foes", [["armoured", 280], ["brute", 560]], 820], ["leaf", -150], ["cp"],
+			["allies", [["sword", 60], ["sword", 140]]],
+			["arena", [[["minion", 0.5], ["minion", 0.6], ["minion", 0.7], ["spear", 0.85]], [["brute", 0.65], ["archer", 0.95]], [["armoured", 0.55], ["brute", 0.75], ["archer", 0.95]]], 1200],
+			["cp"], ["supply"], ["obj", "Defeat the captain of Kondhana."],
+			["boss", {"name": "Captain of Kondhana", "hp": 400.0, "adds": [["minion", 0.88], ["minion", 0.94]]}, 1100],
+			["run", 500],
+		],
+	},
+	"lakshmibai_kalpi": {
+		"title": "The Road to Kalpi", "place": "Kalpi, May 1858", "caption": "KALPI  -  MAY 1858",
+		"theme": "gwalior", "faction": "company", "tier": 4.5, "objective": "Reach the fort at Kalpi through the enemy lines.",
+		"intro": [
+			{"tag": H, "title": "May 1858  -  Kalpi", "body": "At Kalpi the Rani joined Tatya Tope and Rao Sahib. Hugh Rose's army followed, and in late May defeated the rebel forces there. The leaders escaped - and, against all expectation, turned toward Gwalior."},
+			{"tag": F, "title": "Level 5  -  The Road to Kalpi", "body": "The ravines, traps and skirmishes of this level are invented gameplay. Every soldier is a fictional composite."},
+		],
+		"outro": [{"tag": H, "title": "West to Gwalior", "body": "Beaten at Kalpi, the rebel leaders marched west to the great fortress-city of Gwalior."}],
+		"segments": [
+			["hint", "The ravines of the Yamuna. Cannon shells, musket lines - and crowds of camp levies who fall to a single blow."],
+			["run", 400], ["horde", 6, 1000], ["volley", 900, "shells"], ["foes", [["musket", 520], ["sword", 300]], 760], ["leaf", -150], ["cp"],
+			["fire", 3], ["foes", [["brute", 300], ["musket", 640]], 820], ["gap", 150], ["run", 220], ["darts", 2], ["rings"], ["supply"], ["cp"],
+			["pendulum", 2], ["horde", 5, 900], ["crumble", 3], ["run", 220], ["foes", [["armoured", 280], ["musket", 600]], 820], ["leaf", -150], ["cp"],
+			["obj", "Break the line before Kalpi."],
+			["arena", [[["minion", 0.5], ["minion", 0.6], ["minion", 0.7], ["musket", 0.95]], [["brute", 0.65], ["sword", 0.8], ["musket", 0.96]], [["armoured", 0.6], ["brute", 0.78], ["musket", 0.96]]], 1100],
+			["run", 500],
+		],
+	},
+	"lakshmibai_gwalior": {
+		"title": "The Fortress of Gwalior", "place": "Gwalior, 1 June 1858", "caption": "GWALIOR  -  1 JUNE 1858",
+		"theme": "jhansi", "faction": "company", "tier": 5, "objective": "Take the gates of the fortress.",
+		"intro": [
+			{"tag": H, "title": "1 June 1858", "body": "The rebel forces reached Gwalior. Much of the Gwalior army went over to them, the Maharaja left for Agra, and the city and its great hill fortress fell into rebel hands almost without a battle."},
+			{"tag": F, "title": "Level 6  -  The Fortress of Gwalior", "body": "The gate fight and the officer who holds it are invented gameplay. The historical taking of Gwalior involved little fighting."},
+		],
+		"outro": [{"tag": H, "title": "A last stand ahead", "body": "Gwalior was a prize - and a trap. Within days Hugh Rose's army was marching on it."}],
+		"segments": [
+			["hint", "Up the fortress road. Blades, fire and dart plates guard every gate."],
+			["allies", [["sword", 120], ["sword", 200]]],
+			["run", 400], ["foes", [["minion", 260], ["minion", 340], ["minion", 420], ["musket", 680]], 860], ["stairs", 3, -80, 200], ["pendulum", 2], ["leaf", -150], ["cp"],
+			["fire", 4], ["foes", [["brute", 300], ["armoured", 560]], 820], ["tower", 240], ["rings"], ["supply"], ["cp"],
+			["darts", 2], ["horde", 6, 1000], ["spikes", 3], ["foes", [["musket", 400], ["brute", 620]], 860], ["leaf", -150], ["cp"],
+			["allies", [["sword", 60], ["sword", 140]]],
+			["arena", [[["minion", 0.5], ["minion", 0.6], ["sword", 0.75], ["musket", 0.95]], [["brute", 0.62], ["armoured", 0.8], ["musket", 0.96]], [["brute", 0.6], ["brute", 0.8], ["musket", 0.96]]], 1200],
+			["cp"], ["supply"], ["obj", "Defeat the officer holding the gate."],
+			["boss", {"name": "Officer of the Gate", "hp": 400.0, "adds": [["minion", 0.88], ["musket", 0.96]]}, 1100],
+			["run", 500],
+		],
+	},
+	"lachit_fireboats": {
+		"title": "Night of the Fire Boats", "place": "The Brahmaputra, 1670", "caption": "THE BRAHMAPUTRA  -  1670",
+		"theme": "assam_night", "tier": 4.5, "objective": "Raid the enemy supply boats and get back to the shore.",
+		"intro": [
+			{"tag": H, "title": "1669 - 1671", "body": "After Alaboi the war around Guwahati became a contest of patience. The Ahom held the hills and the river narrows and struck at night with small, fast boats rather than meeting the imperial army in the open."},
+			{"tag": F, "title": "Level 5  -  Night of the Fire Boats", "body": "This raid, its targets and its traps are invented, in the spirit of the Ahom's river warfare. It is not a recorded event."},
+		],
+		"outro": [{"tag": F, "title": "Smoke on the water", "body": "In the game, the supply boats burn. The imperial commanders begin to think the river cannot be held - until they decide to force it."}],
+		"segments": [
+			["hint", "Boat to boat in the dark. Watch the fire vents on the decks - and lure enemies into them."],
+			["run", 400], ["movers", 2, "boat"], ["run", 280], ["horde", 5, 900], ["fire", 3], ["leaf", -150], ["cp"],
+			["movers", 3, "boat"], ["run", 280], ["foes", [["brute", 300], ["archer", 620]], 820], ["darts", 2], ["rings"], ["supply"], ["cp"],
+			["pendulum", 2], ["movers", 3, "raft"], ["run", 280], ["horde", 6, 1000], ["foes", [["armoured", 280], ["spear", 520]], 760], ["leaf", -150], ["cp"],
+			["obj", "Clear the last supply boat."],
+			["arena", [[["minion", 0.5], ["minion", 0.6], ["minion", 0.7], ["spear", 0.85]], [["brute", 0.65], ["archer", 0.95]], [["armoured", 0.6], ["brute", 0.78], ["archer", 0.96]]], 1100],
+			["movers", 2, "boat"], ["run", 500],
+		],
+	},
+	"lachit_hills": {
+		"title": "The Hills of Guwahati", "place": "Guwahati, early 1671", "caption": "THE HILLS OF GUWAHATI  -  1671",
+		"theme": "assam", "tier": 5, "objective": "Hold the hill fort above the river.",
+		"intro": [
+			{"tag": H, "title": "Early 1671", "body": "The Ahom defence of Guwahati rested on the hills and earthworks on both banks of the Brahmaputra. As long as they held, the imperial army could only try to break through by river."},
+			{"tag": F, "title": "Level 6  -  The Hills of Guwahati", "body": "The assault on this hill fort and its commander are invented gameplay."},
+		],
+		"outro": [{"tag": H, "title": "To the river", "body": "The land route stayed closed. In March 1671 the imperial fleet moved on the narrows at Saraighat."}],
+		"segments": [
+			["hint", "The enemy is storming the hill. Blades, boulders and fire are on your side - and theirs."],
+			["allies", [["sword", 120], ["archer", 200]]],
+			["run", 400], ["horde", 6, 1000], ["stairs", 3, -80, 200], ["fire", 3], ["leaf", -150], ["cp"],
+			["foes", [["brute", 300], ["archer", 620], ["spear", 800]], 1000], ["pendulum", 2], ["rings"], ["supply"], ["cp"],
+			["hint", "The enemy has loosed a boulder down the hill - RUN!"],
+			["boulder", 1600], ["cp"], ["supply"],
+			["darts", 2], ["horde", 5, 900], ["foes", [["armoured", 280], ["brute", 560]], 820], ["leaf", -150], ["cp"],
+			["allies", [["sword", 60], ["sword", 140]]],
+			["arena", [[["minion", 0.5], ["minion", 0.6], ["minion", 0.7], ["archer", 0.95]], [["brute", 0.65], ["spear", 0.8], ["archer", 0.95]], [["brute", 0.6], ["armoured", 0.78], ["archer", 0.96]]], 1200],
+			["cp"], ["supply"], ["obj", "Defeat the commander of the assault."],
+			["boss", {"name": "Commander of the Assault", "hp": 400.0, "adds": [["minion", 0.88], ["minion", 0.94]]}, 1100],
+			["run", 500],
+		],
+	},
+
+	# ============================== THE END GOAL
+	"gauntlet": {
+		"title": "The Gauntlet of Legends", "place": "A dream of the chronicler", "caption": "THE GAUNTLET OF LEGENDS",
+		"theme": "dream", "faction": "shadow", "tier": 6, "any_hero": true,
+		"objective": "Face every trap and every foe - and the Shadow of Conquest.",
+		"intro": [
+			{"tag": F, "title": "The chronicler's dream", "body": "This last chapter is not history. The chronicler who wrote down these four lives dreams of a trial that tests everything their heroes stood for. The Shadow of Conquest stands for no people, faith or empire - only the will to rule others by force."},
+			{"tag": F, "title": "The Gauntlet of Legends", "body": "Choose your legend. Every trap in the chronicle, every kind of foe, and at the end, the Shadow. This is the end of AJEYA."},
+		],
+		"outro": [
+			{"tag": F, "title": "Ajeya", "body": "Unconquered. Not because they always won - Pratap lost Haldighati, the Rani fell at Gwalior, Lachit lost Alaboi - but because none of them ever bowed."},
+			{"tag": H, "title": "The chronicle", "body": "Maharana Pratap, 1540 - 1597. Chhatrapati Shivaji Maharaj, 1630 - 1680. Rani Lakshmibai, c. 1828 - 1858. Lachit Borphukan, 1622 - 1672. Thank you for playing."},
+		],
+		"segments": [
+			["hint", "The Gauntlet. Everything you have learned, from the first spear trap to the last boss."],
+			["run", 400], ["horde", 8, 1200], ["spikes", 3], ["fire", 3], ["pendulum", 2], ["leaf", -150], ["cp"], ["rings"], ["supply"],
+			["foes", [["brute", 300], ["archer", 600], ["musket", 800]], 1000], ["darts", 3], ["movers", 3, "raft"], ["run", 280], ["crumble", 4], ["run", 240], ["cp"], ["supply"],
+			["boulder", 1800], ["cp"], ["supply"], ["rings"],
+			["arena", [[["minion", 0.45], ["minion", 0.55], ["minion", 0.65], ["minion", 0.75], ["minion", 0.85]], [["brute", 0.6], ["armoured", 0.78], ["archer", 0.95]], [["brute", 0.55], ["brute", 0.75], ["musket", 0.95]]], 1200],
+			["stairs", 3, -85, 190], ["pendulum", 3], ["fire", 4], ["tower", 240], ["leaf", -150], ["cp"], ["supply"], ["rings"],
+			["obj", "Defeat the Shadow of Conquest."],
+			["boss", {"name": "The Shadow of Conquest", "hp": 650.0, "adds": [["brute", 0.9], ["archer", 0.96]]}, 1200],
+			["run", 600],
+		],
+	},
+
 }
 
 
@@ -632,6 +838,16 @@ static func hero_of(level_id: String) -> String:
 		if level_id in HEROES[h].levels:
 			return h
 	return ""
+
+
+## The hero who plays a level: its owner, or (for the Gauntlet) the selected hero.
+static func hero_for(level_id: String) -> String:
+	if LEVELS.get(level_id, {}).get("any_hero", false):
+		var g := Engine.get_main_loop() as SceneTree
+		var game = g.root.get_node_or_null("Game") if g else null
+		var h: String = game.progress.get("hero", "pratap") if game else "pratap"
+		return h if HEROES.has(h) else "pratap"
+	return hero_of(level_id)
 
 
 static func level_index(level_id: String) -> int:
@@ -659,5 +875,5 @@ static func label(level_id: String) -> String:
 
 static func faction_of(level_id: String) -> Dictionary:
 	var l: Dictionary = LEVELS.get(level_id, {})
-	var f: String = l.get("faction", HEROES[hero_of(level_id)].faction) if hero_of(level_id) != "" else ""
+	var f: String = l.get("faction", HEROES[hero_of(level_id)].faction if hero_of(level_id) != "" else "")
 	return FACTIONS.get(f, {})

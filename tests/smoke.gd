@@ -27,6 +27,15 @@ func _ready() -> void:
 	await get_tree().create_timer(0.2).timeout
 	menu._on_levels("lachit")
 	await get_tree().create_timer(0.2).timeout
+	menu._on_armoury()
+	await get_tree().create_timer(0.2).timeout
+	Game.progress.coins = 5000
+	Store.buy("weapon_urumi")
+	print("store mode %s, urumi owned %s" % [Store.mode(), "urumi" in Game.progress.owned_weapons])
+	if not "urumi" in Game.progress.owned_weapons:
+		bad += 1
+	menu._on_gauntlet()
+	await get_tree().create_timer(0.2).timeout
 	print("SMOKE DONE bad=%d" % bad)
 	Game.reset_progress()
 	get_tree().quit(bad)

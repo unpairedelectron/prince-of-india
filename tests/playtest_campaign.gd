@@ -217,6 +217,26 @@ func _step() -> void:
 				if dx > 55.0:
 					release("move_right")
 					return
+	# fire vents: wait like spear traps
+	for f in get_tree().get_nodes_in_group("firejet"):
+		var fdx: float = f.global_position.x - px
+		if fdx > -40.0 and fdx < 140.0 and absf(f.global_position.y - py) < 40.0:
+			if f.is_burning() or f.time_until_burn() < (fdx + 60.0) / 250.0 + 0.2:
+				if fdx > 50.0:
+					release("move_right")
+					return
+	# swinging blades: jump over the blade as it comes at us low
+	for pb in get_tree().get_nodes_in_group("pendulum"):
+		var bpos: Vector2 = pb.global_position + pb.blade_pos()
+		var bdx: float = bpos.x - px
+		if absf(pb.global_position.x - px) < 320.0 and p.is_on_floor() and absf(bdx) < 190.0 and bpos.y > py - 130.0:
+			var nxt: Vector2 = pb.global_position + Vector2(0, -pb.length - 40.0) + Vector2(sin(pb.swing * sin(TAU * (pb._t + 0.05) / pb.period)), cos(pb.swing * sin(TAU * (pb._t + 0.05) / pb.period))) * pb.length
+			if absf(nxt.x - px) < absf(bdx):
+				press("move_right")
+				press("jump")
+				await wait(0.3)
+				release("jump")
+				return
 	if not p.is_on_floor():
 		# air control: after a gap jump, stop pushing once there is ground to drop onto
 		var over := _air_mode == "gap" and p.velocity.y > -250.0 and not _ray(px + p.velocity.x * 0.1, py - 10.0, py + 240.0).is_empty()

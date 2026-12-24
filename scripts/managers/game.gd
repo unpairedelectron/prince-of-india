@@ -247,7 +247,17 @@ func is_hero_unlocked(hero: String) -> bool:
 
 
 ## A level opens when the one before it is cleared; a hero's first level opens with the hero.
+## The Gauntlet of Legends (the end goal) opens once every hero's last level is won.
+func is_gauntlet_unlocked() -> bool:
+	for h in Campaigns.HERO_ORDER:
+		if not Campaigns.HEROES[h].levels[-1] in progress.missions_completed:
+			return false
+	return true
+
+
 func is_level_unlocked(level: String) -> bool:
+	if Campaigns.LEVELS.get(level, {}).get("any_hero", false):
+		return is_gauntlet_unlocked()
 	var hero := Campaigns.hero_of(level)
 	if hero == "" or not is_hero_unlocked(hero):
 		return false
@@ -315,7 +325,8 @@ func intro_for(mission: String) -> Array:
 func play_chapter(mission: String) -> void:
 	if not is_level_unlocked(mission) or not MISSIONS.has(mission):
 		return
-	progress.hero = Campaigns.hero_of(mission)
+	if Campaigns.hero_of(mission) != "":
+		progress.hero = Campaigns.hero_of(mission)
 	progress.current_mission = mission
 	progress.checkpoint = -1
 	save_game()

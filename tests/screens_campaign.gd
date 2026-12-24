@@ -24,6 +24,10 @@ func _ready() -> void:
 		menu._on_levels("shivaji")
 		await wait(0.4)
 		_shot("levels")
+		Game.progress.coins = 1250
+		menu._on_armoury()
+		await wait(0.4)
+		_shot("armoury")
 		menu.queue_free()
 	var i := 1
 	while i + 1 < args.size():

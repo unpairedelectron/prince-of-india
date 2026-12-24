@@ -11,6 +11,7 @@ func _ready() -> void:
 	for lvl in ["shivaji_1", "pratap_4", "lakshmibai_1", "lachit_1"]:
 		await _hero_suite(lvl, lvl == "shivaji_1")
 	await _weapon_suite()
+	await _trap_suite()
 	report()
 
 
@@ -136,6 +137,55 @@ func _hero_suite(lvl: String, full: bool) -> void:
 	await wait(3.0)
 	check("Spear trap hurts soldiers too", vic.health.current < vic.max_health, "%.0f" % vic.health.current)
 	trap.queue_free()
+
+
+func _trap_suite() -> void:
+	await _open("shivaji_1")
+	var x := p.global_position.x
+	# fire vent under the player
+	var f := FireJet.new()
+	f.position = Vector2(x, p.global_position.y)
+	mission.add_child(f)
+	var h := p.health.current
+	await wait(f.period * 1.1)
+	check("Fire vent burns a player standing on it", p.health.current < h, "%.0f -> %.0f" % [h, p.health.current])
+	f.queue_free()
+	await _clear()
+	# pendulum
+	var pb := PendulumBlade.new()
+	pb.position = p.global_position
+	mission.add_child(pb)
+	h = p.health.current
+	await wait(pb.period)
+	check("Swinging blade hits a player standing under it", p.health.current < h)
+	pb.queue_free()
+	await _clear()
+	# dart plate: step on it, darts fly from the launcher back across the plate
+	var d := DartTrap.new()
+	d.position = p.global_position + Vector2(120, 0)
+	mission.add_child(d)
+	h = p.health.current
+	press("move_right")
+	await wait(0.45)
+	release("move_right")
+	await wait(1.4)
+	check("Dart plate fires and hits the player", p.health.current < h, "%.0f -> %.0f" % [h, p.health.current])
+	d.queue_free()
+	await _clear()
+	# boulder: crushes a soldier in its path, then a player who stands still
+	var b := BoulderChase.new()
+	b.start_x = p.global_position.x - 20.0
+	b.end_x = p.global_position.x + 3000.0
+	b.floor_y = p.global_position.y
+	mission.add_child(b)
+	var victim := _spawn("sword", -300)
+	var deaths := [0]
+	p.defeated.connect(func(): deaths[0] += 1)
+	await wait(3.5)
+	check("Boulder crushes soldiers in its path", victim.state == Soldier.S.DEFEATED)
+	check("Boulder crushes a player who does not run", p.health.is_dead() or deaths[0] > 0)
+	b.queue_free()
+	await wait(2.0)
 
 
 func _weapon_suite() -> void:
