@@ -81,7 +81,10 @@ func _ready() -> void:
 	Game.progress.side_done = {"haldighati": true, "hills": true, "dewair": true}
 	check("after Dewair the road goes on to Kumbhalgarh", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "kumbhalgarh" and MewarCampaign.last_won() == 2)
 	Game.progress.side_done = {"haldighati": true, "hills": true, "dewair": true, "kumbhalgarh": true}
-	check("and from there to Udaipur, which is not built yet", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "udaipur" and MewarCampaign.STOPS[MewarCampaign.next_index()].scene == "" and MewarCampaign.last_won() == 3)
+	check("and from there to Udaipur", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "udaipur" and MewarCampaign.last_won() == 3)
+	Game.progress.side_done["udaipur"] = true
+	check("then to Chavand, which is not built yet", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "chavand" and MewarCampaign.STOPS[MewarCampaign.next_index()].scene == "" and MewarCampaign.last_won() == 4)
+	check("and Chittor is never won", not MewarCampaign.STOPS.any(func(s): return s.id == "chittor"))
 	Game.progress.side_done = {}
 	Game.save_game()
 	print("RESULT %d/%d passed" % [ok, n])

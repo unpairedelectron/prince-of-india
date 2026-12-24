@@ -1162,7 +1162,7 @@ func _gate_goes_down() -> void:
 			first = false
 	band.may_help = true
 	band.following = true
-	for p in [[227.0, "minion"], [228.4, "minion"], [230.0, "soldier"], [231.4, "minion"], [232.6, "minion"], [229.2, "soldier"], [233.6, "brute"]]:
+	for p in [[225.6, "minion"], [226.4, "minion"], [234.0, "minion"], [227.0, "minion"], [228.4, "minion"], [230.0, "soldier"], [231.4, "minion"], [232.6, "minion"], [229.2, "soldier"], [233.6, "brute"]]:
 		foe_later(p[1], p[0], LOW)
 	hud.objective("Clear the court together.")
 
@@ -1173,6 +1173,8 @@ func _to_the_terrace() -> void:
 	_unblock()
 	cam.bounds = Vector2(-INF, INF)
 	hud.objective("Through the arch to the lake terrace.")
+	hero.hp = hero.MAX_HP                              # the court is his: he gets his breath back
+	hero.health_changed.emit(hero.hp, hero.MAX_HP)
 	_enter_terrace()
 
 

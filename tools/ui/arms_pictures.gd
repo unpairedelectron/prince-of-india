@@ -45,7 +45,7 @@ func _ready() -> void:
 		var width := 0.0
 		if WarPrizes.ARMS[id].slot == "shield":
 			turn = WarPrize._frame(Vector3(0, 1, 0), Vector3(0.16, 0.10, 1).normalized()) * WarPrize._frame(Vector3.UP, Vector3.RIGHT).inverse()
-			width = 0.50
+			width = maxf(0.50, box.get_longest_axis_size() * 1.12)
 		else:
 			var line := prize._blade_line()
 			mid = line[2]

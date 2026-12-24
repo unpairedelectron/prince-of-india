@@ -17,6 +17,10 @@ const GALLERY := [
 	["Abdullah Khan", "GAMEPLAY - FICTIONAL", "Several general histories name an Abdullah Khan as the commander who lost Kumbhalgarh; we have not found this in a scholarly source yet. His look, his mace and his duel are invented."],
 	["Bhamashah", "TRADITIONAL ACCOUNT", "Pratap's minister and treasurer. Tradition holds that he gave his own fortune to keep the struggle going after Haldighati, and accounts also name him as a leader of men. We know of no account that places him at Kumbhalgarh: that he leads the climbers here is invented."],
 	["The great lamps", "TRADITIONAL ACCOUNT", "Folklore says that Rana Kumbha burned huge lamps on the fort, fed with ghee and cotton, so that the farmers in the valley could work by night. That Pratap lights one again in this game is invented."],
+	["Gogunda", "HISTORICAL RECORD", "The town in the hills where Pratap was made Maharana in 1572. The imperial army held it after Haldighati, went hungry there, and left; Mewar held it again afterwards. The accounts differ on the dates."],
+	["Udaipur", "HISTORICAL RECORD", "The city that Pratap's father, Udai Singh II, founded beside the lake. 1559 is the year most often given. Mewar lost it after Haldighati and held it again in Pratap's later years; when and how is told in different ways. The crossing, the roofs, the gate and the duel are invented."],
+	["Lake Pichola", "TRADITIONAL ACCOUNT", "Said to have been made in the 14th century by a Banjara, a carrier of grain, and made larger by Udai Singh when he built his city. The famous palaces on its islands came later, in the 17th and 18th centuries, so this game does not show them."],
+	["The Faujdar", "GAMEPLAY - FICTIONAL", "A faujdar was an officer of the Mughal empire who commanded the troops of a district. We have found no source that names the man who held Udaipur, so this one has no name. He, his steel shield and his duel are invented."],
 	["Chhatrapati Shivaji Maharaj", "HISTORICAL RECORD", "Shivaji Bhonsle (1630-1680) built an independent Maratha kingdom in the Sahyadri mountains from a chain of hill forts, and was crowned Chhatrapati at Raigad in 1674. He is remembered for his forts, his navy and his administration."],
 	["Ganimi Kava", "HISTORICAL RECORD", "The Maratha way of war: speed, surprise, knowledge of the hills, and refusing battle on the enemy's terms."],
 	["Pavan Khind", "HISTORICAL RECORD", "The pass where Baji Prabhu Deshpande's rear guard held off the pursuit in July 1660 so that Shivaji could reach Vishalgad."],
@@ -44,6 +48,7 @@ const CHAPTERS := [
 	["hills", "The Aravalli Hills", "Rana Punja and the raid in the rains, 1576", "res://scenes/side/hills.tscn"],
 	["dewair", "Dewair", "Mewar comes down from the hills, 1582", "res://scenes/side/dewair.tscn"],
 	["kumbhalgarh", "Kumbhalgarh", "Over the great wall by night, after Dewair", "res://scenes/side/kumbhalgarh.tscn"],
+	["udaipur", "Udaipur", "Across the lake to his father's city, after Dewair", "res://scenes/side/udaipur.tscn"],
 	["sinhagad", "Sinhagad", "Tanaji and the night climb, 1670", ""],
 	["jhansi", "Jhansi", "Rani Lakshmibai's leap from the fort, 1858", ""],
 	["saraighat", "Saraighat", "Lachit Borphukan on the Brahmaputra, 1671", ""],
@@ -136,10 +141,10 @@ func _ready() -> void:
 		_menu.add_child(UiKit.button("Test: the duel", func():
 			Haldighati.start_at = "duel"
 			_play_haldighati(), 330))
-		_menu.add_child(UiKit.button("Test: the climb", func():
+		_menu.add_child(UiKit.button("Test: the roofs", func():
 			Audio.stop_all_loops()
-			Kumbhalgarh.start_at = "climb"
-			Game.goto("res://scenes/side/kumbhalgarh.tscn"), 330))
+			Udaipur.start_at = "roofs"
+			Game.goto("res://scenes/side/udaipur.tscn"), 330))
 	(_menu.get_child(0) as Button).grab_focus()
 	var edge := UiKit.safe_margins(get_viewport()) if OS.has_feature("mobile") else {"left": 0.0, "right": 0.0}
 	title.position.x += edge.left
@@ -159,7 +164,7 @@ func _ready() -> void:
 		if asked.has("map"):
 			Game.goto.call_deferred(Game.SCENE_MAP)
 			return
-		for chapter in ["hills", "dewair", "kumbhalgarh"]:
+		for chapter in ["hills", "dewair", "kumbhalgarh", "udaipur"]:
 			if asked.has(chapter):
 				Audio.stop_all_loops()
 				Game.goto.call_deferred("res://scenes/side/%s.tscn" % chapter)
