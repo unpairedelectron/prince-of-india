@@ -20,6 +20,10 @@ signal defeated(foe: Foe3D)
 signal posture_changed(value: float)
 ## The captain has seen the same string before and turns it aside.
 signal read_him
+## A man with something better to do than fight has done it.
+signal errand_done
+## The captain has lost half his strength: the level says what he does about it.
+signal turned
 
 enum S { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, STAGGER, DEAD, GUARD }
 
@@ -83,6 +87,12 @@ var _aim_line: MeshInstance3D
 var _aim_dir := Vector3.FORWARD
 var _prop: Node3D
 var shots := 0
+var strings: Array = []      ## captain: his own strings, [first half, second half]; "~" = holds the blade back
+var hold_off := 0.0          ## stands away from the hero for this long, shield up
+var poise := 1.0             ## captain: how much a parry or a blow shakes his guard
+var turning := 0.0           ## captain: at this strength the duel turns, once (see turned)
+var errand := NAN            ## runs to this x and pays the hero no heed
+var errand_time := 3.0       ## and is busy there for this long
 var quiet := false           ## 2.5D: no name label over the head (the HUD shows it)
 
 
@@ -354,6 +364,11 @@ func _physics_process(delta: float) -> void:
 		to = hero.global_position - global_position
 		to.y = 0
 		dist = to.length()
+	hold_off -= delta
+	if not is_nan(errand) and state in [S.IDLE, S.CHASE]:
+		_run_errand(delta)
+		move_and_slide()
+		return
 	match state:
 		S.IDLE:
 			_brake(delta)
@@ -364,6 +379,14 @@ func _physics_process(delta: float) -> void:
 				state = S.IDLE
 			elif ranged:
 				_ranged_chase(to, dist, delta)
+			elif hold_off > 0.0:
+				_face(to, delta)
+				if dist < 5.0 and not test_move(global_transform, Vector3(-signf(to.x) * 0.4, 0, 0)):
+					velocity.x = -signf(to.x) * 2.4
+					_play("walk", 1.2)
+				else:
+					_brake(delta)
+					_play("guard")
 			else:
 				_face(to, delta)
 				if dist > reach - 0.15:
@@ -464,7 +487,7 @@ func _physics_process(delta: float) -> void:
 			_brake(delta, 14.0)
 			_face(to, delta)
 			if _t > _answer:
-				if dist < reach + 0.4:
+				if dist < reach + 0.4 and hold_off <= 0.0:
 					_wind_up("backcut", true)      # and answers
 				else:
 					state = S.CHASE
@@ -495,14 +518,31 @@ func _physics_process(delta: float) -> void:
 
 ## Raise the sword for a cut; `quick` is a follow-up inside a string.
 func _wind_up(cut: String, quick := false) -> void:
+	var held := cut.ends_with("~")          # he waits for you to flinch
+	cut = cut.trim_suffix("~")
 	_cut = cut
 	_glinted = false
-	_tele = telegraph * (0.55 if quick else 1.0) * (1.25 if CUTS[cut][4] else 1.0)
+	_tele = telegraph * (0.55 if quick else 1.0) * (1.25 if CUTS[cut][4] else 1.0) * (1.75 if held else 1.0)
 	_go(S.TELEGRAPH)
 	if _swordsman:
 		_act(cut, 0.12 if quick else 0.18, CUTS[cut][0] / (_tele * 0.7))
 	else:
 		_act("attack1", 0.1, 0.35)
+
+
+func _run_errand(delta: float) -> void:
+	var gap := errand - global_position.x
+	if absf(gap) > 0.3:
+		velocity.x = signf(gap) * speed
+		_face(Vector3(gap, 0, 0), delta)
+		_play("sprint", 0.9)
+		_t = 0.0
+		return
+	_brake(delta)
+	_play("idle")
+	if _t > errand_time:
+		errand = NAN
+		errand_done.emit()
 
 
 func _unblockable() -> bool:
@@ -517,9 +557,12 @@ func _choose_attack() -> void:
 		"brute":
 			_wind_up("cleave")
 		"captain":
-			var strings := [["slash"], ["slash", "backcut"], ["cleave"], ["backcut", "slash"]] if hp > max_hp * 0.5 \
+			var own := strings
+			var table := [["slash"], ["slash", "backcut"], ["cleave"], ["backcut", "slash"]] if hp > max_hp * 0.5 \
 				else [["slash", "backcut"], ["cleave"], ["slash", "backcut", "cleave"], ["backcut", "slash"]]
-			_chain = (strings[_pattern % strings.size()] as Array).duplicate()
+			if own.size() == 2:
+				table = own[0] if hp > max_hp * 0.5 else own[1]
+			_chain = (table[_pattern % table.size()] as Array).duplicate()
 			_pattern += 1
 			_wind_up(_chain.pop_front())
 		_:
@@ -589,7 +632,7 @@ func _show_trail() -> void:
 func add_posture(v: float) -> bool:
 	if archetype != "captain" or broken:
 		return false
-	posture = minf(POSTURE_MAX, posture + v)
+	posture = minf(POSTURE_MAX, posture + v * poise)
 	posture_changed.emit(posture)
 	if posture < POSTURE_MAX:
 		return false
@@ -728,6 +771,11 @@ func take_hit(info: Dictionary) -> String:
 		return "guarded"                   # he has had enough: turns the cut aside and swings through
 	if boss and _taken >= 4 and not broken and state == S.STAGGER:
 		ready = true                       # enough: he gets his shield up again
+	if boss and hold_off > 0.0:            # nothing gets past the shield while he waits
+		_go(S.GUARD)
+		_answer = 0.3
+		_act("block", 0.03, 1.0, 0.04)
+		return "guarded"
 	if by_blade and not heavy and ready and (boss or _pressure < int(GUARDS.get(archetype, 0))):
 		_pressure += 1
 		_pressure_t = 2.2
@@ -746,6 +794,19 @@ func take_hit(info: Dictionary) -> String:
 		return "guarded"
 	var dmg := float(info.get("damage", 10.0)) * (1.8 if broken else 1.0)
 	hp -= dmg
+	if turning > 0.0 and hp <= turning and dmg < 5000.0:
+		hp = turning
+		turning = 0.0
+		posture = 0.0
+		broken = false
+		_chain = []
+		posture_changed.emit(posture)
+		velocity.x = info.get("dir", Vector3.ZERO).x * 6.0
+		_stagger = 0.5
+		_go(S.STAGGER)
+		_act("hithead", 0.03, 1.0)
+		turned.emit()
+		return "hit"
 	if hp <= 0.0:
 		_die(info)
 		return "killed"

@@ -1,10 +1,11 @@
 """PNG strips -> lossy WebP for the game, with colour bled under the alpha edge.
-python3 pack_layers.py <png dir> <out dir>"""
+python3 pack_layers.py <png dir> <out dir> [names]"""
 import sys, os
 import numpy as np
 from PIL import Image, ImageFilter
 src, dst = sys.argv[1:3]
-for n in ("far", "mid", "near_a", "near_b"):
+names = sys.argv[3:] or ("far", "mid", "near_a", "near_b")
+for n in names:
     im = Image.open(os.path.join(src, n + ".png")).convert("RGBA")
     a = np.asarray(im, np.float32) / 255
     rgb, al = a[..., :3], a[..., 3:]

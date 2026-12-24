@@ -17,6 +17,8 @@ CUTS = {"slash": ("Sword_slash", [(0, .0), (.17, .24), (.25, .34), (.36, .46), (
         "backcut": ("Sword_slash", [(0, .46), (.15, .48), (.24, .30), (.33, .20), (.78, 0)], 25),
         "cleave": ("Sword_slash", [(0, 0), (.24, .23), (.36, .25), (.46, .36), (.62, .48), (1.10, 1.3)], -38)}
 CLIPS.pop("slash")
+if "mewar" in sys.argv[-1]:            # the men at the ram
+    CLIPS["push"] = "Walk_carrying"
 # ours: (theirs, our child, their child) - children give the bone's direction
 MAP = {"Hips": ("pelvis", "LowerBack", "spine_01"), "LowerBack": ("spine_01", "Spine", "spine_02"), "Spine": ("spine_02", "Spine1", "spine_03"),
        "Spine1": ("spine_03", "Neck", "neck_01"), "Neck": ("neck_01", "Head", "Head"), "Head": ("Head", None, None)}

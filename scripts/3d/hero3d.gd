@@ -757,7 +757,7 @@ func take_hit(info: Dictionary) -> String:
 		from_dir = src.global_position - global_position
 	from_dir.y = 0
 	if state == S.BLOCK and not info.get("unblockable", false):
-		if forward().dot(from_dir.normalized()) > 0.3:
+		if info.get("overhead", false) or forward().dot(from_dir.normalized()) > 0.3:
 			blocked = true
 	var at := global_position + Vector3(0, 1.3, 0) + from_dir.normalized() * 0.45
 	if blocked:

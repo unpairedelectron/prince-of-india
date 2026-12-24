@@ -11,6 +11,9 @@ const DIR := "res://assets/env/props/"
 static var _meshes := {}      ## prop name -> Array of [Mesh, Transform3D, kind]
 static var _mats := {}
 
+var leaf_tint := Color.WHITE   ## seasons: greener after the rains
+var grass_tint := Color.WHITE
+var rock_tint := Color.WHITE
 var _queue := {}              ## [name, part, chunk] -> Array[Transform3D]
 
 
@@ -128,7 +131,7 @@ func flush() -> void:
 				mm.set_instance_transform(i, (list[i] as Transform3D) * (part[1] as Transform3D))
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
-			mi.material_override = material(part[2])
+			mi.material_override = material(part[2], {"foliage": leaf_tint, "grass": grass_tint}.get(part[2], rock_tint))
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part[2] == "grass" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			add_child(mi)
 	_queue.clear()

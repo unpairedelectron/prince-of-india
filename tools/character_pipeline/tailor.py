@@ -34,6 +34,10 @@ R = {
     "bahlol": dict(robe=(0.10, 0.13, 0.085), trim=GOLD, pants=(0.35, 0.31, 0.24), sash=(0.60, 0.42, 0.13), boots=(0.10, 0.05, 0.03),
         head="helmet", turban=(0.42, 0.41, 0.42), band=GOLD, plate=(0.36, 0.35, 0.36), cloak=(0.085, 0.12, 0.075), face="beard", plume=True,
         brocade=True, shield=(0.09, 0.05, 0.035), keep=0.5),
+    # the commander at Dewair: black coat, white cloak and plume, an emerald sash
+    "kiladar": dict(robe=(0.040, 0.036, 0.042), trim=GOLD, pants=(0.46, 0.42, 0.35), sash=(0.03, 0.22, 0.15), boots=(0.10, 0.05, 0.03),
+        head="helmet", turban=(0.30, 0.29, 0.30), band=GOLD, plate=(0.42, 0.35, 0.22), cloak=(0.66, 0.61, 0.52), face="beard", plume=True,
+        brocade=True, shield=(0.05, 0.09, 0.07), keep=0.5),
     # Mewar's own: ivory and saffron against the Mughals' rust and steel, so a glance tells friend from foe
     "mewar": dict(robe=(0.66, 0.60, 0.48), trim=(0.45, 0.05, 0.035), pants=(0.44, 0.36, 0.25), sash=(0.50, 0.055, 0.04), boots=(0.15, 0.075, 0.04),
         head="turban", turban=(0.82, 0.36, 0.05), band=(0.45, 0.05, 0.035), plate=None, cloak=None, face="moustache", brocade=False, shield=(0.085, 0.045, 0.032), keep=0.34),
@@ -736,7 +740,7 @@ for sg in (-1, 1):                                             # swept out and u
             for k in range(6):
                 s_ = k / 5; x = x0 + L * s_
                 e = max(0, x - .036)
-                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol") else e * .25), .0035 + .0022 * row + .003 * s_))
+                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol", "kiladar") else e * .25), .0035 + .0022 * row + .003 * s_))
                 pts[-1].x = sg * x
             lock(pts, .0050 if recipe == "pratap" else .0060, Vector((sg * .25, -1, .15)), rnd.uniform(.75, 1.35))
 if full:                                                       # rows from ear to ear along the jaw, combed down

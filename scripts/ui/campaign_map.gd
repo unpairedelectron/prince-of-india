@@ -137,10 +137,10 @@ func choose(i: int) -> void:
 	_box.add_child(_para(s.won if is_won and s.has("won") else s.text, 21, Color("f3e3c0")))
 	if is_won and s.has("army"):
 		_box.add_child(_para(s.army, 18, Game.C_SAFFRON))
-	_box.add_child(UiKit.label(s.tag + ("\nMen coming over to Pratap: GAMEPLAY - FICTIONAL" if is_won and s.has("army") else ""), 14, Color(Game.C_GOLD, 0.85), HORIZONTAL_ALIGNMENT_LEFT))
+	_box.add_child(_para(s.tag + ("\nMen coming over to Pratap: GAMEPLAY - FICTIONAL" if is_won and s.has("army") else ""), 14, Color(Game.C_GOLD, 0.85)))
 	var go: Button = null
 	if s.scene != "":
-		go = UiKit.button("Ride again" if is_won else "Ride out", func():
+		go = UiKit.button(s.get("again", "Ride again") if is_won else s.get("go", "Ride out"), func():
 			Audio.stop_all_loops()
 			Game.goto(s.scene), 0)
 		_box.add_child(go)
@@ -223,7 +223,7 @@ class _Marks extends Control:
 
 	func _draw() -> void:
 		var next := MewarCampaign.next_index()
-		var last := next if next >= 0 else MewarCampaign.STOPS.size() - 1
+		var last := maxi(next, MewarCampaign.last_won())
 		for i in range(1, last + 1):
 			_road(map.spot(map.places[i - 1].at), map.spot(map.places[i].at), map.road if i == last else 1.0)
 		var order := range(map.places.size())

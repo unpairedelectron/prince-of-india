@@ -1,0 +1,142 @@
+class_name FortKit
+extends Node3D
+## The modelled fort (assets/env/fort, built by tools/environment_pipeline/
+## build_fort.py). Each part becomes one mesh with one material; parts that
+## repeat are drawn in batches like the scenery.
+
+const DIR := "res://assets/env/fort/"
+const CHUNK := 40.0
+## colour, and what the shader should make of it (1 stone, 0.5 wood, 0 plain)
+const LOOK := {
+	"stone": [Color(0.51, 0.445, 0.415), 1.0],
+	"trim": [Color(0.62, 0.50, 0.46), 0.9],
+	"dark": [Color(0.016, 0.013, 0.014), 0.0],
+	"wood": [Color(0.20, 0.115, 0.062), 0.5],
+	"iron": [Color(0.13, 0.13, 0.145), 0.0],
+	"gold": [Color(0.66, 0.45, 0.16), 0.0],
+	"cloth": [Color(0.23, 0.155, 0.095), 0.5],
+}
+
+static var _parts := {}
+static var _mat: ShaderMaterial
+static var _noise: NoiseTexture2D
+
+var _queue := {}
+
+
+static func material() -> ShaderMaterial:
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = preload("res://shaders/fort.gdshader")
+		_mat.set_shader_parameter("tex", preload("res://assets/env/wall.jpg"))
+		_mat.set_shader_parameter("nrm", preload("res://assets/env/wall_n.jpg"))
+	return _mat
+
+
+## A part of the kit as one mesh.
+static func part(piece: String) -> ArrayMesh:
+	if _parts.has(piece):
+		return _parts[piece]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n: Node3D = (load(DIR + piece + ".glb") as PackedScene).instantiate()
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		for s in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(s)
+			var look: Array = LOOK.get(mi.mesh.surface_get_material(s).resource_name.get_slice(".", 0), LOOK.stone)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+			var col: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			for i in ix:
+				var shade := col[i].r if col.size() > i else 1.0
+				var k: Color = look[0] * shade
+				st.set_color(Color(k.r, k.g, k.b, look[1]))
+				st.set_uv(uv[i] if uv.size() > i else Vector2.ZERO)
+				st.set_normal(nn[i])
+				st.add_vertex(v[i])
+	n.free()
+	st.index()
+	st.generate_tangents()
+	var m := st.commit()
+	_parts[piece] = m
+	return m
+
+
+## One part on its own, for the things that move.
+static func single(piece: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = part(piece)
+	mi.material_override = material()
+	return mi
+
+
+func put(piece: String, p: Vector3, yaw := 0.0, s := Vector3.ONE) -> void:
+	var key := [piece, int(floorf(p.x / CHUNK))]
+	if not _queue.has(key):
+		_queue[key] = []
+	_queue[key].append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(s), p))
+
+
+func flush() -> void:
+	for key in _queue:
+		var list: Array = _queue[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = part(key[0])
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = material()
+		add_child(mi)
+	_queue.clear()
+
+
+static func noise() -> NoiseTexture2D:
+	if _noise == null:
+		var n := FastNoiseLite.new()
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.frequency = 0.028
+		n.fractal_octaves = 3
+		_noise = NoiseTexture2D.new()
+		_noise.width = 128
+		_noise.height = 128
+		_noise.seamless = true
+		_noise.generate_mipmaps = true
+		_noise.noise = n
+	return _noise
+
+
+static func flame(size: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.8, 1.0)
+	q.center_offset = Vector3(0, 0.5, 0)
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/flame.gdshader")
+	m.set_shader_parameter("noise", noise())
+	m.set_shader_parameter("phase", randf())
+	mi.material_override = m
+	mi.scale = Vector3.ONE * size
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+static func mist(size: Vector2) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = size
+	q.center_offset = Vector3(0, size.y * 0.5, 0)
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/mist.gdshader")
+	m.set_shader_parameter("noise", noise())
+	m.set_shader_parameter("phase", randf())
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi

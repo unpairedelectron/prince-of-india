@@ -19,8 +19,11 @@ const STOPS := [
 		"scene": "", "tag": "GAMEPLAY - FICTIONAL",
 		"text": "Pratap fights on from the hills, with Bhil archers who know every path. Strike the supply columns and vanish."},
 	{"id": "dewair", "name": "Dewair", "at": Vector2(73.804, 25.416), "holder": "mughal", "when": "1582",
-		"scene": "", "tag": "HISTORICAL RECORD",
-		"text": "Six years on, Mewar comes down from the hills and takes the Mughal post at Dewair."},
+		"scene": "res://scenes/side/dewair.tscn", "go": "March out", "again": "March again",
+		"tag": "HISTORICAL RECORD  (the fort's look, its commander and the duel: GAMEPLAY - FICTIONAL)",
+		"text": "Six years on, Mewar comes down from the hills. Lead your men to the Mughal post in the pass, break its gate, and face the commander.",
+		"won": "The post at Dewair fell in 1582. Other posts in Mewar were given up after it.",
+		"army": "With you now: Mewar's swordsmen, Bhil archers, a ram and its crew, and the men of the garrison."},
 	{"id": "kumbhalgarh", "name": "Kumbhalgarh", "at": Vector2(73.580, 25.149), "holder": "mughal", "when": "After Dewair", "side": -1,
 		"scene": "", "tag": "HISTORICAL RECORD",
 		"text": "The great hill fort of Mewar, traditionally linked with Pratap's birth. The Mughals took it in 1578."},
@@ -42,12 +45,27 @@ static func won(id: String) -> bool:
 	return bool((Game.progress.get("side_done", {}) as Dictionary).get(id, false))
 
 
-## The first stop not yet won, or -1 when all are.
+## The first stop not yet won that can be played; if there is none, the
+## next place on the road. -1 when there is nothing left.
 static func next_index() -> int:
+	var ahead := -1
 	for i in STOPS.size():
-		if not won(STOPS[i].id):
+		if won(STOPS[i].id):
+			ahead = -1                # the march goes on from the last place won
+		elif STOPS[i].scene != "":
 			return i
-	return -1
+		elif ahead < 0:
+			ahead = i
+	return ahead
+
+
+## The farthest stop won, or -1.
+static func last_won() -> int:
+	var far := -1
+	for i in STOPS.size():
+		if won(STOPS[i].id):
+			far = i
+	return far
 
 
 ## Longitude and latitude to 0..1 on the picture.

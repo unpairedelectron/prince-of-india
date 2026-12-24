@@ -8,7 +8,8 @@ const GALLERY := [
 	["Haldighati", "HISTORICAL RECORD", "A mountain pass whose yellowish soil gives it its name. On 18 June 1576 Mewar's forces fought the Mughal army commanded by Raja Man Singh of Amber here. The battle did not end the conflict."],
 	["Chetak", "TRADITIONAL ACCOUNT", "Pratap's horse. Tradition holds that the wounded Chetak carried him to safety after Haldighati and died soon after. The story is widely told; not every detail is documented."],
 	["Bahlol Khan", "TRADITIONAL ACCOUNT", "Popular tradition tells of Pratap cutting down the Mughal commander Bahlol Khan with a single stroke. Retellings disagree on whether it happened at Haldighati or at Dewair in 1582. The duel in this game, and how it is fought, is invented."],
-	["Dewair", "HISTORICAL RECORD", "Site of a 1582 campaign associated with the revival of Mewar's fortunes. Pratap later ruled from Chavand and died in 1597."],
+	["Dewair", "HISTORICAL RECORD", "In 1582 Mewar's forces attacked the Mughal post at Dewair, in the hills north of Kumbhalgarh, and took it. Other imperial posts in Mewar were given up afterwards. Pratap later ruled from Chavand and died in 1597."],
+	["The Kiladar", "GAMEPLAY - FICTIONAL", "Retellings name different men as the commander at Dewair, and some seem to mix it with a later battle there in 1606. So the game gives him no name: a kiladar is simply the keeper of a fort. He, his duel, the ram, the beacon and the look of the fort are invented."],
 	["Chhatrapati Shivaji Maharaj", "HISTORICAL RECORD", "Shivaji Bhonsle (1630-1680) built an independent Maratha kingdom in the Sahyadri mountains from a chain of hill forts, and was crowned Chhatrapati at Raigad in 1674. He is remembered for his forts, his navy and his administration."],
 	["Ganimi Kava", "HISTORICAL RECORD", "The Maratha way of war: speed, surprise, knowledge of the hills, and refusing battle on the enemy's terms."],
 	["Pavan Khind", "HISTORICAL RECORD", "The pass where Baji Prabhu Deshpande's rear guard held off the pursuit in July 1660 so that Shivaji could reach Vishalgad."],
@@ -27,9 +28,10 @@ var _overlay: Control
 static var _greeted := false
 
 
-## The 2.5D chapters, in story order. Only Haldighati is playable yet.
+## The 2.5D chapters, in story order. A chapter with no scene is still being made.
 const CHAPTERS := [
 	["haldighati", "Haldighati", "Maharana Pratap and Chetak, 1576", "res://scenes/side/haldighati.tscn"],
+	["dewair", "Dewair", "Mewar comes down from the hills, 1582", "res://scenes/side/dewair.tscn"],
 	["sinhagad", "Sinhagad", "Tanaji and the night climb, 1670", ""],
 	["jhansi", "Jhansi", "Rani Lakshmibai's leap from the fort, 1858", ""],
 	["saraighat", "Saraighat", "Lachit Borphukan on the Brahmaputra, 1671", ""],
@@ -111,6 +113,10 @@ func _ready() -> void:
 		_menu.add_child(UiKit.button("Test: the duel", func():
 			Haldighati.start_at = "duel"
 			_play_haldighati(), 330))
+		_menu.add_child(UiKit.button("Test: Dewair's gate", func():
+			Audio.stop_all_loops()
+			Dewair.start_at = "gate"
+			Game.goto("res://scenes/side/dewair.tscn"), 330))
 	(_menu.get_child(0) as Button).grab_focus()
 	var edge := UiKit.safe_margins(get_viewport()) if OS.has_feature("mobile") else {"left": 0.0, "right": 0.0}
 	title.position.x += edge.left
@@ -129,6 +135,10 @@ func _ready() -> void:
 		var asked := OS.get_cmdline_user_args()
 		if asked.has("map"):
 			Game.goto.call_deferred(Game.SCENE_MAP)
+			return
+		if asked.has("dewair"):
+			Audio.stop_all_loops()
+			Game.goto.call_deferred("res://scenes/side/dewair.tscn")
 			return
 		if asked.has("duel") or asked.has("chapter"):
 			Haldighati.start_at = "duel" if asked.has("duel") else ""

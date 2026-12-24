@@ -1,5 +1,17 @@
 # Test results
 
+## 0.5.0: Dewair (24 Dec 2026)
+Godot 4.5.2, Linux, no phone and no GPU. Bots do not show how it feels to a person.
+| Check | Result |
+|---|---|
+| `dewair_test` / `allies_test` / `map_test` / `physics3d` | 28/28, 20/20, 14/14, 13/13 |
+| `combat_test` / `settings_test` / `meta_test` / `smoke` | 28/28, 24/24, 20/20, clean |
+| Dewair, whole chapter | practised bot finished with 1 defeat (231 s), clumsy bot with 4 (326 s) |
+| The Kiladar's duel only | patient bot 32 s, 0 defeats; practised 48-58 s, 0-1; clumsy 146 s, 5 |
+| Haldighati, whole chapter | practised bot finished with 1 defeat, clumsy bot with 6 |
+| Clumsy bot, Bahlol Khan duel only, 8 seeds, 150 s limit | before and after the shared changes: 2 of 8 ran out of time |
+
+
 ## Milestone 5: difficulty tuning (19 Dec 2026)
 | Suite | Result |
 |---|---|

@@ -24,12 +24,28 @@ How the game uses history: every story card and gallery entry carries one of thr
 | "A contest of kingdoms and alliances, not of faiths" | Interpretation, supported by the composition of both sides | Hakim Khan Sur (Afghan) fought for Mewar; Man Singh (Rajput, Amber) led the imperial army. |
 | Chetak carried Pratap out of the battle, across a stream, and died soon after | **Traditional account** | Contemporary sources do not name the horse. ASI's Chetak Samadhi page records the tradition (carried from Rakta Talai across the stream). Mission 3 is labelled as tradition; Chetak is never shown injured, and his ending is a calm resting pose and a fade. |
 | Chetak Samadhi at Balicha near Haldighati; protected by ASI (monument of national importance, 2003) | Historical | ASI Jaipur Circle: https://asijaipurcircle.nic.in/ (Balicha - Chetak Samadhi). The memorial shown in game is a generic design, not a reconstruction. |
-| Dewair 1582 (teaser only) | Historical | Mission 4 is not built yet. |
+| Dewair 1582 | Historical | See the section on Dewair below. |
 
 ## Bahlol Khan (the duel in the 2.5D chapter)
 | Claim in game | Label | Notes / sources |
 |---|---|---|
 | Pratap cut down the Mughal commander Bahlol Khan with one stroke | **Traditional account** | Popular retellings only; no contemporary chronicle found. Some place it at Haldighati, others at Dewair (1582). Find an academic source before release. |
+
+## Dewair, 1582 (the second 2.5D chapter)
+Searched in December 2026. **No scholarly text could be read**, only general and popular pages, so the game claims little.
+| Claim | In the game | Notes |
+|---|---|---|
+| Mewar attacked and took the Mughal post at Dewair in 1582 | **Record** | All pages agree. Often placed on Vijayadashami; not shown |
+| Other posts in Mewar were given up afterwards | **Record** | All pages agree. The figure of 36 posts is not shown |
+| The commander's name | **Not given**: "the Kiladar", labelled fictional | Pages name Sultan Khan or Bahlol Khan |
+| Amar Singh killed the commander with a spear | **Not shown** | May belong to the battle of 1606 at the same place |
+| 36,000 men surrendered | **Not shown** | No source found that supports it |
+| The fort, ram, beacon, courtyard and duel | **Fictional** | Said in the codex and on the end card |
+
+Pages read: https://rajras.in/1582-battle-of-dewair/ , https://en.wikipedia.org/wiki/Dewair ,
+https://en.wikipedia.org/wiki/Battle_of_Dewair_(1606) , https://en.wikipedia.org/wiki/Amar_Singh_I ,
+https://www.india.gov.in/explore-india/travel-and-tourism/details/victory-memorial-in-dewair-3179634927032207 ,
+https://historicindia.org/article/first-battle-of-dewair
 
 ## Fictional content (labelled in game)
 - Training ground, straw targets, sparring partners, wall course, approach course, final "simulated encounter".
@@ -41,7 +57,7 @@ How the game uses history: every story card and gallery entry carries one of thr
 
 ## Still to verify
 - Replace secondary/encyclopedic citations for Haldighati numbers with an academic source (e.g. Satish Chandra, Medieval India).
-- Dewair details for Mission 4: keep it to "outpost secured" and name no commanders.
+- Dewair: find an academic source (G. N. Sharma, *Mewar and the Mughal Emperors*; the Amar Kavya; the Raj Prashasti) before release.
 
 ## Sources consulted (Nov 2026)
 - UNESCO World Heritage Centre, Hill Forts of Rajasthan: https://whc.unesco.org/en/list/247

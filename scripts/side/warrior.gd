@@ -20,6 +20,7 @@ var fallen := false
 var foot := Vector2.ZERO         ## where he stands: x and z
 var yaw := 1.0                   ## +1 faces along the lane, -1 back down it
 var rest := "guard"              ## what he does when he stands still
+var posed := false               ## somebody else moves him and chooses his pose
 var _goal := Vector2.INF
 var _pace := RUN
 var _model: Node3D
@@ -29,11 +30,11 @@ var _holding := 0.0              ## a posture (sword raised, bow drawn) he keeps
 var _laid: MeshInstance3D        ## his sword, laid on the ground
 
 
-static func enlist(lv: SideLevel, model: String, at: Vector2, facing := 1.0, shadow := true) -> Warrior:
+static func enlist(lv: SideLevel, model: String, at: Vector2, facing := 1.0, shadow := true, bow := false) -> Warrior:
 	var w := Warrior.new()
 	w.level = lv
 	w.side = "mewar" if model in ["mewar", "bhil"] else "mughal"
-	w.archer = model == "bhil"
+	w.archer = bow or model == "bhil"
 	w.foot = at
 	w.yaw = facing
 	lv.add_child(w)
@@ -54,7 +55,7 @@ func _dress(model: String, shadow: bool) -> void:
 		if not shadow or not String(mi.name).contains("cloth"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_anim = _model.find_child("AnimationPlayer", true, false)
-	for a in ["idle", "walk", "run", "guard", "jog", "sprint"]:
+	for a in ["idle", "walk", "run", "guard", "jog", "sprint", "push"]:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	_blade = Combat3D.blade_of(_model)
@@ -74,7 +75,7 @@ func _dress(model: String, shadow: bool) -> void:
 
 
 func free_to_fight() -> bool:
-	return clash == null and not fallen and not archer and _laid == null
+	return clash == null and not fallen and not archer and not posed and _laid == null
 
 
 func go(to: Vector2, pace := RUN) -> void:
@@ -104,6 +105,16 @@ func play(a: String, speed := 1.0) -> void:
 		if a == rest and clash == null:      # no two men stand in step
 			_anim.seek(randf() * _anim.current_animation_length)
 			_anim.speed_scale = randf_range(0.8, 1.1)
+
+
+## For men who are at work: the clip at this speed, or held still at 0.
+func pose(a: String, speed: float) -> void:
+	if fallen or not _anim.has_animation(a):
+		return
+	if _anim.current_animation != a:
+		_anim.play(a, 0.25)
+		_anim.seek(randf() * _anim.current_animation_length)
+	_anim.speed_scale = speed
 
 
 func act(a: String, blend := 0.08, speed := 1.0, from := 0.0) -> void:
@@ -208,7 +219,9 @@ func _stand() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not fallen:
+	if posed and not fallen:
+		rotation.y = -PI * 0.5 * yaw
+	elif not fallen:
 		if _goal != Vector2.INF:
 			_walk(delta)
 		elif clash == null:

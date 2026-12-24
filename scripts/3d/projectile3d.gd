@@ -20,6 +20,7 @@ var damage := 10.0
 var shooter: Node3D
 var life := 6.0
 var friendly := false          ## loosed by the hero's own side: passes him by
+var overhead := false          ## falls from above: a raised shield stops it whichever way he faces
 var _done := false
 var _hit: Array = []           ## chakram: foes already cut
 var _back := false
@@ -71,13 +72,13 @@ func _arrow_mesh() -> Node3D:
 		var shaft := SurfaceTool.new()
 		shaft.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var cy := CylinderMesh.new()
-		cy.top_radius = 0.008
-		cy.bottom_radius = 0.008
+		cy.top_radius = 0.013
+		cy.bottom_radius = 0.013
 		cy.height = 0.8
 		cy.radial_segments = 6
 		cy.rings = 1
 		shaft.append_from(cy, 0, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
-		shaft.set_material(_mat(Color(0.55, 0.42, 0.25)))
+		shaft.set_material(_mat(Color(0.27, 0.17, 0.10)))
 		_arrow = shaft.commit()
 		var head := SurfaceTool.new()
 		head.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -94,10 +95,10 @@ func _arrow_mesh() -> Node3D:
 		vanes.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for i in 3:
 			var bx := BoxMesh.new()
-			bx.size = Vector3(0.002, 0.04, 0.12)
+			bx.size = Vector3(0.003, 0.03, 0.11)
 			var turn := i * TAU / 3.0
-			vanes.append_from(bx, 0, Transform3D(Basis(Vector3.BACK, turn), Vector3(0, 0, 0.34) + Vector3(0, 0.02, 0).rotated(Vector3.BACK, turn)))
-		vanes.set_material(_mat(Color(0.9, 0.88, 0.8)))
+			vanes.append_from(bx, 0, Transform3D(Basis(Vector3.BACK, turn), Vector3(0, 0, 0.34) + Vector3(0, 0.022, 0).rotated(Vector3.BACK, turn)))
+		vanes.set_material(_mat(Color(0.62, 0.52, 0.38)))
 		vanes.commit(_arrow)
 	var m := MeshInstance3D.new()
 	m.mesh = _arrow
@@ -177,7 +178,7 @@ func _on_contact(r: Dictionary) -> void:
 		return
 	if c is Hero3D:
 		var res: String = c.take_hit({"damage": damage, "dir": Vector3(dir.x, 0, dir.z).normalized(), "source": shooter,
-			"projectile": kind, "unblockable": kind == "ball"})
+			"projectile": kind, "overhead": overhead, "unblockable": kind == "ball"})
 		if res in ["parried", "blocked"]:
 			_glance(pos, r.normal, res == "parried")
 			return

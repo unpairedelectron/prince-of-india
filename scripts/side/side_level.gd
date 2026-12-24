@@ -76,7 +76,7 @@ var _pending: Array = []         ## foes not spawned yet: [x, archetype, y, faci
 
 ## Golden hour. The sky is a painted card, distance is painted strips, so the
 ## only live lighting is one sun with one shadow map.
-func build_environment(haze := Color("e2ad80")) -> void:
+func build_environment(haze := Color("e2ad80"), painting: Texture2D = preload("res://assets/env/sky_dusk.jpg")) -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = haze
@@ -109,7 +109,7 @@ func build_environment(haze := Color("e2ad80")) -> void:
 	_sky_card.mesh = q
 	sky = ShaderMaterial.new()
 	sky.shader = preload("res://shaders/sky_card.gdshader")
-	sky.set_shader_parameter("tex", preload("res://assets/env/sky_dusk.jpg"))
+	sky.set_shader_parameter("tex", painting)
 	sky.render_priority = -100
 	_sky_card.material_override = sky
 	_sky_card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -166,6 +166,10 @@ func flat_mat(c: Color, rough := 0.9, unshaded := false) -> StandardMaterial3D:
 static var _hills: FastNoiseLite
 
 
+var ground_tint := Color.WHITE   ## set before ground()
+var meadow := 0.0                ## how much of it is under grass
+
+
 ## Terrain height anywhere: the profile on the lane, rolling land behind it.
 func ground_y(profile: PackedVector2Array, x: float, z: float) -> float:
 	if _hills == null:
@@ -203,6 +207,8 @@ func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> vo
 	mat.set_shader_parameter("soil", preload("res://assets/env/ground.jpg"))
 	mat.set_shader_parameter("soil_n", preload("res://assets/env/ground_n.jpg"))
 	mat.set_shader_parameter("rock", preload("res://assets/env/cliff.jpg"))
+	mat.set_shader_parameter("tint", ground_tint)
+	mat.set_shader_parameter("meadow", meadow)
 	# built in pieces so the parts off-screen are culled
 	var step := 24
 	for c0 in range(0, xs.size() - 1, step):
@@ -221,7 +227,8 @@ func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> vo
 					var tone := 0.80 + 0.30 * patches.get_noise_2d(v.x, v.z)
 					# the trodden path is paler
 					tone += 0.10 * smoothstep(3.6, 0.6, absf(v.z + 0.2))
-					st.set_color(Color(tone * (0.72 if steep else 1.0), 1.0 if steep else clampf(patches.get_noise_2d(v.x * 1.7 + 90.0, v.z * 1.7) * 2.2 - 0.75, 0.0, 0.7), 0))
+					st.set_color(Color(tone * (0.72 if steep else 1.0), 1.0 if steep else clampf(patches.get_noise_2d(v.x * 1.7 + 90.0, v.z * 1.7) * 2.2 - 0.75, 0.0, 0.7),
+						0.0 if steep else clampf(smoothstep(1.1, 3.4, absf(v.z + 0.2)) * (0.75 + patches.get_noise_2d(v.x * 0.8 - 40.0, v.z * 1.3) * 1.6), 0.0, 1.0)))
 					st.set_uv(Vector2(v.x, v.z) * 0.21)
 					st.set_uv2(Vector2(v.z, -v.y) * 0.2 if steep else Vector2(v.x, v.z) * 0.13)
 					if steep and jag > 0.0:
@@ -315,11 +322,14 @@ func banner(p: Vector3, color: Color, h := 4.5, emblem := Color(1, 0.85, 0.4)) -
 const CAST := {"minion": "paidal", "archer": "paidal", "musket": "paidal", "soldier": "sipahi", "brute": "sipahi", "captain": "bahlol"}
 
 
+var captain_model := "bahlol"
+
+
 func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 	var f := Foe3D.new()
 	f.archetype = arch
 	f.display_name = name
-	f.model_path = "res://assets/3d/cast/%s.glb" % CAST.get(arch, "sipahi")
+	f.model_path = "res://assets/3d/cast/%s.glb" % (captain_model if arch == "captain" else CAST.get(arch, "sipahi"))
 	f.quiet = true
 	add_child(f)
 	f.global_position = Vector3(x, y + 0.1, 0)

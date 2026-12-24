@@ -57,6 +57,13 @@ sheet per faction with side-on attack frames; (3) a tileset and two backgrounds 
 
 A MakeHuman beard pack was tried and left out: its page says CC0 but some files inside say AGPL3.
 
+## Dewair (0.5.0)
+| Asset | Files | Source and licence |
+|---|---|---|
+| Fort parts: gatehouse, doors, wall, bastion, gallery, hall, chhatri, ram, gun, beacon, brazier, stores | `assets/env/fort/*.glb` | Original, modelled by our own `tools/environment_pipeline/build_fort.py`. A generic Rajput and Mughal hill post, not a reconstruction of Dewair |
+| Green hills after the rains, dawn sky, wall relief, paving | `assets/env/hills_*.webp`, `sky_dawn.jpg`, `wall_n.jpg`, `paving.jpg` | Original, rendered by `render_dewair.py` and `make_dewair.py` |
+| The Kiladar | `assets/3d/cast/kiladar.glb` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0 |
+
 ## Campaign map (0.4.7)
 | Asset | File | Source and licence |
 |---|---|---|
