@@ -59,6 +59,7 @@ var _was_air := false
 static var lane := NAN
 ## Riding: the horse we sit on (it moves us); null when on foot.
 var mount: Node3D = null
+var instead_of_cut := Callable()   ## in the saddle with a spear in his hand: ATTACK asks for this
 var at_peace := false              ## he walks, and keeps his sword where it is
 var _ride: RidePose
 var _buf := ""                     ## last action pressed, kept briefly so early taps still count
@@ -321,8 +322,11 @@ func _ride_step(delta: float) -> void:
 		S.MOVE:
 			_play("idle", 0.25, 1.4)
 			if _buffered("attack"):
-				_start_attack(0)
-			elif _pressed("special") and veer >= MAX_VEER:
+				if instead_of_cut.is_valid():
+					instead_of_cut.call()
+				else:
+					_start_attack(0)
+			elif _pressed("special") and not instead_of_cut.is_valid() and veer >= MAX_VEER:
 				_start_attack(2)
 				veer = 0.0
 				veer_changed.emit(veer, MAX_VEER)

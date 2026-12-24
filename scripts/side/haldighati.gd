@@ -6,8 +6,10 @@ extends SideLevel
 ##          against arrow volleys.
 ##   Act 2 "The Ghati": the rocks are too narrow for horses; on foot through
 ##          two skirmishes to the commander Bahlol Khan.
-##   Act 3 "Chetak's Leap": Chetak returns, wounded, and carries Pratap out
-##          of the battle; one perfectly timed leap over the stream.
+##   Act 3 "Man Singh's Elephant" (ElephantDuel): the shield against the sword
+##          in its trunk, Chetak's hooves on its brow, one throw of the spear.
+##   Act 4 "Chetak's Leap": wounded, Chetak carries Pratap out of the battle;
+##          one perfectly timed leap over the stream.
 ## Mewar's men fight all along the way (WarBand): beside the charge, behind
 ## Pratap through the ghati, and holding the pass as he rides out.
 
@@ -15,7 +17,7 @@ const DISMOUNT_X := 300.0
 const ARENA := Vector2(400.0, 452.0)
 const STREAM := Vector2(612.0, 622.0)
 
-## Debug builds and tests can start at "duel" or "escape".
+## Debug builds and tests can start at "duel", "elephant" or "escape".
 static var start_at := ""
 
 var profile := PackedVector2Array()
@@ -26,6 +28,10 @@ var band: WarBand
 var khan_men: Array[Warrior] = []   ## Bahlol's own, watching the duel
 var _khan_flags: Array[ShaderMaterial] = []
 var _stakes: Array[float] = []   ## stakes still standing
+var elephant: Elephant
+var bout: ElephantDuel
+var _past_elephant := false
+var _shown: Node3D                 ## what the camera looks at in place of Pratap
 var _volley_src: Node3D
 var _walls: Array = []
 var _leap_window := false
@@ -52,7 +58,6 @@ func build() -> void:
 	_army()
 	_act1()
 	_act2()
-	_act3()
 	cp_pos = Vector3(-6, 0.3, 0)
 
 
@@ -98,6 +103,8 @@ func _in_gorge(x: float, margin := 2.5) -> bool:
 
 
 func _put(prop: String, x: float, z: float, s: Vector3, sink := 0.05) -> void:
+	if prop.begins_with("tree") and x > 455.0 and x < 535.0 and z > -12.5:
+		return                             # the elephant runs off this way
 	if not _in_gorge(x):
 		scenery.add(prop, Vector3(x, gy(x, z) - sink, z), s, randf() * TAU)
 
@@ -457,7 +464,10 @@ func _boss_down() -> void:
 	cam.bounds = Vector2(-INF, INF)
 	await wait(0.6)
 	await _khan_men_come_over()
-	_escape()
+	if _past_elephant:
+		_escape()
+	else:
+		_man_singh()
 
 
 ## GAMEPLAY - FICTIONAL. With their commander dead his men lay down their
@@ -522,20 +532,56 @@ func _hold_the_pass() -> void:
 	band.men.clear()
 
 
-# ------------------------------------------------------------------ act 3: chetak's leap
+# ------------------------------------------------------------------ act 3: man singh's elephant
 
-func _act3() -> void:
-	for p in [[488.0, "minion"], [492.0, "minion"], [540.0, "soldier"], [560.0, "minion"], [564.0, "minion"]]:
-		foe_later(p[1], p[0], y(p[0]))
+const STAND := 471.0             ## where the elephant bars the way
 
-
-func _escape() -> void:
-	_phase = "escape"
+## TRADITIONAL ACCOUNT: Pratap rides Chetak at Man Singh himself.
+func _man_singh() -> void:
+	_phase = "elephant"
 	cinematic(true)
-	hud.caption("CHETAK'S LEAP", "Man Singh's elephants press in. Chetak, already wounded, comes for his master.\nThe men of Mewar hold the pass behind him.", 2.6)
+	Audio.play_music("duel")
+	stir = 0.45
+	band.may_help = false             # they cheer him on from behind
+	band.limit = 444.0
+	band.back = 1.2
+	elephant = Elephant.bring(self, 491.0)
+	elephant.walk_to(STAND, 3.6)
+	Audio.sfx("trumpet", 0.0, 0.0)
+	hud.caption("MAN SINGH'S ELEPHANT", "Man Singh of Amber commands Akbar's army. The ballads of Mewar say that\nPratap rode Chetak straight at him.  TRADITIONAL ACCOUNT", 3.4)
+	await _chetak_comes()
+	_shown = elephant                 # the picture goes to it, and back to him
+	var t := 0.0
+	while elephant.x > STAND + 0.8 and t < 6.0:
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	elephant.act("trumpet")
+	await wait(1.7)
+	_shown = null
+	await wait(0.7)
+	checkpoints.append(Vector3(minf(hero.global_position.x, 447.0), 0.3, 0))
+	cp_pos = checkpoints[checkpoints.size() - 1]
+	cinematic(false)
+	hud.objective("Its trunk carries a sword: RAISE THE SHIELD. When it trumpets, its brow is open.")
+	bout = ElephantDuel.begin(self, chetak, elephant)
+	bout.won.connect(_man_singh_lives)
+
+
+func _man_singh_lives() -> void:
+	stir = 0.0
+	hud.objective("")
+	for w in band.men:
+		if w.clash == null:
+			w.hail(2.4)
+	await wait(1.5)
+	elephant.leave()
+	bout.queue_free()
+	_escape()
+
+
+## Chetak gallops in from behind and Pratap swings up.
+func _chetak_comes() -> void:
 	Audio.sfx("neigh", 0.0, 0.0)
-	_hold_the_pass()
-	# Chetak gallops in from behind and Pratap swings up
 	chetak.trample = false
 	chetak.global_position = Vector3(hero.global_position.x - 14.0, y(hero.global_position.x - 14.0) + 0.5, 0)
 	chetak.set_dir(1.0)
@@ -549,25 +595,50 @@ func _escape() -> void:
 	Audio.sfx("mount", 0.0, -2.0)
 	chetak.mount(hero)
 	hud.set_riding(true)
-	# the duel is won: he starts the escape whole, not with whatever was left
+	_made_whole()
+
+
+## The duel is won: he rides on whole, not with whatever was left.
+func _made_whole() -> void:
 	hero.hp = hero.MAX_HP
 	hero.stamina = hero.MAX_ST
 	hero.health_changed.emit(hero.hp, hero.MAX_HP)
 	hero.stamina_changed.emit(hero.stamina, hero.MAX_ST)
+
+
+# ------------------------------------------------------------------ act 4: chetak's leap
+
+func _act4() -> void:
+	for p in [[488.0, "minion"], [492.0, "minion"], [540.0, "soldier"], [560.0, "minion"], [564.0, "minion"]]:
+		foe_later(p[1], p[0], y(p[0]))
+
+
+func _escape() -> void:
+	_phase = "escape"
+	_act4()
+	cinematic(true)
+	Audio.play_music("farewell")
+	band.limit = INF
+	band.back = 0.0
+	if hero.mount == null:
+		hud.caption("CHETAK'S LEAP", "Chetak, already wounded, comes for his master.\nThe men of Mewar hold the pass behind him.", 2.6)
+		chetak.wounded = true
+		_hold_the_pass()
+		await _chetak_comes()
+	else:
+		_hold_the_pass()
+		_made_whole()
+		await wait(1.9)                  # watch it go first
+		hud.caption("CHETAK'S LEAP", "Man Singh lives. The sword in the elephant's trunk has cut Chetak,\nand still he carries his master away.", 2.8)
+		await wait(2.4)
 	await wait(1.2)
 	checkpoints.append(Vector3(hero.global_position.x, 0.3, 0))
 	cp_pos = checkpoints[checkpoints.size() - 1]
 	cinematic(false)
 	hud.objective("Ride for the stream! Cut down anyone in the way.")
 	chetak.trample = true
-	chetak.target_speed = 10.5
+	chetak.target_speed = 9.6
 	trigger(hero.global_position.x + 30.0, func(): _arrow_volley(10, 3.5, 24.0))
-	trigger(530.0, func():
-		chetak.wounded = true
-		chetak.hurt(8.0)
-		hud.toast("CHETAK IS WOUNDED", 2.0)
-		Audio.sfx("neigh", 0.0, 0.0)
-		chetak.target_speed = 9.0)
 	trigger(575.0, func(): _arrow_volley(8, 3.0, 22.0))
 	trigger(STREAM.x - 14.0, _leap_prompt)
 
@@ -705,7 +776,13 @@ func on_respawn() -> void:
 		if _falls > 2:                           # and from the third on he tires too
 			boss.damage = maxf(7.5, boss.damage * 0.88)
 			boss.telegraph = minf(0.8, boss.telegraph * 1.08)
-	if _phase == "escape" or _phase == "leap":
+	if _phase == "elephant":
+		chetak.reset()
+		chetak.global_position = cp_pos + Vector3(0, 0.1, 0)
+		chetak.speed = 0.0
+		chetak.mount(hero)
+		bout.restart()
+	elif _phase == "escape" or _phase == "leap":
 		_leapt = false
 		_leap_queued = false
 		_leap_window = false
@@ -729,10 +806,10 @@ func on_respawn() -> void:
 
 # ------------------------------------------------------------------ intro
 
-## Test shortcut (start_at, or SIDE_START=duel|escape): skip ahead to a later act.
+## Test shortcut (start_at, or SIDE_START=duel|elephant|escape): skip ahead to a later act.
 func _debug_skip(to: String) -> void:
 	for t in _triggers:
-		if t[0] < ARENA.x + (7.0 if to == "escape" else 5.0):
+		if t[0] < ARENA.x + (5.0 if to == "duel" else 7.0):
 			t[2] = true
 	_pending.clear()                 # the ride's foes would otherwise spawn behind the arena wall
 	await wait(0.5)
@@ -747,7 +824,8 @@ func _debug_skip(to: String) -> void:
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if f != boss and f.global_position.x < ARENA.x:
 			f.queue_free()
-	if to == "escape":
+	if to != "duel":
+		_past_elephant = to == "escape"
 		await wait(0.3)
 		boss.take_hit({"damage": 9999.0, "dir": Vector3(1, 0, 0)})
 
@@ -797,9 +875,17 @@ func _physics_process(_d: float) -> void:
 		return
 	Audio.near_river(clampf(1.0 - absf(cam.global_position.x - (STREAM.x + STREAM.y) * 0.5) / 60.0, 0.0, 1.0))
 	var riding := hero.mount == chetak
-	var want: Node3D = chetak if riding else hero
+	var want: Node3D = _shown if is_instance_valid(_shown) else (chetak if riding else hero)
 	if cam.target != want:
 		cam.target = want
+	if _phase == "elephant" and riding and is_instance_valid(elephant):      # room for four metres of elephant
+		var up := bout != null and is_instance_valid(bout) and bout.state == ElephantDuel.PERCH
+		cam.focus = elephant if absf(elephant.x - chetak.global_position.x) < 18.5 and _shown == null else null
+		cam.lead = lerpf(cam.lead, 6.5, 0.05)
+		cam.distance = lerpf(cam.distance, 8.6 if up else 13.6, 0.07)
+		cam.height = lerpf(cam.height, 2.2, 0.05)
+		cam.look_up = lerpf(cam.look_up, 2.25 if up else 2.7, 0.07)
+		return
 	cam.lead = lerpf(cam.lead, 5.5 if riding else 2.2, 0.05)
 	# close on the two fighters in an exchange, wider on the move
 	cam.focus = null if riding or hero.state == Hero3D.S.DEAD else hero._nearest_foe(4.5)

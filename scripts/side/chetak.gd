@@ -45,6 +45,8 @@ var _bob := 0.0
 var obstacles: Array[float] = []   ## x of the stakes still standing
 var can_rein := false              ## the player may hold him back (the level decides)
 var halted := false                ## stands still until told otherwise (rider getting down)
+var instead_of_jump := Callable()  ## set by the level: JUMP asks for this and not for a leap
+var held := false                  ## the level moves him (on the elephant's brow)
 var walk_to := 0.0                 ## riderless: +1 comes forward, -1 comes back
 var _shy := 0.0                    ## rearing in front of an obstacle
 var _back_to := NAN                ## backing up to this x
@@ -133,6 +135,9 @@ func set_dir(d: float) -> void:
 
 ## A tap a little early is kept, and he takes off where the jump will clear.
 func jump() -> void:
+	if instead_of_jump.is_valid():
+		instead_of_jump.call()
+		return
 	var o := _next_obstacle()
 	if not is_nan(o) and speed > 4.0:
 		var d := (o - global_position.x) * dir
@@ -171,6 +176,7 @@ func refuse(run_up := 11.0) -> void:
 ## Forget any refusal or halt (after a respawn, or when mounted again).
 func reset() -> void:
 	halted = false
+	held = false
 	walk_to = 0.0
 	_shy = 0.0
 	_stun = 0.0
@@ -227,6 +233,10 @@ func hurt(amount: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if held:
+		_bob = 0.0
+		_air = false
+		return
 	_stun = maxf(0.0, _stun - delta)
 	var want := _want(delta)
 	speed = move_toward(speed, want, (9.0 if want > speed else 18.0) * delta)

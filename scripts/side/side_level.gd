@@ -455,6 +455,7 @@ func _process(delta: float) -> void:
 ## The music follows the fighting: a man or two brings the drums in softly, a
 ## crowd brings them in full. In a duel they grow as his opponent weakens.
 var _score_t := 0.0
+var stir := 0.0                 ## the least the drums do, whoever is near (a scene without foes)
 
 func _score(hx: float, delta: float) -> void:
 	_score_t -= delta
@@ -473,7 +474,7 @@ func _score(hx: float, delta: float) -> void:
 	for b in get_tree().get_nodes_in_group("war_band"):
 		if b.may_help:
 			k += 0.25 * b.in_fight()
-	Audio.tension(k)
+	Audio.tension(maxf(k, stir))
 
 
 ## Override for per-frame level logic.

@@ -24,7 +24,39 @@ var blade_pose := Transform3D.IDENTITY
 var seat := Transform3D.IDENTITY
 var seated := false
 
+## A spear in the right hand: held upright at the stirrup, raised to the ear, or
+## just thrown. `hand` is where the hand ended up, in skeleton space.
+var spear := 0.0
+var raised := 0.0
+var cast := 0.0
+var hand := Vector3.ZERO
+var _cast := 0.0
+
 var _ids := {}
+
+
+## Seats a man whose model has an "idle" clip, whatever he sits on.
+static func onto(man: Node3D) -> RidePose:
+	for mi in man.find_children("*skirt_*", "MeshInstance3D", true, false):
+		(mi as Node3D).visible = "_rideskirt" in mi.name
+	var sk: Skeleton3D = man.find_child("Skeleton3D", true, false)
+	var a: Animation = (man.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation("idle")
+	var r := RidePose.new()
+	var blade := Combat3D.blade_of(man)
+	r.blade_bone = blade.get("bone", -1)
+	if not blade.is_empty():
+		r.blade_dir = (blade.tip as Vector3).normalized()
+	var hips := sk.find_bone("Hips")
+	r.seat = Transform3D(Basis(sk.get_bone_rest(hips).basis.get_rotation_quaternion()), sk.get_bone_rest(hips).origin)
+	for i in a.get_track_count():
+		if a.track_get_path(i).get_concatenated_subnames() == "Hips":
+			if a.track_get_type(i) == Animation.TYPE_POSITION_3D:
+				r.seat.origin = a.position_track_interpolate(i, 0.0) * sk.motion_scale
+			elif a.track_get_type(i) == Animation.TYPE_ROTATION_3D:
+				r.seat.basis = Basis(a.rotation_track_interpolate(i, 0.0))
+	r.seated = true
+	sk.add_child(r)
+	return r
 
 
 func _ready() -> void:
@@ -64,6 +96,18 @@ func _swing_arm(sk: Skeleton3D) -> void:
 		var lead := (forward * cos(a - 0.25) + Vector3.UP * sin(a - 0.25) + Vector3.LEFT * 0.55).normalized()
 		g.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(now, lead), w)) * g.basis
 		sk.set_bone_global_pose(blade_bone, g)
+
+
+func _spear_arm(sk: Skeleton3D) -> void:
+	_cast = move_toward(_cast, cast, 0.14)
+	var k := raised * raised * (3.0 - 2.0 * raised)
+	var upper := (Vector3.DOWN * 0.85 + Vector3.LEFT * 0.42 + forward * 0.05).slerp(Vector3.LEFT * 0.72 + Vector3.UP * 0.42 - forward * 0.42, k)
+	var fore := (forward * 0.85 + Vector3.UP * 0.18 + Vector3.LEFT * 0.30).slerp(Vector3.UP * 0.92 - forward * 0.12 + Vector3.RIGHT * 0.18, k)
+	upper = upper.lerp(forward * 0.85 + Vector3.UP * 0.42 + Vector3.LEFT * 0.25, _cast)
+	fore = fore.lerp(forward * 0.95 + Vector3.UP * 0.10, _cast)
+	_aim(sk, _ids["RightArm"], _ids["RightForeArm"], upper, spear)
+	_aim(sk, _ids["RightForeArm"], _ids["RightHand"], fore, spear)
+	hand = sk.get_bone_global_pose(_ids["RightHand"]).origin + fore.normalized() * 0.07
 
 
 func _aim(sk: Skeleton3D, bone: int, child: int, want: Vector3, weight := 1.0) -> void:
@@ -107,5 +151,7 @@ func _process_modification() -> void:
 		sk.set_bone_global_pose(_ids["Hips"], h)
 	if cut_t >= 0.0:
 		_swing_arm(sk)
+	elif spear > 0.0:
+		_spear_arm(sk)
 	if blade_bone >= 0:
 		blade_pose = sk.get_bone_global_pose(blade_bone)

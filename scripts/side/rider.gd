@@ -44,28 +44,10 @@ static func saddle(lv: SideLevel, model: String, at: float, facing := -1.0, coat
 	r._man.scale = Vector3.ONE * 1.02
 	r.add_child(r._man)
 	PaintedLook.apply(r._man)
-	for mi in r._man.find_children("*skirt_*", "MeshInstance3D", true, false):
-		(mi as Node3D).visible = "_rideskirt" in mi.name
 	r._manim = r._man.find_child("AnimationPlayer", true, false)
 	r._manim.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
 	r._manim.play("idle")
-	var sk: Skeleton3D = r._man.find_child("Skeleton3D", true, false)
-	var blade := Combat3D.blade_of(r._man)
-	r._pose = RidePose.new()
-	r._pose.blade_bone = blade.get("bone", -1)
-	if not blade.is_empty():
-		r._pose.blade_dir = (blade.tip as Vector3).normalized()
-	var hips := sk.find_bone("Hips")
-	r._pose.seat = Transform3D(Basis(sk.get_bone_rest(hips).basis.get_rotation_quaternion()), sk.get_bone_rest(hips).origin)
-	var a: Animation = r._manim.get_animation("idle")
-	for i in a.get_track_count():
-		if a.track_get_path(i).get_concatenated_subnames() == "Hips":
-			if a.track_get_type(i) == Animation.TYPE_POSITION_3D:
-				r._pose.seat.origin = a.position_track_interpolate(i, 0.0) * sk.motion_scale
-			elif a.track_get_type(i) == Animation.TYPE_ROTATION_3D:
-				r._pose.seat.basis = Basis(a.rotation_track_interpolate(i, 0.0))
-	r._pose.seated = true
-	sk.add_child(r._pose)
+	r._pose = RidePose.onto(r._man)
 	r._stand()
 	return r
 

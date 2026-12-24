@@ -157,7 +157,7 @@ func _ready() -> void:
 	for i in 1900:
 		await get_tree().physics_frame
 		laid = maxi(laid, lv.khan_men.filter(func(w): return is_instance_valid(w) and w._laid != null).size())
-		if lv._phase == "escape":
+		if lv._phase == "elephant":
 			break
 	check("his four men lay down their swords", laid == 4, str(laid))
 	check("none of them is harmed", lv.khan_men.all(func(w): return is_instance_valid(w) and not w.fallen))

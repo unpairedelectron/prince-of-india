@@ -119,7 +119,7 @@ func _ready() -> void:
 	check("and carries it", WarPrizes.carried("sword") == "khan_tegha" and seen(hero._model, "_tegha_") and not seen(hero._model, "_weapon_"))
 	check("his blade is traced from the new sword", "_tegha_" in String(hero._blade.mesh.name))
 	check("then Bahlol's men come over", await until(func(): return lv.khan_men.any(func(w): return is_instance_valid(w) and w._laid != null), 900))
-	check("and he can go on", await until(func(): return lv._phase == "escape", 1200))
+	check("and he can go on", await until(func(): return lv._phase == "elephant", 1200))
 	var tegha := measure()
 	check("cuts are 12% harder", absf(tegha[0] / own[0] - 1.12) < 0.005, "%.1f, was %.1f" % [tegha[0], own[0]])
 	check("blocks cost the same", absf(tegha[1] - own[1]) < 0.01)
