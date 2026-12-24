@@ -23,6 +23,7 @@ var leader: Warrior              ## their commander: first into every fight
 var following := false
 var may_help := true             ## may draw a man off the hero
 var back := 0.0                  ## they stand this much farther from the lane
+var ahead := 0.0                 ## and this much farther along it (they lead the way)
 var limit := INF                 ## they go no farther than this along the lane
 var narrow := Vector2(INF, INF)  ## between these x the rocks leave no room behind the lane
 var helped := 0
@@ -83,7 +84,7 @@ func in_fight() -> int:
 
 func _spot(i: int, hx: float) -> Vector2:
 	var s: Vector2 = LEAD if men[i] == leader and may_help else STATION[i % STATION.size()]
-	var x := hx + s.x
+	var x := hx + s.x + ahead
 	if x > limit + s.x * 0.45:
 		x = limit + s.x * 0.45
 	return Vector2(x, _room(x, s.y - back))
@@ -159,7 +160,7 @@ func _shoot(delta: float, hx: float) -> void:
 	for f: Foe3D in get_tree().get_nodes_in_group("foe3d"):
 		var d := f.global_position.x - hx
 		# never the man he is fighting: only those still coming
-		if f.alive() and f.archetype not in ["captain", "brute"] and d > 4.0 and d < 17.0 and (best == null or f.ranged or d > best.global_position.x - hx):
+		if f.alive() and not f.watching and f.archetype not in ["captain", "brute"] and d > 4.0 and d < 17.0 and (best == null or f.ranged or d > best.global_position.x - hx):
 			best = f
 	if best == null:
 		return
@@ -212,7 +213,7 @@ func _help(delta: float, hx: float) -> void:
 	_help_t = 0.25
 	var near: Array[Foe3D] = []
 	for f: Foe3D in get_tree().get_nodes_in_group("foe3d"):
-		if f.alive() and f.global_position.x - hx < SEEK and hx - f.global_position.x < 9.0:
+		if f.alive() and not f.watching and f.global_position.x - hx < SEEK and hx - f.global_position.x < 9.0:
 			near.append(f)
 	if near.size() < 2:
 		return

@@ -34,7 +34,7 @@ var _laid: MeshInstance3D        ## his sword, laid on the ground
 static func enlist(lv: SideLevel, model: String, at: Vector2, facing := 1.0, shadow := true, bow := false) -> Warrior:
 	var w := Warrior.new()
 	w.level = lv
-	w.side = "mewar" if model in ["mewar", "bhil", "hakim", "amar"] else "mughal"
+	w.side = "mewar" if model in ["mewar", "bhil", "hakim", "amar", "punja"] else "mughal"
 	w.archer = bow or model == "bhil"
 	w.foot = at
 	w.yaw = facing

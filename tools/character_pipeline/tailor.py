@@ -23,6 +23,7 @@ HAIRTEX = os.environ["HAIR_TEX"]                 # hair_tex.py output
 HERE = os.path.dirname(os.path.abspath(out))
 
 GOLD, STEEL, DARK = (0.78, 0.56, 0.22), (0.50, 0.50, 0.52), (0.16, 0.13, 0.12)
+SILVER = (0.66, 0.66, 0.69)
 R = {
     "pratap": dict(robe=(0.042, 0.045, 0.145), trim=GOLD, pants=(0.80, 0.74, 0.62), sash=(0.52, 0.07, 0.05), boots=(0.17, 0.085, 0.045),
         head="pagri", turban=(0.80, 0.42, 0.09), band=(0.55, 0.07, 0.05), plate=(0.33, 0.31, 0.31), cloak=(0.50, 0.055, 0.045), face="moustache",
@@ -51,7 +52,15 @@ R = {
         brocade=True, shield=(0.10, 0.055, 0.04), keep=0.42),
     # a Bhil archer: short turmeric tunic, indigo headcloth, no armour and no shield
     "bhil": dict(robe=(0.56, 0.36, 0.09), trim=(0.40, 0.06, 0.04), pants=(0.40, 0.32, 0.21), sash=(0.42, 0.06, 0.04), boots=(0.20, 0.11, 0.065),
-        head="turban", turban=(0.07, 0.10, 0.22), band=(0.42, 0.06, 0.04), plate=None, cloak=None, face="moustache", brocade=False, shield=None, keep=0.34, skirt=.13),
+        head="turban", turban=(0.07, 0.10, 0.22), band=(0.42, 0.06, 0.04), plate=None, cloak=None, face="moustache", brocade=False, shield=None, keep=0.34, skirt=.13, quiver=True),
+    # Rana Punja, who led the Bhils at Haldighati (record): turmeric tunic, a chief's indigo pagri, madder cloak, a greying beard
+    "punja": dict(robe=(0.60, 0.37, 0.085), trim=(0.40, 0.06, 0.04), pants=(0.52, 0.44, 0.31), sash=(0.42, 0.06, 0.04), boots=(0.20, 0.11, 0.065),
+        head="pagri", turban=(0.055, 0.085, 0.215), band=SILVER, plate=None, cloak=(0.30, 0.065, 0.035), face="beard", beard=(0.26, 0.245, 0.235),
+        brocade=False, shield=(0.16, 0.085, 0.045), keep=0.42, skirt=.13, armlets=SILVER),
+    # the captain of the supply column (invented): teal and silver, a pale pagri, a plum riding cloak
+    "salar": dict(robe=(0.022, 0.120, 0.140), trim=SILVER, pants=(0.42, 0.38, 0.31), sash=(0.46, 0.09, 0.15), boots=(0.09, 0.05, 0.035),
+        head="pagri", turban=(0.66, 0.63, 0.55), band=(0.03, 0.20, 0.22), plate=(0.44, 0.45, 0.48), cloak=(0.150, 0.040, 0.080), face="beard",
+        brocade=True, shield=(0.055, 0.075, 0.085), keep=0.5),
 }[recipe]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -753,7 +762,7 @@ for sg in (-1, 1):                                             # swept out and u
             for k in range(6):
                 s_ = k / 5; x = x0 + L * s_
                 e = max(0, x - .036)
-                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol", "kiladar") else e * .25), .0035 + .0022 * row + .003 * s_))
+                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol", "kiladar", "salar") else e * .25), .0035 + .0022 * row + .003 * s_))
                 pts[-1].x = sg * x
             lock(pts, .0050 if recipe == "pratap" else .0060, Vector((sg * .25, -1, .15)), rnd.uniform(.75, 1.35))
 if full:                                                       # rows from ear to ear along the jaw, combed down
@@ -825,7 +834,7 @@ def dhal(style):
 # arms are meshes of their own, so the game can hide, trace, drop or swap them
 arms = {}
 if R["shield"]:
-    if recipe in ("pratap", "kiladar"):
+    if recipe in ("pratap", "kiladar", "salar"):
         arms["_shield_LeftForeArm"] = dhal("gilt" if recipe == "kiladar" else "plain")
     else:
         parts += dhal("plain")
@@ -865,6 +874,43 @@ if R["cloak"]:
         o = lathe("clasp", (sg * .150, -.035, top - .045), [(0, -.018), (.018, -.012), (.022, 0), (.018, .012), (0, .018)], 10)
         finish(o, "metal", GOLD, lambda c: {"Spine1": 1.0}); parts.append(o)
 
+# ---------------------------------------------------------------- a quiver over the shoulder, armlets
+if R.get("quiver"):
+    a_, b_ = bone("Spine1") + Vector((.10, .205, -.13)), bone("Spine1") + Vector((-.085, .215, .235))
+    d_ = (b_ - a_).normalized()
+    lth = (0.115, 0.055, 0.030)
+    o = tube("quiver", [a_ - d_ * .008, a_, a_.lerp(b_, .33), a_.lerp(b_, .66), b_, b_ + d_ * .004], lambda t: .036 + .012 * t, 10)
+    finish(o, "cloth", lambda c, n: (0.42, 0.06, 0.04) if (c - a_).dot(d_) > (b_ - a_).length - .035 else lth, lambda c: {"Spine1": 1.0}); parts.append(o)
+    for k in range(7):                                 # arrows: shafts, and three grey vanes each
+        an = k * 2.4; e = d_.orthogonal().normalized(); g_ = d_.cross(e)
+        p0 = b_ - d_ * .03 + (e * math.cos(an) + g_ * math.sin(an)) * (.026 if k else 0)
+        q0 = p0 + d_ * (.125 + .02 * (k % 3)) + (p0 - b_) * .25
+        o = tube("shaft", [p0, q0], .0032, 4); finish(o, "cloth", (0.45, 0.33, 0.18), lambda c: {"Spine1": 1.0}); parts.append(o)
+        ax_ = (q0 - p0).normalized(); vs, fs = [], []
+        for j in range(3):
+            r_ = Matrix.Rotation(j * 2.094 + k, 3, ax_) @ ax_.orthogonal().normalized(); m_ = len(vs)
+            vs += [q0 - ax_ * .062, q0 - ax_ * .052 + r_ * .013, q0 - ax_ * .012 + r_ * .015, q0 - ax_ * .004]
+            fs.append((m_, m_ + 1, m_ + 2, m_ + 3)); fs.append((m_ + 3, m_ + 2, m_ + 1, m_))
+        o = new("vane", vs, fs); finish(o, "cloth", (0.50, 0.47, 0.42) if k % 3 else (0.42, 0.06, 0.04), lambda c: {"Spine1": 1.0}); parts.append(o)
+    from mathutils.bvhtree import BVHTree as _BT       # the strap lies on the chest, over shoulder and under arm
+    V_, F_ = [], []
+    for o in parts:
+        if o.data.materials[0].name == "cloth":
+            n0 = len(V_); V_ += [v.co.copy() for v in o.data.vertices]; F_ += [tuple(n0 + i for i in p.vertices) for p in o.data.polygons]
+    chest = _BT.FromPolygons(V_, F_); sp = bone("Spine1"); ch = []
+    for k in range(12):
+        t = k / 11; x = -.092 + .200 * t; z = sp.z + .128 - .235 * t
+        h = chest.ray_cast(Vector((x, -.6, z)), Vector((0, 1, 0)))
+        if h[0] is not None and h[0].y < .06: ch.append(h[0] + Vector((0, -.007, 0)))
+    o = tube("strap", ch, .0085, 6, 1.0); finish(o, "cloth", lth, lambda c: {"Spine1": 1.0}); parts.append(o)
+if R.get("armlets"):
+    for s in ("Left", "Right"):
+        a, b = bone(s + "Arm"), bone(s + "ForeArm")
+        for t0 in (.62, .70):
+            pts = [a.lerp(b, t0 + d) for d in (-.018, 0, .018)]
+            o = tube("armlet", pts, lambda t: .066 + .005 * math.sin(t * math.pi), 14)
+            finish(o, "metal", R["armlets"], lambda c, s=s: {s + "Arm": 1.0}); parts.append(o)
+
 # ---------------------------------------------------------------- swords
 old = part("_weapon_RightHand")
 b = rig.data.bones["RightHand"]
@@ -875,14 +921,16 @@ ax = (far - grip).normalized()
 flat = ax.cross(Vector((0, 1, 0))).normalized()
 cv = flat.cross(ax).normalized()
 def sword(style):
-    """"talwar", or "tegha": Bahlol Khan's, nearly twice the breadth, gold at its root, with a guard over the knuckles."""
-    big = style == "tegha"
-    L, N = (.79, 24) if big else (.80, 18)
+    """"talwar"; "tegha": Bahlol Khan's, nearly twice the breadth, gold at its root, with a guard over the knuckles;
+    "shamshir": the column captain's, slender and deeply curved, silver, with a pistol grip of pale jade."""
+    big, slim = style == "tegha", style == "shamshir"
+    L, N = (.79, 24) if big else ((.84, 24) if slim else (.80, 18))
     vs, fs = [], []
     for i in range(N + 1):
         f = i / N
-        c0 = grip + ax * (.075 + L * f) + cv * ((.150 if big else .115) * f ** 2.1)
+        c0 = grip + ax * (.075 + L * f) + cv * ((.150 if big else (.255 if slim else .115)) * f ** (1.75 if slim else 2.1))
         w = .040 * (1 - .15 * f) * (1 if f < .80 else max(.03, 1 - ((f - .80) / .20) ** 1.7))
+        if slim: w = .033 * (1 - .30 * f) * (1 if f < .72 else max(.02, 1 - ((f - .72) / .28) ** 1.5))
         if big:                                       # swells toward the point, then is cut off at a slant
             w = (.060 + .038 * math.sin(min(1, f / .82) * math.pi / 2) ** 2) * (1 if f < .82 else max(.03, 1 - ((f - .82) / .18) ** 1.35))
         th = (.0055 if big else .0042) * (1 - .6 * f)
@@ -893,11 +941,19 @@ def sword(style):
             fs.append((a + k, a + (k + 1) % 4, a + 4 + (k + 1) % 4, a + 4 + k))
     bl = new("blade", vs, fs); recalc(bl)
     root = lambda p, n: GOLD if (p - grip).dot(ax) < .075 + L * 3.2 / N else (.60, .61, .65)
-    finish(bl, "metal", root if big else (.72, .72, .74), lambda c: {"RightHand": 1.0})
+    finish(bl, "metal", root if big else ((.84, .86, .90) if slim else (.72, .72, .74)), lambda c: {"RightHand": 1.0})
     for p in bl.data.polygons:
         p.use_smooth = False
     hp = [bl]
     def add(o, col=GOLD): finish(o, "metal", col, lambda c: {"RightHand": 1.0}); hp.append(o)
+    if slim:
+        JADE = (.50, .66, .52)
+        add(tube("grip", [grip + ax * t + cv * u for t, u in ((-.074, .030), (-.066, .018), (-.045, .004), (-.015, 0), (.03, 0), (.07, 0))], lambda t: .0175 - .004 * math.sin(t * math.pi), 9), JADE)
+        add(tube("butt", [grip + ax * -.076 + cv * u for u in (.024, .040, .050)], lambda t: .0165 * (1 - .75 * t), 8), JADE)
+        add(tube("collar", [grip + ax * t for t in (.058, .072)], .0185, 10), SILVER)
+        add(tube("quillon", [grip + ax * .078 + cv * t for t in np.linspace(-.075, .075, 9)], lambda t: .0065 + .005 * abs(t * 2 - 1) ** 4, 7), SILVER)
+        add(tube("langet", [grip + ax * t for t in (.045, .078, .125)], lambda t: .010 * (1 - .8 * abs(t * 2 - 1)) + .0068, 6), SILVER)
+        return hp
     add(tube("grip", [grip + ax * t for t in (-.065, -.02, .03, .07)], lambda t: .0145 + .004 * math.sin(t * math.pi), 8), (.10, .035, .028) if big else GOLD)
     q = .078 if big else .058
     add(tube("quillon", [grip + ax * .078 + cv * t for t in np.linspace(-q, q, 7)], lambda t: (.011 if big else .0085) + .006 * abs(t * 2 - 1) ** 3, 7))
@@ -909,9 +965,10 @@ def sword(style):
     return hp
 
 
-hp = sword("tegha" if recipe == "bahlol" else "talwar")
+hp = sword({"bahlol": "tegha", "salar": "shamshir"}.get(recipe, "talwar"))
 if recipe == "pratap":
     arms["_tegha_RightHand"] = sword("tegha")
+    arms["_shamshir_RightHand"] = sword("shamshir")
 
 # ---------------------------------------------------------------- baked shade: folds, armpits, under the chin, under the armour
 from mathutils.bvhtree import BVHTree as BT

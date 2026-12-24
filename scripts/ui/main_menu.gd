@@ -34,6 +34,7 @@ static var _greeted := false
 ## The 2.5D chapters, in story order. A chapter with no scene is still being made.
 const CHAPTERS := [
 	["haldighati", "Haldighati", "Maharana Pratap and Chetak, 1576", "res://scenes/side/haldighati.tscn"],
+	["hills", "The Aravalli Hills", "Rana Punja and the raid in the rains, 1576", "res://scenes/side/hills.tscn"],
 	["dewair", "Dewair", "Mewar comes down from the hills, 1582", "res://scenes/side/dewair.tscn"],
 	["sinhagad", "Sinhagad", "Tanaji and the night climb, 1670", ""],
 	["jhansi", "Jhansi", "Rani Lakshmibai's leap from the fort, 1858", ""],

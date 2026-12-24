@@ -168,6 +168,7 @@ static var _hills: FastNoiseLite
 
 var ground_tint := Color.WHITE   ## set before ground()
 var meadow := 0.0                ## how much of it is under grass
+var ground_mat: ShaderMaterial
 
 
 ## Terrain height anywhere: the profile on the lane, rolling land behind it.
@@ -209,6 +210,15 @@ func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> vo
 	mat.set_shader_parameter("rock", preload("res://assets/env/cliff.jpg"))
 	mat.set_shader_parameter("tint", ground_tint)
 	mat.set_shader_parameter("meadow", meadow)
+	ground_mat = mat
+	# steep faces are broken up; whoever shares such a corner moves with it, so nothing gapes
+	var cut_at := func(i: int, z: float) -> bool:
+		return i >= 0 and i < xs.size() - 1 and absf(ground_y(profile, xs[i + 1], z) - ground_y(profile, xs[i], z)) > absf(xs[i + 1] - xs[i]) * 1.2
+	var push := {}
+	for i in xs.size():
+		for j in zs.size():
+			if absf(zs[j]) >= 3.0 and (cut_at.call(i - 1, zs[j]) or cut_at.call(i, zs[j])):
+				push[Vector2i(i, j)] = _hills.get_noise_2d(zs[j] * 9.0, ground_y(profile, xs[i], zs[j]) * 3.0) * 1.6
 	# built in pieces so the parts off-screen are culled
 	var step := 24
 	for c0 in range(0, xs.size() - 1, step):
@@ -221,7 +231,7 @@ func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> vo
 				for e in [[xs[i], zs[j]], [xs[i + 1], zs[j]], [xs[i + 1], zs[j + 1]], [xs[i], zs[j + 1]]]:
 					q.append(Vector3(e[0], ground_y(profile, e[0], e[1]), e[1]))
 				var steep := absf(q[1].y - q[0].y) > absf(q[1].x - q[0].x) * 1.2
-				var jag := 0.0 if absf(zs[j]) < 3.0 and absf(zs[j + 1]) < 3.0 else 1.0
+				var shift := [push.get(Vector2i(i, j), 0.0), push.get(Vector2i(i + 1, j), 0.0), push.get(Vector2i(i + 1, j + 1), 0.0), push.get(Vector2i(i, j + 1), 0.0)]
 				for idx in [0, 2, 1, 0, 3, 2]:
 					var v: Vector3 = q[idx]
 					var tone := 0.80 + 0.30 * patches.get_noise_2d(v.x, v.z)
@@ -231,8 +241,7 @@ func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> vo
 						0.0 if steep else clampf(smoothstep(1.1, 3.4, absf(v.z + 0.2)) * (0.75 + patches.get_noise_2d(v.x * 0.8 - 40.0, v.z * 1.3) * 1.6), 0.0, 1.0)))
 					st.set_uv(Vector2(v.x, v.z) * 0.21)
 					st.set_uv2(Vector2(v.z, -v.y) * 0.2 if steep else Vector2(v.x, v.z) * 0.13)
-					if steep and jag > 0.0:
-						v.x += _hills.get_noise_2d(v.z * 9.0, v.y * 3.0) * 1.6
+					v.x += shift[idx]
 					st.add_vertex(v)
 		st.generate_normals()
 		st.generate_tangents()
@@ -362,8 +371,13 @@ func _spawn_near(hx: float) -> void:
 		if _pending[i][0] - hx < 34.0:
 			var p: Array = _pending[i]
 			_pending.remove_at(i)
-			foe(p[1], p[0], p[2], p[3])
+			spawned(foe(p[1], p[0], p[2], p[3]))
 			return                       # at most one a frame: no hitch
+
+
+## Override: a foe asked for with foe_later() has just been made.
+func spawned(_f: Foe3D) -> void:
+	pass
 
 
 ## An extra in the background battle: animated, not interactive.

@@ -5,6 +5,7 @@ extends Node3D
 ## repeat are drawn in batches like the scenery.
 
 const DIR := "res://assets/env/fort/"
+const HILLS := "res://assets/env/hills/"     ## build_hills.py: platform, bridge, logs, sacks
 const CHUNK := 40.0
 ## colour, and what the shader should make of it (1 stone, 0.5 wood, 0 plain)
 const LOOK := {
@@ -15,6 +16,12 @@ const LOOK := {
 	"iron": [Color(0.13, 0.13, 0.145), 0.0],
 	"gold": [Color(0.66, 0.45, 0.16), 0.0],
 	"cloth": [Color(0.23, 0.155, 0.095), 0.5],
+	"bamboo": [Color(0.36, 0.31, 0.15), 0.5],
+	"bark": [Color(0.17, 0.125, 0.085), 0.5],
+	"rope": [Color(0.38, 0.30, 0.19), 0.0],
+	"thatch": [Color(0.33, 0.27, 0.15), 0.5],
+	"jute": [Color(0.40, 0.31, 0.19), 0.5],
+	"cut": [Color(0.50, 0.37, 0.21), 0.5],
 }
 
 static var _parts := {}
@@ -39,7 +46,7 @@ static func part(piece: String) -> ArrayMesh:
 		return _parts[piece]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n: Node3D = (load(DIR + piece + ".glb") as PackedScene).instantiate()
+	var n: Node3D = (load((DIR if ResourceLoader.exists(DIR + piece + ".glb") else HILLS) + piece + ".glb") as PackedScene).instantiate()
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for s in mi.mesh.get_surface_count():

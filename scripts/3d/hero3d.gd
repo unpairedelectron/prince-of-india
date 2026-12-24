@@ -29,6 +29,9 @@ var hp := MAX_HP
 var stamina := MAX_ST
 var _cut_k := 1.0               ## what he carries: his cuts, times this
 var _block_k := 1.0             ## and what a caught blow costs him
+var _tire_k := 1.0              ## and what a cut costs him
+var hidden := false             ## in tall grass: watchers see him only from close by
+var _push_t := 0.0
 var veer := 0.0
 var cam_yaw := 0.0              ## set by the camera rig every frame
 var input_enabled := true
@@ -106,6 +109,7 @@ func arm() -> void:
 	var tag := {"sword": "_weapon_", "shield": "_shield_"}
 	_cut_k = 1.0
 	_block_k = 1.0
+	_tire_k = 1.0
 	for slot in tag:
 		var a: Dictionary = WarPrizes.ARMS[WarPrizes.carried(slot)]
 		if _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false).is_empty():
@@ -113,6 +117,7 @@ func arm() -> void:
 		tag[slot] = a.mesh
 		_cut_k *= float(a.get("cut", 1.0))
 		_block_k *= float(a.get("block", 1.0))
+		_tire_k *= float(a.get("tire", 1.0))
 	for id in WarPrizes.ARMS:
 		var a: Dictionary = WarPrizes.ARMS[id]
 		for mi in _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false):
@@ -390,6 +395,15 @@ func _st_move(delta: float) -> void:
 		velocity.y = JUMP
 		_play(_clip("air", "jump"), 0.12)
 		Audio.sfx("jump", 0.1, -8.0)
+	elif not is_nan(lane) and mag > 0.3 and is_on_floor() and is_on_wall():
+		_push_t += delta                   # a log or a low step: he goes over it by himself
+		if _push_t > 0.05 and _can_step(signf(dir.x)):
+			_push_t = 0.0
+			velocity.y = 5.4
+			_play(_clip("air", "jump"), 0.12)
+			Audio.sfx("jump", 0.1, -12.0)
+	else:
+		_push_t = 0.0
 	if _pressed("throw") and chakram_ready and stamina >= 15.0:
 		throw_chakram()
 	if _held("attack"):
@@ -411,6 +425,12 @@ func _st_move(delta: float) -> void:
 		_go(S.BLOCK)
 	elif _buffered("dodge") and stamina >= 20.0:
 		_start_dodge(dir if dir.length() > 0.1 else forward())
+
+
+## What stands in his way is knee-high, with room for him on top.
+func _can_step(dx: float) -> bool:
+	var up := Vector3(0, 0.95, 0)
+	return not test_move(global_transform, up) and not test_move(global_transform.translated(up), Vector3(dx * 0.6, 0, 0))
 
 
 func _use_stamina(v: float) -> void:
@@ -435,7 +455,7 @@ const CUTS := [
 func _start_attack(i: int) -> void:
 	_combo = i
 	_buf = ""
-	_use_stamina(14.0 if i == 2 else 8.0)
+	_use_stamina((14.0 if i == 2 else 8.0) * _tire_k)
 	_go(S.HEAVY if i == 2 and _swordsman else S.ATTACK)
 	if _swordsman:
 		_cut = CUTS[i] if mount == null else RIDE_CUT     # one cut from the saddle: down along the flank
@@ -478,7 +498,7 @@ func _time_to_meet() -> float:
 
 func _start_heavy() -> void:
 	if _swordsman:
-		_use_stamina(8.0)
+		_use_stamina(8.0 * _tire_k)
 		_start_attack(2)
 		return
 	_use_stamina(20.0)

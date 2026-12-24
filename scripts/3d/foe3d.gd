@@ -24,6 +24,8 @@ signal read_him
 signal errand_done
 ## The captain has lost half his strength: the level says what he does about it.
 signal turned
+## A man on watch has seen the hero.
+signal spotted(foe: Foe3D)
 
 enum S { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, STAGGER, DEAD, GUARD }
 
@@ -93,6 +95,14 @@ var poise := 1.0             ## captain: how much a parry or a blow shakes his g
 var turning := 0.0           ## captain: at this strength the duel turns, once (see turned)
 var errand := NAN            ## runs to this x and pays the hero no heed
 var errand_time := 3.0       ## and is busy there for this long
+var guards := -1             ## light cuts he catches before one gets through; -1 = as GUARDS says
+var watching := false        ## on watch, and has noticed nothing yet (see watch())
+var sight := 7.5             ## how far he sees along the path
+var suspicion := 0.0         ## 0..1: at 1 he has seen the hero
+var _look := 0.0
+var _away := 3.0             ## looks up the road for this long,
+var _back := 1.6             ## then back over his shoulder for this long
+var _eye: Sprite3D
 var quiet := false           ## 2.5D: no name label over the head (the HUD shows it)
 
 
@@ -369,6 +379,10 @@ func _physics_process(delta: float) -> void:
 		_run_errand(delta)
 		move_and_slide()
 		return
+	if watching:
+		_watch(delta)
+		move_and_slide()
+		return
 	match state:
 		S.IDLE:
 			_brake(delta)
@@ -516,6 +530,65 @@ func _physics_process(delta: float) -> void:
 	_update_bar()
 
 
+## Sets him to watch the path: he looks away and back by turns, and does not
+## know the hero is there until he sees him. Struck before that, he falls to
+## one blow.
+func watch(away := 3.0, back := 1.6, from := 0.0) -> void:
+	watching = true
+	_away = away
+	_back = back
+	_look = from
+	_eye = Sprite3D.new()
+	_eye.texture = preload("res://assets/ui/eye.png")
+	_eye.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_eye.no_depth_test = true
+	_eye.pixel_size = 0.0052
+	_eye.position.y = 2.2 * _model.scale.y
+	add_child(_eye)
+
+
+func looking_back() -> bool:
+	return fmod(_look, _away + _back) > _away
+
+
+func _watch(delta: float) -> void:
+	_brake(delta)
+	_play("idle")
+	_look += delta
+	var back := looking_back()
+	rotation.y = lerp_angle(rotation.y, PI * 0.5 if back else -PI * 0.5, minf(1.0, 7.0 * delta))
+	var seen := false
+	if hero and hero.state != Hero3D.S.DEAD:
+		var d := hero.global_position - global_position
+		var far := sight * (0.27 if hero.hidden else 1.0)
+		seen = absf(d.y) < 1.8 and absf(d.x) < far and -global_transform.basis.z.x * signf(d.x) > 0.35
+		if seen:                           # near, he knows him at once; far off, he looks twice
+			suspicion += delta / lerpf(0.22, 0.75, absf(d.x) / sight)
+	if not seen:
+		suspicion = maxf(0.0, suspicion - 0.7 * delta)
+	_eye.modulate = Color(1.0, 0.96, 0.86).lerp(Color(1.0, 0.24, 0.10), minf(1.0, suspicion * 1.3))
+	_eye.modulate.a = move_toward(_eye.modulate.a, 0.95 if back or seen else 0.34, 1.0)
+	_eye.scale = Vector3.ONE * (1.0 + 0.35 * suspicion)
+	if suspicion >= 1.0:
+		notice()
+		spotted.emit(self)
+
+
+## He knows now, and fights.
+func notice() -> void:
+	if not watching:
+		return
+	watching = false
+	_cool = 0.5
+	state = S.CHASE
+	if _eye:
+		var tw := _eye.create_tween()
+		tw.tween_property(_eye, "scale", Vector3.ONE * 1.7, 0.12)
+		tw.tween_property(_eye, "modulate:a", 0.0, 0.5)
+		tw.tween_callback(_eye.queue_free)
+		_eye = null
+
+
 ## Raise the sword for a cut; `quick` is a follow-up inside a string.
 func _wind_up(cut: String, quick := false) -> void:
 	var held := cut.ends_with("~")          # he waits for you to flinch
@@ -543,6 +616,10 @@ func _run_errand(delta: float) -> void:
 	if _t > errand_time:
 		errand = NAN
 		errand_done.emit()
+
+
+func _guards() -> int:
+	return guards if guards >= 0 else int(GUARDS.get(archetype, 0))
 
 
 func _unblockable() -> bool:
@@ -747,6 +824,14 @@ func on_parried() -> void:
 func take_hit(info: Dictionary) -> String:
 	if state == S.DEAD:
 		return "ignored"
+	if watching:                           # he never knew
+		watching = false
+		if _eye:
+			_eye.queue_free()
+			_eye = null
+		hp = 0.0
+		_die(info)
+		return "killed"
 	var heavy: bool = info.get("heavy", false)
 	var by_blade: bool = info.get("source") is Hero3D and not info.has("projectile") and (info.source as Hero3D).mount == null
 	var ready := state in [S.CHASE, S.IDLE, S.GUARD] or (archetype == "captain" and state == S.RECOVER and not _open)
@@ -776,7 +861,7 @@ func take_hit(info: Dictionary) -> String:
 		_answer = 0.3
 		_act("block", 0.03, 1.0, 0.04)
 		return "guarded"
-	if by_blade and not heavy and ready and (boss or _pressure < int(GUARDS.get(archetype, 0))):
+	if by_blade and not heavy and ready and (boss or _pressure < _guards()):
 		_pressure += 1
 		_pressure_t = 2.2
 		var held := _t if state == S.GUARD else 0.0

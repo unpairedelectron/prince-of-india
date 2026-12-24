@@ -467,6 +467,27 @@ def dawn():
     p.record(-22, -23)
 
 
+def varsha():
+    """The Aravalli hills in the rains. Desh: S R M P N going up, n D P M G R coming down; the raga of the monsoon night."""
+    p = Piece("varsha", 58, 66, 28)
+    p.made(drone(p.sa, p.secs), -25, wet=.32, high=2800)
+    p.add(p.pick(["S P - R P - S P", "S P - R M - R P", "P, R - M P - R M", "S P - G R - S -", "S P - R P - S P", "D, S - R M - D, S", "P, R - M R - N, R", "S P - R S - P, -"],
+                 octave=0, step=.5, vel=42), HARP, -27, pan=-.28, wet=.5, high=3800, ring=1.0)
+    p.add(p.pad(["S P", "S P", "P, R", "R M", "S P", "D, M", "P, R", "S P", "P, R", "S G", "D, M", "P, R", "N, R", "S P"]), STRINGS, -30, wet=.55, high=2600, human=.03)
+    p.add(p.pad(["S,", "S,", "P,,", "R,", "S,", "D,,", "P,,", "S,", "P,,", "S,", "D,,", "P,,", "P,,", "S,"]), CELLI, -29, pan=.15, wet=.42, high=1700, human=.03)
+    p.add(p.bar(3, "R:1 M:1 ~P:2 | N:1 ~S':3 | R':.5 S':.5 n:1 ~D:.5 P:1.5 | M:.5 G:.5 ~R:3 | -:2 G:.5 N,:.5 ~S:1 | S:3 -:1")
+          + p.bar(13, "M:.5 P:.5 N:1 ~S':2 | R':1.5 S':.5 ~n:1 D:1 | P:2 D:.5 M:.5 G:.5 ~R:.5 | R:1 M:.5 G:.5 ~R:2 | N,:1 ~S:3")
+          + p.bar(22, "P:1 n:.5 D:.5 ~P:2 | M:.5 P:.5 M:.5 G:.5 ~R:2 | G:.5 R:.5 G:.5 N,:.5 ~S:2 | S:4"), FLUTE, -23, pan=.06, wet=.6, high=3200, dip=3, vel=62, sing=True)
+    p.add(p.bar(9, "R:.5 M:.5 P:.5 N:.5 ~S':2 | n:.5 D:.5 P:1 ~M:.5 G:.5 R:1 | R:.5 G:.5 ~N,:1 S:2")
+          + p.bar(18, "S:.5 R:.5 M:.5 P:.5 ~N:2 | S':1 n:.5 D:.5 ~P:2 | M:.5 G:.5 ~R:3"), SITAR, -27, pan=.3, wet=.5, high=3000, dip=4, vel=54, ring=1.3)
+    f = "_fight"
+    p.made(drums(p.sa, 66, 28, ["Dha - ge na Dhin - na ge", "Dha - ge na Dhin - na ge", "Dha - ge na Dhin - na ge", "Dha ge na te Dhin - ge na"], p.room), -24, f, wet=.24, high=3200, dip=3)
+    p.add(p.beat(["X - - x X - x -", "X - - x X - x x"], 38, 74), TAIKO, -23, f, wet=.4, low=36, high=800)
+    p.add(p.pick(["S, S, P, S, S, P, R, S,", "S, S, P, S, R, P, R, S,", "P,, P,, R, P,, P,, R, M, R,", "R, R, M, R, R, M, P, M,", "S, S, P, S, S, P, R, S,", "D,, D,, M, D,, D,, M, R, D,,", "P,, P,, R, P,, P,, R, N,, P,,"], step=.5, vel=60), CELLI_SHORT, -27, f, pan=.2, wet=.32, high=1700, human=.008)
+    p.add(p.pad(["S P", "S P", "P, R", "R M", "S P", "D, M", "P, R"] * 2, vel=56), VIOLAS, -31, f, pan=-.2, wet=.45, high=2200, human=.03)
+    p.record(-22, -23)
+
+
 def duel():
     """One man against another. Malkauns: S g M d n, midnight, deep and steady. The second layer comes as he weakens."""
     p = Piece("duel", 60, 72, 28, "M")
@@ -497,7 +518,7 @@ def farewell():
     p.record(-22)
 
 
-ALL = dict(mewar=mewar, ghati=ghati, dawn=dawn, duel=duel, farewell=farewell)
+ALL = dict(mewar=mewar, ghati=ghati, dawn=dawn, varsha=varsha, duel=duel, farewell=farewell)
 if __name__ == "__main__":
     for n in sys.argv[1:] or ALL:
         rng = np.random.default_rng(sum(map(ord, n)))

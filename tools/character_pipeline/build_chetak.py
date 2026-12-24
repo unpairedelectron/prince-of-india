@@ -2,14 +2,16 @@
    python -I build_chetak.py -- src.glb caparison.jpg hair.png out.glb
 Reshapes the base into a war horse (arched crest, tucked head, deep barrel,
 strong legs), sculpts the muscles, paints a near-white coat with baked shade
-into vertex colours, grows mane and tail from strand cards, and adds Rajput tack. A "Seat" marker carries the rider."""
-import bpy, bmesh, sys, math, random
+into vertex colours, grows mane and tail from strand cards, and adds Rajput tack. A "Seat" marker carries the rider.
+With HORSE=pony it makes a bay hill pony under a pack saddle and grain sacks instead, at a quarter of the triangles."""
+import bpy, bmesh, sys, math, random, os
 from mathutils import Vector, Matrix, noise
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
 src, tex, hairtex, out = sys.argv[sys.argv.index("--") + 1:][:4]
 random.seed(1576)
+PONY = os.environ.get("HORSE") == "pony"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
 for o in list(bpy.data.objects):
@@ -24,6 +26,7 @@ for t in list(arm.animation_data.nla_tracks):
     arm.animation_data.nla_tracks.remove(t)
 KEEP = {"Gallop": "gallop", "Gallop_Jump": "gallop_jump", "Walk": "walk", "Idle": "idle", "Idle_2": "idle2",
         "Idle_Headlow": "idle_headlow", "Death": "death", "Attack_Kick": "rear", "Idle_HitReact_Left": "hit_l", "Idle_HitReact_Right": "hit_r"}
+if PONY: KEEP = {k: v for k, v in KEEP.items() if v in ("gallop", "walk", "idle", "idle2", "idle_headlow", "rear")}
 for act in list(bpy.data.actions):
     base = act.name.split("|")[-1].replace("_AnimalArmature", "")
     if base not in KEEP or KEEP[base] in [t.name for t in arm.animation_data.nla_tracks]:
@@ -130,6 +133,7 @@ def mat(name, rgb=(1, 1, 1), image=None):
     return m
 HAIR = mat("hair_horse", image=hairtex)
 COAT, CLOTH, CAP, METAL, EYE = mat("coat"), mat("cloth"), mat("caparison", image=tex), mat("metal"), mat("eye")
+if PONY: METAL = CLOTH
 parts = []
 
 def paint(ob, fn):
@@ -181,6 +185,7 @@ def ss(a, b, x):
     t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t)
 WHITE, GREY, SOOT, PINK = (.62, .575, .53), (.27, .245, .235), (.085, .07, .07), (.26, .15, .13)
 MANE = (.30, .27, .25)
+if PONY: WHITE, GREY, SOOT, PINK, MANE = (.215, .098, .045), (.060, .032, .022), (.040, .025, .020), (.10, .055, .045), (.050, .035, .030)
 seat_y = -.15
 DIRS = []
 for i in range(40):                                          # rays over a sphere
@@ -252,7 +257,7 @@ def hair(name, pts, wide, tint, out, root=.55):
     return ob
 nw = lambda w: near(Vector((0, w.y, w.z)) + (w - Vector((0, w.y, w.z))) * .5)
 for sd in (1, -1):
-    for row, (num, len_, lift) in enumerate(((30, 1.0, .018), (32, .80, .042), (24, .52, .062))):
+    for row, (num, len_, lift) in enumerate(((13, .62, .02), (12, .46, .05)) if PONY else ((30, 1.0, .018), (32, .80, .042), (24, .52, .062))):
         for i in range(num):
             t = (i + random.random() * .8) / num
             c = along(neck, .02 + t * 1.0); ax = (along(neck, t + .03) - along(neck, t - .03)).normalized()
@@ -267,7 +272,7 @@ for sd in (1, -1):
                 x = abs(h.x) if h is not None and h.x * sd > 0 else 0
                 pts.append(Vector((max(x + lift, pts[-1].x * sd * .97 if pts else 0, .02 + .16 * s) * sd, q.y, q.z)))
             pts[0] = hit + up * .03 + Vector((sd * .01, 0, 0))
-            finish(hair("mane", pts, random.uniform(.060, .090), random.uniform(.93, 1.07), Vector((sd, 0, .25)), .86), HAIR, nw)
+            finish(hair("mane", pts, random.uniform(.060, .090) * (1.7 if PONY else 1), random.uniform(.93, 1.07), Vector((sd, 0, .25)), .86), HAIR, nw)
 for i in range(9):                                             # forelock
     x = (i - 4) * .028; top = HB + Vector((0, -.02, .20)); pts = []
     for s in (0, .25, .5, .75, 1):
@@ -279,13 +284,13 @@ TB = ["Tail%d" % k for k in range(1, 8)]; tail = [bone(n) for n in TB]; tail.app
 def tail_w(w):
     ds = sorted((((w - (tail[k] + tail[k + 1]) / 2).length, TB[k]) for k in range(7)))
     return [(ds[0][1], 1 / (ds[0][0] + .05)), (ds[1][1], 1 / (ds[1][0] + .05))]
-for i in range(58):
-    a = i * 2.39996; r = .05 + .19 * math.sqrt((i + .5) / 58); L = random.uniform(.74, 1.0); pts = []; ph = random.random() * 6
+for i in range(22 if PONY else 58):
+    a = i * 2.39996; r = .05 + .19 * math.sqrt((i + .5) / (22 if PONY else 58)); L = random.uniform(.74, 1.0); pts = []; ph = random.random() * 6
     s0 = .34 * (i % 4) / 4                                     # hair leaves the dock all along its length
     for k in range(10):
         s = s0 + (L - s0) * k / 9; f = (.25 + .75 * math.sin(min(1, (s - s0) * 1.7 + .08) * math.pi / 2)) * (1 - .35 * max(0, s - .7) / .3)
         pts.append(along(tail, s) + Vector((math.cos(a) * r * f + .02 * math.sin(s * 9 + ph), math.sin(a) * r * f * 1.35 + .03 * math.sin(s * 7 + ph), 0)))
-    finish(hair("tail", pts, random.uniform(.10, .15), random.uniform(.62, 1.2) * (.7 + .3 * r / .24), Vector((math.cos(a), math.sin(a), .1)), .5), HAIR, tail_w)
+    finish(hair("tail", pts, random.uniform(.10, .15) * (1.5 if PONY else 1), random.uniform(.62, 1.2) * (.7 + .3 * r / .24), Vector((math.cos(a), math.sin(a), .1)), .5), HAIR, tail_w)
 
 # ---------------------------------------------------------------- tack
 def shell(name, region, offset, planes, material, col=None, uv=None):
@@ -347,25 +352,28 @@ def drape(name, ya, yb, ny, drop, off, material, col, nd=9, uv=None):
     if o.data.polygons[nd].normal.z < 0: o.data.flip_normals()
     paint(o, lambda v: col(*info[v.index]) if callable(col) else col)
     finish(o, material, near)
-drape("cap", -1.12, 1.34, 30, .62, lambda v, u, a: .05 + .05 * u * u * (1 + math.sin(a * 1.35)), CAP, lambda v, u: (.62 + .38 * ss(0, .25, u),) * 3, 11, lambda v, u: (v, max(.002, (1 - u) * .97)))
-cap = parts[-1]; nc = 23
-for a in range(30):                                            # gold fringe along both lower edges
-    for b, sd in ((0, -1), (nc - 1, 1)):
-        p, q = cap.data.vertices[a * nc + b].co, cap.data.vertices[(a + 1) * nc + b].co
-        sg = 1 if p.x > 0 else -1; m_ = (p + q) / 2 + V((sg * .012, 0, .03)); hw = (q - p).length * .62
-        pts = [m_ + V((sg * .01 * k, 0, -.075 * k)) for k in range(4)]
-        o = hair("fringe", pts, hw, 1, V((sg, 0, 0))); paint(o, lambda v: tuple(c * (1.5 - .12 * (v.index // 3)) for c in BRASS)); finish(o, HAIR, near)
-drape("pad", seat_y - .62, seat_y + .56, 30, -.16, lambda v, u, a: .115 + .02 * u, CLOTH, lambda v, u: BRASS if u > .93 or abs(v - .5) > .465 else (.10, .012, .012), 15)
-drape("saddle", seat_y - .60, seat_y + .50, 12, -.46, lambda v, u, a: .15 + .19 * max(ss(.22, .0, v), ss(.80, 1, v)) * ss(.85, .1, u), CLOTH,
-      lambda v, u: BRASS if v < .05 or v > .95 else tuple(x * 1.3 for x in LEATHER), 7)
-shell("girth", lambda c: abs(c.y + .62) < .2 and c.z > 1.3, .13, [(V((0, -.70, 0)), V((0, 1, 0))), (V((0, -.55, 0)), V((0, -1, 0)))], CLOTH, LEATHER)
+if not PONY:
+    drape("cap", -1.12, 1.34, 30, .62, lambda v, u, a: .05 + .05 * u * u * (1 + math.sin(a * 1.35)), CAP, lambda v, u: (.62 + .38 * ss(0, .25, u),) * 3, 11, lambda v, u: (v, max(.002, (1 - u) * .97)))
+    cap = parts[-1]; nc = 23
+    for a in range(30):                                            # gold fringe along both lower edges
+        for b, sd in ((0, -1), (nc - 1, 1)):
+            p, q = cap.data.vertices[a * nc + b].co, cap.data.vertices[(a + 1) * nc + b].co
+            sg = 1 if p.x > 0 else -1; m_ = (p + q) / 2 + V((sg * .012, 0, .03)); hw = (q - p).length * .62
+            pts = [m_ + V((sg * .01 * k, 0, -.075 * k)) for k in range(4)]
+            o = hair("fringe", pts, hw, 1, V((sg, 0, 0))); paint(o, lambda v: tuple(c * (1.5 - .12 * (v.index // 3)) for c in BRASS)); finish(o, HAIR, near)
+    drape("pad", seat_y - .62, seat_y + .56, 30, -.16, lambda v, u, a: .115 + .02 * u, CLOTH, lambda v, u: BRASS if u > .93 or abs(v - .5) > .465 else (.10, .012, .012), 15)
+    drape("saddle", seat_y - .60, seat_y + .50, 12, -.46, lambda v, u, a: .15 + .19 * max(ss(.22, .0, v), ss(.80, 1, v)) * ss(.85, .1, u), CLOTH,
+          lambda v, u: BRASS if v < .05 or v > .95 else tuple(x * 1.3 for x in LEATHER), 7)
+    shell("girth", lambda c: abs(c.y + .62) < .2 and c.z > 1.3, .13, [(V((0, -.70, 0)), V((0, 1, 0))), (V((0, -.55, 0)), V((0, -1, 0)))], CLOTH, LEATHER)
 def ring(c0, ax, a, b): return [(c0 + ax * a, ax), (c0 + ax * b, -ax)]
 hd = bone("Head"); tip = min((c for i, c in enumerate(W) if kind[i] == "Muzzle"), key=lambda c: c.y); ax = (tip - hd); HL = ax.length; ax.normalize()
 hr = lambda r: (lambda c: (c - hd).length < HL * r and c.y < hd.y + .35)
+ROPE = (.30, .21, .11)
+if PONY: RED = BRASS = ROPE
 shell("nose", hr(1.05), .028, ring(hd, ax, HL * .60, HL * .67), CLOTH, RED)
-shell("brow", hr(.62), .030, ring(hd, ax, HL * .20, HL * .26), METAL, BRASS)
+shell("brow", hr(.62), .030, ring(hd, ax, HL * .20, HL * .26), CLOTH if PONY else METAL, BRASS)
 n2 = bone("Neck3"); nax = (hd - n2).normalized()
-shell("collar", lambda c: (c - n2).length < .95, .055, ring(n2, nax, -.02, .10), METAL, BRASS)
+if not PONY: shell("collar", lambda c: (c - n2).length < .95, .055, ring(n2, nax, -.02, .10), METAL, BRASS)
 def surf(y, z, sd, lift=.05):
     h = bvh.ray_cast(V((sd * 2, y, z)), V((-sd, 0, 0)))[0]
     return V((sd * ((abs(h.x) if h is not None else .1) + lift), y, z))
@@ -386,6 +394,7 @@ for sd in (1, -1):
     bit, poll = surf(hd.y + ax.y * HL * .66, hd.z + ax.z * HL * .66 - .05, sd, .04), surf(hd.y - .02, hd.z + .10, sd, .035)
     o = tube("cheek", [bit.lerp(poll, k / 5) if k in (0, 5) else surf(*bit.lerp(poll, k / 5).yz, sd, .035) for k in range(6)], .022, 5, .5); paint(o, lambda v: RED); finish(o, CLOTH, chead)
     orb(bit, .05, METAL, BRASS, chead, (.5, 1, 1))
+    if PONY: continue
     hand = V((sd * .07, -.80, top + .62)); pts = []
     for k in range(13):
         s = k / 12; q = bit.lerp(hand, s) - V((0, 0, .30 * math.sin(math.pi * s)))
@@ -424,9 +433,53 @@ for sd in (1, -1):                                             # large dark eyes
     e = sum(e, V((0, 0, 0))) / len(e)
     orb(e - V((sd * .035, 0, 0)), .066, EYE, (.012, .008, .006), chead, (.75, 1, .85))
     orb(e + V((-sd * .045, .015, .045)), .074, COAT, (.17, .14, .14), chead, (.75, 1.25, .70))
-tassel(g + V((0, -.12, -.03)), lambda w: near(g), 1.5)
-fore = hd + ax * HL * .24; h = bvh.ray_cast(V((0, -4, fore.z + .1)), V((0, 1, 0)))[0]
-orb(h + V((0, -.02, 0)), .06, METAL, BRASS, chead); orb(h + V((0, -.065, 0)), .032, CLOTH, (.45, .01, .015), chead)
+if not PONY:
+    tassel(g + V((0, -.12, -.03)), lambda w: near(g), 1.5)
+    fore = hd + ax * HL * .24; h = bvh.ray_cast(V((0, -4, fore.z + .1)), V((0, 1, 0)))[0]
+    orb(h + V((0, -.02, 0)), .06, METAL, BRASS, chead); orb(h + V((0, -.065, 0)), .032, CLOTH, (.45, .01, .015), chead)
+else:
+    # a coarse blanket, a wooden pack saddle, and a grain sack lashed on each side with one across the top
+    back = lambda w: [("Torso2", 1)]
+    drape("blanket", seat_y - .85, seat_y + .95, 14, .02, lambda v, u, a: .07 + .03 * u, CLOTH,
+          lambda v, u: (.30, .055, .035) if .10 < v < .16 or .84 < v < .90 else (.33, .25, .16), 8)
+    for y_ in (seat_y - .46, seat_y + .56):
+        for sd in (1, -1):
+            o = tube("tree", [V((sd * -.12, y_, top + .40)), V((sd * .16, y_, top + .12)), V((sd * .52, y_, top - .22))], .055, 6, .7)
+            paint(o, lambda v: (.17, .095, .05)); finish(o, CLOTH, back)
+    SACK = (.46, .36, .22)
+    def sack(c, half, r, ax_, seed):
+        """A tied grain sack: fat in the middle, creased toward its ears, slumped by its own weight."""
+        ax_ = ax_.normalized(); e = ax_.orthogonal().normalized(); g_ = ax_.cross(e); Vs, Fs = [], []; seg, rings = 16, 11
+        for a in range(rings):
+            t = a / (rings - 1) * 2 - 1; q = (1 - abs(t) ** 3.2) ** .5 if abs(t) < 1 else 0; q = max(q, .16)
+            for b in range(seg):
+                an = b / seg * 2 * math.pi; d = e * math.cos(an) + g_ * math.sin(an)
+                k = r * q * (1 + .07 * math.sin(an * 3 + seed) + .05 * math.sin(an * 7 + t * 5 + seed) * abs(t))
+                p = c + ax_ * half * t + d * k
+                p.z -= .05 * (1 - t * t) + (.04 if d.z < -.4 else 0)
+                Vs.append(p)
+        for a in range(rings - 1):
+            for b in range(seg): Fs.append((a * seg + b, a * seg + (b + 1) % seg, (a + 1) * seg + (b + 1) % seg, (a + 1) * seg + b))
+        Fs += [tuple(range(seg))[::-1], tuple(range((rings - 1) * seg, rings * seg))]
+        o = mesh("sack", Vs, Fs); o.data.update()
+        def col(v):
+            d = (v.co - c); up = max(0, min(1, .5 + d.z / (2 * r))); f = .62 + .5 * up
+            f *= .90 + .14 * noise.noise(v.co * 5)
+            return tuple(x * f for x in SACK)
+        paint(o, col); finish(o, CLOTH, back)
+        for t in (-.52, .52):                            # rope round it
+            pts = [c + ax_ * half * t + (e * math.cos(k_ / 14 * 2 * math.pi) + g_ * math.sin(k_ / 14 * 2 * math.pi)) * (r * (1 - abs(t) ** 3.2) ** .5 + .02) - V((0, 0, .04)) for k_ in range(15)]
+            o = tube("rope", pts, .020, 4); paint(o, lambda v: ROPE); finish(o, CLOTH, back)
+    for sd in (1, -1):
+        sack(V((sd * .98, seat_y + .05, top - .52)), .86, .40, V((0, 1, .03 * sd)), 1.3 + sd)
+    sack(V((.02, seat_y + .08, top + .42)), .66, .33, V((1, .10, 0)), 5.0)
+    for y_ in (seat_y - .28, seat_y + .42):               # the lashing over all of it, down to the girth
+        pts = [V((sd_ * x_, y_, top + z_)) for sd_, x_, z_ in ((-1, .95, -.98), (-1, 1.40, -.50), (-1, 1.10, -.06), (-1, .62, .60), (1, 0, .80), (1, .62, .60), (1, 1.10, -.06), (1, 1.40, -.50), (1, .95, -.98))]
+        o = tube("lash", pts, .024, 4); paint(o, lambda v: ROPE); finish(o, CLOTH, back)
+    shell("girth", lambda c: abs(c.y - seat_y + .1) < .25 and c.z > 1.2, .05, [(V((0, seat_y - .16, 0)), V((0, 1, 0))), (V((0, seat_y - .02, 0)), V((0, -1, 0)))], CLOTH, ROPE)
+    bit = surf(hd.y + ax.y * HL * .66, hd.z + ax.z * HL * .66 - .05, 1, .04)      # the halter's end, thrown back over the neck
+    pts = [bit, bit + V((.05, .25, -.35)), V((.42, -1.55, 3.05)), V((.18, -1.35, 3.45))]
+    o = tube("lead", pts, .020, 4); paint(o, lambda v: ROPE); finish(o, CLOTH, lambda w: [("Head", max(0, min(1, (-w.y - 1.35) / 1.0)) + 1e-3), ("Neck2", max(0, min(1, 1 - (-w.y - 1.35) / 1.0)) + 1e-3)])
 
 # ---------------------------------------------------------------- join and export
 bpy.ops.object.select_all(action="DESELECT")
@@ -436,6 +489,13 @@ locks = [o for o in parts if o.data.materials[0] is HAIR]     # its own mesh, so
 rest = [o for o in parts if o not in locks]
 for o in locks: o.select_set(True)
 bpy.context.view_layer.objects.active = locks[0]; bpy.ops.object.join()
+if PONY:                              # he stands behind the fighters: a quarter of the detail is enough
+    for o in list(rest):
+        if len(o.data.polygons) > 900 and o is not horse:
+            q = o.modifiers.new("d", "DECIMATE"); q.ratio = .4; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="d")
+    q = horse.modifiers.new("d", "DECIMATE"); q.ratio = .26; bpy.context.view_layer.objects.active = horse
+    while horse.modifiers[0].name != "d": bpy.ops.object.modifier_move_up(modifier="d")
+    bpy.ops.object.modifier_apply(modifier="d")
 mane = locks[0]; mane.name = mane.data.name = "Hair"
 mane.parent = horse.parent; mane.matrix_world = mw
 md = mane.modifiers.new("Armature", "ARMATURE"); md.object = arm
@@ -460,6 +520,6 @@ bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animations=T
 print("[chetak] wrote", out)
 # Godot reads the pictures from files beside the model, and keeps old ones if they are there
 import os, shutil
-for f, n in ((tex, "caparison"), (hairtex, "hair")):
+for f, n in ((hairtex, "hair"),) if PONY else ((tex, "caparison"), (hairtex, "hair")):
     p = f if isinstance(f, str) else bpy.path.abspath(f.filepath)
-    shutil.copy(p, os.path.join(os.path.dirname(os.path.abspath(out)), "chetak_%s%s" % (n, os.path.splitext(p)[1])))
+    shutil.copy(p, os.path.join(os.path.dirname(os.path.abspath(out)), ("pony" if PONY else "chetak") + "_%s%s" % (n, os.path.splitext(p)[1])))

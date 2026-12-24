@@ -292,8 +292,9 @@ func _people() -> void:
 	add_child(band)
 	# his son Amar Singh leads them (TRADITIONAL ACCOUNT); more fight along the road
 	band.command("amar", Vector2(-4.0, WarBand.LEAD.y))
+	var swords := 2 if MewarCampaign.won("hills") else 3      # Rana Punja's men come with him
 	for i in range(1, 4):
-		band.recruit("mewar" if i < 3 else "bhil", Vector2(-6.0, 0) + WarBand.STATION[i])
+		band.recruit("mewar" if i < swords else "bhil", Vector2(-6.0, 0) + WarBand.STATION[i])
 	for p in [[36.0, -2.6, "paidal"], [72.0, -2.4, "sipahi"], [127.0, -2.2, "paidal"], [149.0, -2.6, "sipahi"], [157.0, -2.0, "paidal"]]:
 		band.rival(p[0], p[1], p[2])
 	for p in [[133.0, -5.2, "paidal"], [153.0, -5.6, "sipahi"], [166.0, -5.0, "paidal"], [312.0, -3.8, "paidal"], [327.0, -4.2, "sipahi"], [341.0, -3.7, "paidal"]]:

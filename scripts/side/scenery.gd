@@ -10,9 +10,11 @@ const DIR := "res://assets/env/props/"
 
 static var _meshes := {}      ## prop name -> Array of [Mesh, Transform3D, kind]
 static var _mats := {}
+static var moss := Color("4f6a2c")
 
 var leaf_tint := Color.WHITE   ## seasons: greener after the rains
 var grass_tint := Color.WHITE
+var wood_tint := Color.WHITE   ## the wet forest: teak, bamboo, fern, creeper
 var rock_tint := Color.WHITE
 var _queue := {}              ## [name, part, chunk] -> Array[Transform3D]
 
@@ -28,6 +30,11 @@ static func material(kind: String, tint := Color.WHITE) -> ShaderMaterial:
 			m.set_shader_parameter("tex", preload("res://assets/env/props/foliage.png"))
 			m.set_shader_parameter("sway", 0.012 if kind == "foliage" else 0.09)
 			m.set_shader_parameter("root", 1.2 if kind == "foliage" else 0.05)
+		"leaf", "fern":
+			m.shader = preload("res://shaders/foliage.gdshader")
+			m.set_shader_parameter("tex", preload("res://assets/env/props/leaves.png"))
+			m.set_shader_parameter("sway", 0.010 if kind == "leaf" else 0.045)
+			m.set_shader_parameter("root", 2.0 if kind == "leaf" else 0.1)
 		_:
 			m.shader = preload("res://shaders/rock.gdshader")
 			m.set_shader_parameter("tex", preload("res://assets/env/cliff.jpg"))
@@ -35,6 +42,14 @@ static func material(kind: String, tint := Color.WHITE) -> ShaderMaterial:
 			if kind == "bark":
 				tint *= Color(0.55, 0.47, 0.42)
 				m.set_shader_parameter("dust", Color("4a3524"))
+			elif kind == "mossy":              # a fallen trunk, green on top
+				tint *= Color(0.42, 0.38, 0.31)
+				m.set_shader_parameter("dust", Color("4d6428"))
+			elif kind == "culm":               # bamboo stems
+				tint *= Color(0.62, 0.74, 0.36)
+				m.set_shader_parameter("dust", Color("6d7a35"))
+			elif kind == "cliff":              # wet grey rock, moss on the ledges
+				m.set_shader_parameter("dust", moss)
 	m.set_shader_parameter("tint", tint)
 	_mats[key] = m
 	return m
@@ -52,6 +67,14 @@ static func _load(prop: String) -> Array:
 			kind = "grass"
 		elif prop.begins_with("tree"):
 			kind = "foliage" if String(mi.name).contains("leaves") else "bark"
+		elif prop.begins_with("teak") or prop.begins_with("bamboo"):
+			kind = "leaf" if String(mi.name).contains("leaves") else ("bark" if prop.begins_with("teak") else "culm")
+		elif prop.begins_with("fern") or prop.begins_with("shrub") or prop.begins_with("creeper"):
+			kind = "fern"
+		elif prop.begins_with("cliff") or prop.begins_with("falls"):
+			kind = "cliff"
+		elif prop.begins_with("deadwood"):
+			kind = "mossy"
 		out.append([_without_strays(mi.mesh) if kind == "foliage" else mi.mesh, mi.transform, kind])
 	n.free()
 	_meshes[prop] = out
@@ -131,8 +154,8 @@ func flush() -> void:
 				mm.set_instance_transform(i, (list[i] as Transform3D) * (part[1] as Transform3D))
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
-			mi.material_override = material(part[2], {"foliage": leaf_tint, "grass": grass_tint}.get(part[2], rock_tint))
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part[2] == "grass" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			mi.material_override = material(part[2], {"foliage": leaf_tint, "grass": grass_tint, "leaf": wood_tint, "fern": wood_tint, "culm": Color.WHITE, "mossy": Color.WHITE}.get(part[2], rock_tint))
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part[2] in ["grass", "fern"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			add_child(mi)
 	_queue.clear()
 
