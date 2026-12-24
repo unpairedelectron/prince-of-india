@@ -361,6 +361,7 @@ func _wall_walk() -> void:
 func _gate_yard() -> void:
 	var flags := _paving(Vector2(YARD.x - 8.0, YARD.y + 4.0), 9.0, YARD_Y)
 	flags.position.z = -1.0
+	_worn_edge(flags, YARD.y, 1.0)
 	kit.put("pol", Vector3(GATE_X, YARD_Y, GATE_Z))
 	for k in 6:
 		if k < 3:
@@ -406,6 +407,63 @@ func _paving(xs: Vector2, half: float, at_y: float, z := 0.0) -> MeshInstance3D:
 	return mi
 
 
+## The courses of slabs in the paving picture: where each lies and where its joints are, in 700ths.
+const COURSES := [[10, 115, [17, 160, 288, 450, 597]], [115, 222, [207, 538, 684]], [222, 331, [95, 222, 349, 470, 643]],
+	[331, 438, [90, 246, 302, 437, 632]], [438, 521, [10, 137, 285, 402, 516]], [521, 602, [83, 241, 291, 567]], [602, 710, [120, 351, 508, 629]]]
+
+## Paving does not end along a ruler: from `from_x` each course runs on over the
+## ground to a joint of its own, and grass grows where it stops. `way` is +1 or -1.
+func _worn_edge(flags: MeshInstance3D, from_x: float, way: float) -> void:
+	var size := (flags.mesh as PlaneMesh).size
+	var corner := flags.position - Vector3(size.x, 0, size.y) * 0.5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for tile in ceili(size.y / 5.2):
+		for c in COURSES:
+			var v := Vector2(tile + c[0] / 700.0, tile + c[1] / 700.0)
+			var z := Vector2(corner.z + v.x * 5.2, corner.z + v.y * 5.2)
+			if z.y > corner.z + size.y + 0.1:
+				continue
+			var ends: Array[float] = []
+			var first := floori((from_x - corner.x) / 5.2) - 1
+			for t in range(first, first + 3):
+				for j in c[2]:
+					var x: float = corner.x + (t + j / 700.0) * 5.2
+					if (x - from_x) * way > 0.25 and (x - from_x) * way < 3.0:
+						ends.append(x)
+			if ends.is_empty():
+				continue
+			var end: float = ends.pick_random()
+			var n := ceili(absf(end - from_x) / 0.6)
+			for k in n:
+				var a := lerpf(from_x, end, float(k) / n)
+				var b := lerpf(from_x, end, float(k + 1) / n)
+				if way < 0.0:
+					var swap := a
+					a = b
+					b = swap
+				for q in [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]:
+					st.set_normal(Vector3.UP)
+					st.set_uv(Vector2((q[0] - corner.x) / 5.2, v[q[1]]))
+					st.add_vertex(Vector3(q[0], ground_y(road, q[0], z[q[1]]) + 0.03, z[q[1]]))
+			for k in 3:
+				var gz := randf_range(z.x, z.y)
+				if absf(gz) > 0.9:
+					var s := randf_range(0.35, 0.8)
+					var gx := end + way * randf_range(-0.1, 0.5)
+					_put("grass%d" % (randi() % 4), gx, gz, Vector3(s, s, s))
+			if randf() < 0.4 and absf(z.x) > 1.2:
+				_put("rock%d" % (randi() % 6), end + way * 0.4, z.x, Vector3(0.3, 0.16, 0.28) * randf_range(0.7, 1.4), 0.05)
+	var m := flags.material_override.duplicate() as StandardMaterial3D
+	m.uv1_scale = Vector3.ONE
+	_paved.append(m)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 func _hill_road() -> void:
 	for t in [[394.0, -13.0, 1.0, 0.0], [421.0, -14.5, 1.15, PI], [441.0, -12.2, 0.85, 0.0]]:      # temples stand all over this hill
 		kit.put("temple", Vector3(t[0], ground_y(road, t[0], t[1]) - 0.1, t[1]), t[3], Vector3.ONE * t[2])
@@ -426,7 +484,7 @@ func _hill_road() -> void:
 		var s := randf_range(0.6, 1.2) * (0.8 if gz > 0.0 else 1.0)
 		_put("grass%d" % (randi() % 4), gx, gz, Vector3(s, s * randf_range(0.8, 1.3), s))
 	# the battery
-	_paving(Vector2(452.0, PALACE_GATE + 8.0), 10.5, HIGH, 4.0)          # it runs on under the camera: the gun is seen from far off
+	_worn_edge(_paving(Vector2(452.0, PALACE_GATE + 8.0), 10.5, HIGH, 4.0), 452.0, -1.0)     # it runs on under the camera: the gun is seen from far off
 	for k in 2:
 		var g := FortKit.single("gun")
 		g.position = Vector3(GUN_X + k * 5.2, HIGH, -1.7 - k * 1.5)

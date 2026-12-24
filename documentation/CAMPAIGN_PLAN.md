@@ -21,7 +21,7 @@ Mughal commanders holding them, not invented kings. It is the same game loop, an
 | 1 | Haldighati, 1576 (built) | Bahlol Khan | His captured horses, arms, and the men who come over | Battle: record. Duel: tradition. Men joining: fiction |
 | 2 | Aravalli hills, 1576 (built) | A supply column, by ambush, and its captain | Bhil archers | Hunger at Gogunda, Bhil support: record. The raid shown: fiction |
 | 3 | Dewair, 1582 (built) | The Mughal post and its commander | The garrison that surrenders | Battle: record. Numbers: disputed, so none are shown |
-| 4 | Kumbhalgarh | Climb and storm the hill fort | Fort guns | Won back after Dewair: secondary sources only |
+| 4 | Kumbhalgarh (built) | Over the wall by night, the gate, the guns, and Abdullah Khan | Bhamashah's men and the fort's guns; a mace | Won back after Dewair: secondary sources only, and they differ |
 | 5 | Gogunda and Udaipur | Two gates, last commander | Mewar's own banner | Same |
 | 6 | Chavand | Epilogue, no fight | The new capital | Record |
 
@@ -32,7 +32,20 @@ Chittor stays green on the map to the end. Pratap never won it back, and that is
 2. Done in 0.4.8: allies in the Haldighati chapter (below).
 3. Done in 0.5.0: Dewair as the second full chapter, with its own fort, light and commander (below).
 4. Done in 0.6.0: the Aravalli hills as the second chapter in story order (below).
-5. Then Kumbhalgarh, Gogunda and Udaipur, one at a time.
+5. Done in 0.7.0: Kumbhalgarh (below).
+6. Then Gogunda and Udaipur, and the epilogue at Chavand.
+
+## Kumbhalgarh (0.7.0)
+One night, from the cloud in the valley to sunrise on the palace terrace. Each part asks for something the earlier chapters did not.
+| Part | What the player does |
+|---|---|
+| The foot of the wall | Bhamashah's few men cut down the guard at the ladders |
+| The climb | Up the ladder with the pad. Stones fall: raise the shield, or swing aside. Each fall makes the next try easier |
+| The wall | Along the wall-walk above the cloud. Burning logs roll down two flights: jump, or roll through |
+| The gate | Beat the guard, lift the beam, and Amar Singh comes in with the rest |
+| The guns | Shells fall where the ground glows: keep moving. Then take one gun and bring the palace gate down with three shots, one button |
+| Abdullah Khan | Alone. His mace costs almost twice as much to block, but his great blow sticks in the stones when it misses. The sun rises when he is half beaten |
+| The lamp | The garrison is spared, and Pratap lights the great lamp |
 
 ## How the allies work (0.4.8, commanders since 0.5.1)
 The owner's word on 0.5.0: "your army does not help you in the fight". Since 0.5.1:

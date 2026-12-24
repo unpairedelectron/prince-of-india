@@ -15,7 +15,7 @@ const GALLERY := [
 	["The Kiladar", "GAMEPLAY - FICTIONAL", "Retellings name different men as the commander at Dewair, and some seem to mix it with a later battle there in 1606. So the game gives him no name: a kiladar is simply the keeper of a fort. He, his duel, the ram, the beacon and the look of the fort are invented."],
 	["Kumbhalgarh won back", "HISTORICAL RECORD", "Shahbaz Khan took the fort for Akbar in April 1578; Pratap had left it before it fell. Mewar held it again in the years after Dewair. Writers differ on the year (1583 and 1585 are both given), and some say the garrison left without a fight. The night climb, the guns, the opened gate and the duel are invented."],
 	["Abdullah Khan", "GAMEPLAY - FICTIONAL", "Several general histories name an Abdullah Khan as the commander who lost Kumbhalgarh; we have not found this in a scholarly source yet. His look, his mace and his duel are invented."],
-	["Bhamashah", "HISTORICAL RECORD", "Pratap's minister and treasurer, remembered for giving his fortune to the struggle after Haldighati, and named in accounts as a leader of men with his brother Tarachand. We know of no account that places him at Kumbhalgarh: that he leads the climbers here is invented."],
+	["Bhamashah", "TRADITIONAL ACCOUNT", "Pratap's minister and treasurer. Tradition holds that he gave his own fortune to keep the struggle going after Haldighati, and accounts also name him as a leader of men. We know of no account that places him at Kumbhalgarh: that he leads the climbers here is invented."],
 	["The great lamps", "TRADITIONAL ACCOUNT", "Folklore says that Rana Kumbha burned huge lamps on the fort, fed with ghee and cotton, so that the farmers in the valley could work by night. That Pratap lights one again in this game is invented."],
 	["Chhatrapati Shivaji Maharaj", "HISTORICAL RECORD", "Shivaji Bhonsle (1630-1680) built an independent Maratha kingdom in the Sahyadri mountains from a chain of hill forts, and was crowned Chhatrapati at Raigad in 1674. He is remembered for his forts, his navy and his administration."],
 	["Ganimi Kava", "HISTORICAL RECORD", "The Maratha way of war: speed, surprise, knowledge of the hills, and refusing battle on the enemy's terms."],
@@ -62,21 +62,32 @@ func _on_chapters() -> void:
 	p.add_child(v)
 	v.add_child(UiKit.label("CHAPTERS", 34, Game.C_GOLD))
 	var done: Dictionary = Game.progress.get("side_done", {})
+	var both := HBoxContainer.new()                  # what can be played, and what is being made
+	both.add_theme_constant_override("separation", 48)
+	v.add_child(both)
+	var ready_ones := VBoxContainer.new()
+	var others := VBoxContainer.new()
+	for side in [ready_ones, others]:
+		side.add_theme_constant_override("separation", 14)
+		both.add_child(side)
 	for c in CHAPTERS:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 16)
 		var info := VBoxContainer.new()
-		info.custom_minimum_size.x = 460
+		info.custom_minimum_size.x = 390
 		info.add_child(UiKit.label(c[1] + ("   [done]" if done.get(c[0], false) else ""), 24, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
 		info.add_child(UiKit.label(c[2], 16, Color(0.9, 0.85, 0.75, 0.8), HORIZONTAL_ALIGNMENT_LEFT))
 		row.add_child(info)
 		var path: String = c[3]
-		var b := UiKit.button("Play" if path != "" else "In production", func():
+		if path == "":
+			row.custom_minimum_size.y = 64
+			info.add_child(UiKit.label("In production", 16, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
+			others.add_child(row)
+			continue
+		row.add_child(UiKit.button("Play", func():
 			Audio.stop_all_loops()
-			Game.goto(path), 220)
-		b.disabled = path == ""
-		row.add_child(b)
-		v.add_child(row)
+			Game.goto(path), 170))
+		ready_ones.add_child(row)
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()

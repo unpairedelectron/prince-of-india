@@ -65,6 +65,25 @@ https://hritambhara.com/2019/06/06/haldighati-the-thermopylae-of-rajasthan-v/ ,
 https://theprint.in/pageturner/excerpt/after-haldighati-this-is-how-maharana-pratap-used-guerrilla-warfare-to-elude-akbar/134497 ,
 https://www.pressreader.com/india/india-today/20220620/282192244637964 , https://vajiramandravi.com/current-affairs/rana-punja-bhil/
 
+## Kumbhalgarh (0.7.0)
+All pages below are secondary, and they do not agree. **An academic source is needed before release.**
+| Claim in game | Label | Basis, and what to verify |
+|---|---|---|
+| Shahbaz Khan took the fort for Akbar in April 1578; Pratap had left before it fell | **Record** | Agreed by the pages read. How it fell (a gun burst, a fire) differs, so nothing is said of it |
+| Mewar held it again in the years after Dewair | **Record** | 1583 in several, 1585 in others. The game gives no year and says that writers differ |
+| Whether there was a fight | **Said to be disputed** | Some name a beaten commander, one says the garrison left without a fight. Said on the map, the end card and in the codex |
+| The commander was Abdullah Khan | **Fiction** (his part here) | Named in several general histories; no scholarly source found. His look, his mace, his duel and that he is spared are ours |
+| The climb, the opened gate, the guns, the logs, the lamp being lit | **Fiction** | Said on the map and in the codex |
+| Rana Kumbha burned great lamps so that farmers could work by night | **Traditional account** | Told on many travel pages, with amounts of ghee and cotton that we leave out |
+| Bhamashah gave his fortune | **Traditional account** | As in the older level. That he leads the climbers is **fiction**: no page places him here |
+| The thick wall with rounded bastions, seven gates, the palace on the summit | **Interpretation** | The wall and gates are recorded; our wall, gate and palace are not measured from it. Badal Mahal is of the late 19th century and is not shown |
+
+Pages read: https://en.wikipedia.org/wiki/Kumbhalgarh , https://en.bharatpedia.org/wiki/Battle_of_Dewair_(1582) ,
+https://www.rajras.in/1582-battle-of-dewair/ , https://vajiramandravi.com/upsc-exam/maharana-pratap/ ,
+https://wikipedia.com/wiki/Shahbaz_khan%27s_invasions_of_mewar , https://kambojsociety.com/post/shahbaz-khan-kamboh ,
+https://indianculture.gov.in/node/2801042 , https://www.heritagedaily.com/2020/03/kumbhalgarh-the-great-wall-of-india/126940 ,
+https://udaipurbeats.com/?p=843 , https://en.wikipedia.com/wiki/Bhamashah
+
 ## The two commanders and the captured arms (0.5.1)
 | Claim in game | Label | Basis, and what to verify |
 |---|---|---|
@@ -90,6 +109,7 @@ https://en.wikipedia.org/wiki/Battle_of_Dewair_(1606) , https://en.wikipedia.org
 ## Still to verify
 - Replace secondary/encyclopedic citations for Haldighati numbers with an academic source (e.g. Satish Chandra, Medieval India).
 - The hills: Badayuni's own text (Muntakhab-ut-Tawarikh, vol. 2) for the want at Gogunda, and a scholarly source for Punja of Panarwa.
+- Kumbhalgarh: the year and manner of its recovery, and the commander's name (same books as for Dewair).
 - Dewair: find an academic source (G. N. Sharma, *Mewar and the Mughal Emperors*; the Amar Kavya; the Raj Prashasti) before release.
 
 ## Sources consulted (Nov 2026)

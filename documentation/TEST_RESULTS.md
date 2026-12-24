@@ -1,5 +1,27 @@
 # Test results
 
+## 0.7.0: Kumbhalgarh (24 Dec 2026)
+Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music.
+| Check | Result |
+|---|---|
+| `kumbhalgarh_test` (new: climb 16, wall 7, gate 7, guns 8, duel 16) | 54/54 |
+| `hills_test` / `dewair_test` / `allies_test` / `prizes_test` | 39/39, 28/28, 30/30, 30/30 |
+| `music_test` / `map_test` / `bow_test` / `combat_test` | 32/32, 17/17, 12/12, 28/28 |
+| `physics3d` / `settings_test` / `meta_test` / `smoke` | 13/13, 24/24, 20/20, clean |
+| Kumbhalgarh, whole chapter | practised bot, 5 runs: finished each time, 1-2 defeats, 252-284 s; clumsy bot, 1 run: won the duel after 328 s with 6 defeats (one on the stairs with the logs, one on the road under the guns, four in the duel). The run was cut off before the end card |
+| Haldighati, the hills and Dewair, whole chapters | practised bot 1, 0 and 0 defeats; clumsy bot 4 and 4 (Haldighati, Dewair) |
+| Men on both sides, whole run | none off the ground, none running on the spot, none standing idle beside the hero over 6 s |
+| Arrows, one whole run | 6 watched: none hung in the air |
+| Time a frame, software renderer, only for comparing chapters | Kumbhalgarh: wall and duel 104-145 ms, foot of the wall 184-191, gate and road 170-232. The hills 164-178, Dewair 155-268 |
+| Browser, phone-sized window, 38 s | ran without script errors; sound peaked at 0.74 of full scale; one stall of 1.2 s while playing (software renderer, two browsers at once) |
+
+Found by testing and fixed:
+- The clumsy bot was beaten six times on the ladder in one run. Each fall now slows the stones and softens them; in the last run it climbed at the first try.
+- A mace that costs almost twice as much to block made the duel too hard; his health and blows were cut, and after two defeats he tires.
+- The captured mace stood on its handle in the ground and in its picture. It rests on its head now.
+- With four chapters and six arms, the chapter list and the list of arms no longer fitted the screen of a phone.
+- Water spouts on the wall baked dark smudges, single slabs faced down and were black, and paving ended along a ruler.
+
 ## 0.6.0: the Aravalli hills (24 Dec 2026)
 Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music.
 | Check | Result |

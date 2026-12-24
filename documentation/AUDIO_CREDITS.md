@@ -25,7 +25,8 @@ recorded by `tools/audio_pipeline/build_music.py`. The tunes are original. Each 
 | `ghati` | Madhmad Sarang, 84 | Haldighati: the ride and the ghati | `ghati_fight` |
 | `dawn` | Durga, 80 | Dewair | `dawn_fight` |
 | `varsha` (0.6.0) | Desh, 66 | The Aravalli hills | `varsha_fight` |
-| `duel` | Malkauns, 72 | All three commanders' duels | `duel_fight`, grows as he weakens |
+| `raat` (0.7.0) | Bageshri, 60 | Kumbhalgarh by night | `raat_fight` |
+| `duel` | Malkauns, 72 | All the commanders' duels | `duel_fight`, grows as he weakens |
 | `farewell` | Shivaranjani, 54 | After Bahlol Khan: Chetak's last ride | - |
 
 A battle layer (tabla, big drum, low strings) is exactly as long as its piece and plays silently beside it.

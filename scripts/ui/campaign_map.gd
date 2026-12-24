@@ -223,21 +223,19 @@ func _arm_button(id: String) -> Button:
 		Audio.sfx("block" if a.slot == "shield" else "swing", 0.05, -10.0)
 		_arms(), 0)
 	b.name = "Arm_" + id
-	b.custom_minimum_size.y = 84
+	b.custom_minimum_size.y = 68
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 10
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_picture(id, 72))
+	row.add_child(_picture(id, 60))
 	var words := VBoxContainer.new()
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_theme_constant_override("separation", -2)
+	words.add_theme_constant_override("separation", -5)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	words.add_child(UiKit.label(a.name, 20, Color("fff0cc") if on else Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
+	words.add_child(UiKit.label(a.name + ("" if not on else "   (carried)"), 20, Color("fff0cc") if on else Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
 	words.add_child(UiKit.label(a.line, 14, Color(0.9, 0.85, 0.75, 0.9), HORIZONTAL_ALIGNMENT_LEFT))
-	if on:
-		words.add_child(UiKit.label("CARRIED", 14, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
 	row.add_child(words)
 	b.add_child(row)
 	if not on:

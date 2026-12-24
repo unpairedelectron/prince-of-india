@@ -86,3 +86,12 @@ A MakeHuman beard pack was tried and left out: its page says CC0 but some files 
 | Asset | File | Source and licence |
 |---|---|---|
 | Map of Mewar | `assets/map/mewar.jpg` | Painted by our own `tools/map/paint_mewar.py` from Mapzen Terrain Tiles (AWS Open Data). Credit required and given in the game: Mapzen; SRTM courtesy of the U.S. Geological Survey. Terms: https://github.com/tilezen/joerd/blob/master/docs/attribution.md |
+
+## Kumbhalgarh (0.7.0)
+| Asset | Files | Source and licence |
+|---|---|---|
+| The great wall, walk, stairs, gate, beam, ladder, temple, lamp, palace front, railing | `assets/env/kumbhal/*.glb` | Original, modelled by our own `tools/environment_pipeline/build_kumbhal.py`. Not a reconstruction of the fort |
+| Hills and far walls, night and morning sky, sea of cloud | `assets/env/kumbh_*.webp`, `sky_night.jpg`, `clouds.webp` | Original, rendered by `render_kumbhal.py` and `make_kumbhal.py` |
+| Bhamashah, Abdullah Khan, the flanged mace | `assets/3d/cast/{bhama,abdulla}.glb`, `assets/ui/arms/khan_gurz.webp` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0. Not likenesses |
+| Hands and feet on the ladder | `scripts/3d/climb_hold.gd` | Original: placed by calculation, no recorded clip |
+| Night music `raat` | `assets/audio/music/raat*.ogg` | Original; see `AUDIO_CREDITS.md` |
