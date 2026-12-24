@@ -5,3 +5,5 @@ build/
 *.apk
 *.aab
 *.keystore
+android/build/
+android/.build_version

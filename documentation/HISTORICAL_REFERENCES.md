@@ -109,3 +109,21 @@ Rules carried over from the Mewar missions:
 All level layouts, spear traps, drifting rafts and boats, falling shells, wave fights, allies' positions, and the nine
 bosses (Commander of Dewair, Captain of the Vanguard, Captain of the Palace Guard, the Killedar, Captain of the
 Invaders, Officer of the Hussars, Captain of Itakhuli, Leader of the Night Raid, Captain of the Flagship).
+
+## Chapter 2 levels (added December 2026) - NOT YET SOURCE-CHECKED
+| Level | Claim in game | Label | To verify |
+|---|---|---|---|
+| The Fall of Kumbhalgarh | Imperial army under Shahbaz Khan took Kumbhalgarh in 1578; Pratap escaped | Historical | Month and circumstances |
+| Bhamashah's Gold | Bhamashah gave his fortune to fund Pratap's army | Traditional | Kept as tradition |
+| Escape from Agra | Shivaji at Agra 1666, house arrest, escape in August 1666 | Historical | Dates |
+| Escape from Agra | Escape hidden in baskets of sweets | Traditional | |
+| The Lion's Fort | Tanaji Malusare's night assault on Kondhana, February 1670; Tanaji killed; fort renamed Sinhagad | Historical | Exact date (4 Feb 1670 is commonly given) |
+| The Lion's Fort | "The fort is won but the lion is lost"; monitor lizard carrying ropes | Traditional | |
+| The Road to Kalpi | Rose's army defeated the rebels at Kalpi in late May 1858; leaders escaped toward Gwalior | Historical | Date (22-23 May) |
+| The Fortress of Gwalior | Rebels took Gwalior on 1 June 1858; much of the Gwalior army went over; the Maharaja left for Agra | Historical | Wording |
+| Night of the Fire Boats | Ahom held the hills and narrows and used fast boats, avoiding open battle after Alaboi | Historical (general) | The raid itself is fictional and labelled so |
+| The Hills of Guwahati | Ahom earthworks on both banks forced the imperial army to try the river | Historical (general) | |
+| The Gauntlet of Legends | A dream of the chronicler; the Shadow of Conquest represents no people, faith or empire | Fictional | |
+
+All bosses added in chapter 2 are fictional composites: Leader of the Ambush, Captain of Kondhana,
+Officer of the Gate, Commander of the Assault, The Shadow of Conquest.

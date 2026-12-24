@@ -11,8 +11,9 @@ extends Node
 ##     (no money moves), so the Armoury can be tested;
 ##   - release builds without the plugin report purchases as unavailable.
 ##
-## NOT VERIFIED ON A DEVICE: the plugin calls below follow the plugin's
-## documented API but have not been run against Play yet.
+## Written against plugin release 3.1.0 (Godot 4.5.1, Play Billing Library 8).
+## NOT VERIFIED ON A DEVICE yet: test with a Play Console internal-testing track
+## and licence-tester accounts before release (documentation/PLAY_STORE.md).
 
 signal purchase_finished(product_id: String, ok: bool, message: String)
 signal prices_updated
@@ -29,12 +30,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if Engine.has_singleton("GodotGooglePlayBilling"):
 		_billing = Engine.get_singleton("GodotGooglePlayBilling")
+		_billing.initPlugin()
 		_connect_signal("connected", _on_connected)
 		_connect_signal("disconnected", func(): _connected = false)
 		_connect_signal("connect_error", func(_c, _m): _connected = false)
-		_connect_signal("product_details_query_completed", _on_details)
-		_connect_signal("purchases_updated", _on_purchases)
-		_connect_signal("purchase_error", _on_purchase_error)
+		_connect_signal("query_product_details_response", _on_details)
+		_connect_signal("on_purchase_updated", _on_purchase_updated)
 		_connect_signal("query_purchases_response", _on_query_purchases)
 		_billing.startConnection()
 
@@ -73,8 +74,8 @@ func buy(product_id: String) -> void:
 				purchase_finished.emit(product_id, false, "Google Play is not connected. Check your connection and try again.")
 				return
 			_pending = product_id
-			var r = _billing.purchase(product_id)
-			if typeof(r) == TYPE_DICTIONARY and r.get("status", 0) != 0:
+			var r = _billing.purchase(product_id, false)
+			if typeof(r) == TYPE_DICTIONARY and int(r.get("response_code", 0)) != 0:
 				purchase_finished.emit(product_id, false, "Purchase could not start: %s" % r.get("debug_message", "unknown error"))
 		_:
 			purchase_finished.emit(product_id, false, "Purchases are not available in this build.")
@@ -107,8 +108,10 @@ func _on_connected() -> void:
 	_billing.queryPurchases("inapp")
 
 
-func _on_details(details: Array) -> void:
-	for d in details:
+func _on_details(response: Dictionary) -> void:
+	if int(response.get("response_code", -1)) != 0:
+		return
+	for d in response.get("product_details", []):
 		if typeof(d) == TYPE_DICTIONARY:
 			var id: String = d.get("product_id", d.get("id", ""))
 			var price: String = str(d.get("one_time_purchase_offer_details", {}).get("formatted_price", d.get("price", "")))
@@ -117,13 +120,22 @@ func _on_details(details: Array) -> void:
 	prices_updated.emit()
 
 
-func _on_purchases(purchases: Array) -> void:
-	_apply_purchases(purchases, true)
+func _on_purchase_updated(response: Dictionary) -> void:
+	var code := int(response.get("response_code", -1))
+	if code == 0:
+		_apply_purchases(response.get("purchases", []), true)
+	elif code == 1:   # USER_CANCELED
+		purchase_finished.emit(_pending, false, "Purchase cancelled.")
+	elif code == 7:   # ITEM_ALREADY_OWNED: restore it
+		restore()
+		purchase_finished.emit(_pending, true, "You already own this. Restoring it now.")
+	else:
+		purchase_finished.emit(_pending, false, "Purchase failed: %s" % response.get("debug_message", "error %d" % code))
 
 
-func _on_query_purchases(result) -> void:
-	var list: Array = result.get("purchases", []) if typeof(result) == TYPE_DICTIONARY else []
-	_apply_purchases(list, false)
+func _on_query_purchases(response: Dictionary) -> void:
+	if int(response.get("response_code", -1)) == 0:
+		_apply_purchases(response.get("purchases", []), false)
 
 
 func _apply_purchases(purchases: Array, announce: bool) -> void:
@@ -133,14 +145,11 @@ func _apply_purchases(purchases: Array, announce: bool) -> void:
 		# purchase_state 1 = PURCHASED (0 unspecified, 2 pending)
 		if int(p.get("purchase_state", 1)) != 1:
 			continue
-		var ids: Array = p.get("product_ids", p.get("products", []))
+		var ids: Array = Array(p.get("product_ids", []))
 		for id in ids:
 			_grant(id)
 			if announce:
 				purchase_finished.emit(id, true, "Purchase complete. Thank you!")
+		# Play refunds purchases that are not acknowledged within 3 days
 		if not p.get("is_acknowledged", false) and p.has("purchase_token"):
 			_billing.acknowledgePurchase(p.purchase_token)
-
-
-func _on_purchase_error(code, message) -> void:
-	purchase_finished.emit(_pending, false, "Purchase failed: %s" % str(message))
