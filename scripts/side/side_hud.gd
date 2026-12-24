@@ -11,6 +11,9 @@ var _hp: ProgressBar
 var _st: ProgressBar
 var _veer: ProgressBar
 var _obj: Label
+var _obj_t := 0.0
+var _shade: GradientTexture2D
+const C_TITLE := Color("ffedc4")       ## pale: gold vanished against the evening sky
 var _toast: Label
 var _toast_t := 0.0
 var _boss_box: VBoxContainer
@@ -53,14 +56,14 @@ func _ready() -> void:
 	vh.add_child(vl)
 	tl.add_child(vh)
 	_veer.value = 0
-	_obj = UiKit.label("", 19, Color("f3e3c0"))
+	_obj = UiKit.label("", 24, C_TITLE)
 	_obj.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_obj.position = Vector2(-320, 18)
 	_obj.custom_minimum_size = Vector2(640, 0)
 	_obj.add_theme_constant_override("outline_size", 6)
 	_obj.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	_root.add_child(_obj)
-	_toast = UiKit.label("", 32, Game.C_GOLD)
+	_toast = UiKit.label("", 32, C_TITLE)
 	_toast.set_anchors_preset(Control.PRESET_CENTER)
 	_toast.position = Vector2(-350, -262)
 	_toast.custom_minimum_size = Vector2(700, 0)
@@ -71,7 +74,9 @@ func _ready() -> void:
 	_boss_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_boss_box.position = Vector2(-370, 20)
 	_boss_box.visible = false
-	_boss_label = UiKit.label("", 20, Game.C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_boss_label = UiKit.label("", 22, C_TITLE, HORIZONTAL_ALIGNMENT_RIGHT)
+	_boss_label.add_theme_constant_override("outline_size", 7)
+	_boss_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_boss_bar = UiKit.bar(Color("b3261e"), 340, 18)
 	_boss_box.add_child(_boss_label)
 	_boss_box.add_child(_boss_bar)
@@ -98,15 +103,25 @@ func _ready() -> void:
 	_caption.position = Vector2(-420, -110)
 	_caption.custom_minimum_size = Vector2(840, 0)
 	_caption.modulate.a = 0.0
-	_cap_title = UiKit.label("", 52, Game.C_GOLD)
+	_cap_title = UiKit.label("", 52, C_TITLE)
 	_cap_title.add_theme_constant_override("outline_size", 10)
 	_cap_title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_cap_body = UiKit.label("", 22, Color("f3e3c0"))
+	_cap_body = UiKit.label("", 24, Color("f3e3c0"))
 	_cap_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_cap_body.add_theme_constant_override("outline_size", 6)
 	_cap_body.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_caption.add_child(_cap_title)
 	_caption.add_child(_cap_body)
+	# a soft shadow behind the words, so they read over trees and sky alike
+	var g := Gradient.new()
+	g.set_color(0, Color(0.06, 0.03, 0.05, 0.62))
+	g.set_color(1, Color(0.06, 0.03, 0.05, 0.0))
+	_shade = GradientTexture2D.new()
+	_shade.gradient = g
+	_shade.fill = GradientTexture2D.FILL_RADIAL
+	_shade.fill_from = Vector2(0.5, 0.5)
+	_shade.fill_to = Vector2(1.0, 0.5)
+	_caption.draw.connect(func(): _caption.draw_texture_rect(_shade, Rect2(Vector2(-120, -70), _caption.size + Vector2(240, 140)), false))
 	_root.add_child(_caption)
 	_pause_btn = UiKit.button("II", func(): _pause())
 	_pause_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -187,6 +202,7 @@ func bind(h: Hero3D) -> void:
 
 func objective(t: String) -> void:
 	_obj.text = t
+	_obj_t = 7.0                      # long enough to read, then out of the picture
 
 
 func toast(t: String, dur := 2.0) -> void:
@@ -223,6 +239,9 @@ func cinematic(on: bool) -> void:
 
 ## A title card that fades in, holds, and fades out.
 func caption(t: String, body := "", hold := 3.0) -> void:
+	_toast_t = 0.0                    # one message at a time
+	_toast.modulate.a = 0.0
+	_obj_t = minf(_obj_t, 0.4)
 	_cap_title.text = t
 	_cap_body.text = body
 	var tw := create_tween()
@@ -294,6 +313,8 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_obj_t = maxf(0.0, _obj_t - delta)
+	_obj.modulate.a = clampf(_obj_t / 0.6, 0.0, 1.0)
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t / 0.5, 0.0, 1.0)

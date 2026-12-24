@@ -26,6 +26,7 @@ var trample := true
 var wounded := false
 var dead := false
 var _model: Node3D
+var _aside := 0.0
 var _anim: AnimationPlayer
 var _seat: Node3D
 var _air := false
@@ -213,6 +214,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if not is_nan(Hero3D.lane):
 		global_position.z = Hero3D.lane
+		# without his rider he stands a little behind the lane, not inside the man
+		_aside = move_toward(_aside, 0.0 if rider else 1.15, 3.5 * get_physics_process_delta_time())
+		_model.global_position.z = Hero3D.lane - _aside
 	# stakes in front and no jump asked for: he refuses, and nobody is hurt
 	if rider != null and speed > 2.0 and not _air and is_nan(_jump_at):
 		var o := _next_obstacle()

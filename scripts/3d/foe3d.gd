@@ -546,6 +546,8 @@ func _show_trail() -> void:
 		if _trail == null:
 			_trail = SwordTrail3D.new()
 			_trail.color = Color(1.0, 0.45, 0.3) if _unblockable() else Color(0.95, 0.9, 0.8)
+			_trail.inner = 0.8
+			_trail.strength = 0.4
 			add_child(_trail)
 		_trail.color = Color(1.0, 0.45, 0.3) if _unblockable() else Color(0.95, 0.9, 0.8)
 		var pts := Combat3D.blade_world(_blade)
@@ -687,6 +689,13 @@ func take_hit(info: Dictionary) -> String:
 		_die(info)
 		return "killed"
 	if archetype == "brute" and not heavy:
+		# a big man, but he feels it: between his blows a cut rocks him back
+		if state == S.RECOVER or state == S.STAGGER or (state == S.CHASE and _cool > 0.0):
+			_stagger = maxf(0.3, (_stagger - _t) if state == S.STAGGER else 0.0)
+			_go(S.STAGGER)
+			_act("hit", 0.03, 0.9)
+			velocity.x = info.get("dir", Vector3.ZERO).x * 1.5
+			return "hit"
 		return "absorbed"
 	if archetype == "captain":
 		# every cut that gets through is felt; only his great blow cannot be stopped

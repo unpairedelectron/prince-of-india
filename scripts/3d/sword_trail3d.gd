@@ -7,6 +7,8 @@ extends MeshInstance3D
 const MAX_SAMPLES := 9
 
 var color := Color(1, 0.9, 0.6)
+var inner := 0.55            ## how far down the blade the light reaches (1 = only the tip)
+var strength := 0.6
 var _samples: Array = []     ## [hilt, tip] pairs, newest last
 var _im := ImmediateMesh.new()
 
@@ -59,7 +61,7 @@ func _rebuild() -> void:
 			var tip: Vector3 = (a[1] as Vector3).cubic_interpolate(b[1], p[1], q[1], u)
 			var age := (i + u) / float(n - 1)
 			_im.surface_set_color(Color(color.r, color.g, color.b, 0.0))
-			_im.surface_add_vertex(hilt.lerp(tip, lerpf(0.95, 0.55, age)))   # tapers to a point behind
-			_im.surface_set_color(Color(color.r, color.g, color.b, 0.6 * age * age))
+			_im.surface_add_vertex(hilt.lerp(tip, lerpf(0.97, inner, age)))   # tapers to a point behind
+			_im.surface_set_color(Color(color.r, color.g, color.b, strength * age * age))
 			_im.surface_add_vertex(tip)
 	_im.surface_end()

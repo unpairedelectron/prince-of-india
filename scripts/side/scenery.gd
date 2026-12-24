@@ -49,14 +49,67 @@ static func _load(prop: String) -> Array:
 			kind = "grass"
 		elif prop.begins_with("tree"):
 			kind = "foliage" if String(mi.name).contains("leaves") else "bark"
-		out.append([mi.mesh, mi.transform, kind])
+		out.append([_without_strays(mi.mesh) if kind == "foliage" else mi.mesh, mi.transform, kind])
 	n.free()
 	_meshes[prop] = out
 	return out
 
 
+const LINK := 0.78
+
+
+## Some leaf cards hang in the air away from the crown. Leave those out.
+static func _without_strays(mesh: Mesh) -> Mesh:
+	var a := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var root := PackedInt32Array(range(v.size()))
+	var find := func(i: int) -> int:
+		while root[i] != i:
+			i = root[i]
+		return i
+	for i in range(0, ix.size(), 3):
+		for k in [1, 2]:
+			var p: int = find.call(ix[i])
+			root[find.call(ix[i + k])] = p
+	var mid := {}
+	for i in v.size():
+		var r: int = find.call(i)
+		var m: Array = mid.get(r, [Vector3.ZERO, 0])
+		mid[r] = [m[0] + v[i], m[1] + 1]
+	# cards within reach of one another form masses of leaves; tiny ones are strays
+	var left := mid.keys()
+	var crown := {}
+	while not left.is_empty():
+		var group := {left[0]: true}
+		var open := [left.pop_back() if left.size() == 1 else left.pop_front()]
+		while not open.is_empty():
+			var r: int = open.pop_back()
+			for o in left.duplicate():
+				if (mid[r][0] / mid[r][1] as Vector3).distance_to(mid[o][0] / mid[o][1]) < LINK:
+					group[o] = true
+					left.erase(o)
+					open.append(o)
+		if group.size() >= 10:
+			crown.merge(group)
+	var keep := PackedInt32Array()
+	for i in range(0, ix.size(), 3):
+		if crown.has(find.call(ix[i])):
+			keep.append_array([ix[i], ix[i + 1], ix[i + 2]])
+	a[Mesh.ARRAY_INDEX] = keep
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return out
+
+
 func add(prop: String, p: Vector3, s := Vector3.ONE, yaw := 0.0, tilt := 0.0) -> void:
 	var t := Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt) * Basis.from_scale(s), p)
+	if prop.begins_with("rock") and p.z < 0.0 and p.y > -3.0:
+		# nothing solid-looking may reach into the lane the fighters use
+		for part in _load(prop):
+			var front: float = ((t * (part[1] as Transform3D)) * (part[0] as Mesh).get_aabb()).end.z
+			if front > -1.3 and p.z < -1.5:
+				t.origin.z -= front + 1.3
 	var key := [prop, int(floorf(p.x / CHUNK))]
 	if not _queue.has(key):
 		_queue[key] = []

@@ -156,6 +156,8 @@ func _process(delta: float) -> void:
 	if cloak == null:
 		return
 	var sp: float = absf(mount.velocity.x) / 11.0 if mount is CharacterBody3D else absf(velocity.x) / 9.0
+	if mount:
+		sp = maxf(sp, 0.45)              # lies back over the saddle even when standing
 	_stream = lerpf(_stream, clampf(sp, 0.0, 1.0), minf(1.0, 4.0 * delta))
 	cloak.set_shader_parameter("stream", _stream)
 	cloak.set_shader_parameter("near_side", 1.0 if forward().x > 0.0 else -1.0)

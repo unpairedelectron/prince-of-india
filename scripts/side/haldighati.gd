@@ -126,31 +126,46 @@ func _scenery() -> void:
 		scenery.add("rock%d" % (randi() % 6), Vector3(rx, 0.2, randf_range(-4.5, -2.6)), Vector3(randf_range(1.6, 2.3), randf_range(1.4, 2.2), 1.6), randf() * TAU)
 		scenery.add("rock%d" % (randi() % 6), Vector3(rx + 1.5, 0.0, randf_range(2.2, 3.2)), Vector3(1.4, 0.9, 1.0), randf() * TAU)
 	for side in [STREAM.x, STREAM.y]:                  # broken lips of the gorge
-		for k in 14:
-			var z := randf_range(-40, 9)
-			if absf(z) > 2.6:
-				scenery.add("rock%d" % (randi() % 6), Vector3(side + randf_range(-1.6, 1.6), gy(side - 1.0 if side == STREAM.x else side + 1.0, z) - randf_range(0.3, 3.5), z), Vector3.ONE * randf_range(0.8, 2.2), randf() * TAU)
+		# the walls are built of rock from rim to water, not a smooth cutting
+		var into := 1.0 if side == STREAM.x else -1.0
+		var z := -56.0
+		while z < 10.0:
+			var rim := gy(side - into, z)
+			for tier in 3:
+				var s := randf_range(1.5, 2.3)
+				var zz := z + randf_range(-0.8, 0.8)
+				var rock := "rock%d" % (randi() % 6)
+				var foot := rim - 1.5 - tier * 2.3
+				if tier == 0 and zz > -5.5 and zz < 3.6:
+					# the edge Chetak leaves and lands on stays clear: rock only below it
+					var bb: AABB = (Scenery._load(rock)[0][0] as Mesh).get_aabb()
+					foot = rim - 0.25 - bb.end.y * s * 1.25
+				scenery.add(rock, Vector3(side + into * (0.1 + tier * 0.35), foot, zz),
+					Vector3(s * 0.9, s * 1.25, s), randf() * TAU)
+			z += 2.3
+	for k in 5:                                        # and it bends out of sight in the hills
+		scenery.add("rock%d" % (randi() % 6), Vector3(lerpf(STREAM.x, STREAM.y, k / 4.0), -3.5, -53.0 - (k % 2) * 3.0), Vector3.ONE * randf_range(4.5, 6.0), randf() * TAU)
 	scenery.flush()
 	# Mewar's banners behind Pratap, the Mughal line ahead
 	for b in [[-15.0, -3.0], [-10.0, -5.5], [2.0, -7.5], [16.0, -6.0]]:
 		banner(Vector3(b[0], gy(b[0], b[1]), b[1]), Color("8e1c12"), 5.6)
 	for bx in [92.0, 176.0, 262.0, 330.0, 397.0, 425.0, 456.0, 520.0]:
-		banner(Vector3(bx, gy(bx, -6.5), -6.5), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58))
+		banner(Vector3(bx, gy(bx, -4.6), -4.6), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58))
 	for tx in [136.0, 146.0, 296.0, 468.0, 478.0]:
 		_tent(Vector3(tx, gy(tx, -13.0), -13.0))
 
 
 ## A campaign tent: ivory cotton with a red valance.
 func _tent(p: Vector3) -> void:
-	for part in [[0.04, 2.5, 1.5, 2.6, Color("cdbb97")], [2.5, 2.7, 0.32, 1.69, Color("7a2a1c")], [2.45, 2.6, 1.5, 0.8, Color("bda983")]]:
+	for part in [[0.04, 2.5, 1.5, 2.6, Color("a58f68")], [2.5, 2.7, 0.32, 1.69, Color("7a2a1c")], [2.45, 2.6, 1.5, 0.8, Color("957f5b")]]:
 		var t := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = part[0]
 		cm.bottom_radius = part[1]
 		cm.height = part[2]
-		cm.radial_segments = 10
+		cm.radial_segments = 20
 		t.mesh = cm
-		t.material_override = flat_mat(part[4], 1.0)
+		t.material_override = noise_mat(part[4], 0.35, 1.0, 0.035, 0.0)
 		t.position = p + Vector3(0, part[3], 0)
 		add_child(t)
 
@@ -328,7 +343,7 @@ func _boss_start() -> void:
 
 func _boss_down() -> void:
 	slowmo(0.25, 1.2)
-	hud.toast("BAHLOL KHAN FALLS", 3.0)
+	hud.toast("BAHLOL KHAN FALLS", 2.6)
 	Audio.sfx("victory", 0.0, -4.0)
 	for w in _walls:
 		w.queue_free()
@@ -337,7 +352,7 @@ func _boss_down() -> void:
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if f.alive() and f.global_position.x < ARENA.y + 4.0:
 			f.take_hit({"damage": 999.0, "dir": Vector3(1, 0, 0)})
-	await wait(2.2)
+	await wait(3.0)
 	_escape()
 
 
@@ -367,6 +382,11 @@ func _escape() -> void:
 	Audio.sfx("mount", 0.0, -2.0)
 	chetak.mount(hero)
 	hud.set_riding(true)
+	# the duel is won: he starts the escape whole, not with whatever was left
+	hero.hp = hero.MAX_HP
+	hero.stamina = hero.MAX_ST
+	hero.health_changed.emit(hero.hp, hero.MAX_HP)
+	hero.stamina_changed.emit(hero.stamina, hero.MAX_ST)
 	await wait(1.2)
 	checkpoints.append(Vector3(hero.global_position.x, 0.3, 0))
 	cp_pos = checkpoints[checkpoints.size() - 1]

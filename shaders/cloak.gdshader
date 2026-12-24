@@ -1,5 +1,5 @@
 shader_type spatial;
-// Cloak: painted.gdshader plus cloth motion. UV.y = 0 at the shoulders, 1 at the hem.
+// Cloak: painted.gdshader plus cloth motion. UV.y = 1 at the shoulders, 0 at the hem (as imported).
 // `stream` (0..1) lifts the cloth back and up with speed.
 // Shading: texture x vertex colour, soft wrapped sunlight, cool
 // shadows and a warm rim from the low sun so figures read against the land.
@@ -16,7 +16,7 @@ uniform float stream = 0.0;
 uniform float near_side = 1.0;   // which edge faces the camera, so we see cloth and not its rim
 
 void vertex() {
-	float k = UV.y;
+	float k = 1.0 - UV.y;            // 0 where it is pinned, 1 at the free edge
 	float t = TIME * mix(1.8, 9.0, stream);
 	float wave = sin(t - k * 5.0 + UV.x * 2.0) * 0.6 + sin(t * 1.7 - k * 9.0 + UV.x * 5.0) * 0.4;
 	float len = k * 1.02;

@@ -216,7 +216,7 @@ func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> vo
 					tone += 0.10 * smoothstep(3.6, 0.6, absf(v.z + 0.2))
 					st.set_color(Color(tone * (0.72 if steep else 1.0), 1.0 if steep else clampf(patches.get_noise_2d(v.x * 1.7 + 90.0, v.z * 1.7) * 2.2 - 0.75, 0.0, 0.7), 0))
 					st.set_uv(Vector2(v.x, v.z) * 0.21)
-					st.set_uv2(Vector2(v.z, -v.y) * 0.11 if steep else Vector2(v.x, v.z) * 0.13)
+					st.set_uv2(Vector2(v.z, -v.y) * 0.2 if steep else Vector2(v.x, v.z) * 0.13)
 					if steep and jag > 0.0:
 						v.x += _hills.get_noise_2d(v.z * 9.0, v.y * 3.0) * 1.6
 					st.add_vertex(v)
@@ -319,6 +319,9 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 	if arch == "minion":           # two honest cuts, not one
 		f.hp = 24.0
 		f.max_hp = 24.0
+	if arch == "soldier":
+		f.hp = 42.0
+		f.max_hp = 42.0
 	if arch == "captain":
 		f.reach = 2.1
 	PaintedLook.apply(f._model)
