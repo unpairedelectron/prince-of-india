@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="AJEYA: Legends Who Never Bowed"
-config/version="0.4.1"
+config/version="0.4.2"
 config/description="2D side-scrolling action-platformer. Four Indian legends, five levels each: Maharana Pratap, Chhatrapati Shivaji Maharaj, Rani Lakshmibai, Lachit Borphukan."
 run/main_scene="res://scenes/menus/main_menu.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")

@@ -3,14 +3,20 @@ extends CharacterBody3D
 ## Chetak, Maharana Pratap's horse. A real animated horse (CC0 Quaternius
 ## base, re-dressed in a red-and-gold caparison) that gallops along the lane.
 ## The rider sits on the "Seat" marker; the player controls attack, block and
-## jump, and the level controls the pace (charge, slow down, halt).
+## jump, and the level controls the pace (charge, slow down, halt). Holding
+## "left" reins him in and backs him up. He never dies at an obstacle: he
+## refuses it, backs off for a run-up and charges again.
 
 signal stumbled
 signal landed
+signal refused(times: int)
 
 const GRAVITY := 22.0
 const JUMP_V := 8.2
 const SCALE := 0.48
+const BACK_SPEED := 4.5
+## Seconds from take-off to the top of the jump.
+const RISE := JUMP_V / GRAVITY
 
 var dir := 1.0                 ## +1 gallops right, -1 left
 var target_speed := 0.0
@@ -27,6 +33,15 @@ var _dust_t := 0.0
 var _hoof_t := 0.0
 var _stun := 0.0
 var _bob := 0.0
+var obstacles: Array[float] = []   ## x of the stakes still standing
+var can_rein := false              ## the player may hold him back (the level decides)
+var halted := false                ## stands still until told otherwise (rider getting down)
+var walk_to := 0.0                 ## riderless: +1 comes forward, -1 comes back
+var _shy := 0.0                    ## rearing in front of an obstacle
+var _back_to := NAN                ## backing up to this x
+var _back_t := 0.0
+var _refusals := 0
+var _jump_at := NAN                ## a jump asked for early: take off for this obstacle
 
 
 func _ready() -> void:
@@ -90,8 +105,83 @@ func set_dir(d: float) -> void:
 	_face()
 
 
+## A tap a little early is kept, and he takes off where the jump will clear.
 func jump() -> void:
-	if is_on_floor() and _stun <= 0.0 and not _air:
+	var o := _next_obstacle()
+	if not is_nan(o) and speed > 4.0:
+		var d := (o - global_position.x) * dir
+		if d > speed * RISE + 0.4 and d < 9.0:
+			_jump_at = o
+			return
+	_take_off()
+
+
+func _next_obstacle() -> float:
+	var best := NAN
+	for o in obstacles:
+		var d := (o - global_position.x) * dir
+		if d > 0.0 and (is_nan(best) or d < (best - global_position.x) * dir):
+			best = o
+	return best
+
+
+## He will not go on: rears, backs off `run_up` metres, then charges again.
+func refuse(run_up := 11.0) -> void:
+	if _shy > 0.0 or not is_nan(_back_to):
+		return
+	_refusals += 1
+	_jump_at = NAN
+	speed = 0.0
+	velocity.x = 0.0
+	_shy = 0.75
+	_back_to = global_position.x - run_up * dir
+	_back_t = run_up / BACK_SPEED + 1.5
+	_anim.play("rear", 0.08, 1.2)
+	Audio.sfx("neigh", 0.08, -3.0)
+	Combat3D.dust(global_position + Vector3(0.7 * dir, 0.05, 0), 1.2)
+	refused.emit(_refusals)
+
+
+## Forget any refusal or halt (after a respawn, or when mounted again).
+func reset() -> void:
+	halted = false
+	walk_to = 0.0
+	_shy = 0.0
+	_stun = 0.0
+	_back_to = NAN
+	_jump_at = NAN
+
+
+func _reined() -> float:
+	if not can_rein or rider == null or not rider.input_enabled:
+		return 0.0
+	return Input.get_axis("move_left", "move_right") * dir
+
+
+## Speed wanted this moment: the level's pace, unless he is refusing or reined.
+func _want(delta: float) -> float:
+	if _shy > 0.0:
+		_shy -= delta
+		return 0.0
+	if halted:
+		return 0.0
+	if rider == null and walk_to != 0.0:
+		return 5.0 * walk_to * dir
+	var r := _reined()
+	if r < -0.3:
+		return -BACK_SPEED * 0.75
+	if not is_nan(_back_to):
+		_back_t -= delta
+		if (global_position.x - _back_to) * dir <= 0.0 or _back_t <= 0.0 or r > 0.3:
+			_back_to = NAN
+		else:
+			return -BACK_SPEED
+	return target_speed if _stun <= 0.0 else target_speed * 0.3
+
+
+func _take_off() -> void:
+	_jump_at = NAN
+	if is_on_floor() and _stun <= 0.0 and not _air and _shy <= 0.0:
 		velocity.y = JUMP_V
 		_air = true
 		_anim.play("gallop_jump", 0.1, 1.25)
@@ -112,8 +202,10 @@ func hurt(amount: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_stun = maxf(0.0, _stun - delta)
-	var want := target_speed if _stun <= 0.0 else target_speed * 0.3
-	speed = move_toward(speed, want, (9.0 if want > speed else 14.0) * delta)
+	var want := _want(delta)
+	speed = move_toward(speed, want, (9.0 if want > speed else 18.0) * delta)
+	if not is_nan(_jump_at) and (_jump_at - global_position.x) * dir <= speed * RISE + 0.1:
+		_take_off()
 	velocity.x = speed * dir
 	velocity.z = 0.0
 	if not is_on_floor():
@@ -121,16 +213,20 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if not is_nan(Hero3D.lane):
 		global_position.z = Hero3D.lane
-	# blocked by something solid in front (barricade): stumble
-	if is_on_wall() and speed > 4.0 and _stun <= 0.0:
-		hurt(12.0)
+	# stakes in front and no jump asked for: he refuses, and nobody is hurt
+	if rider != null and speed > 2.0 and not _air and is_nan(_jump_at):
+		var o := _next_obstacle()
+		if not is_nan(o) and (o - global_position.x) * dir < 1.9:
+			refuse()
+	if is_on_wall() and not _air and speed > 1.0 and rider != null:
+		refuse()
 	if _air and is_on_floor() and velocity.y <= 0.01:
 		_air = false
 		Combat3D.dust(global_position + Vector3(0.6 * dir, 0.05, 0), 1.4)
 		Audio.sfx("land", 0.1, -2.0)
 		landed.emit()
 	_animate(delta)
-	if trample and speed > 6.0:
+	if trample and rider != null and speed > 6.0:
 		_trample()
 
 
@@ -138,7 +234,7 @@ func _animate(delta: float) -> void:
 	if dead:
 		_bob = 0.0
 		return
-	if _air or _stun > 0.0:
+	if _air or _stun > 0.0 or _shy > 0.0:
 		_bob = lerpf(_bob, 0.0, 8.0 * delta)
 		return
 	var a := "idle"
@@ -146,9 +242,9 @@ func _animate(delta: float) -> void:
 	if speed > 5.5:
 		a = "gallop"
 		sc = clampf(speed / 10.0, 0.7, 1.4)
-	elif speed > 0.4:
+	elif absf(speed) > 0.4:
 		a = "walk"
-		sc = clampf(speed / 2.2, 0.6, 1.6)
+		sc = clampf(absf(speed) / 2.2, 0.6, 1.8) * signf(speed)
 	if _anim.current_animation != a:
 		_anim.play(a, 0.25, sc)
 	_anim.speed_scale = sc
@@ -167,23 +263,28 @@ func _animate(delta: float) -> void:
 			Audio.sfx("land", 0.25, -14.0)
 
 
+## Chetak's chest knocks men aside. It does not kill them: that is the sword's work.
 func _trample() -> void:
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if not f.alive() or f.has_meta("trampled"):
 			continue
 		var d: Vector3 = f.global_position - global_position
-		if absf(d.y) > 1.2:
+		if absf(d.y) > 1.2 or d.x * dir < -0.2 or d.x * dir > 1.2:
 			continue
-		if d.x * dir > -0.2 and d.x * dir < 1.5:
-			f.set_meta("trampled", true)
-			var heavy: bool = f.archetype in ["minion", "archer", "musket"]
-			f.take_hit({"damage": 60.0 if heavy else 25.0, "heavy": true, "dir": Vector3(dir, 0.3, 0), "source": rider if rider else self})
-			Combat3D.impact(f.global_position + Vector3(0, 1.1, 0), Vector3(-dir, 0, 0))
-			Audio.sfx("heavy", 0.1, -2.0)
-			if not heavy and f.alive():
-				hurt(6.0)      # a soldier who stands his ground costs Chetak his stride
-			get_tree().create_timer(1.0, false).timeout.connect(func():
-				if is_instance_valid(f): f.remove_meta("trampled"))
+		if rider and rider.state in [Hero3D.S.ATTACK, Hero3D.S.HEAVY]:
+			continue               # the sword has first call on him
+		f.set_meta("trampled", true)
+		get_tree().create_timer(1.5, false).timeout.connect(func():
+			if is_instance_valid(f): f.remove_meta("trampled"))
+		Combat3D.dust(f.global_position + Vector3(0, 0.3, 0), 1.0)
+		Audio.sfx("hoof_land", 0.1, -3.0)
+		Combat3D.rumble(3.0, 25)
+		if f.archetype in ["minion", "archer", "musket"]:
+			f.bowl_over(Vector3(dir, 0, 0))
+			speed *= 0.85
+		else:
+			f.bowl_over(Vector3(dir, 0, 0))
+			hurt(4.0)          # a soldier who stands his ground costs Chetak his stride
 
 
 func play_rear() -> void:

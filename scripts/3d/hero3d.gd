@@ -57,6 +57,12 @@ var _cut := {}
 var _hurt_len := 0.35
 var _swordsman := false            ## the model has the sword clips (slash, block, roll, ...)
 signal struck(power: float)
+var _struck: Array = []            ## what this swing has already touched
+var _last_blade: Array = []        ## where the blade was a moment ago
+var _bite := 0.0
+var contacts := 0                  ## swings the blade itself landed (for tests)
+var contacts_steel := 0            ## ... that met a guard or a blade
+var near_misses := 0               ## swings given to the player by reach alone
 var cloak: ShaderMaterial          ## streams with speed (set by the 2.5D levels)
 var _stream := 0.0
 
@@ -181,6 +187,8 @@ func _physics_process(delta: float) -> void:
 		S.SPECIAL: _st_special(delta)
 	if not is_nan(lane):
 		velocity.z = 0.0
+		if is_on_floor() and state != S.DODGE and state != S.SPECIAL and _man_in_way(signf(velocity.x)):
+			velocity.x = 0.0             # fight him or roll past him
 	move_and_slide()
 	if not is_nan(lane):
 		global_position.z = lane
@@ -191,7 +199,7 @@ func _physics_process(delta: float) -> void:
 	if _trail:
 		var on := state in [S.ATTACK, S.HEAVY, S.SPECIAL]
 		if on:
-			var pts: Array = Combat3D.blade_world(_blade)
+			var pts: Array = _blade_now()
 			_trail.push(pts[0], pts[1])
 		else:
 			_trail.fade()
@@ -205,6 +213,9 @@ func mount_on(horse: Node3D) -> void:
 	if _ride == null:
 		var sk: Skeleton3D = _model.find_child("Skeleton3D", true, false)
 		_ride = RidePose.new()
+		_ride.blade_bone = _blade.get("bone", -1)
+		if not _blade.is_empty():
+			_ride.blade_dir = (_blade.tip as Vector3).normalized()
 		sk.add_child(_ride)
 	_ride.active = true
 	_go(S.MOVE)
@@ -225,7 +236,7 @@ func _ride_step(delta: float) -> void:
 	match state:
 		S.MOVE:
 			_play("idle", 0.25, 1.4)
-			if _pressed("attack"):
+			if _buffered("attack"):
 				_start_attack(0)
 			elif _pressed("special") and veer >= MAX_VEER:
 				_start_attack(2)
@@ -251,9 +262,12 @@ func _ride_step(delta: float) -> void:
 		rotation.y = mount.facing_yaw()
 		if _ride:
 			_ride.bob = mount.bob() if mount.has_method("bob") else 0.0
+			_ride.cut_t = _t if state in [S.ATTACK, S.HEAVY] else -1.0
+			# he leans out of the saddle behind the cut
+			_ride.lean = move_toward(_ride.lean, 1.0 if state in [S.ATTACK, S.HEAVY] and _t < _cut.cancel else 0.0, 7.0 * delta)
 	if _trail:
 		if state in [S.ATTACK, S.HEAVY]:
-			var pts: Array = Combat3D.blade_world(_blade)
+			var pts: Array = _blade_now()
 			_trail.push(pts[0], pts[1])
 		else:
 			_trail.fade()
@@ -263,6 +277,9 @@ func _go(s: S) -> void:
 	state = s
 	_t = 0.0
 	_hit_done = false
+	_struck.clear()
+	_last_blade = []
+	_bite = 0.0
 
 
 func _brake(delta: float, k: float) -> void:
@@ -338,7 +355,7 @@ func _use_stamina(v: float) -> void:
 
 # ------------------------------------------------------------------ combat
 
-const ATTACKS := ["attack1", "attack2", "attack3"]
+const ATTACKS := ["attack1", "attack2", "attack3"]  # older models only
 ## Each cut: length, the moment the blade is at full speed (hit), the earliest
 ## moment the next move may follow (cancel), damage, reach and the step in.
 ## Nothing cancels the wind-up: a swing is a commitment.
@@ -355,14 +372,41 @@ func _start_attack(i: int) -> void:
 	_use_stamina(14.0 if i == 2 else 8.0)
 	_go(S.HEAVY if i == 2 and _swordsman else S.ATTACK)
 	if _swordsman:
-		_cut = CUTS[i]
+		_cut = CUTS[i if mount == null else 0]     # one cut from the saddle: down along the flank
 		_act(_cut.clip, 0.07 if i == 0 else 0.1)
 	else:
 		_play(ATTACKS[i], 0.08, 1.35)
 		var l := _clip_len()
 		_cut = {"len": l, "hit": l * 0.42, "cancel": l * 0.72, "dmg": [12.0, 12.0, 18.0][i], "reach": 2.0, "heavy": false, "step": 0.0}
 	_snap_to_nearest_foe()
+	_poise = 0.0
+	if mount:
+		# tapped late: less wind-up, so the blade still meets him
+		var m := _time_to_meet()
+		if m < CUT_MEETS:
+			_t = CUT_MEETS - maxf(m, 0.1)
 	Audio.sfx("swing_heavy" if i == 2 and _swordsman else "swing", 0.12, -5.0)
+
+
+## From the saddle: when in the cut the blade reaches a man beside the horse,
+## and when the raised sword may wait for him.
+const CUT_MEETS := 0.29
+const POISE_AT := 0.13
+var _poise := 0.0
+
+
+## Seconds until the next man ahead is where the mounted cut lands.
+func _time_to_meet() -> float:
+	var best := INF
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		if not f.alive() or f in _struck or absf(f.global_position.y - mount.global_position.y) > 1.5:
+			continue
+		var dx: float = (f.global_position.x - global_position.x) * signf(forward().x)
+		if dx < -0.2 or dx > 9.0:
+			continue
+		var closing: float = maxf(2.0, (mount.velocity.x - f.velocity.x) * signf(forward().x))
+		best = minf(best, maxf(0.0, dx - 0.8) / closing)
+	return best
 
 
 func _start_heavy() -> void:
@@ -392,24 +436,36 @@ func _clip_len() -> float:
 func _st_attack(delta: float) -> void:
 	# a short step in behind the blade, never through the man in front
 	var f := _nearest_foe(3.5)
-	var room := f == null or absf(f.global_position.x - global_position.x) > 1.25 or is_nan(lane)
+	var room := f == null or absf(f.global_position.x - global_position.x) > Foe3D.SPACE + 0.05 or is_nan(lane)
 	if mount == null and _cut.step > 0.0 and room and _t > _cut.hit - 0.14 and _t < _cut.hit + 0.04:
 		velocity.x = forward().x * _cut.step
 		velocity.z = forward().z * _cut.step
 	else:
 		_brake(delta, 24.0)
-	if not _hit_done and _t >= _cut.hit:
-		_hit_done = true
-		_strike(_cut.reach, 75.0, _cut.dmg, _cut.heavy)
+	if mount and _t >= POISE_AT and _t < POISE_AT + 0.05:
+		# sword raised, waiting for the man to come within reach
+		var m := _time_to_meet()
+		if _poise < 0.8 and m < 0.9 and m > CUT_MEETS - POISE_AT:
+			_t -= delta
+			_poise += delta
+			_anim.speed_scale = 0.0          # the whole body holds, not only the arm
+		elif _poise > 0.0:
+			_anim.speed_scale = 1.0
+	if _bite > 0.0:                      # the blade drags through what it hit
+		_bite -= delta
+		_t -= delta * 0.65
+		if _bite <= 0.0:
+			_anim.speed_scale = 1.0
+	_sweep()
 	if _hit_done and mount == null and stamina >= 20.0 and _t > _cut.hit + 0.08 and _buffered("dodge"):
 		var d := _move_input()
 		_start_dodge(d if d.length() > 0.1 else forward())
 		return
 	if _t >= _cut.cancel:
-		if _buffered("attack") and _combo < 2 and stamina > 0.0:
-			_start_attack(_combo + 1)
+		if _buffered("attack") and (_combo < 2 or mount) and stamina > 0.0:
+			_start_attack(_combo + 1 if mount == null else 0)
 			return
-		if _held("attack") and state == S.ATTACK and _combo < 2 and stamina > 20.0 and not Input.is_action_just_pressed("attack"):
+		if mount == null and _held("attack") and state == S.ATTACK and _combo < 2 and stamina > 20.0 and not Input.is_action_just_pressed("attack"):
 			_start_heavy()
 			return
 		if mount == null and _held("block") and is_on_floor():
@@ -420,40 +476,131 @@ func _st_attack(delta: float) -> void:
 		_go(S.MOVE)
 
 
-## Hits every foe in a cone in front of us.
+func _blade_now() -> Array:
+	if mount and _ride and _ride.blade_pose != Transform3D.IDENTITY:
+		var t: Transform3D = (_blade.skeleton as Skeleton3D).global_transform * _ride.blade_pose
+		return [t * _blade.hilt, t * _blade.tip]
+	return Combat3D.blade_world(_blade)
+
+
+## The blade itself decides: while it is moving fast, whatever it passes
+## through is struck, at the place and the moment it touches. A foe well within
+## reach whom the blade slips past is still struck as it ends, so a fair swing
+## never fails for a few centimetres.
+func _sweep() -> void:
+	if _blade.is_empty():
+		if not _hit_done and _t >= _cut.hit:
+			_hit_done = true
+			_strike(_cut.reach, 75.0, _cut.dmg, _cut.heavy)
+		return
+	var now: Array = _blade_now()
+	var early := 0.12 if mount else 0.07
+	var late := 0.2 if mount else 0.1
+	if _t >= _cut.hit - early and _t <= _cut.hit + late:
+		var was: Array = _last_blade if not _last_blade.is_empty() else now
+		for f in get_tree().get_nodes_in_group("foe3d"):
+			if not f.alive() or f in _struck or not _in_reach(f, _cut.reach + 0.5, 100.0):
+				continue
+			var top: Vector3 = f.global_position + Vector3(0, 1.75, 0)
+			var foot: Vector3 = f.global_position + Vector3(0, 0.3, 0)
+			for k in 5:
+				var w := k / 4.0
+				var c := Geometry3D.get_closest_points_between_segments(was[0].lerp(now[0], w), was[1].lerp(now[1], w), foot, top)
+				if c[0].distance_to(c[1]) < (0.42 if mount else 0.45):
+					_struck.append(f)
+					contacts += 1
+					_land(f, c[0].lerp(c[1], 0.4), _cut.dmg, _cut.heavy, now[1] - was[1])
+					break
+			if state not in [S.ATTACK, S.HEAVY]:
+				return                        # thrown back by a clash
+		for o in get_tree().get_nodes_in_group("choppable"):
+			var d: Vector3 = o.global_position - global_position
+			if o in _struck or mount or absf(d.x) > _cut.reach or d.x * forward().x < 0.0:
+				continue
+			_struck.append(o)
+			o.chop(o.global_position + Vector3(-signf(d.x) * 0.4, 0.9, 0), forward(), _cut.heavy)
+			_feel(0.07, 3.0, 25)
+	elif _t > _cut.hit + late and not _hit_done:
+		_hit_done = true
+		_strike(_cut.reach - 0.2, 60.0, _cut.dmg, _cut.heavy)
+	_last_blade = now
+
+
+func _in_reach(f: Foe3D, reach: float, cone_deg: float) -> bool:
+	var d: Vector3 = f.global_position - global_position
+	if absf(d.y) > 2.2:
+		return false
+	d.y = 0
+	if d.length() > reach + (1.0 if mount != null else 0.0):   # from the saddle the talwar reaches further
+		return false
+	return d.length() < 0.2 or rad_to_deg(forward().angle_to(d.normalized())) <= cone_deg
+
+
+## Contact: time holds, the blade drags, the camera and the phone feel it.
+func _feel(hold: float, shake: float, ms: int) -> void:
+	_bite = maxf(_bite, 0.07)
+	_anim.speed_scale = 0.35
+	Combat3D.hitstop(hold)
+	Combat3D.rumble(shake, ms)
+
+
+## The blade meets foe `f` at `at`, moving along `sweep`.
+func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> void:
+	var d: Vector3 = f.global_position - global_position
+	d.y = 0
+	d = d.normalized() if d.length() > 0.05 else forward()
+	if mount == null and f.is_cutting():
+		# both blades are on their way: they meet
+		f.clash(d)
+		contacts_steel += 1
+		_use_stamina(8.0)
+		var mid := global_position.lerp(f.global_position, 0.5)
+		Combat3D.sparks(Vector3(mid.x, at.y, at.z + 0.2), Vector3.UP, 30, true)
+		Audio.sfx("parry", 0.1, 0.0)
+		_feel(0.1, 5.0, 45)
+		velocity.x = -d.x * 4.5
+		velocity.z = -d.z * 4.5
+		if stamina <= 0.0:                    # too tired to hold: thrown open
+			_go(S.HURT)
+			_hurt_len = 0.55
+			if _swordsman:
+				_act("hit", 0.04, 0.7)
+		return
+	var res: String = f.take_hit({"damage": dmg * (3.0 if mount != null else 1.0), "heavy": heavy, "dir": d, "source": self})
+	if res == "guarded":
+		# steel meets steel: sparks, a clang, and our blade is thrown back
+		contacts_steel += 1
+		Combat3D.sparks(at, -d, 20, true)
+		Audio.sfx("block", 0.08, 1.0)
+		velocity.x = -d.x * 2.5
+		velocity.z = -d.z * 2.5
+		_feel(0.06, 3.0, 22)
+		return
+	if res == "ignored":
+		return
+	Combat3D.cut_mark(at, sweep, 1.5 if heavy else 1.0)
+	Combat3D.impact(at, sweep.normalized() if sweep.length() > 0.01 else -d)
+	Audio.sfx("hit", 0.12, 1.0)
+	if heavy or res == "killed":
+		Audio.sfx("heavy", 0.1, -1.0)
+	_feel(0.16 if res == "killed" else (0.13 if heavy else 0.075), 8.0 if heavy else 4.0, 55 if heavy else 28)
+	veer = minf(MAX_VEER, veer + 6.0)
+	veer_changed.emit(veer, MAX_VEER)
+	struck.emit(1.0 if heavy else 0.5)
+
+
+## Strikes every foe in a cone in front of us that the blade has not touched yet.
 func _strike(reach: float, cone_deg: float, dmg: float, heavy: bool) -> void:
-	var landed := false
 	for f in get_tree().get_nodes_in_group("foe3d"):
-		if not f.alive():
+		if not f.alive() or f in _struck or not _in_reach(f, reach, cone_deg):
 			continue
+		_struck.append(f)
+		near_misses += 1
 		var d: Vector3 = f.global_position - global_position
-		if absf(d.y) > 2.2:
-			continue
 		d.y = 0
-		if d.length() > reach + (1.0 if mount != null else 0.0):   # from the saddle the talwar reaches further
-			continue
-		if rad_to_deg(forward().angle_to(d.normalized())) > cone_deg:
-			continue
-		var res: String = f.take_hit({"damage": dmg * (3.0 if mount != null else 1.0), "heavy": heavy, "dir": d.normalized(), "source": self})
-		var at: Vector3 = f.global_position + Vector3(0, 1.25, 0) - d.normalized() * 0.25
-		if res == "guarded":
-			# steel meets steel: sparks, a clang, and our blade is thrown back
-			Combat3D.sparks(at, -d.normalized(), 18, true)
-			Audio.sfx("block", 0.08, 0.0)
-			velocity.x = -d.normalized().x * 3.0
-			velocity.z = -d.normalized().z * 3.0
-			Combat3D.hitstop(0.05)
-			Combat3D.rumble(2.0, 15)
-		else:
-			landed = true
-			Combat3D.impact(at, -d.normalized())
-			Audio.sfx("heavy" if heavy or res == "killed" else "hit", 0.1, -1.0)
-			Combat3D.hitstop(0.11 if res == "killed" and heavy else (0.085 if heavy else 0.05))
-			Combat3D.rumble(6.0 if heavy else 2.5, 40 if heavy else 18)
-	if landed:
-		veer = minf(MAX_VEER, veer + 6.0)
-		veer_changed.emit(veer, MAX_VEER)
-		struck.emit(1.0 if heavy else 0.5)
+		_land(f, f.global_position + Vector3(0, 1.25, 0) - d.normalized() * 0.25, dmg, heavy, d)
+		if state not in [S.ATTACK, S.HEAVY]:
+			return
 
 
 func _nearest_foe(r: float) -> Foe3D:
@@ -499,6 +646,15 @@ func _st_block(delta: float) -> void:
 	elif not _held("block"):
 		_anim.play("idle", 0.15)
 		_go(S.MOVE)
+
+
+## A living foe stands at sword's length in direction `dx`.
+func _man_in_way(dx: float) -> bool:
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		var d: float = (f.global_position.x - global_position.x) * dx
+		if f.alive() and d > 0.0 and d < Foe3D.SPACE and absf(f.global_position.y - global_position.y) < 1.2:
+			return true
+	return false
 
 
 func _start_dodge(dir: Vector3) -> void:

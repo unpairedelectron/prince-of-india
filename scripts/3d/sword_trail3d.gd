@@ -4,7 +4,7 @@ extends MeshInstance3D
 ## the last few physics frames, fading out towards the oldest. Drawn in world
 ## space (top_level) so it stays where the steel passed.
 
-const MAX_SAMPLES := 14
+const MAX_SAMPLES := 9
 
 var color := Color(1, 0.9, 0.6)
 var _samples: Array = []     ## [hilt, tip] pairs, newest last
@@ -39,17 +39,27 @@ func fade() -> void:
 	_rebuild()
 
 
+## The path of the tip is curved: joining the samples with straight lines
+## showed as large flat triangles, so points between them are interpolated.
 func _rebuild() -> void:
 	_im.clear_surfaces()
-	if _samples.size() < 2:
-		return
-	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	var n := _samples.size()
-	for i in n:
-		var a := float(i) / float(n - 1)
-		var c := Color(color.r, color.g, color.b, 0.85 * a)
-		_im.surface_set_color(Color(c.r, c.g, c.b, 0.0))
-		_im.surface_add_vertex(_samples[i][0].lerp(_samples[i][1], 0.1))
-		_im.surface_set_color(c)
-		_im.surface_add_vertex(_samples[i][1])
+	if n < 3:
+		return
+	const STEPS := 5
+	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in n - 1:
+		var p: Array = _samples[maxi(i - 1, 0)]
+		var a: Array = _samples[i]
+		var b: Array = _samples[i + 1]
+		var q: Array = _samples[mini(i + 2, n - 1)]
+		for k in STEPS + (1 if i == n - 2 else 0):
+			var u := float(k) / STEPS
+			var hilt: Vector3 = (a[0] as Vector3).cubic_interpolate(b[0], p[0], q[0], u)
+			var tip: Vector3 = (a[1] as Vector3).cubic_interpolate(b[1], p[1], q[1], u)
+			var age := (i + u) / float(n - 1)
+			_im.surface_set_color(Color(color.r, color.g, color.b, 0.0))
+			_im.surface_add_vertex(hilt.lerp(tip, lerpf(0.95, 0.55, age)))   # tapers to a point behind
+			_im.surface_set_color(Color(color.r, color.g, color.b, 0.6 * age * age))
+			_im.surface_add_vertex(tip)
 	_im.surface_end()

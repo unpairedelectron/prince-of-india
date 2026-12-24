@@ -5,8 +5,9 @@ extends CharacterBody3D
 ## Every attack is telegraphed by the body and the blade: the sword goes up and
 ## is held, then glints just before it falls. An ivory glint can be parried or
 ## blocked; a vermilion one cannot, so dodge it.
-## Soldiers do not stand and take it: after two light cuts in a row they raise
-## the shield and answer. A heavy cut breaks the guard, a parry opens them up.
+## Nobody stands and takes it: a man who is not busy striking catches light
+## cuts on his shield (GUARDS says how many), then answers. A heavy cut breaks
+## the guard; a parry, or striking him as he recovers, finds him open.
 ## One threat at a time: only one foe may wind up on the hero at once, with a
 ## short breather between wind-ups (as in the 2D game).
 ## Ranged: archers loose real arrows on a ballistic arc, leading a moving
@@ -30,6 +31,11 @@ const POSTURE_MAX := 100.0
 
 static var _last_windup := -100.0
 const GAP := 0.9
+const BESIDE := 0.75
+## Two swordsmen never stand closer than this: a blade needs room to land.
+const SPACE := 1.45
+## Light cuts caught on the shield before one gets through.
+const GUARDS := {"minion": 1, "soldier": 2, "captain": 3}
 
 var archetype := "soldier"
 var model_path := "res://assets/3d/characters/soldier.glb"
@@ -54,8 +60,9 @@ var _cut := "slash"
 var _chain: Array = []           ## cuts still to come in this string
 var _tele := 0.6                 ## wind-up time of the current cut
 var _glinted := false
-var _pressure := 0               ## light cuts taken in a row
+var _pressure := 0               ## light cuts caught on the shield lately
 var _pressure_t := 0.0
+var _side := 0.0
 var posture := 0.0               ## captain: fills from parries and blows; full = guard broken
 var broken := false
 var _pattern := 0
@@ -255,6 +262,40 @@ func _ranged_chase(to: Vector3, dist: float, delta: float) -> void:
 			_act("heavy", 0.15, 0.5)
 
 
+func _keep_apart(delta: float) -> void:
+	# his comrades: never two men in one spot; the one further from the hero waits behind
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		if f == self or not f.alive() or absf(f._side - _side) > 0.5:
+			continue
+		var gap: float = global_position.x - f.global_position.x
+		if absf(gap) >= 0.85:
+			continue
+		var my_d := absf(global_position.x - hero.global_position.x) if hero else 0.0
+		var his_d: float = absf(f.global_position.x - hero.global_position.x) if hero else 0.0
+		if my_d < his_d or (is_equal_approx(my_d, his_d) and get_instance_id() < f.get_instance_id()):
+			continue
+		var out := signf(gap) if absf(gap) > 0.01 else (signf(global_position.x - hero.global_position.x) if hero else 1.0)
+		_shift(out * minf(0.85 - absf(gap), 2.5 * delta))
+	if hero == null or hero.mount or hero.state in [Hero3D.S.DODGE, Hero3D.S.SPECIAL, Hero3D.S.DEAD]:
+		return
+	var d := global_position.x - hero.global_position.x
+	if absf(global_position.y - hero.global_position.y) > 1.2 or absf(d) >= SPACE:
+		return
+	# he gives ground slowly: a man is not a cart to be pushed along
+	var side := signf(d) if absf(d) > 0.01 else 1.0
+	if not _shift(side * minf(SPACE - absf(d), 1.2 * delta)):
+		var back := Vector3(-side * minf(SPACE - absf(d), 1.2 * delta), 0, 0)
+		if not hero.test_move(hero.global_transform, back):
+			hero.global_position += back
+
+
+func _shift(dx: float) -> bool:
+	if test_move(global_transform, Vector3(dx, 0, 0)):
+		return false
+	global_position.x += dx
+	return true
+
+
 func alive() -> bool:
 	return state != S.DEAD
 
@@ -392,8 +433,7 @@ func _physics_process(delta: float) -> void:
 		S.GUARD:
 			_brake(delta, 14.0)
 			_face(to, delta)
-			if _t > 0.5:
-				_pressure = 0
+			if _t > 0.7:
 				if dist < reach + 0.4:
 					_wind_up("backcut", true)      # and answers
 				else:
@@ -412,7 +452,11 @@ func _physics_process(delta: float) -> void:
 		_show_trail()
 	move_and_slide()
 	if not is_nan(Hero3D.lane) and state != S.DEAD:
-		global_position.z = Hero3D.lane
+		# a man on foot comes at a rider from the side, on the sword-arm side
+		var beside := BESIDE if hero and hero.mount and not ranged else 0.0
+		_side = move_toward(_side, beside, 3.0 * delta)
+		global_position.z = Hero3D.lane + _side
+		_keep_apart(delta)
 	_update_bar()
 
 
@@ -526,6 +570,46 @@ func add_posture(v: float) -> bool:
 	return true
 
 
+## His blade is falling, or about to: a cut of ours will meet it.
+func is_cutting() -> bool:
+	if ranged or archetype == "brute" or _unblockable():
+		return false
+	return (state == S.TELEGRAPH and _t > _tele - 0.1) or (state == S.ATTACK and not _hit_done)
+
+
+## Blades meet in mid-swing: his cut is stopped and he gives ground.
+func clash(dir: Vector3) -> void:
+	_chain = []
+	velocity.x = dir.x * 4.5
+	velocity.z = dir.z * 4.5
+	if add_posture(10.0):
+		return
+	_stagger = 0.38
+	_go(S.STAGGER)
+	_act("block" if _swordsman else "dodge", 0.03, 1.1, 0.04)
+
+
+## Knocked flat by a horse: hurt a little, up again in a moment.
+func bowl_over(dir: Vector3) -> void:
+	if state == S.DEAD:
+		return
+	_chain = []
+	if _aim_line:
+		_aim_line.visible = false
+	hp = maxf(1.0, hp - 6.0)
+	velocity = Vector3(dir.x * 5.0, 2.2, 0)
+	var light := archetype in ["minion", "archer", "musket"]
+	_stagger = 2.0 if light else 0.9
+	_go(S.STAGGER)
+	if not _swordsman:
+		_act("dodge", 0.05, 0.8)
+	elif light:
+		_act("knock", 0.05, 1.2)
+		_anim.queue("getup")
+	else:
+		_act("hithead", 0.05, 0.6)
+
+
 func can_be_finished() -> bool:
 	return state == S.STAGGER and archetype != "captain" and (_stagger >= 0.9 or hp <= max_hp * 0.25)
 
@@ -572,14 +656,14 @@ func take_hit(info: Dictionary) -> String:
 		return "ignored"
 	var heavy: bool = info.get("heavy", false)
 	var by_blade: bool = info.get("source") is Hero3D and not info.has("projectile") and (info.source as Hero3D).mount == null
-	if by_blade and not heavy and archetype in ["soldier", "captain"] and state in [S.CHASE, S.IDLE, S.RECOVER, S.GUARD]:
+	var ready := state in [S.CHASE, S.IDLE, S.GUARD] or (archetype == "captain" and state == S.RECOVER)
+	if by_blade and not heavy and ready and _pressure < int(GUARDS.get(archetype, 0)):
 		_pressure += 1
-		_pressure_t = 1.6
-		if state == S.GUARD or _pressure > 2:
-			if state != S.GUARD:
-				_go(S.GUARD)
-			_act("block" if _swordsman else "dodge", 0.03, 1.0, 0.04)
-			return "guarded"
+		_pressure_t = 2.2
+		_go(S.GUARD)
+		_act("block" if _swordsman else "dodge", 0.03, 1.0, 0.04)
+		velocity.x = info.get("dir", Vector3.ZERO).x * 2.2
+		return "guarded"
 	var dmg := float(info.get("damage", 10.0)) * (1.8 if broken else 1.0)
 	hp -= dmg
 	if hp <= 0.0:

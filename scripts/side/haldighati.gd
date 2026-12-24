@@ -20,6 +20,7 @@ var profile := PackedVector2Array()
 var chetak: Chetak
 var boss: Foe3D
 var _phase := "intro"
+var _stakes: Array[float] = []   ## stakes still standing
 var _volley_src: Node3D
 var _walls: Array = []
 var _leap_window := false
@@ -187,9 +188,15 @@ func _arrow_volley(n: int, spread_x: float, ahead: float) -> void:
 
 func _barricade(x: float) -> void:
 	## Sharpened stakes across the pass: Chetak must jump them.
-	var root := StaticBody3D.new()
+	var root := StakeWall.new()
 	root.collision_layer = 1
 	root.position = Vector3(x, y(x), 0)
+	_stakes.append(x)
+	root.broken.connect(func():
+		_stakes.erase(x)
+		if chetak:
+			chetak.obstacles.erase(x)
+		hud.toast("The way is open", 1.4))
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
 	sh.size = Vector3(0.8, 1.1, 2.0)
@@ -265,9 +272,17 @@ func _dismount() -> void:
 	_phase = "dismount"
 	cinematic(true)
 	chetak.target_speed = 0.0
+	chetak.can_rein = false
+	chetak.halted = false
+	hud.horse_button("")
+	# men ridden past are out of this fight
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		if f.alive() and f.global_position.x < DISMOUNT_X - 28.0:
+			f.queue_free()
 	await wait(1.6)
 	Audio.sfx("snort", 0.05, -2.0)
-	chetak.dismount(Vector3(chetak.global_position.x + 1.2, chetak.global_position.y + 0.3, 0))
+	if hero.mount:
+		chetak.dismount(Vector3(chetak.global_position.x + 1.2, chetak.global_position.y + 0.3, 0))
 	hud.set_riding(false)
 	hero.rotation.y = -PI * 0.5
 	hud.caption("THE GHATI", "The pass narrows into rock. No horse can follow. Pratap goes on foot.", 2.2)
@@ -375,7 +390,61 @@ func _leap_prompt() -> void:
 	Audio.sfx("neigh", 0.0, 0.0)
 
 
+func _on_refused(times: int) -> void:
+	if _phase != "ride":
+		return
+	if times % 2 == 1:
+		hud.toast("Chetak backs up for another run. Tap JUMP.", 2.6)
+	else:
+		hud.toast("JUMP the stakes, or GET DOWN and cut through them.", 3.0)
+
+
+## During the charge Pratap may leave the saddle and come back to it.
+func _saddle() -> void:
+	if _phase != "ride" or not hero.input_enabled or hero.state == Hero3D.S.DEAD:
+		return
+	# after getting down or up, a leftover tap must not undo it at once
+	_saddle_wait -= get_process_delta_time()
+	var asked := Input.is_action_just_pressed("interact") and _saddle_wait <= 0.0
+	var on := hero.mount == chetak
+	var away := hero.global_position.x - chetak.global_position.x
+	if on:
+		hud.horse_button("GET DOWN")
+		if asked:
+			chetak.halted = true
+		if chetak.halted and absf(chetak.speed) < 0.6 and chetak.is_on_floor():
+			chetak.dismount(chetak.global_position + Vector3(0, 0.2, 0))
+			hero.rotation.y = -PI * 0.5
+			hud.set_riding(false)
+			_saddle_wait = 0.7
+			Audio.sfx("mount", 0.0, -4.0)
+		return
+	hud.horse_button("RIDE" if absf(away) < 2.6 else "CALL")
+	if asked and hero.state == Hero3D.S.MOVE:
+		if absf(away) < 2.6:
+			chetak.reset()
+			chetak.mount(hero)
+			hud.set_riding(true)
+			_saddle_wait = 0.7
+			Audio.sfx("mount", 0.0, -2.0)
+			return
+		_called = true
+		Audio.sfx("neigh", 0.05, -6.0)
+	# he comes when called, and stops short of any stakes still standing
+	var o := chetak._next_obstacle()
+	var stop: bool = absf(away) < 1.8 or (not is_nan(o) and away > 0.0 and o - chetak.global_position.x < 2.6)
+	if stop:
+		_called = false
+	chetak.halted = not _called
+	chetak.walk_to = signf(away) if _called else 0.0
+
+
+var _called := false
+var _saddle_wait := 0.0
+
+
 func tick(_delta: float) -> void:
+	_saddle()
 	if _phase == "intro" or chetak == null:
 		return
 	if _leap_window and not _leapt and hero.mount == chetak:
@@ -386,9 +455,15 @@ func tick(_delta: float) -> void:
 			hud.prompt("")
 		if _leap_queued and to_edge < 2.0:
 			_great_leap()
-		elif to_edge < -0.5:
+		elif to_edge < 1.6 and not _leap_queued:
+			# no jump: Chetak will not run off the edge. He backs up and comes again
 			_leap_window = false
 			hud.prompt("")
+			Engine.time_scale = 1.0
+			chetak.refuse(20.0)
+			for t in _triggers:
+				if is_equal_approx(t[0], STREAM.x - 14.0):
+					get_tree().create_timer(5.5, false).timeout.connect(func(): t[2] = false)
 	if _leapt and chetak.is_on_floor() and chetak.global_position.x > STREAM.y and _phase == "leap":
 		_phase = "landed"
 		_ending()
@@ -438,11 +513,14 @@ func on_respawn() -> void:
 		for t in _triggers:
 			if t[0] >= STREAM.x - 14.0:
 				t[2] = false
+		chetak.reset()
 		chetak.global_position = cp_pos + Vector3(0, 0.3, 0)
 		chetak.speed = 0.0
 		chetak.mount(hero)
 		chetak.target_speed = 10.0
 	elif _phase == "intro" or _phase == "ride":
+		chetak.reset()
+		hud.set_riding(true)
 		chetak.global_position = cp_pos + Vector3(0, 0.3, 0)
 		chetak.speed = 0.0
 		chetak.mount(hero)
@@ -503,6 +581,9 @@ func start() -> void:
 	cinematic(false)
 	_phase = "ride"
 	chetak.target_speed = 10.0
+	chetak.can_rein = true
+	chetak.obstacles = _stakes.duplicate()
+	chetak.refused.connect(_on_refused)
 
 
 func _physics_process(_d: float) -> void:

@@ -19,6 +19,17 @@ static func _mat_spark() -> StandardMaterial3D:
 		_spark_mat.vertex_color_use_as_albedo = true
 		_spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		_spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var g := Gradient.new()                       # round embers, not squares
+		g.offsets = [0.0, 0.5, 1.0]
+		g.colors = [Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]
+		var t := GradientTexture2D.new()
+		t.width = 16
+		t.height = 16
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		_spark_mat.albedo_texture = t
 	return _spark_mat
 
 
@@ -112,6 +123,34 @@ static func impact(pos: Vector3, dir: Vector3) -> void:
 	_burst("impact", pos, 10, 0.4, 0.06, _mat_spark(), _ramp(Color(0.55, 0.08, 0.05, 0.9), Color(0.3, 0.05, 0.03, 0)),
 		Vector2(1.5, 3.5), dir, 50.0)
 	dust(pos, 0.5)
+
+
+## Wood chips from a struck stake.
+static func splinters(pos: Vector3, dir: Vector3) -> void:
+	_burst("wood", pos, 16, 0.7, 0.07, _mat_spark(), _ramp(Color(0.62, 0.42, 0.24, 1), Color(0.4, 0.26, 0.14, 0)),
+		Vector2(2.0, 5.0), (dir + Vector3.UP).normalized(), 45.0)
+
+
+## The line of the cut: a thin streak of light along the blade's path, gone in
+## a tenth of a second. Shows where the steel landed.
+static func cut_mark(pos: Vector3, sweep: Vector3, size: float) -> void:
+	var w := _world()
+	if w == null:
+		return
+	var s := Sprite3D.new()
+	s.texture = _flare()
+	s.shaded = false
+	s.no_depth_test = true
+	s.pixel_size = 0.02
+	s.modulate = Color(1.0, 0.93, 0.82)
+	w.add_child(s)
+	s.global_position = pos + Vector3(0, 0, 0.35)
+	s.rotation.z = atan2(sweep.y, sweep.x)
+	s.scale = Vector3(1.1, 0.16, 1.0) * size
+	var tw := s.create_tween().set_parallel(true)
+	tw.tween_property(s, "scale", Vector3(1.9, 0.03, 1.0) * size, 0.13)
+	tw.tween_property(s, "modulate:a", 0.0, 0.13)
+	tw.chain().tween_callback(s.queue_free)
 
 
 ## Ground dust (footfalls, landings, arrows hitting earth).

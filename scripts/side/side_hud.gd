@@ -26,6 +26,8 @@ var _btn := {}
 var _prompt: Label
 var _pause_btn: Button
 var riding := false
+var _horse := ""
+var _cine := false
 
 
 func _ready() -> void:
@@ -60,7 +62,7 @@ func _ready() -> void:
 	_root.add_child(_obj)
 	_toast = UiKit.label("", 32, Game.C_GOLD)
 	_toast.set_anchors_preset(Control.PRESET_CENTER)
-	_toast.position = Vector2(-350, -150)
+	_toast.position = Vector2(-350, -262)
 	_toast.custom_minimum_size = Vector2(700, 0)
 	_toast.add_theme_constant_override("outline_size", 8)
 	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
@@ -76,7 +78,7 @@ func _ready() -> void:
 	_root.add_child(_boss_box)
 	_prompt = UiKit.label("", 40, Color(1, 0.95, 0.8))
 	_prompt.set_anchors_preset(Control.PRESET_CENTER)
-	_prompt.position = Vector2(-300, 40)
+	_prompt.position = Vector2(-300, -215)
 	_prompt.custom_minimum_size = Vector2(600, 0)
 	_prompt.add_theme_constant_override("outline_size", 10)
 	_prompt.add_theme_color_override("font_outline_color", Color(0.5, 0.1, 0.0, 0.9))
@@ -133,6 +135,7 @@ func _build_touch() -> void:
 		["block", "block", "block", br + Vector2(-110, -330), 58],
 		["dodge", "dodge", "dodge", br + Vector2(-285, -265), 52],
 		["special", "special", "special", br + Vector2(-440, -110), 46],
+		["horse", "gallop", "interact", br + Vector2(-440, -240), 50],
 	]
 	for s in specs:
 		var b := TouchButton.new()
@@ -140,13 +143,36 @@ func _build_touch() -> void:
 		b.configure(s[4], s[1], s[2], s[0] in ["left", "right"])
 		b.position = s[3]
 		_btn[s[0]] = b
+	_show_buttons(true)
 
 
 func set_riding(on: bool) -> void:
 	riding = on
-	for k in ["left", "right", "dodge"]:
-		if _btn.has(k):
-			_btn[k].visible = not on
+	if _btn.has("left"):
+		_btn["left"].caption = "BACK" if on else ""
+		_btn["left"].queue_redraw()
+	_show_buttons(true)
+
+
+## The horse button: "GET DOWN", "RIDE" or "CALL"; "" hides it.
+func horse_button(label: String) -> void:
+	if label == _horse:
+		return
+	_horse = label
+	if _btn.has("horse"):
+		_btn["horse"].caption = label
+		_btn["horse"].queue_redraw()
+		_btn["horse"].visible = label != "" and not _cine
+
+
+func _show_buttons(on: bool) -> void:
+	for k in _btn:
+		var show := on and not _cine
+		if k in ["right", "dodge"] and riding:
+			show = false
+		if k == "horse" and _horse == "":
+			show = false
+		_btn[k].visible = show
 
 
 func bind(h: Hero3D) -> void:
@@ -190,8 +216,8 @@ func cinematic(on: bool) -> void:
 		tw.tween_property(b, "size:y", h, 0.5)
 		if i == 1:
 			tw.parallel().tween_property(b, "position:y", vs.y - h, 0.5)
-	for k in _btn:
-		_btn[k].visible = not on and not (riding and k in ["left", "right", "dodge"])
+	_cine = on
+	_show_buttons(not on)
 	_pause_btn.visible = not on
 
 
