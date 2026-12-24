@@ -19,6 +19,8 @@ CUTS = {"slash": ("Sword_slash", [(0, .0), (.17, .24), (.25, .34), (.36, .46), (
 CLIPS.pop("slash")
 if "mewar" in sys.argv[-1]:            # the men at the ram
     CLIPS["push"] = "Walk_carrying"
+if "kisan" in sys.argv[-1] or "stri" in sys.argv[-1]:            # the villagers never fight
+    CLIPS, CUTS = {"jog": "Run_jog_forwards", "kneel": "Idle_crouching"}, {}
 if "pratap" in sys.argv[-1]:           # to take something up from the ground
     CLIPS["kneel"] = "Idle_crouching"
 # ours: (theirs, our child, their child) - children give the bone's direction

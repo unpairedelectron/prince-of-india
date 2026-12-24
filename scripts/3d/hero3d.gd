@@ -32,6 +32,7 @@ var _cut_k := 1.0               ## what he carries: his cuts, times this
 var _block_k := 1.0             ## and what a caught blow costs him
 var _tire_k := 1.0              ## and what a cut costs him
 var _shake_k := 1.0             ## and how hard it shakes a commander's guard
+var _far_k := 1.0
 var _parry_k := 1.0            ## a better shield: more time to turn a blow
 var hidden := false             ## in tall grass: watchers see him only from close by
 var _push_t := 0.0
@@ -58,6 +59,7 @@ var _was_air := false
 static var lane := NAN
 ## Riding: the horse we sit on (it moves us); null when on foot.
 var mount: Node3D = null
+var at_peace := false              ## he walks, and keeps his sword where it is
 var _ride: RidePose
 var _buf := ""                     ## last action pressed, kept briefly so early taps still count
 var _buf_t := 0.0
@@ -106,6 +108,14 @@ func _ready() -> void:
 		add_child(_trail)
 
 
+## A walk in peace: his hands are empty.
+func be_at_peace() -> void:
+	at_peace = true
+	for id in WarPrizes.ARMS:
+		for mi in _model.find_children("*" + WarPrizes.ARMS[id].mesh + "*", "MeshInstance3D", true, false):
+			(mi as Node3D).visible = false
+
+
 ## Puts what he carries into his hands (WarPrizes). A model without spare arms
 ## keeps its own, and gains nothing from them.
 func arm() -> void:
@@ -115,6 +125,7 @@ func arm() -> void:
 	_tire_k = 1.0
 	_shake_k = 1.0
 	_parry_k = 1.0
+	_far_k = 1.0
 	for slot in tag:
 		var a: Dictionary = WarPrizes.ARMS[WarPrizes.carried(slot)]
 		if _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false).is_empty():
@@ -124,6 +135,7 @@ func arm() -> void:
 		_block_k *= float(a.get("block", 1.0))
 		_tire_k *= float(a.get("tire", 1.0))
 		_shake_k *= float(a.get("shake", 1.0))
+		_far_k *= float(a.get("far", 1.0))
 		_parry_k *= float(a.get("timing", 1.0))
 	for id in WarPrizes.ARMS:
 		var a: Dictionary = WarPrizes.ARMS[id]
@@ -379,7 +391,7 @@ func forward() -> Vector3:
 func _st_move(delta: float) -> void:
 	var dir := _move_input()
 	var mag := minf(1.0, dir.length())
-	var speed := RUN if mag > 0.7 else WALK
+	var speed := RUN if mag > 0.7 and not at_peace else WALK
 	var want := dir.normalized() * speed * mag if mag > 0.05 else Vector3.ZERO
 	velocity.x = move_toward(velocity.x, want.x, ACCEL * delta)
 	velocity.z = move_toward(velocity.z, want.z, ACCEL * delta)
@@ -398,6 +410,8 @@ func _st_move(delta: float) -> void:
 		if half != _stride:
 			_stride = half
 			Audio.sfx("step", 0.06, -4.0 if hs > 3.5 else -9.0)
+	if at_peace:                                # nobody to fight, and nothing to run from
+		return
 	if _buffered("jump") and is_on_floor():
 		velocity.y = JUMP
 		_play(_clip("air", "jump"), 0.12)
@@ -589,7 +603,7 @@ func _sweep() -> void:
 	if _blade.is_empty():
 		if not _hit_done and _t >= _cut.hit:
 			_hit_done = true
-			_strike(_cut.reach, 75.0, _cut.dmg, _cut.heavy)
+			_strike(_cut.reach * _far_k, 75.0, _cut.dmg, _cut.heavy)
 		return
 	var now: Array = _blade_now()
 	var early := 0.12 if mount else 0.07
@@ -597,7 +611,7 @@ func _sweep() -> void:
 	if _t >= _cut.hit - early and _t <= _cut.hit + late:
 		var was: Array = _last_blade if not _last_blade.is_empty() else now
 		for f in get_tree().get_nodes_in_group("foe3d"):
-			if not f.alive() or f in _struck or not _in_reach(f, _cut.reach + 0.5, 100.0):
+			if not f.alive() or f in _struck or not _in_reach(f, _cut.reach * _far_k + 0.5, 100.0):
 				continue
 			var top: Vector3 = f.global_position + Vector3(0, 1.75, 0)
 			var foot: Vector3 = f.global_position + Vector3(0, 0.3, 0)
@@ -625,7 +639,7 @@ func _sweep() -> void:
 			_feel(0.07, 3.0, 25)
 	elif _t > _cut.hit + late and not _hit_done:
 		_hit_done = true
-		_strike(_cut.reach - 0.2, 60.0, _cut.dmg, _cut.heavy)
+		_strike(_cut.reach * _far_k - 0.2, 60.0, _cut.dmg, _cut.heavy)
 	_last_blade = now
 
 

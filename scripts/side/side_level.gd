@@ -367,6 +367,8 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 	if arch == "captain":
 		f.reach = 2.1
 	PaintedLook.apply(f._model)
+	for mi in f._model.find_children("*_rideskirt*", "MeshInstance3D", true, false):
+		(mi as Node3D).visible = false
 	if arch != "captain":            # several at once: only Bahlol gets every fold of his coat
 		for mi in f._model.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).lod_bias = 0.6 if arch == "brute" else 0.42

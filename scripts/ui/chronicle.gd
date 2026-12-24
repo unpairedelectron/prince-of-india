@@ -74,8 +74,7 @@ func _ready() -> void:
 	_words.add_child(row)
 	_go = UiKit.button(s.get("go", "Ride out"), _begin, 280)
 	row.add_child(_go)
-	if i >= 0:
-		row.add_child(UiKit.button("Map", func(): Game.goto(Game.SCENE_MAP), 130))
+	row.add_child(UiKit.button("Map", func(): Game.goto(Game.SCENE_MAP), 130))
 	_go.grab_focus.call_deferred()
 	if _scene != "" and not ResourceLoader.has_cached(_scene):
 		ResourceLoader.load_threaded_request(_scene)

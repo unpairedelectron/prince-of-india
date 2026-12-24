@@ -10,6 +10,8 @@ const WALK := 1.7
 const RUN := 4.4
 const DETAIL := 0.3               ## share of full mesh detail kept at a given size on screen
 
+const VILLAGE := ["kisan", "stri"]
+
 signal arrived
 
 var level: SideLevel
@@ -38,8 +40,10 @@ static func enlist(lv: SideLevel, model: String, at: Vector2, facing := 1.0, sha
 	var w := Warrior.new()
 	w.level = lv
 	w.who = model
-	w.side = "mewar" if model in ["mewar", "bhil", "hakim", "amar", "punja", "bhama"] else "mughal"
+	w.side = "mewar" if model in ["mewar", "bhil", "hakim", "amar", "punja", "bhama", "kisan", "stri"] else "mughal"
 	w.archer = bow or model == "bhil"
+	if model in VILLAGE:                 # they carry no arms and have no guard to keep
+		w.rest = "idle"
 	w.foot = at
 	w.yaw = facing
 	lv.add_child(w)
@@ -53,6 +57,8 @@ func _dress(model: String, shadow: bool) -> void:
 	_model.scale = Vector3.ONE * randf_range(0.93, 0.98)
 	add_child(_model)
 	PaintedLook.apply(_model)
+	for n in _model.find_children("*_rideskirt*", "MeshInstance3D", true, false):
+		(n as Node3D).visible = false
 	for n in _model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		mi.lod_bias = DETAIL             # he is never the one the camera closes on
@@ -80,7 +86,7 @@ func _dress(model: String, shadow: bool) -> void:
 
 
 func free_to_fight() -> bool:
-	return clash == null and not fallen and not archer and not posed and not carried and _laid == null
+	return who not in VILLAGE and clash == null and not fallen and not archer and not posed and not carried and _laid == null
 
 
 func go(to: Vector2, pace := RUN) -> void:
@@ -95,6 +101,12 @@ func halt() -> void:
 
 func moving() -> bool:
 	return _goal != Vector2.INF
+
+
+## The bundle on her head or the sack on his shoulder.
+func burden(on: bool) -> void:
+	for n in _model.find_children("*_load_*", "MeshInstance3D", true, false):
+		(n as Node3D).visible = on
 
 
 func face(d: float) -> void:

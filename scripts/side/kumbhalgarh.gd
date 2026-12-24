@@ -693,7 +693,7 @@ func _to_the_ladders() -> void:
 	_hang_cloak(hero._model)
 	climbed = 0.3
 	hold.at = climbed
-	for tag in ["_weapon_", "_tegha_", "_shamshir_", "_gurz_"]:       # both hands for the ladder
+	for tag in ["_weapon_", "_tegha_", "_shamshir_", "_gurz_", "_tabar_"]:       # both hands for the ladder
 		for mi in hero._model.find_children("*" + tag + "*", "MeshInstance3D", true, false):
 			(mi as Node3D).visible = false
 	for k in [0, 2]:

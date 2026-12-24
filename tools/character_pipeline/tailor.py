@@ -74,6 +74,15 @@ R = {
     "faujdar": dict(robe=(0.200, 0.018, 0.020), trim=SILVER, pants=(0.40, 0.37, 0.33), sash=(0.60, 0.36, 0.07), boots=(0.06, 0.045, 0.04),
         head="helmet", turban=(0.52, 0.53, 0.56), band=SILVER, plate=(0.46, 0.47, 0.50), cloak=(0.050, 0.050, 0.062), face="beard", beard=(0.075, 0.060, 0.050), plume=True,
         brocade=True, shield=(0.30, 0.32, 0.36), keep=0.5),
+    # the commander of the vanguard in the hills (invented, and given no name): ochre brocade, black lacquered plate, a gilt helmet, a black cloak
+    "harawal": dict(robe=(0.420, 0.215, 0.030), trim=GOLD, pants=(0.30, 0.26, 0.21), sash=(0.36, 0.030, 0.045), boots=(0.05, 0.035, 0.03),
+        head="helmet", turban=(0.62, 0.45, 0.19), band=(0.09, 0.075, 0.07), plate=(0.075, 0.072, 0.080), cloak=(0.040, 0.034, 0.040), face="beard", beard=(0.12, 0.075, 0.045), plume=True,
+        brocade=True, shield=(0.045, 0.040, 0.045), keep=0.5),
+    # the hill villages: a farmer in undyed cotton and a red turban, a woman in a long madder skirt with her head covered
+    "kisan": dict(robe=(0.66, 0.60, 0.49), trim=(0.56, 0.50, 0.40), pants=(0.60, 0.55, 0.45), sash=(0.50, 0.42, 0.28), boots=(0.20, 0.12, 0.07),
+        head="turban", turban=(0.52, 0.045, 0.030), band=(0.52, 0.045, 0.030), plate=None, cloak=None, face="moustache", brocade=False, shield=None, keep=0.30, skirt=.10, unarmed=True, shaft=(0.56, 0.51, 0.42)),
+    "stri": dict(robe=(0.36, 0.035, 0.040), trim=(0.66, 0.42, 0.09), pants=(0.36, 0.035, 0.040), sash=(0.66, 0.42, 0.09), boots=(0.20, 0.12, 0.07),
+        head="odhni", turban=(0.68, 0.38, 0.050), band=(0.36, 0.035, 0.040), plate=None, cloak=None, face="none", brocade=False, shield=None, keep=0.30, skirt=-.31, unarmed=True, shaft=(0.30, 0.03, 0.035)),
 }[recipe]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -332,6 +341,8 @@ for sd, sg in (("Left", -1), ("Right", 1)):
 
 def beard(c):
     """0..1 how much beard grows here."""
+    if R["face"] == "none":
+        return 0.0
     if c.z > lip_top + .052 or c.y > -.03 or c.z < chin - .035:
         return 0.0
     side = min(1, max(0, (abs(c.x) - .034) / .014))                      # cheeks and jaw line
@@ -346,6 +357,8 @@ full = R["face"] == "beard"
 
 
 def skin_color(c, n):
+    if R["head"] == "odhni" and (c.z > lip_top + .098 - 1.1 * max(0, abs(c.x) - .035) or (c.y > -.075 and c.z > lip_top + .01 and abs(c.x) > .05) or c.y > -.02 and c.z > lip_top - .05):
+        return (.030, .020, .016)
     if c.z > lip_top + .035 and c.y > -.028 and not (abs(c.x) > .076 and c.z < lip_top + .075 and c.y < .002):
         return (.05, .036, .03)                                          # short hair under the headgear
     b = beard(c) * (0.88 if full else (0.45 if abs(c.x) > .056 else 0.20))
@@ -484,7 +497,7 @@ for s in ("Left", "Right"):                                                  # b
     k, f = bone(s + "Leg"), bone(s + "Foot")
     pts = [k.lerp(f, t) for t in (.36, .44, .56, .72, .86, .97)]
     o = tube("shaft", pts, lambda t: .083 - .024 * t, 14)
-    finish(o, "cloth", lambda c, n, kz=pts[0].z: R["trim"] if c.z > kz - .012 else R["boots"], lambda c, s=s: {s + "Leg": 1.0})
+    finish(o, "cloth", lambda c, n, kz=pts[0].z: R["trim"] if c.z > kz - .012 else R.get("shaft", R["boots"]), lambda c, s=s: {s + "Leg": 1.0})
     parts.append(o)
 
 # ---------------------------------------------------------------- skirt of the jama: pleated, flared, bordered hem
@@ -493,7 +506,7 @@ vs, fs = [], []
 for i in range(rows + 1):
     t = i / rows
     t2 = t if i < rows - 1 else t
-    r = .158 + .185 * t ** .85
+    r = .158 + (.185 if R.get('skirt', 0) > -.2 else .215) * t ** .85
     for k in range(seg):
         a = 2 * math.pi * k / seg
         rr = r * (1 + (.012 + .07 * t) * math.sin(a * 14))
@@ -516,7 +529,7 @@ border = (bz + (wz - bz) / rows * 1.05)
 finish(sk, CLOTH, lambda c, n: R["trim"] if c.z < border else tuple(x * (.82 + .3 * max(0, min(1, (c.z - bz) / (wz - bz)))) for x in R["robe"]),
        skirt_w, lambda c: (math.atan2(c.x, -c.y) / math.pi * 4, c.z * 4.2))
 parts_stand, parts_ride = [sk], []
-if recipe == "pratap":
+if recipe in ("pratap", "harawal"):
     # in the saddle the skirt parts: one flap over each thigh, one behind
     for s, sg in (("Left", 1), ("Right", -1)):
         hp_, kn_ = bone(s + "UpLeg"), bone(s + "Leg"); nr, na = 10, 13; vs, fs = [], []
@@ -711,6 +724,32 @@ if R["head"] in ("pagri", "turban"):
             finish(o, "metal", col, lambda c: {"Head": 1.0}); parts.append(o)
         o = tube("kalgi", [(hc.x, fy - .002 + .012 * t * t * 4, hc.z + .09 + .115 * t) for t in np.linspace(0, 1, 8)], lambda t: .0035 + .011 * math.sin(t * math.pi) ** 1.2, 6, .4)
         finish(o, "cloth", (.80, .76, .66), lambda c: {"Head": 1.0}); parts.append(o)
+elif R["head"] == "odhni":
+    # a long veil laid over the hair: open at the face, down over the shoulders to the back of the waist
+    sk_ = [v.co for v in body.data.vertices if v.co.z > lip_top + .06]
+    top_, y0_, y1_, rx_ = max(c.z for c in sk_), min(c.y for c in sk_), max(c.y for c in sk_), max(abs(c.x) for c in sk_) + .012
+    cy_, ry_ = (y0_ + y1_) / 2 + .012, (y1_ - y0_) / 2 + .014
+    vs, fs, n, m = [], [], 13, 19
+    zc = lip_top + .02                                       # level with the cheeks: from here it falls
+    for i in range(n + 1):
+        t = i / n                                            # 0 = the crown, 1 = its hem
+        for k in range(m):
+            u = k / (m - 1) * 2 - 1; q = min(1, t / .5); g = max(0, (t - .5) / .5)
+            half = 180 - 74 * min(1, q * 1.5) ** .8 + 4 * g   # open in front, from the hairline down
+            a = math.radians(half * u); fold = .011 * g * math.sin(u * 21) + .003 * q * math.sin(u * 33 + t * 9)
+            r = math.sin(q * math.pi / 2) ** .85; z = zc + (top_ + .012 - zc) * math.cos(q * math.pi / 2) ** .8 - .56 * g
+            over = .165 * math.sin(min(1, g * 3.0) * math.pi / 2) * abs(math.sin(a))          # out over the shoulders
+            x = math.sin(a) * (rx_ * r + over + .035 * g); y_ = math.cos(a) * (ry_ * r + .050 * g) + .045 * g * (1 - abs(u))
+            vs.append((x + fold, cy_ + y_ + fold, z))
+    for i in range(n):
+        for k in range(m - 1):
+            a = i * m + k; fs.append((a, a + 1, a + m + 1, a + m))
+    o = new("odhni", vs, fs); recalc(o)
+    zt = zc - .02
+    edge = {tuple(round(x, 5) for x in v.co) for v in o.data.vertices if v.index % m in (0, m - 1) or v.index // m == n}
+    finish(o, "cloth", lambda c, nn: R["trim"] if tuple(round(x, 5) for x in c) in edge else tuple(x * (.86 + .2 * max(0, nn.z)) for x in R["turban"]),
+           lambda c: {"Head": max(0, min(1, 1 - (zt - c.z) / .10)), "Spine1": min(1, max(0, (zt - c.z) / .10))}, lambda c: (math.atan2(c.x, -c.y) * 1.3, c.z * 4.2)); parts.append(o)
+    o = tube("tika", [(0, y0_ - .004, lip_top + .105), (0, y0_ - .006, lip_top + .088)], .0055, 6); finish(o, "metal", GOLD, lambda c: {"Head": 1.0}); parts.append(o)
 else:
     # khula-khud: bowl, spike, nasal, and a mail curtain
     o = lathe("bowl", (hc.x, hc.y, hc.z), [(.110, .012), (.113, .018), (.113, .040), (.108, .044), (.102, .070), (.084, .104), (.052, .130), (.018, .144), (.010, .152), (.012, .162), (.004, .205), (0, .21)], 24, .95, 1.14)
@@ -766,7 +805,7 @@ def on_face(x, z, lift):
     return Vector((x, (h[0].y if h[0] else lip_y) - lift, z))
 
 
-for sg in (-1, 1):                                             # swept out and up at the ends, combed from the middle
+for sg in (-1, 1) if R["face"] != "none" else ():               # swept out and up at the ends, combed from the middle
     for row in range(2 if recipe == "pratap" else 3):
         for i in range(6):
             x0 = .003 + .0052 * i; z0 = lip_top + .0125 - .0022 * row - .010 * (i / 6) ** 1.5
@@ -775,7 +814,7 @@ for sg in (-1, 1):                                             # swept out and u
             for k in range(6):
                 s_ = k / 5; x = x0 + L * s_
                 e = max(0, x - .036)
-                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol", "kiladar", "salar", "abdulla", "faujdar") else e * .25), .0035 + .0022 * row + .003 * s_))
+                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol", "kiladar", "salar", "abdulla", "faujdar", "harawal") else e * .25), .0035 + .0022 * row + .003 * s_))
                 pts[-1].x = sg * x
             lock(pts, .0050 if recipe == "pratap" else .0060, Vector((sg * .25, -1, .15)), rnd.uniform(.75, 1.35))
 if full:                                                       # rows from ear to ear along the jaw, combed down
@@ -864,6 +903,20 @@ def dhal(style):
 
 # arms are meshes of their own, so the game can hide, trace, drop or swap them
 arms = {}
+if R.get("unarmed"):                                  # what they carry away: a bundle on her head, a sack on his shoulder. The game hides either.
+    if recipe == "stri":
+        o = lathe("bundle", (hc.x, cy_ + .004, top_ + .020), [(.05, 0), (.17, .035), (.215, .11), (.20, .19), (.12, .235), (.04, .25), (.055, .285), (0, .30)], 18, 1.0, .92)
+        for v in o.data.vertices: v.co += v.normal * .010 * math.sin(v.co.x * 41 + v.co.z * 23)
+        finish(o, "cloth", lambda c, n: tuple(x * (.8 + .25 * n.z) for x in ((0.10, 0.13, 0.24) if c.z > top_ + .245 else (0.30, 0.31, 0.36))), lambda c: {"Head": 1.0}); arms["_load_Head"] = [o]
+        o = tube("pad", [(hc.x + math.cos(a) * .070, cy_ + .004 + math.sin(a) * .070, top_ + .022) for a in np.linspace(0, 6.2832, 15)], .024, 7); finish(o, "cloth", R["robe"], lambda c: {"Head": 1.0}); arms["_load_Head"].append(o)
+    else:
+        sh = bone("LeftArm"); q0 = Vector((sh.x - .015, sh.y + .030, sh.z + .155))
+        o = lathe("sack", (0, 0, 0), [(0, -.30), (.09, -.28), (.145, -.18), (.155, 0), (.14, .17), (.085, .27), (.035, .30), (.06, .345), (0, .35)], 16)
+        for v in o.data.vertices:
+            v.co += v.normal * .010 * math.sin(v.co.z * 27 + v.co.x * 19)
+        o.data.transform(Matrix.Translation(q0) @ Matrix.Rotation(math.radians(82), 4, "X"))
+        for v in o.data.vertices: v.co.z -= .55 * (v.co.y - q0.y) ** 2
+        finish(o, "cloth", lambda c, n: tuple(x * (.8 + .25 * n.z) for x in (0.42, 0.33, 0.20)), lambda c: {"Spine1": 1.0}); arms["_load_Spine1"] = [o]
 if R["shield"]:
     if recipe in ("pratap", "kiladar", "salar", "faujdar"):
         arms["_shield_LeftForeArm"] = dhal({"kiladar": "gilt", "faujdar": "steel"}.get(recipe, "plain"))
@@ -983,11 +1036,48 @@ def gurz():
     return got
 
 
+def tabar():
+    """The vanguard commander's saddle axe: a long steel shaft, a broad crescent of blade let in with gold, a beak behind it."""
+    got = []
+    def add(o, col): finish(o, "metal", col, lambda c: {"RightHand": 1.0}); got.append(o)
+    at = lambda t, u=0.0: grip + ax * t + cv * u
+    IRON, BLADE = (.30, .30, .34), (.74, .75, .79)
+    add(tube("shaft", [at(t) for t in (-.12, .0, .10, .30, .52, .76)], lambda t: .0135, 9), IRON)
+    add(tube("grip", [at(t) for t in (-.095, -.03, .03, .095)], lambda t: .0165 + .0035 * math.sin(t * math.pi), 9), (.06, .045, .05))
+    for t, r in ((-.112, .021), (.103, .021), (.33, .018), (.555, .024), (.735, .024)):
+        add(tube("ring", [at(t - .010), at(t), at(t + .010)], lambda k, r=r: r * (.80 + .20 * math.sin(k * math.pi)), 12), GOLD)
+    add(tube("tip", [at(.76), at(.785), at(.84)], lambda k: .0165 * (1 - k) ** .7 + .002, 10), GOLD)
+    N = 20; vs, fs = [], []                            # the blade: narrow at the shaft, a long curved edge
+    for i in range(N + 1):
+        f = i / N; s_ = f * 2 - 1                      # from its lower horn to its upper
+        root = (.645 + .070 * s_, -.012); e = 1 - abs(s_) ** 2.2
+        edge = (.655 + .185 * s_ + .010 * s_ * s_, -(.085 + .088 * max(0, 1 - s_ * s_) ** .62))
+        for k, th in ((0, .0085), (.55, .0050), (1, .0006)):
+            t = root[0] + (edge[0] - root[0]) * k ** (.8 + .5 * e); u = root[1] + (edge[1] - root[1]) * k
+            vs += [at(t, u) + flat * th, at(t, u) - flat * th]
+    for i in range(N):
+        for k in range(2):
+            a = i * 6 + k * 2; b_ = a + 6
+            fs += [(a, a + 2, b_ + 2, b_), (a + 1, b_ + 1, b_ + 3, a + 3)]
+        a = i * 6; fs.append((a + 4, a + 5, a + 11, a + 10)); fs.append((a, a + 6, a + 7, a + 1))
+    fs += [(0, 1, 3, 2), (2, 3, 5, 4), tuple(N * 6 + q for q in (0, 2, 3, 1)), tuple(N * 6 + q for q in (2, 4, 5, 3))]
+    o = new("crescent", vs, fs); recalc(o)
+    def gild(p, n):
+        d = p - grip; u = -d.dot(cv); t = d.dot(ax)
+        return GOLD if u < .040 or abs(math.hypot((t - .655) * .75, u) - .078) < .009 else BLADE
+    add(o, gild)
+    for p in o.data.polygons: p.use_smooth = False
+    add(tube("beak", [at(.645, .010), at(.648, .050), at(.640, .092), at(.622, .128)], lambda k: .017 * (1 - k) ** .8 + .0015, 7), IRON)
+    return got
+
+
 def sword(style):
     """"talwar"; "tegha": Bahlol Khan's, nearly twice the breadth, gold at its root, with a guard over the knuckles;
     "shamshir": the column captain's, slender and deeply curved, silver, with a pistol grip of pale jade."""
     if style == "gurz":
         return gurz()
+    if style == "tabar":
+        return tabar()
     big, slim = style == "tegha", style == "shamshir"
     L, N = (.79, 24) if big else ((.84, 24) if slim else (.80, 18))
     vs, fs = [], []
@@ -1030,11 +1120,12 @@ def sword(style):
     return hp
 
 
-hp = sword({"bahlol": "tegha", "salar": "shamshir", "abdulla": "gurz"}.get(recipe, "talwar"))
+hp = [] if R.get("unarmed") else sword({"bahlol": "tegha", "salar": "shamshir", "abdulla": "gurz", "harawal": "tabar"}.get(recipe, "talwar"))
 if recipe == "pratap":
     arms["_tegha_RightHand"] = sword("tegha")
     arms["_shamshir_RightHand"] = sword("shamshir")
     arms["_gurz_RightHand"] = sword("gurz")
+    arms["_tabar_RightHand"] = sword("tabar")
 if recipe == "faujdar":                               # a second blade, for when he throws the shield away: the first, mirrored
     twin = sword("talwar")
     for o in twin:
@@ -1115,7 +1206,10 @@ def group(lst, name):
     for m, l_ in by.items(): join(l_, recipe + name + "_" + m)
 if parts_ride:                                       # the game shows one or the other
     group(parts_stand, "_skirt"); group(parts_ride, "_rideskirt")
-w = join(hp, recipe + "_weapon_RightHand")
+if hp: w = join(hp, recipe + "_weapon_RightHand")
+if R.get("unarmed"):                             # they never fight: only the clips they need go into the game
+    for a in list(bpy.data.actions):
+        if a.name.split("_")[0] not in ("idle", "walk", "run"): bpy.data.actions.remove(a)
 for n_, l_ in arms.items(): join(l_, recipe + n_)
 rig.data.pose_position = "POSE"
 for a in bpy.data.actions:                       # the importer appended the rig's name

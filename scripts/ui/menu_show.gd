@@ -8,8 +8,8 @@ const STAGE_FOR := 11.0
 const HOLD := 8.0
 const FADE := 1.5
 ## Which picture, and the stop that it belongs to.
-const SLIDES := [["", ""], ["haldighati", "haldighati"], ["hills", "hills"], ["dewair", "dewair"], ["kumbhalgarh", "kumbhalgarh"], ["udaipur", "udaipur"],
-	["climb", "kumbhalgarh"], ["duel", "kumbhalgarh"], ["faujdar", "udaipur"]]
+const SLIDES := [["", ""], ["haldighati", "haldighati"], ["hills", "hills"], ["dewair", "dewair"], ["kumbhalgarh", "kumbhalgarh"], ["udaipur", "udaipur"], ["chavand", "chavand"],
+	["climb", "kumbhalgarh"], ["duel", "kumbhalgarh"], ["faujdar", "udaipur"], ["joust", "chavand"]]
 
 var at := 0
 var left := 48.0                 ## space kept free at the left edge (camera hole)

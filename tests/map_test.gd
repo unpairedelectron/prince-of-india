@@ -87,7 +87,15 @@ func _ready() -> void:
 	Game.progress.side_done = {"haldighati": true, "hills": true, "dewair": true, "kumbhalgarh": true}
 	check("and from there to Udaipur", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "udaipur" and MewarCampaign.last_won() == 3)
 	Game.progress.side_done["udaipur"] = true
-	check("then to Chavand, which is not built yet", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "chavand" and MewarCampaign.STOPS[MewarCampaign.next_index()].scene == "" and MewarCampaign.last_won() == 4)
+	check("then to Chavand, the last chapter", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "chavand" and MewarCampaign.last_won() == 4 and not MewarCampaign.finished())
+	Game.progress.side_done["chavand"] = true
+	check("after that nothing is left to win", MewarCampaign.ahead() == -1 and MewarCampaign.finished())
+	m = await open_map()
+	m.choose(5)
+	on = m._box.get_node_or_null("Next") as Button
+	check("and the map offers the last page: %s" % (on.text if on else "-"), on != null and on.text == "Read the last page")
+	m.queue_free()
+	await frames(2)
 	check("and Chittor is never won", not MewarCampaign.STOPS.any(func(s): return s.id == "chittor"))
 	await stories()
 	Game.progress.side_done = {}
@@ -108,6 +116,8 @@ func stories() -> void:
 		for f in Poster.files(s.get("poster", s.id)):
 			good = good and ResourceLoader.exists(f)
 	check("every chapter has a story with labels, and a picture", good)
+	var last: Dictionary = MewarCampaign.EPILOGUE
+	check("so has the last page", last.tale.size() >= 3 and last.tale.all(func(p): return p[0] in LABELS and str(p[1]).length() > 20) and Poster.files(last.poster).size() == 2 and ResourceLoader.exists(Poster.files(last.poster)[0]))
 	Game.progress.side_done = {}
 	var order := []
 	while MewarCampaign.ahead() >= 0 and order.size() < 20:
@@ -122,8 +132,8 @@ func stories() -> void:
 		await frames(3)
 		var view := get_viewport().get_visible_rect()
 		var bad := []
-		for s in MewarCampaign.STOPS:
-			if s.scene == "":
+		for s in MewarCampaign.STOPS + [MewarCampaign.EPILOGUE]:
+			if s.get("scene", "x") == "":
 				continue
 			Chronicle.stop = s.id
 			var c: Chronicle = load(Game.SCENE_CHRONICLE).instantiate()
@@ -133,7 +143,7 @@ func stories() -> void:
 				bad.append([s.id, c._words.get_global_rect()])
 			for k in s.tale.size():
 				c._next()
-			if c._shown != s.tale.size() or c._scene != s.scene:
+			if c._shown != s.tale.size() or c._scene != s.get("scene", ""):
 				bad.append(s.id)
 			c.queue_free()
 			await frames(2)

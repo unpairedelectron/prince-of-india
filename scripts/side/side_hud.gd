@@ -30,6 +30,9 @@ var _prompt: Label
 var _pause_btn: Button
 var riding := false
 var climbing := false
+var peace := false
+var last_page := ""                ## the page of the story that follows, instead of the map
+var _vitals: Control
 var only: Array = []               ## at the gun: nothing to press but these
 var _horse := ""
 var _cine := false
@@ -46,6 +49,7 @@ func _ready() -> void:
 	var tl := VBoxContainer.new()
 	var edge := UiKit.safe_margins(get_viewport()) if OS.has_feature("mobile") else {"left": 0.0, "right": 0.0}
 	tl.position = Vector2(28 + edge.left, 20)
+	_vitals = tl
 	tl.add_theme_constant_override("separation", 4)
 	_root.add_child(tl)
 	_hp = UiKit.bar(Color("c0392b"), 300, 20)
@@ -229,6 +233,13 @@ func show_only(keys: Array) -> void:
 	_show_buttons(true)
 
 
+## A walk in peace: the pad alone.
+func set_peace(on: bool) -> void:
+	peace = on
+	_vitals.visible = not on
+	_show_buttons(true)
+
+
 ## The horse button: "GET DOWN", "RIDE" or "CALL"; "" hides it.
 func horse_button(label: String) -> void:
 	if label == _horse:
@@ -244,7 +255,7 @@ func _show_buttons(on: bool) -> void:
 	if _stick:
 		_stick.visible = on and not _cine and only.is_empty()
 	for k in _btn:
-		var show := on and not _cine
+		var show := on and not _cine and not peace
 		if k == "dodge" and riding:
 			show = false
 		if climbing and k in ["attack", "jump", "special"]:
@@ -331,7 +342,12 @@ func end_card(t: String, body: String) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 20)
-	var on := UiKit.button("March on", func(): Game.goto(Game.SCENE_MAP))
+	var on := UiKit.button("March on" if last_page == "" else "The last page", func():
+		if last_page != "":
+			Audio.stop_all_loops()
+			Chronicle.open(last_page)
+		else:
+			Game.goto(Game.SCENE_MAP))
 	row.add_child(on)
 	row.add_child(UiKit.button("Play again", func(): get_tree().reload_current_scene()))
 	on.grab_focus.call_deferred()

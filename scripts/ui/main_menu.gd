@@ -21,6 +21,12 @@ const GALLERY := [
 	["Udaipur", "HISTORICAL RECORD", "The city that Pratap's father, Udai Singh II, founded beside the lake. 1559 is the year most often given. Mewar lost it after Haldighati and held it again in Pratap's later years; when and how is told in different ways. The crossing, the roofs, the gate and the duel are invented."],
 	["Lake Pichola", "TRADITIONAL ACCOUNT", "Said to have been made in the 14th century by a Banjara, a carrier of grain, and made larger by Udai Singh when he built his city. The famous palaces on its islands came later, in the 17th and 18th centuries, so this game does not show them."],
 	["The Faujdar", "GAMEPLAY - FICTIONAL", "A faujdar was an officer of the Mughal empire who commanded the troops of a district. We have found no source that names the man who held Udaipur, so this one has no name. He, his steel shield and his duel are invented."],
+	["Chavand", "HISTORICAL RECORD", "Pratap's last capital, in the hills of Chappan south of Udaipur, from 1585. He took the place from Rathor chiefs. The ruins of a palace still stand on the hill, and the temple of Chamunda there is said to be his. He died here in January 1597."],
+	["Jagannath Kachhwaha", "HISTORICAL RECORD", "A son of Raja Bharmal of Amber and a general of Akbar. He was sent against Mewar in December 1584. After about a year his army went home without the Rana, and no great army came against Pratap again. He does not appear in this game. The beacons, the villages at the pass and the camp are invented."],
+	["The Harawal-Sardar", "GAMEPLAY - FICTIONAL", "The harawal is the vanguard of an army. We have found no source that names the man who led it here, so this one has no name. He, his black horse, his axe and his duel are invented."],
+	["The bay horse", "GAMEPLAY - FICTIONAL", "Tradition remembers Chetak, and no horse after him. What Pratap rode in his later years we do not know; the bay in this game is invented."],
+	["The death of Pratap", "HISTORICAL RECORD", "He died at Chavand in January 1597, on the 19th or the 29th, depending on the calendar used. Several accounts speak of a hunting injury. After him his son Amar Singh fought on until the peace of 1615."],
+	["The paintings of Chavand", "HISTORICAL RECORD", "In 1605, under Amar Singh, the painter Nisaradi (also read as Nasiruddin) finished a Ragamala here: a set of pictures of the modes of music. It is among the oldest dated works of Mewar painting."],
 	["Chhatrapati Shivaji Maharaj", "HISTORICAL RECORD", "Shivaji Bhonsle (1630-1680) built an independent Maratha kingdom in the Sahyadri mountains from a chain of hill forts, and was crowned Chhatrapati at Raigad in 1674. He is remembered for his forts, his navy and his administration."],
 	["Ganimi Kava", "HISTORICAL RECORD", "The Maratha way of war: speed, surprise, knowledge of the hills, and refusing battle on the enemy's terms."],
 	["Pavan Khind", "HISTORICAL RECORD", "The pass where Baji Prabhu Deshpande's rear guard held off the pursuit in July 1660 so that Shivaji could reach Vishalgad."],
@@ -32,7 +38,7 @@ const GALLERY := [
 	["Hakim Khan Sur", "HISTORICAL RECORD", "An Afghan commander in Mewar's service. He led the vanguard at Haldighati and died in the battle. His look and what he does in the game are invented."],
 	["Kunwar Amar Singh", "TRADITIONAL ACCOUNT", "Pratap's eldest son, Maharana after him from 1597. Several accounts give him one wing of the army at Dewair in 1582; we have not found this in a scholarly source yet. His look and what he does in the game are invented."],
 	["Bahlol Khan's men", "GAMEPLAY - FICTIONAL", "In this game some of Bahlol Khan's men lay down their swords and join Pratap. No record of that is known to us. The soldiers who march with him here are invented."],
-	["Arms taken in battle", "GAMEPLAY - FICTIONAL", "The tegha, a broad curved sword, the shamshir, a slender one, the gurz, a flanged mace, and the dhal, a round shield, are real kinds of arms. The ones that Pratap takes from his beaten opponents in this game, and what they do for him, are invented."],
+	["Arms taken in battle", "GAMEPLAY - FICTIONAL", "The tegha, a broad curved sword, the shamshir, a slender one, the gurz, a flanged mace, the tabar, an axe on a long shaft, and the dhal, a round shield, are real kinds of arms. The ones that Pratap takes from his beaten opponents in this game, and what they do for him, are invented."],
 	["About this game", "GAMEPLAY - FICTIONAL", "Level layouts, traps, ordinary soldiers and the way every duel is fought are invented. These were wars between kingdoms and empires, with people of many communities on every side; no opponent in the game stands for a faith or a people."],
 ]
 
@@ -207,7 +213,7 @@ func _ready() -> void:
 		if asked.has("map"):
 			Game.goto.call_deferred(Game.SCENE_MAP)
 			return
-		for chapter in ["hills", "dewair", "kumbhalgarh", "udaipur"]:
+		for chapter in ["hills", "dewair", "kumbhalgarh", "udaipur", "chavand"]:
 			if asked.has(chapter):
 				Audio.stop_all_loops()
 				Game.goto.call_deferred("res://scenes/side/%s.tscn" % chapter)

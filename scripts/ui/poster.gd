@@ -17,6 +17,9 @@ const ALL := {
 	"climb": {"men": Rect2(516, 193, 615, 547), "hero": 0.38, "air": "motes"},
 	"duel": {"men": Rect2(23, 58, 1574, 647), "hero": 0.34, "air": "embers"},
 	"udaipur": {"men": Rect2(0, 40, 1600, 700), "hero": 0.33, "air": "motes"},
+	"chavand": {"men": Rect2(604, 188, 940, 552), "hero": 0.54, "air": "embers"},
+	"joust": {"men": Rect2(0, 0, 1598, 571), "hero": 0.30, "air": "dust"},
+	"home": {"men": Rect2(45, 309, 554, 147), "hero": 0.36, "air": "motes"},
 	"faujdar": {"men": Rect2(215, 51, 1385, 660), "hero": 0.34, "air": "embers"},
 }
 

@@ -8,6 +8,7 @@ const DIR := "res://assets/env/fort/"
 const KUMBHAL := "res://assets/env/kumbhal/" ## build_kumbhal.py: the great wall, gate, palace, lamp
 const HILLS := "res://assets/env/hills/"     ## build_hills.py: platform, bridge, logs, sacks
 const UDAI := "res://assets/env/udai/"       ## build_udai.py: boats, ghats, white houses, roofs, court
+const CHAVAND := "res://assets/env/chavand/" ## build_chavand.py: palisade, mud houses, tents, a palace going up
 const CHUNK := 40.0
 const HEAVY := 1100                          ## triangles: from here on a part is drawn only near the screen
 const HEAVY_CHUNK := 13.0
@@ -34,6 +35,8 @@ const LOOK := {
 	"haldi": [Color(0.66, 0.39, 0.070), 0.0],
 	"neel": [Color(0.075, 0.125, 0.33), 0.0],
 	"clay": [Color(0.42, 0.195, 0.105), 0.0],
+	"mud": [Color(0.50, 0.335, 0.205), 0.15],
+	"canvas": [Color(0.62, 0.55, 0.43), 0.0],
 }
 
 static var _parts := {}
@@ -59,7 +62,7 @@ static func part(piece: String) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var from := DIR
-	for d in [DIR, KUMBHAL, HILLS, UDAI]:
+	for d in [DIR, KUMBHAL, HILLS, UDAI, CHAVAND]:
 		if ResourceLoader.exists(d + piece + ".glb"):
 			from = d
 			break

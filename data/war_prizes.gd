@@ -9,6 +9,7 @@ extends RefCounted
 ## tire: what each cut costs his stamina, times this.
 ## block: what a caught blow costs his stamina, times this.
 ## timing: how early a block still turns the blow aside (a parry), times this.
+## far: how far his cuts reach, times this.
 ## shake: how much his cuts shake a commander's guard, times this.
 const ARMS := {
 	"talwar": {"slot": "sword", "name": "Pratap's talwar", "line": "The sword he rode out with", "mesh": "_weapon_"},
@@ -18,6 +19,8 @@ const ARMS := {
 		"tire": 0.85, "from": "_weapon_", "ask": "Take up his sword"},
 	"khan_gurz": {"slot": "sword", "name": "Abdullah Khan's gurz", "line": "Heavy head: breaks a guard 15% sooner", "mesh": "_gurz_",
 		"shake": 1.15, "head": true, "from": "_weapon_", "ask": "Take up his mace"},
+	"sardar_tabar": {"slot": "sword", "name": "The Sardar's tabar", "line": "An axe on a long shaft: cuts reach 12% farther", "mesh": "_tabar_",
+		"far": 1.12, "head": true, "from": "_weapon_", "ask": "Take up his axe"},
 	"dhal": {"slot": "shield", "name": "Pratap's dhal", "line": "The shield he rode out with", "mesh": "_shield_"},
 	"kiladar_dhal": {"slot": "shield", "name": "The Kiladar's gilt dhal", "line": "Well made: blocks tire him 15% less", "mesh": "_gilt_",
 		"block": 0.85, "from": "_shield_", "ask": "Take up his shield"},

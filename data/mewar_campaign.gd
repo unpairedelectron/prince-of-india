@@ -64,13 +64,25 @@ const STOPS := [
 			["HISTORICAL RECORD", "South of them lay Udaipur, beside the lake. His father, Udai Singh, had founded the city; Mewar lost it after Haldighati."],
 			["GAMEPLAY - FICTIONAL", "The streets are watched. The water is not. At first light the boats push off."],
 		]},
-	{"id": "chavand", "line": "The last capital", "name": "Chavand", "at": Vector2(73.810, 24.188), "holder": "", "when": "To 1597",
-		"scene": "", "tag": "HISTORICAL RECORD",
-		"text": "The last capital. Pratap ruled from here until his death in 1597."},
+	{"id": "chavand", "line": "The last capital", "name": "Chavand", "at": Vector2(73.810, 24.188), "holder": "", "when": "December 1584",
+		"scene": "res://scenes/side/chavand.tscn", "prize": "sardar_tabar", "go": "Ride by night", "again": "Ride again",
+		"tag": "HISTORICAL RECORD  (the ride, the pass and the duel: FICTIONAL)",
+		"text": "Akbar has sent Jagannath Kachhwaha to take Pratap at last. Light the beacons, bring the villages in, and hold the pass.",
+		"won": "The army that came for him went home without him. Chavand was his capital until he died there in January 1597.",
+		"army": "With you to the end: Amar Singh, the Bhil archers, and all who have marched here from Haldighati.",
+		"tale": [
+			["HISTORICAL RECORD", "In December 1584 Akbar sent one more army into Mewar. Jagannath Kachhwaha of Amber led it. For about a year it hunted the Rana through the hills."],
+			["HISTORICAL RECORD", "In those years Pratap took Chavand, far in the south, among the wooded hills of Chappan, and made it his capital."],
+			["GAMEPLAY - FICTIONAL", "The vanguard comes by night, ahead of the rest. On the ridge stand three beacons, and nobody has lit them yet."],
+		]},
 ]
 
 ## The page after the last chapter.
-const EPILOGUE := {"id": "epilogue", "name": "", "when": "", "poster": "udaipur", "go": "Close the book", "tale": []}
+const EPILOGUE := {"id": "epilogue", "name": "He never bowed", "when": "Mewar, 1572 - 1597", "poster": "home", "go": "Close the book", "tale": [
+	["HISTORICAL RECORD", "Pratap died at Chavand in January 1597, fifty-six years old. Most of Mewar was his again; Chittor was not. In some twenty-five years as Maharana he never once went to the emperor's court."],
+	["HISTORICAL RECORD", "Amar Singh fought on for eighteen years. The peace he made with Jahangir in 1615 left the Maharana free of attending the court himself."],
+	["HISTORICAL RECORD", "In 1605 a painter at Chavand finished a set of pictures of music, the Chavand Ragamala. It has outlived the palace."],
+]}
 
 ## On the map, but never won.
 const CHITTOR := {"id": "chittor", "name": "Chittor", "at": Vector2(74.640, 24.883), "holder": "mughal", "when": "Lost in 1568",
@@ -101,6 +113,11 @@ static func next_index() -> int:
 		elif ahead < 0:
 			ahead = i
 	return ahead
+
+
+## Every chapter is won: the last page can be read.
+static func finished() -> bool:
+	return STOPS.all(func(s): return won(s.id))
 
 
 ## The farthest stop won, or -1.

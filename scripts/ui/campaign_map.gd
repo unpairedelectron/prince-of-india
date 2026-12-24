@@ -93,6 +93,8 @@ func _standing() -> String:
 		n += int(MewarCampaign.won(s.id))
 	if n == 0:
 		return "The Rana has bowed to no one. Ride out."
+	if MewarCampaign.finished():
+		return "Mewar is his again, all but Chittor."
 	return "Your banner flies at %d of %d places" % [n, MewarCampaign.STOPS.size()]
 
 
@@ -151,6 +153,11 @@ func choose(i: int) -> void:
 		var on := MewarCampaign.after(i) if is_won else -1
 		if on >= 0:                    # the march goes on: from a won place straight to the next chapter
 			go = UiKit.button("Next:  %d.  %s" % [on + 1, places[on].name], func(): Chronicle.open(places[on].id), 0)
+			go.name = "Next"
+			go.add_theme_stylebox_override("normal", UiKit.theme().get_stylebox("hover", "Button"))
+			_box.add_child(go)
+		elif is_won and i == MewarCampaign.STOPS.size() - 1 and MewarCampaign.finished():
+			go = UiKit.button("Read the last page", func(): Chronicle.open("epilogue"), 0)
 			go.name = "Next"
 			go.add_theme_stylebox_override("normal", UiKit.theme().get_stylebox("hover", "Button"))
 			_box.add_child(go)

@@ -11,6 +11,13 @@ signal stumbled
 signal landed
 signal refused(times: int)
 
+## Another horse on the same bones: what its coat, its cloths, its mane and its brass are multiplied by.
+## The bay is the horse Pratap rides after Chetak; the black belongs to the vanguard's commander.
+const COATS := {
+	"bay": {"coat": Color(0.42, 0.215, 0.125), "caparison": Color(0.50, 0.62, 0.95), "cloth": Color(0.55, 0.60, 0.80), "metal": Color(0.80, 0.72, 0.62), "hair_horse": Color(0.16, 0.12, 0.11)},
+	"black": {"coat": Color(0.125, 0.115, 0.125), "caparison": Color(1.0, 1.35, 0.55), "cloth": Color(0.80, 0.62, 0.30), "metal": Color(1.0, 0.95, 0.80), "hair_horse": Color(0.13, 0.12, 0.13)},
+}
+
 const GRAVITY := 22.0
 const JUMP_V := 8.2
 const SCALE := 0.48
@@ -18,6 +25,7 @@ const BACK_SPEED := 4.5
 ## Seconds from take-off to the top of the jump.
 const RISE := JUMP_V / GRAVITY
 
+var coat := ""                 ## "" is Chetak himself; else one of COATS (set before he is added)
 var dir := 1.0                 ## +1 gallops right, -1 left
 var target_speed := 0.0
 var speed := 0.0
@@ -62,6 +70,7 @@ func _ready() -> void:
 	_model.scale = Vector3.ONE * SCALE
 	add_child(_model)
 	PaintedLook.apply(_model)
+	recolour(_model, coat)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	for a in ["gallop", "walk", "idle", "idle2", "idle_headlow"]:
 		if _anim.has_animation(a):
@@ -69,6 +78,22 @@ func _ready() -> void:
 	_seat = _model.find_child("Seat", true, false)
 	_face()
 	_anim.play("idle")
+
+
+## Gives a freshly dressed copy of the model another horse's colours.
+static func recolour(model: Node3D, which: String) -> void:
+	if not COATS.has(which):
+		return
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var kind := mi.mesh.surface_get_material(i).resource_name.get_slice(".", 0)
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			if m == null or not COATS[which].has(kind):
+				continue
+			m = m.duplicate()
+			m.set_shader_parameter("albedo", COATS[which][kind])
+			mi.set_surface_override_material(i, m)
 
 
 func _face() -> void:
