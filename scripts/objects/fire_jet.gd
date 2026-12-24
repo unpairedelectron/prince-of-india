@@ -13,10 +13,14 @@ var _t := 0.0
 var _cool := {}
 
 
+var _light: PointLight2D
+
+
 func _ready() -> void:
 	add_to_group("firejet")
 	_t = phase * period
 	z_index = 3
+	_light = Fx.make_light(self, Vector2(0, -90), 320.0, Color(1.0, 0.55, 0.2), 0.0)
 
 
 func cycle() -> float:
@@ -39,6 +43,8 @@ func _physics_process(delta: float) -> void:
 	var was := is_burning()
 	_t += delta
 	TrapUtil.tick(_cool, delta)
+	if _light:
+		_light.energy = move_toward(_light.energy, 1.3 if is_burning() else (0.35 if cycle() < warn_frac and cycle() > warn_frac * 0.3 else 0.0), delta * 6.0)
 	if is_burning():
 		if not was:
 			Audio.sfx("crumble", 0.2, -6.0)

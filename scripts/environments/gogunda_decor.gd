@@ -7,8 +7,21 @@ var items: Array = []   # [{type, pos, ...}]
 var _t := 0.0
 
 
+var _lights: Array = []
+
+
+func _ready() -> void:
+	for it in items:
+		if it.type == "torch":
+			var l := Fx.make_light(self, it.pos + Vector2(0, -75), 280.0)
+			if l:
+				_lights.append(l)
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	for i in _lights.size():
+		_lights[i].energy = 0.85 + 0.12 * sin(_t * 13.0 + i * 1.7) + 0.06 * sin(_t * 29.0 + i)
 	queue_redraw()
 
 

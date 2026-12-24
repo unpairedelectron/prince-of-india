@@ -652,6 +652,7 @@ func take_hit(info: Dictionary) -> void:
 		dmg *= 0.5  # guard broken
 	if health.damage(dmg):
 		hurt_by.emit(src, dmg)
+		Fx.number(global_position + Vector2(0, -110), dmg, false, Color(1, 0.4, 0.35))
 		_set_combo(0)
 		Audio.sfx("hurt", 0.1, -2.0)
 		Fx.spark(global_position + Vector2(0, -55), Color(1, 1, 1), 6)

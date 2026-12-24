@@ -523,7 +523,10 @@ func take_hit(info: Dictionary) -> void:
 	var src = info.get("source")
 	last_hit_by_player = src is Player or (src != null and src.get("thrower") is Player)
 	last_hit_by_trap = src is SpikeTrap or src is PendulumBlade or src is FireJet or src is DartTrap or src is BoulderChase or src is FallingStones
+	var dealt := minf(float(info.get("damage", 10.0)), health.current)
 	health.damage(info.get("damage", 10.0))
+	if team == "imperial" and (src is Player or last_hit_by_trap or (src != null and src.get("thrower") is Player)):
+		Fx.number(global_position + Vector2(0, -110 * _size), dealt, info.get("heavy", false) and dealt >= 30.0)
 	if info.get("burn", 0.0) > 0.0:
 		_burn = maxf(_burn, info.burn)
 	if src is Player:
@@ -586,6 +589,9 @@ func _on_died() -> void:
 	collision_layer = 0
 	Audio.sfx("yield", 0.0, -2.0)
 	_burn = 0.0
+	if archetype == "champion":
+		Fx.slowmo(0.9, 0.25)
+		CameraRig.shake_global(12.0)
 	if team == "imperial":
 		Game.earn_coins(COINS.get(archetype, 2))
 		Meta.on_defeat(archetype, last_hit_by_player, last_hit_by_trap)

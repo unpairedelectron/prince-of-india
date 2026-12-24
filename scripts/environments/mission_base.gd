@@ -125,6 +125,18 @@ func _build_sky() -> void:
 	rect.stretch_mode = TextureRect.STRETCH_SCALE
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sky_layer.add_child(rect)
+	if Game.settings.get("effects", "high") == "high":
+		# bloom on fire, sparks and gold (works with the Compatibility renderer in 4.5)
+		var env := Environment.new()
+		env.background_mode = Environment.BG_CANVAS
+		env.glow_enabled = true
+		env.glow_intensity = 0.55
+		env.glow_bloom = 0.05
+		env.glow_hdr_threshold = 0.85
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+		var we := WorldEnvironment.new()
+		we.environment = env
+		add_child(we)
 	_grade_node = CanvasModulate.new()
 	_grade_node.color = grade
 	add_child(_grade_node)

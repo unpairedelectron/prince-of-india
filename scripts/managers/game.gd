@@ -33,6 +33,7 @@ var settings := {
 	"sfx_volume": 0.9,
 	"touch_controls": "auto",   # auto / on / off
 	"difficulty": "normal",     # easy / normal / hard
+	"effects": "high",          # high (lights, bloom) / low (older phones)
 }
 
 ## Player-facing difficulty. Applied to enemies (Soldier.apply_tier), hazards and
