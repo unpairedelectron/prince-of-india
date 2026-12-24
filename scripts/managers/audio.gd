@@ -7,6 +7,17 @@ const MUSIC_DIR := "res://assets/audio/music/"
 const POOL_SIZE := 10
 ## Sounds not recorded yet: played with the nearest one we have.
 const STAND_IN := {}
+## The pieces (tools/audio_pipeline/build_music.py). Those listed with true have
+## a second layer, <name>_fight.ogg, that joins when blades are out.
+const PIECES := {"mewar": false, "ghati": true, "dawn": true, "duel": true, "farewell": false}
+## What the older 2D missions ask for, and what they get now.
+const OLD_NAMES := {"gogunda_theme": "mewar", "ride_theme": "ghati", "battle_theme": "ghati", "boss_theme": "duel",
+	"night_theme": "farewell", "jhansi_theme": "dawn", "assam_theme": "dawn", "sahyadri_theme": "ghati"}
+const MUSIC_DB := -4.0
+const FADE_IN := 2.2
+const FADE_OUT := 1.8
+const FIGHT_RISE := 1.4             ## seconds for the battle layer to come in,
+const FIGHT_FALL := 5.0             ## and to die away
 
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -14,7 +25,11 @@ var _cache := {}
 var _warned := {}
 var _takes := {}                     ## sound name -> its takes (name_1.ogg, name_2.ogg ...)
 var _last := {}
-var _music: AudioStreamPlayer
+var piece := ""                      ## what is playing
+var _decks: Array = []               ## [{base, fight, gain, up}] two, so that one piece can fade into the next
+var _deck := 0
+var _want := 0.0                     ## how much of the battle layer is called for
+var _heat := 0.0                     ## and how much is heard
 var _ambience: AudioStreamPlayer
 var _river: AudioStreamPlayer
 
@@ -25,8 +40,11 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_pool.append(p)
-	_music = AudioStreamPlayer.new()
-	add_child(_music)
+	for i in 2:
+		var d := {"base": AudioStreamPlayer.new(), "fight": AudioStreamPlayer.new(), "name": "", "gain": 0.0, "up": false}
+		add_child(d.base)
+		add_child(d.fight)
+		_decks.append(d)
 	_ambience = AudioStreamPlayer.new()
 	add_child(_ambience)
 	_river = AudioStreamPlayer.new()
@@ -76,8 +94,64 @@ func sfx(sound_name: String, pitch_jitter := 0.08, volume_db := 0.0, pitch := 1.
 	p.play()
 
 
+## Changes the music: the piece that is playing dies away under the new one.
 func play_music(track: String) -> void:
-	_play_loop(_music, MUSIC_DIR + track + ".ogg", Game.settings.music_volume, -6.0)
+	track = OLD_NAMES.get(track, track)
+	if track == piece:
+		return
+	if _decks[_deck].name == track and _decks[_deck].base.playing:
+		_decks[_deck].up = true       # still dying away, as from the menu to the map: it comes back
+		piece = track
+		return
+	var s := _load(MUSIC_DIR + track + ".ogg")
+	if s == null:
+		return
+	piece = track
+	_want = 0.0
+	_heat = 0.0
+	_decks[_deck].up = false
+	_deck = 1 - _deck
+	var d: Dictionary = _decks[_deck]
+	d.name = track
+	d.gain = 0.0
+	d.up = true
+	d.base.stream = s
+	d.fight.stop()
+	d.fight.stream = _load(MUSIC_DIR + track + "_fight.ogg") if PIECES.get(track, false) else null
+	for p: AudioStreamPlayer in [d.base, d.fight]:
+		if p.stream is AudioStreamOggVorbis:
+			(p.stream as AudioStreamOggVorbis).loop = true
+	_mix(0.0)
+	d.base.play()                     # both in the same frame, so the layers keep step
+	if d.fight.stream:
+		d.fight.play()
+
+
+## How hard the fighting is, 0 to 1: the battle layer follows it, slowly.
+func tension(k: float) -> void:
+	_want = clampf(k, 0.0, 1.0)
+
+
+func _process(delta: float) -> void:
+	_mix(delta)
+
+
+func _mix(delta: float) -> void:
+	_heat = move_toward(_heat, _want, delta / (FIGHT_RISE if _want > _heat else FIGHT_FALL))
+	for d in _decks:
+		if not d.base.playing and not d.up:
+			continue
+		d.gain = move_toward(d.gain, 1.0 if d.up else 0.0, delta / (FADE_IN if d.up else FADE_OUT))
+		if d.gain <= 0.0 and not d.up:
+			d.base.stop()
+			d.fight.stop()
+			continue
+		var k: float = sqrt(d.gain) * Game.settings.music_volume
+		d.base.volume_db = MUSIC_DB + linear_to_db(maxf(k * (1.0 - 0.2 * _heat), 0.0001))
+		if d.up or not d.fight.playing:
+			d.fight.volume_db = MUSIC_DB + linear_to_db(maxf(k * _heat, 0.0001))
+		else:
+			d.fight.volume_db = minf(d.fight.volume_db, MUSIC_DB + linear_to_db(maxf(k, 0.0001)))
 
 
 func play_ambience(track: String) -> void:
@@ -85,7 +159,10 @@ func play_ambience(track: String) -> void:
 
 
 func stop_all_loops() -> void:
-	_music.stop()
+	piece = ""
+	_want = 0.0
+	for d in _decks:
+		d.up = false                 # the music dies away by itself
 	_ambience.stop()
 	_river.stop()
 
@@ -115,7 +192,6 @@ func _play_loop(player: AudioStreamPlayer, path: String, vol: float, base_db: fl
 
 
 func apply_volumes() -> void:
-	if _music:
-		_music.volume_db = -6.0 + linear_to_db(maxf(Game.settings.music_volume, 0.001))
+	_mix(0.0)
 	if _ambience:
 		_ambience.volume_db = -10.0 + linear_to_db(maxf(Game.settings.sfx_volume, 0.001))

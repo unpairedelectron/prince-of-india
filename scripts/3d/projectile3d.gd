@@ -28,12 +28,12 @@ var _t := 0.0
 var _mesh: Node3D
 
 
-static func fire(parent: Node, k: String, from: Vector3, v: Vector3, dmg: float, by: Node3D) -> Projectile3D:
+static func fire(parent: Node, k: String, from: Vector3, v: Vector3, dmg: float, by: Node) -> Projectile3D:
 	var p := Projectile3D.new()
 	p.kind = k
 	p.vel = v
 	p.damage = dmg
-	p.shooter = by
+	p.shooter = by as Node3D
 	match k:
 		"ball": p.gravity = 2.0; p.drag = 0.0; p.life = 1.5
 		"chakram": p.gravity = 0.0; p.life = 2.4
@@ -169,6 +169,9 @@ func _on_contact(r: Dictionary) -> void:
 	var c: Object = r.collider
 	var pos: Vector3 = r.position
 	var dir := vel.normalized()
+	if (c as Node).is_in_group("unseen"):        # a wall only the fighters feel
+		global_position = pos + dir * 0.05
+		return
 	if has_meta("spent"):
 		if c is Hero3D or c is Foe3D:
 			global_position = pos + dir * 0.4   # tumble past bodies
@@ -217,22 +220,63 @@ func _on_contact(r: Dictionary) -> void:
 	_stop_in(null, pos)
 
 
-## Arrow lodges where it struck (and rides along with a foe it hit).
+## Arrow lodges where it struck: in a man it is pinned to his body, so it goes
+## down with him. It does not stay long.
 func _stop_in(body: Node, pos: Vector3) -> void:
 	if kind != "arrow":
 		queue_free()
 		return
 	_done = true
-	global_position = pos + vel.normalized() * 0.12
-	if body and body is Node3D and not body is Hero3D:
-		var keep := global_transform
-		get_parent().remove_child(self)
-		body.add_child(self)
-		global_transform = keep
-	elif body is Hero3D:
+	if body is Hero3D:
 		queue_free()
 		return
-	get_tree().create_timer(8.0, false).timeout.connect(queue_free)
+	if body is Foe3D:
+		_pin(body, pos)
+	else:
+		global_position = pos + vel.normalized() * 0.12
+	var tw := create_tween()
+	tw.tween_interval(2.5 if body else 4.0)
+	tw.tween_property(_mesh, "scale", Vector3.ONE * 0.01, 0.35)
+	tw.tween_callback(queue_free)
+
+
+## The bones an arrow can lodge in.
+const FLESH := ["Hips", "LowerBack", "Spine", "Spine1", "Neck", "LeftArm", "RightArm", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg"]
+
+## Into the part of him nearest its path, the head at the bone, half the shaft outside.
+func _pin(man: Foe3D, pos: Vector3) -> void:
+	var sk := man._model.find_children("*", "Skeleton3D", true, false).front() as Skeleton3D
+	if sk == null:
+		queue_free()
+		return
+	var dir := vel.normalized()
+	var best := -1
+	var gap := INF
+	var depth := 0.0
+	for n in FLESH:
+		var i := sk.find_bone(n)
+		if i < 0:
+			continue
+		var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(i).origin
+		var d := (at - pos).dot(dir)
+		var off := at.distance_to(pos + dir * d)
+		if off < gap:
+			gap = off
+			best = i
+			depth = d
+	if best < 0:
+		queue_free()
+		return
+	global_position = pos + dir * (depth - 0.38)
+	var keep := global_transform
+	var hold := BoneAttachment3D.new()
+	hold.bone_idx = best
+	sk.add_child(hold)
+	hold.global_transform = sk.global_transform * sk.get_bone_global_pose(best)
+	get_parent().remove_child(self)
+	hold.add_child(self)
+	global_transform = keep
+	tree_exited.connect(hold.queue_free)
 
 
 ## Knocked aside by a shield: tumbles away and falls.

@@ -345,7 +345,9 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 	PaintedLook.apply(f._model)
 	if arch != "captain":            # several at once: only Bahlol gets every fold of his coat
 		for mi in f._model.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).lod_bias = 0.6
+			(mi as MeshInstance3D).lod_bias = 0.6 if arch == "brute" else 0.42
+			if not String(mi.name).contains("cloth"):          # the coat throws the shadow
+				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return f
 
 
@@ -411,11 +413,36 @@ func _process(delta: float) -> void:
 	if hero.global_position.y < -12.0 and hero.state != Hero3D.S.DEAD:
 		_on_hero_died()
 	_spawn_near(hx)
+	_score(hx, delta)
 	if sky and cam:
 		# horizon at the picture's foot; stays centred behind the camera's view
 		_sky_card.global_position = Vector3(cam.global_position.x, cam.global_position.y + 265.0, cam.global_position.z - 850.0)
 		sky.set_shader_parameter("scroll", 0.06 + cam.global_position.x * 0.00022)
 	tick(delta)
+
+
+## The music follows the fighting: a man or two brings the drums in softly, a
+## crowd brings them in full. In a duel they grow as his opponent weakens.
+var _score_t := 0.0
+
+func _score(hx: float, delta: float) -> void:
+	_score_t -= delta
+	if _score_t > 0.0:
+		return
+	_score_t = 0.25
+	var k := 0.0
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		if not f.alive():
+			continue
+		if f.archetype == "captain":           # wherever he stands: the arena is theirs
+			if Audio.piece == "duel":
+				k = maxf(k, clampf(1.15 - f.hp / f.max_hp, 0.15, 1.0))
+		elif absf(f.global_position.x - hx) < 11.0 and f.state != Foe3D.S.IDLE:
+			k += 0.4
+	for b in get_tree().get_nodes_in_group("war_band"):
+		if b.may_help:
+			k += 0.25 * b.in_fight()
+	Audio.tension(k)
 
 
 ## Override for per-frame level logic.

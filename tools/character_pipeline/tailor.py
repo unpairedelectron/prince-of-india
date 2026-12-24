@@ -41,6 +41,14 @@ R = {
     # Mewar's own: ivory and saffron against the Mughals' rust and steel, so a glance tells friend from foe
     "mewar": dict(robe=(0.66, 0.60, 0.48), trim=(0.45, 0.05, 0.035), pants=(0.44, 0.36, 0.25), sash=(0.50, 0.055, 0.04), boots=(0.15, 0.075, 0.04),
         head="turban", turban=(0.82, 0.36, 0.05), band=(0.45, 0.05, 0.035), plate=None, cloak=None, face="moustache", brocade=False, shield=(0.085, 0.045, 0.032), keep=0.34),
+    # Hakim Khan Sur, who led Pratap's vanguard at Haldighati: ivory coat, breastplate, saffron cloak, white pagri
+    "hakim": dict(robe=(0.60, 0.55, 0.44), trim=GOLD, pants=(0.36, 0.30, 0.22), sash=(0.80, 0.34, 0.05), boots=(0.13, 0.065, 0.04),
+        head="pagri", turban=(0.78, 0.73, 0.62), band=(0.80, 0.34, 0.05), plate=(0.34, 0.33, 0.34), cloak=(0.74, 0.29, 0.04), face="beard",
+        brocade=True, shield=(0.09, 0.05, 0.035), keep=0.42),
+    # Kunwar Amar Singh, Pratap's son, at Dewair: ivory and crimson, a crimson pagri
+    "amar": dict(robe=(0.68, 0.62, 0.50), trim=(0.52, 0.06, 0.04), pants=(0.70, 0.64, 0.53), sash=(0.82, 0.36, 0.05), boots=(0.17, 0.085, 0.045),
+        head="pagri", turban=(0.56, 0.05, 0.045), band=GOLD, plate=(0.45, 0.36, 0.20), cloak=(0.52, 0.045, 0.04), face="moustache",
+        brocade=True, shield=(0.10, 0.055, 0.04), keep=0.42),
     # a Bhil archer: short turmeric tunic, indigo headcloth, no armour and no shield
     "bhil": dict(robe=(0.56, 0.36, 0.09), trim=(0.40, 0.06, 0.04), pants=(0.40, 0.32, 0.21), sash=(0.42, 0.06, 0.04), boots=(0.20, 0.11, 0.065),
         head="turban", turban=(0.07, 0.10, 0.22), band=(0.42, 0.06, 0.04), plate=None, cloak=None, face="moustache", brocade=False, shield=None, keep=0.34, skirt=.13),

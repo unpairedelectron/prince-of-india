@@ -2,20 +2,24 @@ class_name WarBand
 extends Node
 ## The men who march with the hero, and the other fights of the battle.
 ##   follow():  comrades keep station just behind the lane; archers behind them
+##   command(): their leader; he walks in front and is first into a fight
 ##   rival():   a Mughal waiting up the road for one of the comrades
 ##   pair():    two men already fighting as the hero comes up
-## The hero's own opponents stay his: a comrade steps in only when several come
-## at once, and then he draws one of them off the lane into a fight of his own.
+## The man nearest the hero is his; his comrades take on the others, each in a
+## fight of his own beside the lane. In a duel they stand back (may_help).
 ## Everybody is made when he is needed and removed when he is out of sight.
 
 const AHEAD := 30.0              ## men are made this far up the road
 const BEHIND := 26.0             ## and gone this far behind
 const STATION := [Vector2(-1.7, -1.35), Vector2(-3.0, -2.1), Vector2(-0.5, -2.35), Vector2(-4.1, -2.9), Vector2(-5.1, -2.2),
 	Vector2(-6.0, -1.5), Vector2(-6.7, -2.8), Vector2(-7.6, -2.1)]
-const HELP_EVERY := 5.0
+const HELP_EVERY := 0.55         ## they do not all start forward at the same instant
+const SEEK := 13.0               ## how far up the road they see a man coming for them
+const LEAD := Vector2(1.7, -1.5) ## the commander walks in front
 
 var level: SideLevel
 var men: Array[Warrior] = []     ## who marches with him
+var leader: Warrior              ## their commander: first into every fight
 var following := false
 var may_help := true             ## may draw a man off the hero
 var back := 0.0                  ## they stand this much farther from the lane
@@ -26,6 +30,7 @@ var _rivals: Array = []          ## [x, z, model, Warrior or null, done]
 var _pairs: Array = []           ## [x, z, enemy, blows, spawned, Clash or null]
 var _help_t := 2.0
 var _bow_t := 1.0
+var _depth := 0
 var _loose: Array[Warrior] = []  ## winners and others not marching, to be cleared
 
 
@@ -33,6 +38,13 @@ func recruit(model: String, at: Vector2) -> Warrior:
 	var w := Warrior.enlist(level, model, at)
 	men.append(w)
 	return w
+
+
+## Our commander. He is one of the men, but goes ahead of them.
+func command(model: String, at: Vector2) -> Warrior:
+	leader = recruit(model, at)
+	leader._model.scale = Vector3.ONE * 1.04
+	return leader
 
 
 func rival(x: float, z := -1.9, model := "paidal") -> void:
@@ -70,7 +82,7 @@ func in_fight() -> int:
 
 
 func _spot(i: int, hx: float) -> Vector2:
-	var s: Vector2 = STATION[i % STATION.size()]
+	var s: Vector2 = LEAD if men[i] == leader and may_help else STATION[i % STATION.size()]
 	var x := hx + s.x
 	if x > limit + s.x * 0.45:
 		x = limit + s.x * 0.45
@@ -80,6 +92,10 @@ func _spot(i: int, hx: float) -> Vector2:
 ## In the rocks they squeeze in close behind the lane.
 func _room(x: float, z: float) -> float:
 	return maxf(z, -1.15 if absf(z) < 2.2 else -1.5) if x > narrow.x and x < narrow.y else z
+
+
+func _ready() -> void:
+	add_to_group("war_band")
 
 
 func _physics_process(delta: float) -> void:
@@ -117,7 +133,11 @@ func _march(hx: float) -> void:
 				w.halt()
 				w.face(1.0)
 			else:
-				w.go(to, 6.2 if absf(off.x) > 5.0 else (4.4 if absf(off.x) > 1.6 else Warrior.WALK))
+				var far := absf(off.x)
+				var pace := 6.2 if far > 5.0 else (5.2 if far > 1.6 else Warrior.WALK)
+				if w == leader and off.x > 0.8:          # he will not be found behind
+					pace = 7.4 if far > 1.6 else 6.0
+				w.go(to, pace)
 		else:
 			w.face(1.0)
 
@@ -182,37 +202,76 @@ func _stage_rivals(hx: float) -> void:
 			Clash.between(c, w, Vector2(x, _room(x, r[1])), randi_range(4, 6))
 
 
-## Several at once are on the hero: a comrade takes one of them on.
+## A battle, not a duel: the nearest man is the hero's, and his comrades go for
+## the rest as soon as they come. The commander goes first and does not take long
+## over it. Nobody takes a man the hero has already struck, nor a brute.
 func _help(delta: float, hx: float) -> void:
 	_help_t -= delta
 	if _help_t > 0.0 or level.hero.mount:
 		return
+	_help_t = 0.25
 	var near: Array[Foe3D] = []
 	for f: Foe3D in get_tree().get_nodes_in_group("foe3d"):
-		if f.alive() and absf(f.global_position.x - hx) < 8.0:
+		if f.alive() and f.global_position.x - hx < SEEK and hx - f.global_position.x < 9.0:
 			near.append(f)
-	if near.size() < 3:
+	if near.size() < 2:
 		return
 	near.sort_custom(func(p, q): return absf(p.global_position.x - hx) < absf(q.global_position.x - hx))
-	for i in range(near.size() - 1, 0, -1):
-		var f := near[i]
-		if f.ranged or f.archetype not in ["minion", "soldier"] or f.state != Foe3D.S.CHASE or absf(f.global_position.x - hx) < 2.6:
+	near.pop_front()
+	var c := leader if is_instance_valid(leader) and leader in men and leader.free_to_fight() and leader._holding <= 0.0 else null
+	for f in near:
+		if f.ranged or f.archetype not in ["minion", "soldier"] or f.state not in [Foe3D.S.CHASE, Foe3D.S.IDLE] or not is_nan(f.errand) \
+				or f.hp < f.max_hp or absf(f.global_position.x - hx) < 2.0:
 			continue
-		var c := _nearest_free(f.global_position.x)
+		if c == null:
+			c = _nearest_free(f.global_position.x)
 		if c == null:
 			return
 		_help_t = HELP_EVERY
-		helped += 1
-		var w := Warrior.enlist(level, "paidal" if f.archetype == "minion" else "sipahi", Vector2(f.global_position.x, f.global_position.z), signf(hx - f.global_position.x))
-		w._model.scale = f._model.scale
-		w.play(f._anim.current_animation)
-		w._anim.seek(f._anim.current_animation_position, true)
-		f.remove_from_group("foe3d")
-		f.queue_free()
-		_loose.append(w)
-		var x := w.foot.x + (0.7 if w.foot.x > hx else -0.7)
-		Clash.between(c, w, Vector2(x, _room(x, -1.9)), randi_range(3, 5))
+		_take_on(c, f, hx)
 		return
+
+
+## He leaves the hero's lane for a fight beside it.
+func _take_on(c: Warrior, f: Foe3D, hx: float) -> void:
+	helped += 1
+	var small := f.archetype == "minion"
+	var w := Warrior.enlist(level, "paidal" if small else "sipahi", Vector2(f.global_position.x, f.global_position.z), signf(hx - f.global_position.x))
+	w._model.scale = f._model.scale
+	w.hp = f.hp
+	w.play(f._anim.current_animation)
+	w._anim.seek(f._anim.current_animation_position, true)
+	f.remove_from_group("foe3d")
+	f.queue_free()
+	_loose.append(w)
+	# they meet part of the way, each pair at its own depth
+	_depth = (_depth + 1) % 3
+	var x := clampf(lerpf(c.foot.x, w.foot.x, 0.55), minf(c.foot.x, w.foot.x) + 0.7, maxf(c.foot.x, w.foot.x) - 0.7) if absf(c.foot.x - w.foot.x) > 1.6 else w.foot.x + 0.7 * signf(w.foot.x - c.foot.x + 0.01)
+	for o in men:                    # not on top of the fight next to it
+		if o != c and is_instance_valid(o) and o.clash and absf(o.clash.where.x - x) < 1.9:
+			x = o.clash.where.x + 2.1 * signf(x - o.clash.where.x + 0.01)
+	x = minf(x, limit)
+	var blows := randi_range(0, 1) if small else randi_range(2, 3)
+	if c != leader:
+		blows = randi_range(2, 4) if small else randi_range(4, 6)
+	Clash.between(c, w, Vector2(x, _room(x, -1.45 - _depth * 0.55)), blows)
+
+
+## The hero's own blade reaches into a fight beside him: whoever is losing it
+## there does not get up.
+func cut_by(hero: Hero3D, reach: float, dmg: float, heavy: bool) -> bool:
+	var best: Warrior = null
+	var ahead := signf(hero.forward().x)
+	for w in _loose:
+		if not is_instance_valid(w) or w.side == "mewar" or w.fallen or w.clash == null or w.clash._phase == Clash.B.MEET or w.foot.y < -2.8:
+			continue
+		var d: float = (w.foot.x - hero.global_position.x) * ahead
+		if d > 0.1 and d < reach + 0.3 and (best == null or d < (best.foot.x - hero.global_position.x) * ahead):
+			best = w
+	if best == null:
+		return false
+	best.clash.struck(best, dmg, heavy, ahead)
+	return true
 
 
 func _stage_pairs(hx: float) -> void:

@@ -136,7 +136,7 @@ func _ready() -> void:
 	check("the ram struck on time", blows.n >= 5, str(blows.n))
 	check("the gate gives way and he goes in", lv._phase == "yard" and hero.global_position.x > Dewair.YARD.x and hero.is_physics_processing())
 	check("on the lane again", absf(hero.global_position.z) < 0.01)
-	check("his six men are with him", lv.band.men.size() == 6 and lv.band.men.all(func(w): return absf(w.foot.x - hero.global_position.x) < 12.0), str(lv.band.men.size()))
+	check("his son and three men are with him", lv.band.men.size() == 4 and lv.band.leader in lv.band.men and lv.band.men.all(func(w): return absf(w.foot.x - hero.global_position.x) < 12.0), str(lv.band.men.size()))
 	await frames(120)
 	check("he can move", hero.input_enabled)
 
@@ -171,7 +171,7 @@ func _ready() -> void:
 	check("nobody is left on the gallery", lv.wall_men.all(func(w): return not is_instance_valid(w) or w.fallen))
 	boss.take_hit({"damage": 9999.0, "dir": Vector3(1, 0, 0)})
 	var laid := 0
-	for i in 1200:
+	for i in 2200:
 		await get_tree().physics_frame
 		laid = maxi(laid, lv.garrison.filter(func(w): return is_instance_valid(w) and w._laid != null).size())
 		if lv._done:

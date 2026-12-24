@@ -18,6 +18,8 @@ const GALLERY := [
 	["Lachit Borphukan", "HISTORICAL RECORD", "Commander of the Ahom kingdom of Assam (1622-1672). He recovered Guwahati in 1667 and defeated a much larger Mughal force on the Brahmaputra at Saraighat in 1671."],
 	["The Ahom kingdom", "HISTORICAL RECORD", "A kingdom in the Brahmaputra valley that lasted nearly six hundred years (1228-1826) and repeatedly turned back invasions from the west."],
 	["The men beside Pratap", "HISTORICAL RECORD", "Accounts of Haldighati place Bhil archers and an Afghan contingent under Hakim Khan Sur in Mewar's army, beside Pratap's own men."],
+	["Hakim Khan Sur", "HISTORICAL RECORD", "An Afghan commander in Mewar's service. He led the vanguard at Haldighati and died in the battle. His look and what he does in the game are invented."],
+	["Kunwar Amar Singh", "TRADITIONAL ACCOUNT", "Pratap's eldest son, Maharana after him from 1597. Several accounts give him one wing of the army at Dewair in 1582; we have not found this in a scholarly source yet. His look and what he does in the game are invented."],
 	["Bahlol Khan's men", "GAMEPLAY - FICTIONAL", "In this game some of Bahlol Khan's men lay down their swords and join Pratap. No record of that is known to us. The soldiers who march with him here are invented."],
 	["Arms taken in battle", "GAMEPLAY - FICTIONAL", "The tegha, a broad curved sword, and the dhal, a round shield, are real kinds of Indian arms. The two that Pratap takes from his beaten opponents in this game, and what they do for him, are invented."],
 	["About this game", "GAMEPLAY - FICTIONAL", "Level layouts, traps, ordinary soldiers and the way every duel is fought are invented. These were wars between kingdoms and empires, with people of many communities on every side; no opponent in the game stands for a faith or a people."],
@@ -145,7 +147,7 @@ func _ready() -> void:
 			Haldighati.start_at = "duel" if asked.has("duel") else ""
 			_play_haldighati.call_deferred()
 			return
-	Audio.play_music("gogunda_theme")
+	Audio.play_music("mewar")
 	if CrashGuard.previous_crashed and not CrashGuard.has_meta("told"):
 		CrashGuard.set_meta("told", true)
 		_greeted = true

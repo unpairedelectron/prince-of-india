@@ -155,6 +155,25 @@ func _blow() -> void:
 	_to.foot.x += dir * 0.14
 
 
+## The hero's blade comes into it from outside.
+func struck(w: Warrior, dmg: float, heavy: bool, dir: float) -> void:
+	if _phase == B.END or w != b:
+		return
+	w.hp -= dmg
+	Combat3D.impact(w.global_position + Vector3(-dir * 0.2, 1.25, 0.2), Vector3(-dir, 0, 0))
+	Audio.sfx("hit", 0.1, -7.0)
+	if w.hp <= 0.0:
+		w.clash = null
+		w.fall(heavy, dir)
+		_end()
+		return
+	beats = 0                        # he will not stand much longer
+	w.act("hit", 0.04, 1.0)
+	w.foot.x += dir * 0.25
+	_from = a
+	_next(0.35)
+
+
 func _end() -> void:
 	_phase = B.END
 	var w := a if is_instance_valid(a) and not a.fallen else null

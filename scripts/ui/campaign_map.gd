@@ -84,7 +84,7 @@ func _ready() -> void:
 	if _fresh >= 0:
 		_raise_banner()
 	_wash()
-	Audio.play_music("gogunda_theme")
+	Audio.play_music("mewar")
 
 
 func _standing() -> String:

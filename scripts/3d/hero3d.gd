@@ -60,6 +60,7 @@ var _hurt_len := 0.35
 var _swordsman := false            ## the model has the sword clips (slash, block, roll, ...)
 signal struck(power: float)
 var _struck: Array = []            ## what this swing has already touched
+var _helped := false               ## this cut has been offered to the men fighting beside him
 var _last_blade: Array = []        ## where the blade was a moment ago
 var _bite := 0.0
 var contacts := 0                  ## swings the blade itself landed (for tests)
@@ -333,6 +334,7 @@ func _go(s: S) -> void:
 	_t = 0.0
 	_hit_done = false
 	_struck.clear()
+	_helped = false
 	_last_blade = []
 	_bite = 0.0
 
@@ -578,6 +580,11 @@ func _sweep() -> void:
 					break
 			if state not in [S.ATTACK, S.HEAVY]:
 				return                        # thrown back by a clash
+		if not mount and _t >= _cut.hit and not _helped:
+			_helped = true                    # and into the fight beside him
+			for b in get_tree().get_nodes_in_group("war_band"):
+				if b.cut_by(self, _cut.reach, _cut.dmg * _cut_k, _cut.heavy):
+					_feel(0.05, 2.0, 20)
 		for o in get_tree().get_nodes_in_group("choppable"):
 			var d: Vector3 = o.global_position - global_position
 			if o in _struck or mount or absf(d.x) > _cut.reach or d.x * forward().x < 0.0:

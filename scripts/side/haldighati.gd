@@ -258,11 +258,13 @@ func _khan_men() -> void:
 	_khan_posts.clear()
 
 
-## Three swordsmen and two Bhil archers climb the ghati behind him.
+## Hakim Khan Sur, two swordsmen and a Bhil archer climb the ghati with him.
+## That he led Pratap's vanguard is record; what he does here is the game's.
 func _muster(x: float) -> void:
 	if not band.men.is_empty():
 		return
-	for i in 5:
+	band.command("hakim", Vector2(x + 1.0, WarBand.LEAD.y))
+	for i in range(1, 4):
 		band.recruit("mewar" if i < 3 else "bhil", Vector2(x - i * 1.5, WarBand.STATION[i].y))
 	band.following = true
 
@@ -353,12 +355,11 @@ func _act1() -> void:
 # ------------------------------------------------------------------ act 2: the ghati
 
 func _act2() -> void:
-	for p in [[318.0, "minion"], [321.0, "minion"], [324.0, "soldier"], [327.0, "minion"]]:
+	# many small men: Pratap has the nearest, his comrades the rest
+	for p in [[313.0, "minion"], [315.5, "minion"], [317.0, "soldier"], [318.5, "minion"], [326.0, "minion"], [327.5, "minion"], [329.0, "soldier"], [330.5, "minion"],
+			[352.0, "minion"], [354.0, "minion"], [360.0, "minion"], [362.0, "soldier"], [366.0, "archer"],
+			[382.0, "minion"], [384.0, "minion"], [386.0, "soldier"], [388.0, "minion"], [392.0, "brute"], [394.5, "minion"], [396.0, "minion"]]:
 		foe_later(p[1], p[0], y(p[0]))
-	foe_later("archer", 366.0, 1.2)
-	foe_later("soldier", 362.0, 1.2)
-	foe_later("soldier", 386.0, 0.0)
-	foe_later("brute", 392.0, 0.0)
 	trigger(340.0, func(): hud.objective("Up the rocks. Archers hold the ledge."))
 	trigger(380.0, func(): hud.objective("A brute: he cannot be blocked. DODGE his blows, then strike."))
 	checkpoint(335.0, 0.0)
@@ -394,12 +395,12 @@ func _dismount() -> void:
 		chetak.dismount(Vector3(chetak.global_position.x + 1.2, chetak.global_position.y + 0.3, 0))
 	hud.set_riding(false)
 	hero.rotation.y = -PI * 0.5
-	hud.caption("THE GHATI", "The pass narrows into rock. No horse can follow. Pratap goes on foot,\nand his men climb behind him.", 2.2)
+	hud.caption("THE GHATI", "No horse can follow. Pratap goes on foot, and with him\nHakim Khan Sur, who leads the vanguard.", 2.6)
 	_muster(hero.global_position.x - 11.0)
 	await wait(2.8)
 	cinematic(false)
 	_phase = "foot"
-	hud.objective("Fight through the ghati to the Mughal commander.")
+	hud.objective("Fight through the ghati. Hakim Khan and his men are beside you.")
 	# Chetak waits, grazing
 	chetak.trample = false
 
@@ -420,6 +421,7 @@ func _boss_start() -> void:
 		w.add_child(cs)
 		w.position = Vector3(wx, 6, 0)
 		add_child(w)
+		w.add_to_group("unseen")
 		_walls.append(w)
 	# the 398 m checkpoint is outside the wall that has just closed
 	checkpoint(ARENA.x + 4.0, 0.0)
@@ -428,7 +430,7 @@ func _boss_start() -> void:
 	hud.show_boss(boss)
 	hud.caption("BAHLOL KHAN", "Mughal commander. Watch his blade; parry and strike back.", 1.6)
 	hud.objective("Defeat Bahlol Khan.")
-	Audio.play_music("boss_theme")
+	Audio.play_music("duel")
 	# a duel: his men stand back and leave the two of them to it
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if f != boss and f.alive() and f.global_position.x > ARENA.x - 12.0:
@@ -439,6 +441,7 @@ func _boss_down() -> void:
 	slowmo(0.25, 1.2)
 	hud.toast("BAHLOL KHAN FALLS", 2.6)
 	Audio.sfx("victory", 0.0, -4.0)
+	Audio.play_music("farewell")          # it stays with them to the stream
 	# anyone left behind on the road is out of this
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if f.alive() and f.global_position.x < ARENA.y + 4.0:
@@ -558,7 +561,6 @@ func _escape() -> void:
 	hud.objective("Ride for the stream! Cut down anyone in the way.")
 	chetak.trample = true
 	chetak.target_speed = 10.5
-	Audio.play_music("ride_theme")
 	trigger(hero.global_position.x + 30.0, func(): _arrow_volley(10, 3.5, 24.0))
 	trigger(530.0, func():
 		chetak.wounded = true
@@ -770,7 +772,7 @@ func start() -> void:
 	cam.height = 1.9
 	hud.set_riding(true)
 	cinematic(true)
-	Audio.play_music("ride_theme")
+	Audio.play_music("ghati")
 	hud.caption("HALDIGHATI", "18 June 1576.  Akbar's army under Man Singh holds the pass.\nMaharana Pratap rides at the head of the Mewar charge, on Chetak.", 3.2)
 	await wait(1.0)
 	Audio.sfx("neigh", 0.0, 0.0)

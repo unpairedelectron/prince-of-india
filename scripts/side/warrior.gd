@@ -17,6 +17,7 @@ var side := "mewar"              ## mewar | mughal
 var archer := false
 var clash: Clash                 ## the fight he is in, or null
 var fallen := false
+var hp := 24.0                   ## only Pratap's blade counts against this
 var foot := Vector2.ZERO         ## where he stands: x and z
 var yaw := 1.0                   ## +1 faces along the lane, -1 back down it
 var rest := "guard"              ## what he does when he stands still
@@ -33,7 +34,7 @@ var _laid: MeshInstance3D        ## his sword, laid on the ground
 static func enlist(lv: SideLevel, model: String, at: Vector2, facing := 1.0, shadow := true, bow := false) -> Warrior:
 	var w := Warrior.new()
 	w.level = lv
-	w.side = "mewar" if model in ["mewar", "bhil"] else "mughal"
+	w.side = "mewar" if model in ["mewar", "bhil", "hakim", "amar"] else "mughal"
 	w.archer = bow or model == "bhil"
 	w.foot = at
 	w.yaw = facing

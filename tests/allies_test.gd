@@ -53,7 +53,7 @@ func _ready() -> void:
 	check("they do not stand about", seen.longest_still < 60, "%.1f s" % (seen.longest_still / 60.0))
 
 	# --- beside the hero
-	check("five men climb with him", band.men.size() == 5, str(band.men.size()))
+	check("a commander and three men climb with him", band.men.size() == 4 and band.leader == band.men[0], str(band.men.size()))
 	check("none of them is a target", band.men.all(func(w): return not w.is_in_group("foe3d")))
 	check("none of them has a body to block the lane", band.men.all(func(w): return w.find_children("*", "CollisionShape3D", true, false).is_empty()))
 	hero.global_position = Vector3(416, 0.1, 0)
@@ -73,23 +73,74 @@ func _ready() -> void:
 	check("his men stand behind him", lv.khan_men.size() == 4 and lv.khan_men.all(func(w): return w.foot.x > 438.0))
 	lv.boss.set_physics_process(true)
 
-	# --- several on the hero at once: one is drawn off, never the nearest
+	# --- a battle: the nearest man is Pratap's, his comrades go for the rest
 	band.may_help = true
 	band._help_t = 0.0
+	hero.input_enabled = false
+	hero.set_physics_process(false)
 	var crowd: Array = []
-	for x in [413.6, 419.5, 421.0]:
-		crowd.append(lv.foe("minion", x, 0.0))
-	await frames(8)
+	for x in [413.9, 419.5, 421.0, 422.5]:
+		var f := lv.foe("minion", x, 0.0)
+		f._cool = 99.0
+		crowd.append(f)
+	await frames(6)
+	check("the commander goes first, at once", band.leader.clash != null)
+	await frames(100)
 	var left := crowd.filter(func(f): return is_instance_valid(f) and not f.is_queued_for_deletion())
-	check("a comrade takes one of three", band.helped == helped + 1 and left.size() == 2, "left %d" % left.size())
-	check("the nearest man is still Pratap's", left.any(func(f): return absf(f.global_position.x - hero.global_position.x) < 3.2))
-	band.may_help = false
+	check("his men take on the others", band.helped >= helped + 3 and left.size() == 1, "%d taken, %d left" % [band.helped - helped, left.size()])
+	check("the nearest man is still Pratap's", left.size() == 1 and absf(left[0].global_position.x - hero.global_position.x) < 3.2)
+	var t := 0
+	while band.leader.clash and t < 400:
+		await get_tree().physics_frame
+		t += 1
+	check("the commander is quick about it", t < 200, "%.1f s" % (t / 60.0))
+	var longest := 0
+	while band.in_fight() > 0 and longest < 900:
+		await get_tree().physics_frame
+		longest += 1
+	check("every one of them wins his fight", longest < 900 and band.men.size() == 4 and band._loose.filter(func(w): return is_instance_valid(w) and w.side == "mughal" and not w.fallen).is_empty())
 	for f in left:
 		f.queue_free()
 
+	# --- Pratap's blade counts in the fight beside him
+	hero.global_position = Vector3(416, 0.1, 0)
+	hero.rotation.y = -PI * 0.5
+	var m := Warrior.enlist(lv, "paidal", Vector2(418.4, -1.6), -1.0)
+	band._loose.append(m)
+	var side := Clash.between(band.leader, m, Vector2(417.2, -1.6), 9)
+	band.leader.foot = Vector2(416.5, -1.6)
+	m.foot = Vector2(417.9, -1.6)
+	await frames(20)
+	check("a blow of his reaches a man fighting beside him", band.cut_by(hero, 1.9, 13.0, false) and is_instance_valid(m) and not m.fallen)
+	check("and the second fells him", band.cut_by(hero, 1.9, 13.0, false) and m.fallen and band.leader.clash == null)
+	check("behind his back it does not", not band.cut_by(hero, 1.9, 13.0, false))
+	band.may_help = false
+	hero.set_physics_process(true)
+
+	# --- an arrow goes down with the man it hits, and does not stay
+	var hit := lv.foe("soldier", 424.0, 0.0)
+	hit.set_physics_process(false)
+	await frames(3)
+	hit.hp = 5.0
+	var shot := Projectile3D.fire(lv, "arrow", Vector3(420.0, 1.35, 0), Vector3(26, 0, 0), 9.0, band.men[3])
+	shot.friendly = true
+	await frames(14)
+	check("the arrow strikes him", hit.state == Foe3D.S.DEAD and is_instance_valid(shot) and shot._done)
+	hit.set_physics_process(true)
+	var high: float = shot.global_position.y if is_instance_valid(shot) else 0.0
+	await frames(90)
+	check("it goes down with him", is_instance_valid(shot) and shot.global_position.y < 0.75, "%.2f m, was %.2f m" % [shot.global_position.y if is_instance_valid(shot) else -1.0, high])
+	await frames(100)
+	check("and is soon gone", not is_instance_valid(shot))
+	var wall: Node3D = lv._walls[1]
+	var past := Projectile3D.fire(lv, "arrow", wall.global_position + Vector3(-3, -4.4, 0), Vector3(26, 0, 0), 9.0, self)
+	past.friendly = true
+	await frames(16)
+	check("no arrow hangs on a wall that cannot be seen", is_instance_valid(past) and not past._done and past.global_position.x > wall.global_position.x + 0.5)
+
 	# --- arrows of his own side pass him by
 	var hp := hero.hp
-	var p := Projectile3D.fire(lv, "arrow", hero.global_position + Vector3(-4, 1.2, 0), Vector3(24, 0, 0), 9.0, band.men[4])
+	var p := Projectile3D.fire(lv, "arrow", hero.global_position + Vector3(-4, 1.2, 0), Vector3(24, 0, 0), 9.0, band.men[3])
 	p.friendly = true
 	await frames(30)
 	check("a friendly arrow does not hurt him", hero.hp == hp)
@@ -97,13 +148,13 @@ func _ready() -> void:
 	# --- a fall and a return
 	band.regroup(404.0)
 	await frames(5)
-	check("after a fall his men are with him", band.men.size() == 5)
+	check("after a fall his men are with him", band.men.size() == 4)
 
 	# --- Bahlol falls
 	hero.input_enabled = true
 	lv.boss.take_hit({"damage": 9999.0, "dir": Vector3(1, 0, 0)})
 	var laid := 0
-	for i in 900:
+	for i in 1900:
 		await get_tree().physics_frame
 		laid = maxi(laid, lv.khan_men.filter(func(w): return is_instance_valid(w) and w._laid != null).size())
 		if lv._phase == "escape":

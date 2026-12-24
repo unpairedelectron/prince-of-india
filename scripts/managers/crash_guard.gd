@@ -53,7 +53,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_worst_ms = maxf(_worst_ms, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 	# a looping track jumping back to its start is worth a line of its own: 0.4.0 died there
-	var m: AudioStreamPlayer = Audio._music
+	var m: AudioStreamPlayer = Audio._decks[Audio._deck].base
 	if m and m.playing:
 		var pos := m.get_playback_position()
 		if pos < _music_pos - 1.0:

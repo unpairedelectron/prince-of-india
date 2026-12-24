@@ -290,9 +290,10 @@ func _people() -> void:
 	band = WarBand.new()
 	band.level = self
 	add_child(band)
-	# six come down with him; more fight along the road
-	for i in 6:
-		band.recruit("mewar" if i in [0, 1, 3, 5] else "bhil", Vector2(-6.0, 0) + WarBand.STATION[i])
+	# his son Amar Singh leads them (TRADITIONAL ACCOUNT); more fight along the road
+	band.command("amar", Vector2(-4.0, WarBand.LEAD.y))
+	for i in range(1, 4):
+		band.recruit("mewar" if i < 3 else "bhil", Vector2(-6.0, 0) + WarBand.STATION[i])
 	for p in [[36.0, -2.6, "paidal"], [72.0, -2.4, "sipahi"], [127.0, -2.2, "paidal"], [149.0, -2.6, "sipahi"], [157.0, -2.0, "paidal"]]:
 		band.rival(p[0], p[1], p[2])
 	for p in [[133.0, -5.2, "paidal"], [153.0, -5.6, "sipahi"], [166.0, -5.0, "paidal"], [312.0, -3.8, "paidal"], [327.0, -4.2, "sipahi"], [341.0, -3.7, "paidal"]]:
@@ -382,8 +383,10 @@ func _answer() -> void:
 # ------------------------------------------------------------------ act 1: down from the hills
 
 func _road() -> void:
-	for p in [[22.0, "minion"], [25.0, "minion"], [40.0, "soldier"], [54.0, "minion"], [57.0, "soldier"], [64.0, "archer"],
-			[90.0, "minion"], [126.0, "soldier"], [130.0, "minion"], [140.0, "archer"], [155.0, "soldier"], [159.0, "minion"], [162.0, "minion"]]:
+	for p in [[21.0, "minion"], [23.0, "minion"], [25.0, "minion"], [38.0, "minion"], [40.0, "soldier"], [42.0, "minion"],
+			[53.0, "minion"], [55.0, "minion"], [57.0, "soldier"], [59.0, "minion"], [64.0, "archer"], [90.0, "minion"], [92.0, "minion"],
+			[124.0, "minion"], [126.0, "soldier"], [128.0, "minion"], [130.0, "minion"], [140.0, "archer"], [142.0, "minion"],
+			[153.0, "minion"], [155.0, "soldier"], [157.0, "minion"], [159.0, "minion"], [162.0, "minion"], [164.0, "minion"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	trigger(8.0, func(): hud.objective("Down to the pass. The pickets must not raise the alarm."))
 	trigger(68.0, _beacon_run)
@@ -473,7 +476,8 @@ func _beacon_lit() -> void:
 # ------------------------------------------------------------------ act 2: the gate
 
 func _gate() -> void:
-	for p in [[190.0, "minion"], [193.0, "minion"], [206.0, "soldier"], [209.0, "minion"], [221.0, "soldier"], [225.0, "minion"]]:
+	for p in [[189.0, "minion"], [191.0, "minion"], [193.0, "minion"], [204.0, "minion"], [206.0, "soldier"], [208.0, "minion"], [210.0, "minion"],
+			[219.0, "minion"], [221.0, "soldier"], [223.0, "minion"], [225.0, "minion"]]:
 		foe_later(p[1], p[0], 0.0)
 	trigger(150.0, func(): ram = Ram.build(self, Vector2(RAM_X, -4.4)))
 	trigger(170.0, _ram_start)
@@ -485,7 +489,6 @@ func _ram_start() -> void:
 	_phase = "ram"
 	hud.caption("THE GATE", "Pratap's men have felled a tree for a ram.\nKeep the Mughals off them until they reach the doors.", 2.6)
 	hud.objective("Guard the ram on its way to the gate.")
-	Audio.play_music("battle_theme")
 	for dx in [-36.0, -28.5, -18.0, -11.5, 11.5, 18.0]:
 		_wall_archer(GATE_X + dx, GATE_Z - 0.95)
 
@@ -500,6 +503,7 @@ func _block(x: float) -> void:
 	w.add_child(cs)
 	w.position = Vector3(x, 6, 0)
 	add_child(w)
+	w.add_to_group("unseen")
 	_walls.append(w)
 
 
@@ -513,9 +517,9 @@ func _foes_near(x: float, d: float) -> int:
 
 
 const WAVES := [
-	[["minion", 1], ["minion", 1], ["minion", -1]],
-	[["soldier", 1], ["minion", -1], ["archer", 1], ["minion", 1]],
-	[["brute", 1], ["minion", -1], ["minion", 1]],
+	[["minion", 1], ["minion", 1], ["minion", -1], ["minion", 1], ["minion", -1]],
+	[["soldier", 1], ["minion", -1], ["archer", 1], ["minion", 1], ["minion", -1], ["minion", 1]],
+	[["brute", 1], ["minion", -1], ["minion", 1], ["soldier", -1], ["minion", 1], ["minion", -1]],
 ]
 
 
@@ -526,7 +530,7 @@ func _gate_fight(delta: float) -> void:
 		_volley()
 		get_tree().create_timer(4.0, false).timeout.connect(_answer)
 	_wave_foes = _wave_foes.filter(func(f): return is_instance_valid(f) and f.alive())
-	if not _wave_foes.is_empty() or hero.state == Hero3D.S.DEAD:
+	if not _wave_foes.is_empty() or band.in_fight() > 1 or hero.state == Hero3D.S.DEAD:
 		return
 	_wave_t -= delta
 	if _wave_t > 0.0:
@@ -666,7 +670,8 @@ func _walk_in() -> void:
 # ------------------------------------------------------------------ act 3: the courtyard
 
 func _court() -> void:
-	for p in [[318.0, "minion"], [321.0, "soldier"], [324.0, "minion"], [334.0, "archer"], [336.0, "soldier"], [345.0, "brute"], [348.0, "minion"]]:
+	for p in [[317.0, "minion"], [319.0, "minion"], [321.0, "soldier"], [323.0, "minion"], [325.0, "minion"], [332.0, "minion"], [334.0, "archer"],
+			[336.0, "soldier"], [337.5, "minion"], [339.0, "minion"], [345.0, "brute"], [347.0, "minion"], [349.0, "minion"], [351.0, "minion"]]:
 		foe_later(p[1], p[0], 0.0)
 	trigger(338.0, func(): hud.objective("A brute: he cannot be blocked. DODGE his blows, then strike."))
 	checkpoint(332.0, 0.0)
@@ -749,7 +754,7 @@ func _boss_start() -> void:
 	boss.state = Foe3D.S.CHASE
 	hud.caption("THE KILADAR", "Commander of the post. He holds his blade back to make you flinch:\nwait for the glint, then parry.", 2.2)
 	hud.objective("Defeat the Kiladar.")
-	Audio.play_music("boss_theme")
+	Audio.play_music("duel")
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if f != boss and f.alive():
 			f.queue_free()
@@ -783,6 +788,7 @@ func _boss_down() -> void:
 	hud.toast("THE KILADAR FALLS", 2.6)
 	hud.prompt("")
 	Audio.sfx("victory", 0.0, -4.0)
+	Audio.play_music("mewar")
 	cam.bounds = Vector2(ARENA.x + 6.0, ARENA.y + 4.0)
 	for w in band.men:
 		if w.clash == null:
@@ -841,8 +847,8 @@ func start() -> void:
 		_skip_to(skip)
 		return
 	cinematic(true)
-	Audio.play_music("night_theme")
-	hud.caption("DEWAIR", "Autumn, 1582.  Six years after Haldighati.\nBefore first light Pratap leads his men down from the hills, to the Mughal post in the pass.", 3.4)
+	Audio.play_music("dawn")
+	hud.caption("DEWAIR", "Autumn, 1582.  Six years after Haldighati.\nBefore first light Pratap comes down from the hills to the Mughal post in the pass.\nHis son, Kunwar Amar Singh, leads the men beside him.", 3.8)
 	await wait(1.0)
 	for w in band.men:
 		w.hail(1.6 + randf() * 0.5)
@@ -854,6 +860,7 @@ func start() -> void:
 
 ## Test shortcut (start_at, or SIDE_START=gate|yard|duel).
 func _skip_to(to: String) -> void:
+	Audio.play_music("dawn")
 	var x: float = {"gate": 168.0, "yard": YARD.x + 7.0, "duel": ARENA.x + 1.0}.get(to, 0.0)
 	for t in _triggers:
 		if t[0] < x and t[0] != 150.0:
