@@ -105,6 +105,29 @@ https://sacredplacesindia.com/history/maharana-pratap , https://india.fandom.com
 https://www.studiomatrx.org/guides/udaipur-city-palace-architecture , https://kupi.com/en/explore/india/udaipur/history ,
 https://www.feeltheudaipur.com/blog/maharana-pratap-the-celebrated-gem-of-rajasthan/
 
+## Chavand and the last page (0.9.0)
+All pages below are secondary. **An academic source is needed before release**; G. N. Sharma, *Mewar and the Mughal Emperors*, is the first to look at.
+| Claim in game | Label | Basis, and what to verify |
+|---|---|---|
+| Akbar sent Jagannath Kachhwaha of Amber against Mewar in December 1584, and after about a year he had not taken Pratap | **Record** | The pages agree. That Mewar "forced a retreat" is said without a good source, so the game does not say it |
+| Pratap took Chavand, in Chappan, and made it his capital | **Record** | Agreed; 1585 is the year most often given. Taken from the Rathores of Chappan, which the codex says |
+| No great imperial army came again in his lifetime | **Record** | Agreed |
+| He died at Chavand in January 1597, fifty-six years old | **Record** | 19 or 29 January, by calendar. A hunting injury is given by some; the codex says "several accounts speak of" it and does not state it as fact |
+| Most of Mewar was his again; Chittor was not | **Record** | Agreed |
+| He never went to the emperor's court | **Record** | Agreed. Four embassies came to him in 1572-73 |
+| Amar Singh fought on for eighteen years; the peace of 1615 left the Maharana free of attending the court | **Record** | Agreed. Heirs did attend, which the page implies with "himself" |
+| The Chavand Ragamala, painted there in 1605 | **Record** | By Nisaradi (Nasiruddin), under Amar Singh |
+| The beacons, the pass, the villages, the rocks, the camp, the commander and his axe | **Fiction** | Said on the page before the chapter, the map and in the codex. The commander has a title and no name; he is not Jagannath Kachhwaha |
+| The house on the hill, the temple, the huts | **Interpretation** | The palace is a ruin of which little is left; ours is not measured from it. The temple of Chamunda is attributed to Pratap |
+| A bay horse | **Fiction** | Chetak died after Haldighati, so it is a different horse and looks it |
+
+Pages read: https://en.wikipedia.org/wiki/Chavand,_Rajasthan , https://en.wikipedia.org/wiki/Maharana_Pratap ,
+https://www.onmanorama.com/travel/beyond-kerala/2020/10/16/chavand-maharana-pratap-last-capital-breathed-his-last-lies-in-ruins.html ,
+https://esamskriti.com/e/History/Indian-History/Chawand-Was-The-Capital-Of-Maharana-Pratap-1.aspx ,
+https://rajras.in/wp-content/uploads/2024/10/historic_battles.pdf , https://ignca.gov.in/asi_reports/rjudp171.pdf ,
+https://mariam-uz-zamani.blogspot.com/2015/01/remembering-maharana-pratap-tribute.html ,
+https://rajras.in/1576-battle-haldighati-akbar-vs-maharana-pratap/ , https://en.wikipedia.org/wiki/Battle_of_Haldighati
+
 ## The two commanders and the captured arms (0.5.1)
 | Claim in game | Label | Basis, and what to verify |
 |---|---|---|

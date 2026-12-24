@@ -104,3 +104,11 @@ A MakeHuman beard pack was tried and left out: its page says CC0 but some files 
 | Water, lamps on the water, cloth of the awning, pigeons | `shaders/{lake,lamps,awning,bird}.gdshader`, `scripts/side/pigeons.gd` | Original |
 | The Faujdar, his steel shield and second sword | `assets/3d/cast/faujdar.glb`, `assets/ui/arms/faujdar_dhal.webp` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0. Not a likeness |
 | Music `sanjh` | `assets/audio/music/sanjh*.ogg` | Original; see `AUDIO_CREDITS.md` |
+
+## Chavand and the menu pictures (0.9.0)
+| Asset | Files | Source and licence |
+|---|---|---|
+| Palisade, gate, beacon, cribs of rocks, tents, cart, well, huts, houses, temple, pavilion | `assets/env/chavand/*.glb` | Original, modelled by our own `tools/environment_pipeline/build_chavand.py`. Not a reconstruction |
+| The Harawal-Sardar, village men and women, the axe | `assets/3d/cast/{harawal,kisan,stri}.glb`, `assets/ui/arms/sardar_tabar.webp` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0. Not likenesses |
+| The bay horse and the black horse | `assets/3d/chetak/chetak.glb`, other colours set in `chetak.gd` | As Chetak: Quaternius horse, CC0, reworked by us |
+| Pictures of the menu and the story pages | `assets/ui/posters/*.webp` | Original: scenes of the game itself, taken by our own test tool and cut into set and figures by `tools/ui/make_posters.py` |

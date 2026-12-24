@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ctuftn8st0yoo"
+path="res://.godot/imported/chavand_men.webp-1fb2b6e94b136416a5db8c27e591c464.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/ui/posters/chavand_men.webp"
+dest_files=["res://.godot/imported/chavand_men.webp-1fb2b6e94b136416a5db8c27e591c464.ctex"]
 
 [params]
 

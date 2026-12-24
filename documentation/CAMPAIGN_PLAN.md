@@ -23,7 +23,7 @@ Mughal commanders holding them, not invented kings. It is the same game loop, an
 | 3 | Dewair, 1582 (built) | The Mughal post and its commander | The garrison that surrenders | Battle: record. Numbers: disputed, so none are shown |
 | 4 | Kumbhalgarh (built) | Over the wall by night, the gate, the guns, and Abdullah Khan | Bhamashah's men and the fort's guns; a mace | Won back after Dewair: secondary sources only, and they differ |
 | 5 | Udaipur (built) | Over the lake, the ghat, the roofs, the palace court, and the Faujdar | Mewar's own banner; a steel shield | Held again in his later years: secondary sources only, and they differ |
-| 6 | Chavand | Epilogue, no fight | The new capital | Record |
+| 6 | Chavand (built) | A night ride with beacons, the pass, a camp at first light, a commander on horseback; then a walk through Chavand years later | An axe on a long shaft | He took Chavand and lived there: record. The ride, the pass and the duel: fiction |
 
 Chittor stays green on the map to the end. Pratap never won it back, and that is a strong last picture.
 
@@ -34,7 +34,8 @@ Chittor stays green on the map to the end. Pratap never won it back, and that is
 4. Done in 0.6.0: the Aravalli hills as the second chapter in story order (below).
 5. Done in 0.7.0: Kumbhalgarh (below).
 6. Done in 0.8.0: Udaipur (below). Gogunda is told on the map, not played.
-7. Then Chavand.
+7. Done in 0.9.0: Chavand, the last chapter (below), with an ending page. The campaign is complete.
+8. Done in 0.9.0: chapters run in order. Before each one a page tells where the story stands; the end card leads to the map, and the map to the next place. Any open place can still be picked from the map or the chapter list. The menu shows a moving picture of each chapter.
 
 ## Kumbhalgarh (0.7.0)
 One night, from the cloud in the valley to sunrise on the palace terrace. Each part asks for something the earlier chapters did not.
@@ -61,6 +62,19 @@ One day, from morning on the lake to lamps at dusk. `scripts/side/udaipur.gd`; t
 | The lamps | The garrison is let go, the banners change, and lamps are set on the lake |
 
 Not shown, because they are later: Jag Mandir (17th century), the Lake Palace (18th), the Tripolia gate, the Jagdish temple.
+
+## Chavand (0.9.0)
+One night and the morning after, December 1584; then an afternoon years later. `scripts/side/chavand.gd`; test entry points `Chavand.start_at` = `pass`, `camp`, `duel`, `after`.
+| Part | What the player does |
+|---|---|
+| The ride | On a bay horse, not Chetak. Three beacons to light with a cut in passing; each one lit puts one more archer on the palisade. Fallen trees: jump. After three stops a tree is dragged aside |
+| The pass | He holds the road while three villages come in at the gate. Two cribs of rocks hang on ropes: cut one when men are below. Men with torches come in pairs; three fires and the attack has to be met again |
+| The camp | At first light down through the tents of the vanguard with Amar Singh and three men |
+| The commander on horseback | He rides at Pratap: step aside, or cut as he passes. Two cuts or five rides and he is out of the saddle |
+| The Harawal-Sardar | Alone, on foot. His axe reaches farther than the sword. Half beaten he throws off his cloak and comes faster |
+| Years after | No fight. He walks through the village at peace, up to the house on the hill, into the evening. The last page follows |
+
+His death is told on the last page and not shown. Chittor stays green.
 
 ## How the allies work (0.4.8, commanders since 0.5.1)
 The owner's word on 0.5.0: "your army does not help you in the fight". Since 0.5.1:

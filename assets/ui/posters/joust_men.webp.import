@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://c2nsqw6wavafp"
+path="res://.godot/imported/joust_men.webp-fa62a6558e807b29bd8b31080301d379.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/ui/posters/joust_men.webp"
+dest_files=["res://.godot/imported/joust_men.webp-fa62a6558e807b29bd8b31080301d379.ctex"]
 
 [params]
 

@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://166m435wdc5l"
+path="res://.godot/imported/sardar_tabar.webp-08c137ecdfe732afa84781f63d28e885.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/ui/arms/sardar_tabar.webp"
+dest_files=["res://.godot/imported/sardar_tabar.webp-08c137ecdfe732afa84781f63d28e885.ctex"]
 
 [params]
 

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>AJEYA: Haldighati</title>
-<meta name="claude:search" content="A playable browser build of AJEYA: Legends Who Never Bowed, a side-view 2.5D sword-fighting action game. Ride a white warhorse across a dusty battlefield, jump stakes, cut down soldiers and fight a duel with shield, dodge and sword. Plays with touch buttons or a keyboard.">
+<title>AJEYA: Legends Who Never Bowed</title>
+<meta name="claude:search" content="A playable browser build of AJEYA: Legends Who Never Bowed, a side-view 2.5D sword-fighting action game. Six chapters of Maharana Pratap winning back Mewar, from Haldighati to Chavand: ride, climb, raid, hold a pass and fight duels with shield, dodge and sword. Plays with touch buttons or a keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Rozha+One&family=Mukta:wght@400;600&display=swap');
@@ -25,6 +25,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #go{margin-top:14px;display:flex;flex-wrap:wrap;gap:12px}#go button+button{background:#fbeeda;color:#1a1430}
 #full{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);min-height:44px;padding:0 16px;font-size:14px;background:#1a1430b0}
 #turn{position:fixed;inset:auto 0 0;padding:14px 20px;background:var(--night);text-align:center;display:none}
+@media(max-height:460px) and (orientation:landscape){main{grid-template-columns:minmax(0,1fr);padding:14px max(24px,env(safe-area-inset-left)) 16px}h1{font-size:44px}p{max-width:none;margin-top:2px;font-size:15px}#keys{display:none}#go{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}#go button{padding:0 6px;font-size:16px;min-height:48px}}
 @media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}}
 @media(orientation:portrait) and (pointer:coarse){#turn{display:block}#cover{padding-bottom:54px}}
 </style>
