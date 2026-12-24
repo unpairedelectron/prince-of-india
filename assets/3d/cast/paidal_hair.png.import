@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4ow6lmmu2pdk"
-path="res://.godot/imported/chetak_caparison.png-8069d9c6b90511901d093100b44d3e4b.ctex"
+uid="uid://ce5n0ud7wk777"
+path="res://.godot/imported/paidal_hair.png-c73724f1206e888fe720b70c148bbd5a.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "1dc1671b84521a7e92d1f89629cf4260"
+"md5": "4b3048aeba7bcec4e978328791e2fb28"
 }
 
 [deps]
 
-source_file="res://assets/3d/chetak/chetak_caparison.png"
-dest_files=["res://.godot/imported/chetak_caparison.png-8069d9c6b90511901d093100b44d3e4b.ctex"]
+source_file="res://assets/3d/cast/paidal_hair.png"
+dest_files=["res://.godot/imported/paidal_hair.png-c73724f1206e888fe720b70c148bbd5a.ctex"]
 
 [params]
 

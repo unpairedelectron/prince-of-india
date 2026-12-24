@@ -19,11 +19,12 @@ from mathutils import Vector, Matrix
 from PIL import Image
 
 src, recipe, out = sys.argv[sys.argv.index("--") + 1:][:3]
+HAIRTEX = os.environ["HAIR_TEX"]                 # hair_tex.py output
 HERE = os.path.dirname(os.path.abspath(out))
 
 GOLD, STEEL, DARK = (0.78, 0.56, 0.22), (0.50, 0.50, 0.52), (0.16, 0.13, 0.12)
 R = {
-    "pratap": dict(robe=(0.055, 0.065, 0.20), trim=GOLD, pants=(0.80, 0.74, 0.62), sash=(0.52, 0.07, 0.05), boots=(0.17, 0.085, 0.045),
+    "pratap": dict(robe=(0.042, 0.045, 0.145), trim=GOLD, pants=(0.80, 0.74, 0.62), sash=(0.52, 0.07, 0.05), boots=(0.17, 0.085, 0.045),
         head="pagri", turban=(0.80, 0.42, 0.09), band=(0.55, 0.07, 0.05), plate=(0.33, 0.31, 0.31), cloak=(0.50, 0.055, 0.045), face="moustache",
         brocade=True, shield=(0.10, 0.055, 0.04), keep=0.62),
     "sipahi": dict(robe=(0.40, 0.36, 0.29), trim=(0.38, 0.11, 0.07), pants=(0.55, 0.50, 0.41), sash=(0.42, 0.10, 0.07), boots=(0.12, 0.07, 0.045),
@@ -147,9 +148,19 @@ def paint(o, color):
     for ca in list(me.color_attributes):
         me.color_attributes.remove(ca)
     ca = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
+    fc = [tuple(color(p.center, p.normal)) for p in me.polygons] if callable(color) and color.__name__ != "skin_color" else None
+    TRIM = tuple(R["trim"])
+    owner = {}
+    if fc:
+        for p in me.polygons:
+            for i in p.loop_indices:
+                owner[i] = p.index
     for l in me.loops:
         v = me.vertices[l.vertex_index]
-        c = color(v.co, v.normal) if callable(color) else color
+        c = tuple(color(v.co, v.normal) if callable(color) else color)
+        if fc:                                    # trim starts and ends on a face edge: no smears
+            f = fc[owner[l.index]]
+            c = f if TRIM in (f, c) else c
         ca.data[l.index].color = (*c, 1)          # recipe colours are linear
     me.color_attributes.active_color = ca
 
@@ -250,7 +261,7 @@ print("[tailor] lips", round(lip_top, 3), round(lip_y, 3), round(lip_w, 3), "top
 
 # ---------------------------------------------------------------- skin: head, neck and hands only
 HANDS = ("Hand", "Thumb", "Finger")
-cut(body, lambda c, ws: (c.z > neck.z - .055 and abs(c.x) < .2) or all(sum(w for b, w in q.items() if any(h in b for h in HANDS)) > .35 for q in ws))
+cut(body, lambda c, ws: (c.z > neck.z - .042 and (c.z > neck.z + .035 or abs(c.x) < .083)) or all(sum(w for b, w in q.items() if any(h in b for h in HANDS)) > .35 for q in ws))
 chin = lip_top - .062
 
 # close the hands: fingers curl round the grip (the mocap has no finger data)
@@ -297,7 +308,7 @@ full = R["face"] == "beard"
 def skin_color(c, n):
     if c.z > lip_top + .035 and c.y > -.028 and not (abs(c.x) > .076 and c.z < lip_top + .075 and c.y < .002):
         return (.05, .036, .03)                                          # short hair under the headgear
-    b = beard(c) * (0.93 if full else (0.72 if abs(c.x) > .056 else 0.28))
+    b = beard(c) * (0.88 if full else (0.45 if abs(c.x) > .056 else 0.20))
     t = (1.0, .95, .88)
     return tuple(a * (1 - b) + d * b for a, d in zip(t, (.045, .032, .026)))
 
@@ -329,8 +340,72 @@ brows.data.materials.clear(); brows.data.materials.append(M["hair"]); paint(brow
 
 # ---------------------------------------------------------------- coat (jama): upper body from the fitted shirt, no collar
 hem_w = hips.z + .06
-cut(garment, lambda c, ws: not (c.z > neck.z - .050 and abs(c.x) < .118) and (c.z > hem_w - .1 or knee.z - .235 < c.z < knee.z + .12))
-decimate(garment, R["keep"] * .5)
+SH = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", os.path.basename(src).split(".")[0] + "_shell.npz"))
+bpy.data.objects.remove(garment)
+co_, F_, names_ = SH["co"].astype(np.float64), SH["faces"], [str(x) for x in SH["names"]]
+part_w = np.zeros((len(co_), 2))                              # hands, feet
+for k in range(4):
+    for q, keys in enumerate((HANDS, ("Foot", "Toe"))):
+        hit_ = np.array([any(h in n for h in keys) for n in names_])[SH["wi"][:, k]]
+        part_w[:, q] += SH["wv"][:, k] * hit_
+nbr = [set() for _ in co_]
+for f in F_:
+    for a, b in zip(f, np.roll(f, 1)):
+        if a != b: nbr[a].add(b); nbr[b].add(a)
+ctr = co_[F_].mean(1)
+use = (part_w[F_][:, :, 0].max(1) < .5) & (part_w[F_][:, :, 1].max(1) < .5) & (ctr[:, 2] > knee.z - .27) & ~((ctr[:, 2] > neck.z - .062) & (np.abs(ctr[:, 0]) < .125)) & (ctr[:, 2] < neck.z + .12)
+use &= (ctr[:, 2] > hem_w - .12) | (ctr[:, 2] < knee.z + .085)         # the skirt hides the thighs
+ids = np.unique(F_[use]); inside = np.zeros(len(co_), bool); inside[ids] = True
+C = co_.copy()
+E_ = [(i, np.fromiter(nbr[i], int)) for i in ids]
+for _ in range(14):                                            # cloth bridges the hollows of the body
+    D = C.copy()
+    for i, nb in E_: D[i] = .45 * C[i] + .55 * C[nb].mean(0)
+    C = D
+nrm = np.zeros_like(C)
+for f in F_:
+    n_ = np.cross(C[f[2]] - C[f[0]], C[f[3 if f[3] != f[2] else 1]] - C[f[1]]) if f[3] != f[2] else np.cross(C[f[1]] - C[f[0]], C[f[2]] - C[f[0]])
+    for v in set(f): nrm[v] += n_
+nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-9
+shrunk = np.maximum(0, ((co_ - C) * nrm).sum(1))               # never let the body through
+arm_ = np.abs(co_[:, 0]) > .22
+ax_ = np.abs(co_[:, 0])
+eb = abs(bone("LeftForeArm").x)
+fold = np.where(arm_, .0055 * np.sin(ax_ * 95 + co_[:, 1] * 22) * (.35 + np.exp(-((ax_ - eb) / .07) ** 2)), .004 * np.sin(co_[:, 2] * 46 + co_[:, 0] * 21) * (co_[:, 2] > hem_w))
+legs_ = co_[:, 2] < hem_w - .05
+C = C + nrm * (shrunk + np.where(legs_, .010 + .010 * np.clip((knee.z + .1 - co_[:, 2]) / .2, 0, 1), np.where(arm_, .015, .017)) + fold)[:, None]
+lk = {int(v): k for k, v in enumerate(ids)}
+garment = new("coat", [tuple(C[i]) for i in ids], [tuple(dict.fromkeys(lk[int(v)] for v in f)) for f in F_[use]]); recalc(garment)
+WM = np.zeros((len(co_), len(names_)))
+for q in range(4): np.add.at(WM, (np.arange(len(co_)), SH["wi"][:, q]), SH["wv"][:, q])
+WM /= WM.sum(1, keepdims=True) + 1e-9
+soft = np.exp(-((np.abs(co_[:, 0]) - .19) / .10) ** 2) * (co_[:, 2] > neck.z - .30)          # a sleeve set into a shoulder, not a hinge
+for _ in range(16):
+    N_ = WM.copy()
+    for i, nb in E_:
+        if soft[i] > .05: N_[i] = WM[i] * (1 - .8 * soft[i]) + WM[nb].mean(0) * .8 * soft[i]
+    WM = N_
+for k, i in enumerate(ids):
+    top_ = np.argsort(-WM[i])[:4]
+    for q in top_:
+        if WM[i, q] > .01:
+            (garment.vertex_groups.get(names_[q]) or garment.vertex_groups.new(name=names_[q])).add([k], float(WM[i, q] / WM[i, top_].sum()), "REPLACE")
+skin(garment)
+decimate(garment, min(1, R["keep"] * .95))
+# its open edge at the neck becomes one clean oval
+bm = bmesh.new(); bm.from_mesh(garment.data)
+def collar(a):
+    return Vector((neck.x + math.cos(a) * .112, neck.y - .016 + math.sin(a) * .096, neck.z - .030 + math.sin(a) * .036))
+rim = [v for v in bm.verts if v.link_faces and any(e.is_boundary for e in v.link_edges) and v.co.z > neck.z - .16 and abs(v.co.x) < .24]
+for v in rim:
+    v.co = collar(math.atan2(v.co.y - neck.y + .016, v.co.x - neck.x))
+for _ in range(2):                                     # let the cloth next to it follow
+    near_ = {o_ for v in rim for e in v.link_edges for o_ in (e.other_vert(v),)} - set(rim)
+    for v in near_:
+        m_ = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges)
+        v.co = v.co.lerp(m_, .45)
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+bm.to_mesh(garment.data); bm.free()
 if R["brocade"]:
     a = brocade()
     M["brocade"] = mat("brocade", texture("brocade", a))
@@ -338,9 +413,9 @@ CLOTH = "brocade" if R["brocade"] else "cloth"
 
 
 def coat_color(c, n):
-    if c.z < knee.z + .13:
+    if c.z < hips.z - .04 and abs(c.x) < .35:
         return R["pants"]
-    if abs(c.x) > .16 and c.z < 1.475 and abs(c.x) > .50:                       # cuffs
+    if abs(c.x) > abs(bone("LeftHand").x) - .045:                       # cuffs
         return R["trim"]
     return R["robe"]
 
@@ -395,7 +470,41 @@ def skirt_w(c):
 border = (bz + (wz - bz) / rows * 1.05)
 finish(sk, CLOTH, lambda c, n: R["trim"] if c.z < border else tuple(x * (.82 + .3 * max(0, min(1, (c.z - bz) / (wz - bz)))) for x in R["robe"]),
        skirt_w, lambda c: (math.atan2(c.x, -c.y) / math.pi * 4, c.z * 4.2))
-parts.append(sk)
+parts_stand, parts_ride = [sk], []
+if recipe == "pratap":
+    # in the saddle the skirt parts: one flap over each thigh, one behind
+    for s, sg in (("Left", 1), ("Right", -1)):
+        hp_, kn_ = bone(s + "UpLeg"), bone(s + "Leg"); nr, na = 10, 13; vs, fs = [], []
+        for i in range(nr + 1):
+            t = i / nr; c = hp_.lerp(kn_, -.10 + 1.06 * t)
+            for k in range(na):
+                a = math.radians(-118 + 236 * k / (na - 1))              # 0 = outside, + = front
+                r = (.128 - .012 * t + .030 * t * t) * (1 + .055 * t * math.sin(a * 7)) * (1 + .10 * abs(math.sin(a)))
+                vs.append((c.x + sg * (math.cos(a) * r * (.86 + .1 * t) + .004), c.y - math.sin(a) * r * 1.05, c.z))
+        for i in range(nr):
+            for k in range(na - 1):
+                a = i * na + k; fs.append((a, a + 1, a + na + 1, a + na))
+        o = new("flap", vs, fs); recalc(o)
+        zt, zb_ = hp_.lerp(kn_, -.10).z, hp_.lerp(kn_, .96).z
+        finish(o, CLOTH, lambda c, n, zb_=zb_, h_=(zt - zb_) / nr: R["trim"] if c.z < zb_ + h_ else tuple(x * (.80 + .3 * (c.z - zb_) / .5) for x in R["robe"]),
+               lambda c, s=s, zt=zt: {"Hips": max(0, 1 - (zt - c.z) / .10), s + "UpLeg": min(1, (zt - c.z) / .10)}, lambda c: (math.atan2(c.x, -c.y) * 1.3, c.z * 4.2))
+        parts_ride.append(o)
+    nr, na = 9, 17; vs, fs = [], []                                    # the tail of the coat lies on the saddle and the horse's back
+    for i in range(nr + 1):
+        t = i / nr
+        for k in range(na):
+            a = math.radians(-100 + 200 * k / (na - 1)); r = .165 + .10 * t
+            vs.append((hips.x + math.sin(a) * r * (1.1 + .5 * t), hips.y + .012 + math.cos(a) * r * .86 + .10 * t ** 1.5, wz - .02 - .27 * t - .05 * t * abs(math.sin(a)) + .010 * t * math.sin(a * 9)))
+    for i in range(nr):
+        for k in range(na - 1):
+            a = i * na + k; fs.append((a, a + 1, a + na + 1, a + na))
+    o = new("coat_tail", vs, fs); recalc(o)
+    finish(o, CLOTH, lambda c, n: tuple(x * .9 for x in R["robe"]), lambda c: {"Hips": 1.0}, lambda c: (c.x * 4.2, c.y * 4.2 + c.z))
+    ca = o.data.color_attributes["Col"]
+    for p in o.data.polygons:                                           # border along the free edge
+        if p.index // (na - 1) == nr - 1:
+            for l_ in p.loop_indices: ca.data[l_].color = (*R["trim"], 1)
+    parts_ride.append(o)
 
 # ---------------------------------------------------------------- kamarbandh: wound sash and two hanging ends (patka)
 for j in range(4):
@@ -418,13 +527,13 @@ for dx, L, w0 in ((-.035, .42, .035), (.035, .36, .032)):
             fs.append((a, a + 3, a + 4, a + 1))
     o = new("patka", vs, fs)
     finish(o, "cloth", lambda c, nn, b=wz - .03 - L * .86: R["trim"] if c.z < b else R["sash"], skirt_w)
-    parts.append(o)
+    parts_stand.append(o)
 
-# ---------------------------------------------------------------- neck cloth where the shirt collar was
-for j in range(4):
-    pts = [(neck.x + math.cos(a) * (.140 - .024 * j), neck.y + .024 + math.sin(a) * (.122 - .020 * j), neck.z - .070 + .024 * j + math.sin(a) * .046 - .018 * abs(math.cos(a)) * (3 - j) / 3) for a in np.linspace(0, 2 * math.pi, 23)]
-    o = tube("stock%d" % j, pts, .027 - .003 * j, 7)
-    finish(o, "cloth", tuple(x * (1 - .12 * (j % 2)) for x in (R["sash"] if recipe == "pratap" else R["trim"])), lambda c: {"Neck": .5, "Spine1": .5})
+# ---------------------------------------------------------------- scarf over the neckline
+for j in range(2):
+    pts = [(neck.x + math.cos(a) * (.098 - .012 * j), neck.y - .020 + math.sin(a) * (.086 - .008 * j), neck.z - .004 + .019 * j + math.sin(a) * .034 + .005 * math.sin(a * 5 + j)) for a in np.linspace(0, 2 * math.pi, 25)]
+    o = tube("stock%d" % j, pts, .015, 7)
+    finish(o, "cloth", tuple(x * (1 - .14 * j) for x in (R["sash"] if recipe == "pratap" else R["trim"])), lambda c: {"Neck": .7, "Spine1": .3})
     parts.append(o)
 
 # ---------------------------------------------------------------- armour
@@ -448,11 +557,13 @@ if R["plate"]:
                 y = hit[0].y if hit[0] else side * .1
                 vs.append([x, y, z]); rim.append(k)
         V = np.array(vs).reshape(nv + 1, nu + 1, 3)
+        Y0 = V[..., 1].copy()
         for _ in range(10):                                                   # smooth away shirt folds
             y = V[..., 1].copy(); p = np.pad(y, 1, mode="edge")
             V[..., 1] = (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]) / 4
+        V[..., 1] = np.minimum(V[..., 1], Y0 + .002) if side < 0 else np.maximum(V[..., 1], Y0 - .002)
         rimA = np.array(rim).reshape(nv + 1, nu + 1)
-        V[..., 1] += side * (.019 + .006 * (rimA > .85))
+        V[..., 1] += side * (.023 + .006 * (rimA > .85))
         vs = [tuple(p) for p in V.reshape(-1, 3)]
         for i in range(nv):
             for j in range(nu):
@@ -580,17 +691,63 @@ else:
             o = tube("plume", [(hc.x + sx * (.055 + .03 * t), hc.y - .10 + .14 * t * t, hc.z + .05 + .17 * t - .07 * t * t) for t in np.linspace(0, 1, 9)], lambda t: .004 + .017 * math.sin(t * math.pi) ** .9, 6, .5)
             finish(o, "cloth", (.62, .56, .46), lambda c: {"Head": 1.0}); parts.append(o)
 
-# ---------------------------------------------------------------- moustache: two swept, tapering locks
-for sg in (-1, 1):
-    pts = []
-    for i in range(10):
-        t = i / 9
-        x = sg * (.003 + .047 * t)
-        z = lip_top + .0105 - .012 * math.sin(t * math.pi * .75) + .030 * max(0, t - .5) ** 1.3 * 2.2
-        hug = lip_y - .0055 + 7.0 * x * x + (.0 if t < .8 else -.003)
-        pts.append((x, hug, z))
-    o = tube("moustache", pts, lambda t: .0018 + .0064 * math.sin(min(1, (t * .92 + .14)) * math.pi) ** .8, 7, .8)
-    finish(o, "cloth", (.030, .021, .017), lambda c: {"Head": 1.0}); parts.append(o)
+# ---------------------------------------------------------------- moustache and beard: small locks of strand cards
+himg = bpy.data.images.load(HAIRTEX); himg.name = "hair_strands"; himg.pack()
+M["hair_face"] = mat("hair_face", himg)
+_nt = M["hair_face"].node_tree
+_nt.links.new(next(n for n in _nt.nodes if n.type == "TEX_IMAGE").outputs[1], _nt.nodes["Principled BSDF"].inputs["Alpha"])
+from mathutils.bvhtree import BVHTree as _B
+_bm = bmesh.new(); _bm.from_mesh(body.data); face_tree = _B.FromBMesh(_bm)
+
+
+def lock(pts, wide, out_, tint, root=.75):
+    """pts root to tip; the strip faces out_."""
+    vs, fs, n = [], [], len(pts); col = rnd.randrange(4)
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        a = t.cross(out_).normalized(); o_ = a.cross(t); r = wide * (1 - .35 * (i / (n - 1)) ** 2)
+        vs += [p - a * r, p + o_ * r * .35, p + a * r]
+    for i in range(n - 1):
+        fs += [(i * 3 + k, i * 3 + k + 1, i * 3 + k + 4, i * 3 + k + 3) for k in (0, 1)]
+    me = bpy.data.meshes.new("lock"); me.from_pydata([tuple(v) for v in vs], [], fs); me.update()
+    o = bpy.data.objects.new("lock", me); bpy.context.scene.collection.objects.link(o)
+    lut = {tuple(round(x, 5) for x in v.co): ((col + .08 + .42 * (v.index % 3)) / 4, 1 - (v.index // 3) / (n - 1) * .93) for v in me.vertices}
+    finish(o, "hair_face", tuple(x * tint for x in R.get("beard", (.062, .045, .036))), lambda c: {"Head": 1.0}, lambda c: lut[tuple(round(x, 5) for x in c)])
+    parts.append(o)
+
+
+def on_face(x, z, lift):
+    h = face_tree.ray_cast(Vector((x, -.6, z)), Vector((0, 1, 0)))
+    return Vector((x, (h[0].y if h[0] else lip_y) - lift, z))
+
+
+for sg in (-1, 1):                                             # swept out and up at the ends, combed from the middle
+    for row in range(2 if recipe == "pratap" else 3):
+        for i in range(6):
+            x0 = .003 + .0052 * i; z0 = lip_top + .0125 - .0022 * row - .010 * (i / 6) ** 1.5
+            L = (.034 if i > 1 else .026) + .004 * row
+            pts = []
+            for k in range(6):
+                s_ = k / 5; x = x0 + L * s_
+                e = max(0, x - .036)
+                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol") else e * .25), .0035 + .0022 * row + .003 * s_))
+                pts[-1].x = sg * x
+            lock(pts, .0050 if recipe == "pratap" else .0060, Vector((sg * .25, -1, .15)), rnd.uniform(.75, 1.35))
+if full:                                                       # rows from ear to ear along the jaw, combed down
+    for row in range(4):
+        for i in range(25):
+            u = i / 24 * 2 - 1 + rnd.uniform(-.02, .02)
+            x = u * (.066 - .004 * row); side = abs(u)
+            z = lip_top - .040 + .010 * row + .052 * side ** 2.2 + (.012 * row * side)
+            if side < .42 and row > 1: continue                 # keep the mouth clear
+            d = Vector((u, -(1.05 - side * .75), 0)).normalized()
+            o0 = Vector((0, .02, z)) + d * .4
+            h = face_tree.ray_cast(o0, -d)
+            if h[0] is None: continue
+            p0 = h[0] + d * .002; L = (.050 - .026 * side) * rnd.uniform(.85, 1.15)
+            pts = [p0 + d * (.004 + .009 * math.sin(k / 4 * 2.2)) + Vector((-u * .012 * (k / 4) ** 2, -.004 * k / 4, -L * k / 4)) for k in range(5)]
+            lock(pts, .0095, d, rnd.uniform(.7, 1.2))
+_bm.free()
 
 # ---------------------------------------------------------------- dhal
 if R["shield"]:
@@ -620,7 +777,7 @@ if R["shield"]:
 # ---------------------------------------------------------------- cloak: hangs from the shoulders, moved by the shader (UV.y = distance down)
 if R["cloak"]:
     vs, fs, uvs = [], [], []
-    nu, nv = 12, 12
+    nu, nv = 22, 16
     top, bot = bone("Spine1").z + .165, knee.z + .10
     for i in range(nv + 1):
         t = i / nv
@@ -638,12 +795,14 @@ if R["cloak"]:
     o = new("cloak", vs, fs)
     lut = {tuple(round(x, 5) for x in v.co): uvs[v.index] for v in o.data.vertices}
 
-    def ccol(c, n):
-        u, t = lut[tuple(round(x, 5) for x in c)]
-        if t > .93 or u < .06 or u > .94:
-            return R["trim"]
-        return R["cloak"]
-    finish(o, "cloak", ccol, lambda c: {"Spine1": 1.0}, lambda c: lut[tuple(round(x, 5) for x in c)]); parts.append(o)
+    finish(o, "cloak", R["cloak"], lambda c: {"Spine1": 1.0}, lambda c: lut[tuple(round(x, 5) for x in c)]); parts.append(o)
+    ca = o.data.color_attributes["Col"]
+    for p in o.data.polygons:                          # gold border, one face wide, and folds that hold their shade
+        i, j = divmod(p.index, nu)
+        for l in p.loop_indices:
+            u = o.data.vertices[o.data.loops[l].vertex_index].co.x
+            k = .74 + .26 * math.cos(lut[tuple(round(x, 5) for x in o.data.vertices[o.data.loops[l].vertex_index].co)][0] * 22)
+            ca.data[l].color = (*[x * k for x in (R["trim"] if i == nv - 1 or j in (0, nu - 1) else R["cloak"])], 1)
     for sg in (-1, 1):
         o = lathe("clasp", (sg * .150, -.035, top - .045), [(0, -.018), (.018, -.012), (.022, 0), (.018, .012), (0, .018)], 10)
         finish(o, "metal", GOLD, lambda c: {"Spine1": 1.0}); parts.append(o)
@@ -680,9 +839,42 @@ o = tube("grip", [grip + ax * t for t in (-.065, -.02, .03, .07)], lambda t: .01
 o = tube("quillon", [grip + ax * .078 + cv * t for t in np.linspace(-.058, .058, 7)], lambda t: .0085 + .006 * abs(t * 2 - 1) ** 3, 7); finish(o, "metal", GOLD, lambda c: {"RightHand": 1.0}); hp.append(o)
 o = tube("pommel", [grip + ax * -.070, grip + ax * -.066, grip + ax * -.060], .031, 14); finish(o, "metal", GOLD, lambda c: {"RightHand": 1.0}); hp.append(o)
 
+# ---------------------------------------------------------------- baked shade: folds, armpits, under the chin, under the armour
+from mathutils.bvhtree import BVHTree as BT
+DIRS = []
+for i in range(26):
+    z_ = 1 - 2 * (i + .5) / 26; r_ = math.sqrt(1 - z_ * z_); a_ = i * 2.39996
+    DIRS.append(Vector((math.cos(a_) * r_, math.sin(a_) * r_, z_)))
+def bake(objs, blockers):
+    V_, F_ = [], []
+    for o in blockers:
+        if o.data.materials[0].name.startswith("hair"): continue
+        n0 = len(V_); V_ += [v.co.copy() for v in o.data.vertices]; F_ += [tuple(n0 + i for i in p.vertices) for p in o.data.polygons]
+    T = BT.FromPolygons(V_, F_)
+    for o in objs:
+        kind_ = o.data.materials[0].name
+        if kind_ in ("eye", "cloak") or kind_.startswith("hair"): continue
+        me = o.data; reach = .10 if kind_ == "skin" else .30; val = []
+        for v in me.vertices:
+            n = v.normal; p = v.co + n * .006; got = tot = 0
+            for d in DIRS:
+                c = d.dot(n)
+                if c < .1: continue
+                k = c * (.6 + .4 * d.z); tot += k; h = T.ray_cast(p, d, reach)
+                got += k * (1 if h[0] is None else .6 * h[3] / reach)
+            val.append(got / tot if tot else 1)
+        lo = {"skin": .55, "metal": .80}.get(kind_, .30)
+        ca = me.color_attributes["Col"]
+        for l in me.loops:
+            a = lo + (1 - lo) * min(1, val[l.vertex_index] * 1.12); c = ca.data[l.index].color
+            w_ = (1, .93, .90) if kind_ == "skin" else (1, .97, 1)
+            ca.data[l.index].color = tuple(min(1, x * a * (1 if a > .97 else w_[i])) for i, x in enumerate(c[:3])) + (1,)
+bake(parts + parts_stand, parts + parts_stand)
+if parts_ride: bake(parts_ride, parts_ride)
+
 # ---------------------------------------------------------------- merge by material, name, export
 for o in [o for o in bpy.data.objects if o.type == "MESH"]:
-    if o not in parts and o not in hp:
+    if o not in parts and o not in hp and o not in parts_stand and o not in parts_ride:
         bpy.data.objects.remove(o)
 
 
@@ -698,11 +890,12 @@ def join(lst, name):
 
 
 # one UV map name everywhere, or join() makes extra layers
-for o in parts + hp:
+for o in parts + hp + parts_stand + parts_ride:
     if o.data.uv_layers:
         o.data.uv_layers[0].name = "UVMap"
         while len(o.data.uv_layers) > 1:
             o.data.uv_layers.remove(o.data.uv_layers[1])
+if not parts_ride: parts += parts_stand
 groups = {}
 for o in parts:
     groups.setdefault(o.data.materials[0].name, []).append(o)
@@ -711,6 +904,12 @@ for m, lst in groups.items():
     o = join(lst, recipe + "_" + m)
     t = sum(len(p.vertices) - 2 for p in o.data.polygons); tot += t
     print("[tailor]", o.name, t)
+def group(lst, name):
+    by = {}
+    for o in lst: by.setdefault(o.data.materials[0].name, []).append(o)
+    for m, l_ in by.items(): join(l_, recipe + name + "_" + m)
+if parts_ride:                                       # the game shows one or the other
+    group(parts_stand, "_skirt"); group(parts_ride, "_rideskirt")
 w = join(hp, recipe + "_weapon_RightHand")
 rig.data.pose_position = "POSE"
 for a in bpy.data.actions:                       # the importer appended the rig's name

@@ -13,7 +13,10 @@ uniform float metal = 0.0;
 void fragment() {
 	vec4 t = texture(albedo_tex, UV);
 	vec3 c = albedo.rgb * t.rgb;
-	ALPHA = t.a;
+	// small on screen, the strands average away below the cut: give it back
+	vec2 px = UV * vec2(textureSize(albedo_tex, 0));
+	float mip = max(0.0, 0.5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))));
+	ALPHA = clamp(t.a * (1.0 + mip * 0.3), 0.0, 1.0);
 	ALPHA_SCISSOR_THRESHOLD = 0.4;
 	if (vertex_tint) c *= COLOR.rgb;
 	ALBEDO = c * (1.0 - 0.35 * metal);

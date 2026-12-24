@@ -19,6 +19,11 @@ const LEAN := deg_to_rad(36.0)
 var blade_bone := -1
 var blade_pose := Transform3D.IDENTITY
 
+## Where the hips sit, in the Hips bone's own space. The sword clips step and
+## crouch; a man in the saddle does not, so his hips are held here throughout.
+var seat := Transform3D.IDENTITY
+var seated := false
+
 var _ids := {}
 
 
@@ -78,6 +83,9 @@ func _process_modification() -> void:
 	var sk := get_skeleton()
 	if sk == null or _ids.is_empty() or _ids["LeftUpLeg"] < 0:
 		return
+	if seated:
+		sk.set_bone_pose_position(_ids["Hips"], seat.origin)
+		sk.set_bone_pose_rotation(_ids["Hips"], seat.basis.get_rotation_quaternion())
 	var down := Vector3.DOWN
 	for side in [["Left", 1.0], ["Right", -1.0]]:
 		var s: String = side[0]

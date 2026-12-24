@@ -36,7 +36,7 @@ static func _apply_mesh(mi: MeshInstance3D) -> void:
 		if m == null or kind == "cloak":
 			m = ShaderMaterial.new()
 			var b := src as BaseMaterial3D
-			m.shader = _cloak if kind == "cloak" else (_hair if kind == "hair" or (b and b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED) else _painted)
+			m.shader = _cloak if kind == "cloak" else (_hair if kind.begins_with("hair") or (b and b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED) else _painted)
 			if b:
 				m.set_shader_parameter("albedo", b.albedo_color)
 				if b.albedo_texture:
@@ -49,5 +49,5 @@ static func _apply_mesh(mi: MeshInstance3D) -> void:
 			if kind != "cloak":
 				_cache[key] = m
 		mi.set_surface_override_material(i, m)
-		if kind in ["hair", "eye"]:
+		if kind.begins_with("hair") or kind == "eye":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

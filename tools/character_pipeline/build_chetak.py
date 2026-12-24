@@ -1,14 +1,14 @@
 """Builds Chetak from the CC0 Quaternius horse.
-   python -I build_chetak.py -- src.glb caparison.jpg out.glb
-Sculpts the smooth base (shoulder, haunch, jaw, neck), paints a dapple-grey
-coat with charcoal points into vertex colours, grows a mane and tail from
-separate locks, and adds Rajput tack. A "Seat" marker carries the rider."""
+   python -I build_chetak.py -- src.glb caparison.jpg hair.png out.glb
+Reshapes the base into a war horse (arched crest, tucked head, deep barrel,
+strong legs), sculpts the muscles, paints a near-white coat with baked shade
+into vertex colours, grows mane and tail from strand cards, and adds Rajput tack. A "Seat" marker carries the rider."""
 import bpy, bmesh, sys, math, random
 from mathutils import Vector, Matrix, noise
 from mathutils.bvhtree import BVHTree
 from mathutils.kdtree import KDTree
 
-src, tex, out = sys.argv[sys.argv.index("--") + 1:][:3]
+src, tex, hairtex, out = sys.argv[sys.argv.index("--") + 1:][:4]
 random.seed(1576)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -58,6 +58,33 @@ for p in me.polygons:
     for v in p.vertices:
         if kind[v] in ("", "Main"):
             kind[v] = mats[p.material_index]
+def sm(a, b, x):
+    t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t)
+HB = bone("Head"); NA = Vector((0, -1.36, 2.75)); NB = HB + Vector((0, .02, -.02))
+NX = (NB - NA).normalized(); NU = Vector((0, -NX.z, NX.y)); NU = NU if NU.y > 0 else -NU     # out through the crest
+def reshape(w, k):
+    """Proportions. Bones stay where they are, so every animation still fits."""
+    w = w.copy()
+    # deep heart girth, drawn up towards the flank
+    leg = sm(.20, .34, abs(w.x)) * (sm(-1.02, -1.18, w.y) + sm(.72, .95, w.y)) * sm(2.35, 2.05, w.z)
+    belly = sm(-1.75, -1.0, w.y) * (1 - .62 * sm(-.4, .85, w.y)) * sm(1.45, .9, w.y)
+    down = sm(2.95, 2.15, w.z) * belly * (1 - leg)
+    w.z -= .27 * down
+    if w.z > 1.6 and -1.5 < w.y < 1.3: w.x *= 1 + .15 * belly * sm(3.35, 2.9, w.z) * (1 - leg)
+    # neck: arched crest, thick where it leaves the shoulders, clean at the throat
+    t = (w - NA).dot(NX) / (NB - NA).length
+    if k != "Tail" and w.y < -1.0 and -.15 < t < 1.25 and w.z > 2.3:
+        h = (w - NA).dot(NU); a = math.sin(max(0, min(1, (t + .08) / 1.12)) * math.pi)
+        if h > 0: w += NU * (.20 * a * sm(0, .35, h))
+        else: w += NU * (-.10 * math.exp(-((t - .12) / .26) ** 2) + .07 * math.exp(-((t - .80) / .16) ** 2)) * sm(0, -.3, h)
+        w.x *= 1 + .20 * math.exp(-((t - .08) / .34) ** 2)
+    # head: a little shorter, nose tucked in
+    q = (w - HB); f = sm(.05, -.22, w.y - HB.y + .35 * (w.z - HB.z)) if w.z > 3.2 else 0
+    if f > 0:
+        q = Matrix.Rotation(math.radians(17) * f, 3, "X") @ (q * (1 - .07 * f)); w = HB + q
+    # breast forward
+    w.y -= .13 * sm(-1.40, -1.62, w.y) * math.exp(-((w.z - 2.58) / .34) ** 2)
+    return w
 # (centre, radius, push) on the right half; mirrored
 BULGE = [((.50, -1.22, 2.72), .46, .075), ((.50, -1.42, 2.18), .30, .05), ((.44, 1.12, 2.80), .55, .10), ((.44, 1.38, 2.35), .36, .06),
          ((.30, -1.62, 2.35), .30, .07), ((.17, -2.62, 3.86), .17, .035), ((.2, -1.95, 3.25), .40, .05), ((.44, .95, 2.05), .26, .03),
@@ -66,12 +93,16 @@ DENT = [((.52, -.86, 2.62), .20, -.035), ((.50, .52, 2.62), .24, -.035), ((.30, 
 new = []
 for v in me.vertices:
     w = mw @ v.co; n = (nm3 @ v.normal).normalized(); a = Vector((abs(w.x), w.y, w.z))
-    push = .020 if w.z < 2.0 else .012                     # win back what smoothing shrank
+    push = .020 if w.z < 2.0 else .014                     # win back what smoothing shrank
     for c, r, k in BULGE + DENT:
         push += k * math.exp(-((a - Vector(c)).length / r) ** 2)
+    if .30 < w.z < 2.25 and abs(w.x) > .2:                    # forearm, gaskin, cannon, joints
+        push += .055 * sm(1.25, 1.75, w.z) + .016 * math.exp(-((w.z - .34) / .13) ** 2) + .012
+    if kind[v.index] == "Hooves": push += .025
     if kind[v.index] == "Hair" and w.y > 1.4:
         push = -.05                                          # tail core, hidden in the locks
-    new.append(inv @ (w + n * push))
+    elif kind[v.index] == "Hair": push = -.03                  # the crest under the mane
+    new.append(inv @ reshape(w + n * push, "Tail" if w.y > 1.4 and kind[v.index] == "Hair" else kind[v.index]))
 for v, c in zip(me.vertices, new):
     v.co = c
 me.update()
@@ -91,10 +122,13 @@ def mat(name, rgb=(1, 1, 1), image=None):
     if image:
         t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(image)
         m.node_tree.links.new(t.outputs["Color"], b.inputs["Base Color"])
+        if name.startswith("hair"):
+            m.node_tree.links.new(t.outputs["Alpha"], b.inputs["Alpha"])
     else:
         a = m.node_tree.nodes.new("ShaderNodeVertexColor"); a.layer_name = "Col"
         m.node_tree.links.new(a.outputs["Color"], b.inputs["Base Color"])
     return m
+HAIR = mat("hair_horse", image=hairtex)
 COAT, CLOTH, CAP, METAL, EYE = mat("coat"), mat("cloth"), mat("caparison", image=tex), mat("metal"), mat("eye")
 parts = []
 
@@ -145,29 +179,52 @@ def lerp(a, b, t):
     t = max(0, min(1, t)); return tuple(x + (y - x) * t for x, y in zip(a, b))
 def ss(a, b, x):
     t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t)
-WHITE, GREY, CHAR, PINK = (.60, .59, .60), (.24, .25, .29), (.045, .045, .055), (.16, .11, .11)
+WHITE, GREY, SOOT, PINK = (.62, .575, .53), (.27, .245, .235), (.085, .07, .07), (.26, .15, .13)
+MANE = (.30, .27, .25)
 seat_y = -.15
+DIRS = []
+for i in range(40):                                          # rays over a sphere
+    z_ = 1 - 2 * (i + .5) / 40; r_ = math.sqrt(1 - z_ * z_); a_ = i * 2.39996
+    DIRS.append(Vector((math.cos(a_) * r_, math.sin(a_) * r_, z_)))
+def shade(w, n, reach=.9):
+    """Baked open-sky light: dark where the body closes in on itself and underneath."""
+    got = tot = 0
+    for d in DIRS:
+        c = d.dot(n)
+        if c < .08: continue
+        k = c * (.55 + .45 * d.z); tot += k
+        h = bvh.ray_cast(w + n * .02, d, reach)
+        got += k * (1 if h[0] is None else .55 * h[3] / reach)
+    return got / tot if tot else 1
+CURV = [0.0] * len(W); cnt = [0] * len(W)
+for e in me.edges:                                           # muscle relief: hollows darker, ridges lighter
+    a, b = e.vertices; d = W[b] - W[a]; l = d.length or 1
+    na, nb = (nm3 @ me.vertices[a].normal), (nm3 @ me.vertices[b].normal)
+    c = (nb - na).dot(d) / (l * l)
+    for q in (a, b): CURV[q] += c; cnt[q] += 1
+CURV = [c / max(1, k) for c, k in zip(CURV, cnt)]
 def coat(v):
     w, k = W[v.index], kind[v.index]
     if k in ("Eye_Black", "Eye_White"): return (.012, .008, .006)
-    if k == "Hooves": return (.045, .035, .03)
-    if k == "Hair": return CHAR
+    if k == "Hooves": return tuple(x * (.75 + .5 * w.z) for x in (.13, .10, .085))
     n = (nm3 @ v.normal).normalized()
-    # dapples: pale cells in a grey net, strongest on barrel, shoulder and haunch
-    d, _ = noise.voronoi(Vector((w.x * .8, w.y, w.z)) * 2.7)
-    cell = ss(.06, .34, d[1] - d[0])
-    zone = max(math.exp(-((w - Vector((w.x, c[0], c[1]))).length / c[2]) ** 2) for c in ((1.15, 2.75, .8), (-1.2, 2.55, .75), (0, 2.4, 1.0)))
-    c = lerp(WHITE, lerp((.15, .16, .20), WHITE, cell * .92), zone)
-    c = lerp(c, GREY, .5 * noise.noise(w * 1.1) + .12)
-    if w.z < 2.05:                                           # dark legs
-        c = lerp(c, CHAR, ss(1.95, .95, w.z) * .92)
-    if w.y < -2.2:                                           # pale face, dark muzzle
-        c = lerp(c, (.66, .64, .64), .5)
-        c = lerp(c, CHAR, ss(-3.02, -3.32, w.y) * .85)
-    if k == "Muzzle": c = lerp(CHAR, PINK, .3)
-    c = lerp(c, CHAR, .55 * ss(.16, .02, (w - Vector((math.copysign(.19, w.x), -2.76, 4.02))).length))
-    ao = .62 + .38 * ss(-.95, .1, n.z)
-    return tuple(x * ao for x in c)
+    if k == "Hair": return tuple(x * .55 for x in MANE)
+    d, _ = noise.voronoi(Vector((w.x * .8, w.y, w.z)) * 3.1)       # the last ghost of dapples on the quarters
+    zone = max(math.exp(-((w - Vector((w.x, c[0], c[1]))).length / c[2]) ** 2) for c in ((1.25, 2.75, .7), (-1.25, 2.5, .5)))
+    c = lerp(WHITE, GREY, .30 * zone * (1 - ss(.05, .30, d[1] - d[0])) + .10 * max(0, noise.noise(w * 1.3)))
+    if w.z < 1.7: c = lerp(c, GREY, ss(1.55, .55, w.z) * .85)       # legs shade to soft grey
+    if w.y < -2.5 and w.z > 2.9:                              # soft grey muzzle, pink at the nostril
+        c = lerp(c, SOOT, ss(HB.y - .52, HB.y - .92, w.y) * .72)
+    if k == "Muzzle": c = lerp(SOOT, PINK, .35)
+    c = lerp(c, SOOT, .40 * ss(.17, .05, (w - EYES[0 if w.x > 0 else 1]).length))
+    m = max(-1, min(1, CURV[v.index] * .16))
+    a = (.16 + .84 * shade(w, n) ** 1.35) * (1 + (.22 if m > 0 else .60) * m)
+    # shade goes warm brown-violet, not black
+    return tuple(x * (a + (1 - a) * t) for x, t in zip(c, (.13, .05, .06)))
+EYES = []
+for sd in (1, -1):
+    e = [c for i, c in enumerate(W) if kind[i] == "Eye_Black" and c.x * sd > 0]
+    EYES.append(sum(e, Vector((0, 0, 0))) / len(e))
 paint(horse, coat)
 eye_faces = [p.index for p in me.polygons if mats[p.material_index].startswith("Eye")]
 me.materials.clear(); me.materials.append(COAT); me.materials.append(EYE)
@@ -178,43 +235,57 @@ for i in eye_faces: me.polygons[i].material_index = 1
 neck = [bone(n) for n in ("Neck1", "Neck2", "Neck3", "Head")]
 def along(path, t):
     t = max(0, min(.9999, t)) * (len(path) - 1); i = int(t); return path[i].lerp(path[i + 1], t - i)
-def hair(name, pts, r, tint):
-    o = tube(name, pts, lambda t: r * (.55 + .45 * math.sin(min(1, t * 2.4) * math.pi / 2)) * (1 - t ** 2.2) + .003, 4, .38)
-    n = len(pts) * 4
-    paint(o, lambda v: tuple(c * tint * (.6 + 1.0 * v.index / n) for c in (.105, .10, .105)))
-    return o
+def hair(name, pts, wide, tint, out, root=.55):
+    """One lock: a strip that follows pts, cupped a little, textured with strands."""
+    V, F, n = [], [], len(pts); col = random.randrange(4)
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        o = out(p) if callable(out) else out; a = t.cross(o); a = a.normalized() if a.length > 1e-3 else Vector((0, 1, 0))
+        o = a.cross(t).normalized(); r = wide * (.62 + .38 * math.sin(min(1, i / (n - 1) * 1.6) * math.pi / 2))
+        V += [p - a * r, p + o * r * .28, p + a * r]
+    for i in range(n - 1):
+        F += [(i * 3 + k, i * 3 + k + 1, i * 3 + k + 4, i * 3 + k + 3) for k in (0, 1)]
+    ob = mesh(name, V, F); ob.data.uv_layers.new(name="UVMap"); lay = ob.data.uv_layers.active.data
+    for lp in ob.data.loops:
+        i, k = divmod(lp.vertex_index, 3); lay[lp.index].uv = ((col + .06 + .44 * k) / 4, .985 - .965 * i / (n - 1))
+    paint(ob, lambda v: tuple(c * tint * (root + (1.25 - root) * (v.index // 3) / (n - 1)) for c in MANE))
+    return ob
+nw = lambda w: near(Vector((0, w.y, w.z)) + (w - Vector((0, w.y, w.z))) * .5)
 for sd in (1, -1):
-    for row in range(2):
-        for i in range(24):
-            t = (i + random.random() * .7) / 24
-            c = along(neck, t * 1.02); ax = (along(neck, t + .03) - along(neck, t - .03)).normalized()
+    for row, (num, len_, lift) in enumerate(((30, 1.0, .018), (32, .80, .042), (24, .52, .062))):
+        for i in range(num):
+            t = (i + random.random() * .8) / num
+            c = along(neck, .02 + t * 1.0); ax = (along(neck, t + .03) - along(neck, t - .03)).normalized()
             up = Vector((0, -ax.z, ax.y)); up = up if up.y > 0 else -up       # towards the crest
-            hit = bvh.ray_cast(c + up * 1.6, -up)[0]
+            hit = bvh.ray_cast(c + up * 1.8, -up)[0]
             if hit is None: continue
-            L = random.uniform(.50, .72) * (1 - .25 * t) * (1 if row == 0 else .7); pts = []
-            for k in range(6):
-                s = k / 5
-                q = hit - up * (L * s) + Vector((0, .10 * s + .05 * math.sin(s * 3 + i), -.24 * s * s))
+            L = random.uniform(.78, 1.02) * len_ * (1 - .22 * t); pts = []; ph = random.random() * 6
+            for k in range(8):
+                s = k / 7
+                q = hit - up * (L * s * .82) + Vector((0, .20 * s * s + .035 * math.sin(s * 4 + ph) * s, -.34 * L * s * s))
                 h = bvh.ray_cast(Vector((sd * 1.5, q.y, q.z)), Vector((-sd, 0, 0)))[0]
                 x = abs(h.x) if h is not None and h.x * sd > 0 else 0
-                pts.append(Vector((sd * (max(x, .02 + .22 * s) + .022 + .03 * row), q.y, q.z)))
-            pts[0] = hit + up * .035 + Vector((sd * .015, 0, 0))
-            finish(hair("mane", pts, .062, random.uniform(.6, 1.3)), COAT, lambda w: near(Vector((0, w.y, w.z)) + (w - Vector((0, w.y, w.z))) * .5))
-for i in range(5):                                             # forelock
-    x = (i - 2) * .035; top = bone("Head") + Vector((0, -.02, .19))
-    pts = [top + Vector((x * (1 + s), -.10 - .34 * s, .05 - .30 * s)) for s in (0, .33, .66, 1)]
-    pts = [p if (h := bvh.ray_cast(p + Vector((0, -.6, .6)), Vector((0, .707, -.707)))[0]) is None else Vector((p.x, h.y - .02, h.z + .02)) for p in pts]
-    finish(hair("forelock", pts, .045, random.uniform(.7, 1.2)), COAT, lambda w: [("Head", 1)])
-TB = ["Tail%d" % k for k in range(1, 8)]; tail = [bone(n) for n in TB]; tail.append(tail[-1] + Vector((.0, .03, -.62)))
+                pts.append(Vector((max(x + lift, pts[-1].x * sd * .97 if pts else 0, .02 + .16 * s) * sd, q.y, q.z)))
+            pts[0] = hit + up * .03 + Vector((sd * .01, 0, 0))
+            finish(hair("mane", pts, random.uniform(.060, .090), random.uniform(.93, 1.07), Vector((sd, 0, .25)), .86), HAIR, nw)
+for i in range(9):                                             # forelock
+    x = (i - 4) * .028; top = HB + Vector((0, -.02, .20)); pts = []
+    for s in (0, .25, .5, .75, 1):
+        p = top + Vector((x * (1 + 1.6 * s), -.08 - .36 * s, .08 - .36 * s))
+        h = bvh.ray_cast(p + Vector((0, -.6, .6)), Vector((0, .707, -.707)))[0]
+        pts.append(p if h is None else Vector((p.x, h.y - .025, h.z + .025)))
+    finish(hair("forelock", pts, .05, random.uniform(.75, 1.15), Vector((0, -1, .6))), HAIR, lambda w: [("Head", 1)])
+TB = ["Tail%d" % k for k in range(1, 8)]; tail = [bone(n) for n in TB]; tail.append(tail[-1] + Vector((.0, .05, -.85)))
 def tail_w(w):
     ds = sorted((((w - (tail[k] + tail[k + 1]) / 2).length, TB[k]) for k in range(7)))
     return [(ds[0][1], 1 / (ds[0][0] + .05)), (ds[1][1], 1 / (ds[1][0] + .05))]
-for i in range(34):
-    a = i * 2.4; r = .03 + .15 * math.sqrt((i + .5) / 34); L = random.uniform(.72, 1.0); pts = []
-    for k in range(9):
-        s = k / 8; f = math.sin(min(1, s * 1.5 + .12) * math.pi / 2)
-        pts.append(along(tail, s * L) + Vector((math.cos(a) * r * f, math.sin(a) * r * f * 1.25, 0)))
-    finish(hair("tail", pts, .075, random.uniform(.55, 1.5)), COAT, tail_w)
+for i in range(58):
+    a = i * 2.39996; r = .05 + .19 * math.sqrt((i + .5) / 58); L = random.uniform(.74, 1.0); pts = []; ph = random.random() * 6
+    s0 = .34 * (i % 4) / 4                                     # hair leaves the dock all along its length
+    for k in range(10):
+        s = s0 + (L - s0) * k / 9; f = (.25 + .75 * math.sin(min(1, (s - s0) * 1.7 + .08) * math.pi / 2)) * (1 - .35 * max(0, s - .7) / .3)
+        pts.append(along(tail, s) + Vector((math.cos(a) * r * f + .02 * math.sin(s * 9 + ph), math.sin(a) * r * f * 1.35 + .03 * math.sin(s * 7 + ph), 0)))
+    finish(hair("tail", pts, random.uniform(.10, .15), random.uniform(.62, 1.2) * (.7 + .3 * r / .24), Vector((math.cos(a), math.sin(a), .1)), .5), HAIR, tail_w)
 
 # ---------------------------------------------------------------- tack
 def shell(name, region, offset, planes, material, col=None, uv=None):
@@ -277,9 +348,16 @@ def drape(name, ya, yb, ny, drop, off, material, col, nd=9, uv=None):
     paint(o, lambda v: col(*info[v.index]) if callable(col) else col)
     finish(o, material, near)
 drape("cap", -1.12, 1.34, 30, .62, lambda v, u, a: .05 + .05 * u * u * (1 + math.sin(a * 1.35)), CAP, lambda v, u: (.62 + .38 * ss(0, .25, u),) * 3, 11, lambda v, u: (v, max(.002, (1 - u) * .97)))
-drape("pad", seat_y - .74, seat_y + .66, 14, .06, lambda v, u, a: .115 + .02 * u, CLOTH, lambda v, u: BRASS if u > .88 or abs(v - .5) > .44 else (.045, .055, .16), 8)
-drape("saddle", seat_y - .60, seat_y + .50, 12, -.32, lambda v, u, a: .15 + .24 * max(ss(.22, .0, v), ss(.80, 1, v)) * ss(.85, .1, u), CLOTH,
-      lambda v, u: BRASS if v < .05 or v > .95 else tuple(x * 1.5 for x in LEATHER), 7)
+cap = parts[-1]; nc = 23
+for a in range(30):                                            # gold fringe along both lower edges
+    for b, sd in ((0, -1), (nc - 1, 1)):
+        p, q = cap.data.vertices[a * nc + b].co, cap.data.vertices[(a + 1) * nc + b].co
+        sg = 1 if p.x > 0 else -1; m_ = (p + q) / 2 + V((sg * .012, 0, .03)); hw = (q - p).length * .62
+        pts = [m_ + V((sg * .01 * k, 0, -.075 * k)) for k in range(4)]
+        o = hair("fringe", pts, hw, 1, V((sg, 0, 0))); paint(o, lambda v: tuple(c * (1.5 - .12 * (v.index // 3)) for c in BRASS)); finish(o, HAIR, near)
+drape("pad", seat_y - .62, seat_y + .56, 30, -.16, lambda v, u, a: .115 + .02 * u, CLOTH, lambda v, u: BRASS if u > .93 or abs(v - .5) > .465 else (.10, .012, .012), 15)
+drape("saddle", seat_y - .60, seat_y + .50, 12, -.46, lambda v, u, a: .15 + .19 * max(ss(.22, .0, v), ss(.80, 1, v)) * ss(.85, .1, u), CLOTH,
+      lambda v, u: BRASS if v < .05 or v > .95 else tuple(x * 1.3 for x in LEATHER), 7)
 shell("girth", lambda c: abs(c.y + .62) < .2 and c.z > 1.3, .13, [(V((0, -.70, 0)), V((0, 1, 0))), (V((0, -.55, 0)), V((0, -1, 0)))], CLOTH, LEATHER)
 def ring(c0, ax, a, b): return [(c0 + ax * a, ax), (c0 + ax * b, -ax)]
 hd = bone("Head"); tip = min((c for i, c in enumerate(W) if kind[i] == "Muzzle"), key=lambda c: c.y); ax = (tip - hd); HL = ax.length; ax.normalize()
@@ -326,9 +404,12 @@ for sd in (1, -1):
     # breast collar from the saddle round the chest, with tassels
     line = [surf(y, z, sd, .075) for y, z in ((-.72, 2.98), (-.95, 2.86), (-1.18, 2.74), (-1.40, 2.63), (-1.60, 2.55))]
     f = bvh.ray_cast(V((sd * .16, -4, 2.50)), V((0, 1, 0)))[0]; g = bvh.ray_cast(V((0, -4, 2.47)), V((0, 1, 0)))[0]
-    line += [f + V((sd * .04, -.06, 0)), g + V((0, -.07, 0))]
+    for x_ in (.44, .31):
+        e_ = bvh.ray_cast(V((sd * x_, -4, 2.52)), V((0, 1, 0)))[0]
+        if e_ is not None and e_.y < line[-1].y + .05: line.append(e_ + V((sd * .05, -.055, 0)))
+    line += [f + V((sd * .02, -.07, 0)), g + V((0, -.07, 0))]
     o = tube("breast", line, .055, 6, .35); paint(o, lambda v: RED); finish(o, CLOTH, near)
-    for q in line[1:6]:
+    for q in line[1:-1]:
         tassel(q + V((sd * .035, -.015, -.03)), lambda w, q=q: near(q), 1.05)
     # crupper strap over the haunch
     line = [surf(y, z, sd, .06) for y, z in ((1.25, 2.95), (1.45, 2.93), (1.62, 2.98), (1.72, 3.02))]
@@ -341,20 +422,28 @@ for sd in (1, -1):
 for sd in (1, -1):                                             # large dark eyes under a lid
     e = [c for i, c in enumerate(W) if kind[i] == "Eye_Black" and c.x * sd > 0]
     e = sum(e, V((0, 0, 0))) / len(e)
-    orb(e - V((sd * .035, 0, 0)), .085, EYE, (.012, .008, .006), chead, (.75, 1, .85))
-    orb(e + V((-sd * .045, .015, .045)), .092, COAT, (.05, .045, .05), chead, (.75, 1.15, .75))
+    orb(e - V((sd * .035, 0, 0)), .066, EYE, (.012, .008, .006), chead, (.75, 1, .85))
+    orb(e + V((-sd * .045, .015, .045)), .074, COAT, (.17, .14, .14), chead, (.75, 1.25, .70))
 tassel(g + V((0, -.12, -.03)), lambda w: near(g), 1.5)
 fore = hd + ax * HL * .24; h = bvh.ray_cast(V((0, -4, fore.z + .1)), V((0, 1, 0)))[0]
 orb(h + V((0, -.02, 0)), .06, METAL, BRASS, chead); orb(h + V((0, -.065, 0)), .032, CLOTH, (.45, .01, .015), chead)
-poll = hd + V((0, 0, .26))                                        # kalgi: brass cup and heron feather
-orb(poll, .07, METAL, BRASS, chead)
-o = tube("plume", [poll + V((0, .02 + .16 * s * s, .05 + .52 * s)) for s in (0, .2, .4, .6, .8, 1)], lambda t: .025 + .085 * math.sin(t * math.pi * .8 + .25), 6, .35)
-paint(o, lambda v: lerp((.42, .03, .02), (.75, .70, .62), ss(6, 24, v.index))); finish(o, CLOTH, chead)
 
 # ---------------------------------------------------------------- join and export
 bpy.ops.object.select_all(action="DESELECT")
 for o in parts:                       # everything in the horse's own space
-    o.data.transform(inv); o.matrix_world = mw; o.select_set(True)
+    o.data.transform(inv); o.matrix_world = mw
+locks = [o for o in parts if o.data.materials[0] is HAIR]     # its own mesh, so that it need not cast a shadow
+rest = [o for o in parts if o not in locks]
+for o in locks: o.select_set(True)
+bpy.context.view_layer.objects.active = locks[0]; bpy.ops.object.join()
+mane = locks[0]; mane.name = mane.data.name = "Hair"
+mane.parent = horse.parent; mane.matrix_world = mw
+md = mane.modifiers.new("Armature", "ARMATURE"); md.object = arm
+mane.data.color_attributes.active_color = mane.data.color_attributes["Col"]
+mane.data.color_attributes.render_color_index = mane.data.color_attributes.find("Col")
+hair_n = len(mane.data.polygons) * 2
+bpy.ops.object.select_all(action="DESELECT")
+for o in rest: o.select_set(True)
 horse.select_set(True); bpy.context.view_layer.objects.active = horse
 if horse.data.uv_layers: horse.data.uv_layers[0].name = "UVMap"
 else: horse.data.uv_layers.new(name="UVMap")
@@ -364,8 +453,13 @@ horse.data.color_attributes.render_color_index = horse.data.color_attributes.fin
 seat = bpy.data.objects.new("Seat", None); bpy.context.scene.collection.objects.link(seat)
 seat.parent = arm; seat.parent_type = "BONE"; seat.parent_bone = "Torso2"
 seat.matrix_world = Matrix.Translation(V((0, seat_y, top + .14)))
-print("[chetak] triangles", sum(len(p.vertices) - 2 for p in horse.data.polygons), "surfaces", [m.name for m in horse.data.materials], "top", round(top, 2))
+print("[chetak] hair", hair_n, "body", sum(len(p.vertices) - 2 for p in horse.data.polygons), "surfaces", [m.name for m in horse.data.materials], "top", round(top, 2))
 bpy.ops.object.select_all(action="DESELECT")
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animations=True, export_animation_mode="NLA_TRACKS", export_force_sampling=True,
                           export_image_format="AUTO", export_vertex_color="ACTIVE" if "ACTIVE" in str(bpy.ops.export_scene.gltf.get_rna_type().properties["export_vertex_color"].enum_items.keys()) else "MATERIAL")
 print("[chetak] wrote", out)
+# Godot reads the pictures from files beside the model, and keeps old ones if they are there
+import os, shutil
+for f, n in ((tex, "caparison"), (hairtex, "hair")):
+    p = f if isinstance(f, str) else bpy.path.abspath(f.filepath)
+    shutil.copy(p, os.path.join(os.path.dirname(os.path.abspath(out)), "chetak_%s%s" % (n, os.path.splitext(p)[1])))

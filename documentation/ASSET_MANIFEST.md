@@ -47,3 +47,12 @@ Generator script for audio/icon: tools/make_assets.py
 
 Priority order for commissioned art: (1) the three new heroes, to the same standard as a re-drawn Pratap; (2) one enemy
 sheet per faction with side-on attack frames; (3) a tileset and two backgrounds each for the Sahyadri, Jhansi and Assam.
+
+## Models rebuilt in 0.4.6
+| Asset | Files | Source and licence |
+|---|---|---|
+| Pratap, Bahlol Khan, sipahi, paidal | `assets/3d/cast/*.glb` | MakeHuman body, CC0; costume cut by our own `tailor.py`; KinemIQ sword clips, CC0 |
+| Chetak | `assets/3d/chetak/chetak.glb` | Quaternius horse, CC0; reshaped and dressed by our own `build_chetak.py` |
+| Hair strands, saddle cloth | `*_hair.png`, `chetak_caparison.jpg` | Original, drawn by `hair_tex.py` and `caparison.py` |
+
+A MakeHuman beard pack was tried and left out: its page says CC0 but some files inside say AGPL3.

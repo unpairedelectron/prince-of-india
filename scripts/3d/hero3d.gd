@@ -83,6 +83,7 @@ func _ready() -> void:
 	_model = sc.instantiate()
 	_model.rotation.y = PI    # MakeHuman faces +Z after glTF export; Godot forward is -Z
 	add_child(_model)
+	_dress(false)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	_swordsman = _anim.has_animation("cleave")
 	for a in ["idle", "walk", "run", "guard", "jog", "sprint", "air"]:
@@ -219,16 +220,44 @@ func mount_on(horse: Node3D) -> void:
 		_ride.blade_bone = _blade.get("bone", -1)
 		if not _blade.is_empty():
 			_ride.blade_dir = (_blade.tip as Vector3).normalized()
+		_seat_hips(sk)
 		sk.add_child(_ride)
 	_ride.active = true
+	_dress(true)
 	_go(S.MOVE)
 	_play("idle", 0.2)
+
+
+## Takes the hips of the standing idle as the seat for every clip.
+func _seat_hips(sk: Skeleton3D) -> void:
+	var a: Animation = _anim.get_animation("idle") if _anim and _anim.has_animation("idle") else null
+	if a == null:
+		return
+	var hips := sk.find_bone("Hips")
+	var pos := sk.get_bone_rest(hips).origin
+	var rot := sk.get_bone_rest(hips).basis.get_rotation_quaternion()
+	for i in a.get_track_count():
+		if a.track_get_path(i).get_concatenated_subnames() != "Hips":
+			continue
+		match a.track_get_type(i):
+			Animation.TYPE_POSITION_3D: pos = a.position_track_interpolate(i, 0.0) * sk.motion_scale
+			Animation.TYPE_ROTATION_3D: rot = a.rotation_track_interpolate(i, 0.0)
+	_ride.seat = Transform3D(Basis(rot), pos)
+	_ride.seated = true
+
+
+## The skirt of the coat is cut twice: whole for a man on his feet, parted over
+## the thighs for the saddle.
+func _dress(riding: bool) -> void:
+	for mi in _model.find_children("*skirt_*", "MeshInstance3D", true, false):
+		(mi as Node3D).visible = ("_rideskirt" in mi.name) == riding
 
 
 func dismount(at: Vector3) -> void:
 	mount = null
 	if _ride:
 		_ride.active = false
+	_dress(false)
 	global_position = at
 	rotation = Vector3(0, rotation.y, 0)
 	velocity = Vector3.ZERO
