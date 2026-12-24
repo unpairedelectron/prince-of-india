@@ -99,6 +99,7 @@ var turning := 0.0           ## captain: at this strength the duel turns, once (
 var ground := Vector2(-INF, INF) ## the boat or roof he stands on: he does not walk off it, but he can be thrown off
 var errand := NAN            ## runs to this x and pays the hero no heed
 var errand_time := 3.0       ## and is busy there for this long
+var _there := false          ## he has come to it
 var guards := -1             ## light cuts he catches before one gets through; -1 = as GUARDS says
 var watching := false        ## on watch, and has noticed nothing yet (see watch())
 var sight := 7.5             ## how far he sees along the path
@@ -656,8 +657,10 @@ func _wind_up(cut: String, quick := false) -> void:
 
 func _run_errand(delta: float) -> void:
 	var gap := errand - global_position.x
-	if absf(gap) > 0.3:
-		velocity.x = signf(gap) * speed
+	# once there he stays there: he must not run to and fro over the spot
+	_there = absf(gap) < (1.4 if _there else 0.3)
+	if not _there:
+		velocity.x = signf(gap) * clampf(absf(gap) * 5.0, 1.2, speed)
 		_face(Vector3(gap, 0, 0), delta)
 		_play("sprint", 0.9)
 		_t = 0.0
@@ -666,6 +669,7 @@ func _run_errand(delta: float) -> void:
 	_play("idle")
 	if _t > errand_time:
 		errand = NAN
+		_there = false
 		errand_done.emit()
 
 

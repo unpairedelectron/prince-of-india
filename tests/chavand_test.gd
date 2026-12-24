@@ -70,8 +70,12 @@ func swing() -> void:
 
 
 ## No attack running, nobody about, only what the test puts there.
-func quiet() -> void:
+func quiet(archers := false) -> void:
 	lv._token += 1
+	if not archers:                 # they shoot the man with the torch first of all
+		for w in lv.bows:
+			w.queue_free()
+		lv.bows.clear()
 	for f in foes():
 		f.queue_free()
 	for w in lv.band.men:
@@ -163,11 +167,19 @@ func rope() -> void:
 
 func torch() -> void:
 	await open("pass")
+	await quiet(true)
+	put(488.0)
+	lv._phase = "hold"
+	lv._send("minion", true)
+	var first: Foe3D = wake(foes()[0])
+	first.global_position.x = 456.0
+	var whole := first.hp
+	check("the archers on the palisade shoot at a man with a torch", await until(func(): return not is_instance_valid(first) or first.hp < whole, 700))
+	await open("pass")
 	await quiet()
 	put(488.0)
 	lv._phase = "hold"
-	for f in 1:
-		lv._send("minion", true)
+	lv._send("minion", true)
 	var t: Foe3D = wake(foes()[0])
 	check("a man with a torch runs for the gate", t.has_meta("torch") and not is_nan(t.errand))
 	t.global_position.x = 452.0

@@ -32,9 +32,9 @@ const WAVES := [
 	{"say": "Hold the road until they are all inside.",
 		"men": [[0.6, "minion"], [0.7, "minion"], [1.4, "soldier"], [0.8, "minion"], [2.6, "minion"], [0.7, "minion"], [0.9, "minion"], [1.6, "soldier"]]},
 	{"say": "Men with torches! Cut them down before they reach the gate.",
-		"men": [[0.4, "minion"], [0.8, "minion"], [1.2, "minion", true], [1.0, "soldier"], [1.8, "archer"], [1.4, "minion", true], [0.7, "minion"], [2.4, "minion", true], [0.6, "minion"], [0.9, "soldier"]]},
+		"men": [[0.4, "minion"], [0.8, "minion"], [1.2, "minion", true], [1.0, "soldier"], [1.8, "archer"], [1.4, "minion", true], [0.35, "minion", true], [0.7, "minion"], [2.8, "minion", true], [0.35, "minion", true], [0.6, "minion"], [0.9, "soldier"]]},
 	{"say": "The last of the villages are coming, and all the rest behind them.",
-		"men": [[0.4, "minion"], [0.5, "minion"], [0.5, "minion"], [1.6, "brute"], [0.8, "minion"], [0.6, "soldier"], [2.0, "minion", true], [0.6, "minion"], [1.0, "archer"], [1.8, "minion"], [0.6, "soldier"], [1.0, "minion", true]]},
+		"men": [[0.4, "minion"], [0.5, "minion"], [0.5, "minion"], [1.6, "brute"], [0.8, "minion"], [0.6, "soldier"], [2.0, "minion", true], [0.35, "minion", true], [0.6, "minion"], [1.0, "archer"], [1.8, "minion"], [0.6, "soldier"], [1.0, "minion", true], [0.35, "minion", true]]},
 ]
 
 ## Debug builds and tests can start at "pass", "camp", "duel" or "after".
@@ -278,8 +278,8 @@ func _flame(p: Vector3, size: float) -> Node3D:
 func _by_firelight(delta: float) -> void:
 	var flick := 0.2 * sin(Time.get_ticks_msec() * 0.011) + 0.12 * sin(Time.get_ticks_msec() * 0.027)
 	if _torch and is_instance_valid(_torch):
-		_lantern.global_position = _torch.global_position + Vector3(0.2, 0.3, 0.7)
-		_lantern.light_energy = 1.7 + flick
+		_lantern.global_position = _torch.global_position + Vector3(-0.1, 0.9, 2.4)      # clear of the horse's neck
+		_lantern.light_energy = 2.3 + flick
 		return
 	var at := hero.global_position + Vector3(0, 1.0, 0)
 	var best := Vector3.INF
@@ -382,7 +382,12 @@ func _country() -> void:
 	while x < 700.0:                 # near the lens: ferns and grass along the foot of the picture, and now and then a trunk
 		var fz := randf_range(5.0, 5.9)
 		var what: String = ["fern%d" % (randi() % 3), "shrub%d" % (randi() % 2), "grass%d" % (randi() % 4), "fern%d" % (randi() % 3)].pick_random()
-		_front.add(what, Vector3(x, ground_y(road, x, fz) - 0.15, fz), Vector3.ONE * randf_range(0.9, 1.5) * (0.62 if what.begins_with("shrub") else 1.0), randf() * TAU)
+		var fs := randf_range(0.9, 1.5) * (0.62 if what.begins_with("shrub") else 1.0)
+		if x > FENCE.x - 6.0:        # where they fight on foot nothing may reach up to their knees
+			what = ["fern%d" % (randi() % 3), "grass%d" % (randi() % 4)].pick_random()
+			fs = randf_range(0.5, 0.75)
+			fz += 0.5
+		_front.add(what, Vector3(x, ground_y(road, x, fz) - 0.15, fz), Vector3.ONE * fs, randf() * TAU)
 		x += randf_range(1.8, 5.4)
 	for tx in [17.0, 79.0, 113.0, 151.0, 194.0, 229.0, 268.0, 309.0, 372.0]:
 		_front.add("teak%d" % (randi() % 3), Vector3(tx, ground_y(road, tx, 5.6) - 0.3, 5.6), Vector3.ONE * randf_range(0.95, 1.15), randf() * TAU)
@@ -848,19 +853,21 @@ func _send(kind: String, torch: bool) -> void:
 	fl.position = Vector3(0, 0.12, 0)
 	var g := Kumbhalgarh._glow(2.6, Color(1.0, 0.42, 0.12), 0.34)
 	fl.add_child(g)
-	f.defeated.connect(func(_f): _douse(fl))
-	f.errand_done.connect(func(): _throw_torch(f, fl))
+	var held := [fl]                     # in a list: he may outlive his torch
+	f.defeated.connect(func(_f): _douse(held))
+	f.errand_done.connect(_throw_torch.bind(f, held))
 
 
-func _douse(fl: Node3D) -> void:
-	if is_instance_valid(fl):
-		fl.queue_free()
+func _douse(held: Array) -> void:
+	if not held.is_empty() and is_instance_valid(held[0]):
+		held[0].queue_free()
+	held.clear()
 
 
-func _throw_torch(f: Foe3D, fl: Node3D) -> void:
+func _throw_torch(f: Foe3D, held: Array) -> void:
 	if not f.alive() or _phase != "hold":
 		return
-	_douse(fl)
+	_douse(held)
 	f.speed = 3.1
 	var from := f.global_position + Vector3(0, 1.6, 0)
 	var to := Vector3(GATE + [-4.6, 4.8, 9.6][burnt % 3], 1.5, FENCE_Z + 0.25)
@@ -934,8 +941,15 @@ func _go_in(w: Warrior, after: float) -> void:
 		w.queue_free()
 
 
+## He gets his breath back.
+func _rested() -> void:
+	hero.hp = hero.MAX_HP
+	hero.health_changed.emit(hero.hp, hero.MAX_HP)
+
+
 func _all_inside() -> void:
 	_phase = "clear"
+	_rested()
 	_prompt("")
 	_token += 1
 	for l in _leaves:
@@ -1014,6 +1028,7 @@ func _he_mounts() -> void:
 	if _phase != "camp":
 		return
 	_phase = "mounting"
+	_rested()
 	band.may_help = false
 	band.limit = ARENA.x + 1.0
 	band.back = 1.4
@@ -1150,15 +1165,15 @@ func _unhorse(d: float) -> void:
 
 func _meet(x: float, _d := 1.0) -> void:
 	boss = foe("captain", x, y(x), -signf(x - hero.global_position.x + 0.01) if hero else -1.0, "The Harawal-Sardar")
-	boss.max_hp = 540.0
-	boss.hp = 540.0
-	boss.damage = 12.5
+	boss.max_hp = 500.0
+	boss.hp = 500.0
+	boss.damage = 11.5
 	boss.speed = 2.9
 	boss.reach = 2.45                 # an axe on a long shaft
 	boss.weight = 1.35
 	boss.poise = 0.80
 	boss.telegraph *= 1.04
-	boss.turning = 270.0
+	boss.turning = 250.0
 	boss.strings = [
 		[["slash"], ["cleave"], ["slash", "backcut"], ["backcut~"], ["slash", "cleave"]],
 		[["slash", "backcut", "cleave"], ["cleave~"], ["backcut", "slash~"], ["slash", "slash", "backcut"], ["cleave", "backcut"]]]

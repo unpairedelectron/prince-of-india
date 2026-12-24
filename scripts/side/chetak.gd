@@ -14,7 +14,7 @@ signal refused(times: int)
 ## Another horse on the same bones: what its coat, its cloths, its mane and its brass are multiplied by.
 ## The bay is the horse Pratap rides after Chetak; the black belongs to the vanguard's commander.
 const COATS := {
-	"bay": {"coat": Color(0.42, 0.215, 0.125), "caparison": Color(0.50, 0.62, 0.95), "cloth": Color(0.55, 0.60, 0.80), "metal": Color(0.80, 0.72, 0.62), "hair_horse": Color(0.16, 0.12, 0.11)},
+	"bay": {"coat": Color(0.42, 0.215, 0.125), "caparison": Color(0.50, 0.62, 0.95), "cloth": Color(0.55, 0.60, 0.80), "metal": Color(0.42, 0.34, 0.26), "hair_horse": Color(0.16, 0.12, 0.11)},
 	"black": {"coat": Color(0.125, 0.115, 0.125), "caparison": Color(1.0, 1.35, 0.55), "cloth": Color(0.80, 0.62, 0.30), "metal": Color(1.0, 0.95, 0.80), "hair_horse": Color(0.13, 0.12, 0.13)},
 }
 
