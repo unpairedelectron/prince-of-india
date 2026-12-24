@@ -34,10 +34,12 @@ func _ready() -> void:
 	if env == null:
 		build_environment()
 	hero = Hero3D.new()
-	var path := "res://assets/3d/characters/%s.glb" % hero_id
+	var path := "res://assets/3d/cast/%s.glb" % hero_id
 	hero.model_path = path if ResourceLoader.exists(path) else "res://assets/3d/characters/shivaji.glb"
 	add_child(hero)
-	PaintedLook.apply(hero._model, 0.011)
+	hero._model.scale = Vector3.ONE * 0.93
+	PaintedLook.apply(hero._model)
+	hero.cloak = PaintedLook.cloak_of(hero._model)
 	hero.global_position = cp_pos
 	hero.rotation.y = -PI * 0.5
 	hero.died.connect(_on_hero_died)
@@ -65,54 +67,51 @@ func start() -> void:
 
 # ------------------------------------------------------------------ look
 
-func build_environment(top := Color("7aa0cf"), horizon := Color("f0cf9c"), fog := Color("e6c79a"), fog_density := 0.012) -> void:
+var scenery: Scenery
+var sky: ShaderMaterial
+var _sky_card: MeshInstance3D
+var _pending: Array = []         ## foes not spawned yet: [x, archetype, y, facing]
+
+## Golden hour. The sky is a painted card, distance is painted strips, so the
+## only live lighting is one sun with one shadow map.
+func build_environment(haze := Color("e2ad80")) -> void:
 	env = Environment.new()
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = top
-	sm.sky_horizon_color = horizon
-	sm.ground_horizon_color = horizon.darkened(0.1)
-	sm.ground_bottom_color = Color("6b5438")
-	sm.sun_angle_max = 18.0
-	sm.sky_curve = 0.12
-	sky.sky_material = sm
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.32
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.78
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = haze
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("9a9cb8")
+	env.ambient_light_energy = 0.7
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
-	env.fog_light_color = fog
-	env.fog_density = fog_density
-	env.fog_sky_affect = 0.15
-	env.glow_enabled = Game.settings.get("effects", "high") == "high" and not OS.has_environment("AJEYA_NOGLOW")
-	env.glow_intensity = 0.35
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.05
-	var dbg := OS.get_environment("AJEYA_ENVDBG")
-	if "nofog" in dbg: env.fog_enabled = false
-	if "noadj" in dbg: env.adjustment_enabled = false
-	if "noamb" in dbg: env.ambient_light_energy = 0.0
-	if "linear" in dbg: env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.fog_light_color = haze
+	env.fog_density = 0.0055
+	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
-	sun.light_color = Color("ffe0b0")
-	sun.light_energy = 1.15
+	sun.light_color = Color("ffdcb4")
+	sun.light_energy = 1.5
 	sun.shadow_enabled = true
+	sun.shadow_opacity = 0.82
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	sun.directional_shadow_max_distance = 40.0
-	sun.rotation = Vector3(deg_to_rad(-38), deg_to_rad(-30), 0)
+	sun.directional_shadow_max_distance = 34.0
+	sun.shadow_bias = 0.04
+	sun.look_at_from_position(Vector3.ZERO, Vector3(0.80, -0.50, -0.42))
 	add_child(sun)
-	if "nosun" in OS.get_environment("AJEYA_ENVDBG"): sun.light_energy = 0.0
-	if "nosky" in OS.get_environment("AJEYA_ENVDBG"):
-		env.background_mode = Environment.BG_COLOR
-		env.background_color = Color.BLACK
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.3, 0.3, 0.3)
+	scenery = Scenery.new()
+	add_child(scenery)
+	_sky_card = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1500, 640)
+	_sky_card.mesh = q
+	sky = ShaderMaterial.new()
+	sky.shader = preload("res://shaders/sky_card.gdshader")
+	sky.set_shader_parameter("tex", preload("res://assets/env/sky_dusk.jpg"))
+	sky.render_priority = -100
+	_sky_card.material_override = sky
+	_sky_card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_sky_card)
 
 
 func noise_mat(base: Color, scale: float, rough := 0.9, freq := 0.035, bump := 5.0) -> StandardMaterial3D:
@@ -162,39 +161,88 @@ func flat_mat(c: Color, rough := 0.9, unshaded := false) -> StandardMaterial3D:
 
 # ------------------------------------------------------------------ terrain
 
-## Fighting ground along a height profile [(x, y), ...]: a top surface from
-## z_back to z_front with a collision trimesh, and a cliff face below.
-func ground(profile: PackedVector2Array, mat: Material, z_back := -10.0, z_front := 16.0, collide := true) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+static var _hills: FastNoiseLite
+
+
+## Terrain height anywhere: the profile on the lane, rolling land behind it.
+func ground_y(profile: PackedVector2Array, x: float, z: float) -> float:
+	if _hills == null:
+		_hills = FastNoiseLite.new()
+		_hills.seed = 1576
+		_hills.frequency = 0.035
+	var h := height_at(profile, x)
+	var back := smoothstep(3.0, 26.0, absf(z))
+	return h + back * (_hills.get_noise_2d(x, z) * 2.6 + (0.9 if z < 0.0 else -0.8))
+
+
+## Fighting ground along a height profile [(x, y), ...]: a wide textured
+## terrain, and a narrow collision strip under the lane itself.
+func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> void:
+	var xs := PackedFloat32Array()
+	for i in profile.size() - 1:
+		var a := profile[i].x
+		var b := profile[i + 1].x
+		var n := maxi(1, int(ceilf((b - a) / 3.0)))
+		for k in n:
+			xs.append(lerpf(a, b, k / float(n)))
+	xs.append(profile[profile.size() - 1].x)
+	var zs := PackedFloat32Array([z_front, 7.0, 4.0, 2.0, 0.0, -2.0, -4.0, -7.0, -11.0, -16.0, -23.0, -32.0, -43.0, z_back])
+	var patches := FastNoiseLite.new()
+	patches.seed = 5
+	patches.frequency = 0.07
+	patches.fractal_octaves = 4
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/ground.gdshader")
+	mat.set_shader_parameter("soil", preload("res://assets/env/ground.jpg"))
+	mat.set_shader_parameter("soil_n", preload("res://assets/env/ground_n.jpg"))
+	mat.set_shader_parameter("rock", preload("res://assets/env/cliff.jpg"))
+	# built in pieces so the parts off-screen are culled
+	var step := 24
+	for c0 in range(0, xs.size() - 1, step):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var c1 := mini(c0 + step, xs.size() - 1)
+		for i in range(c0, c1):
+			for j in zs.size() - 1:
+				var q: Array = []
+				for e in [[xs[i], zs[j]], [xs[i + 1], zs[j]], [xs[i + 1], zs[j + 1]], [xs[i], zs[j + 1]]]:
+					q.append(Vector3(e[0], ground_y(profile, e[0], e[1]), e[1]))
+				var steep := absf(q[1].y - q[0].y) > absf(q[1].x - q[0].x) * 1.2
+				var jag := 0.0 if absf(zs[j]) < 3.0 and absf(zs[j + 1]) < 3.0 else 1.0
+				for idx in [0, 2, 1, 0, 3, 2]:
+					var v: Vector3 = q[idx]
+					var tone := 0.80 + 0.30 * patches.get_noise_2d(v.x, v.z)
+					# the trodden path is paler
+					tone += 0.10 * smoothstep(3.6, 0.6, absf(v.z + 0.2))
+					st.set_color(Color(tone * (0.72 if steep else 1.0), 1.0 if steep else clampf(patches.get_noise_2d(v.x * 1.7 + 90.0, v.z * 1.7) * 2.2 - 0.75, 0.0, 0.7), 0))
+					st.set_uv(Vector2(v.x, v.z) * 0.21)
+					st.set_uv2(Vector2(v.z, -v.y) * 0.11 if steep else Vector2(v.x, v.z) * 0.13)
+					if steep and jag > 0.0:
+						v.x += _hills.get_noise_2d(v.z * 9.0, v.y * 3.0) * 1.6
+					st.add_vertex(v)
+		st.generate_normals()
+		st.generate_tangents()
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
 	var faces := PackedVector3Array()
 	for i in profile.size() - 1:
 		var a := profile[i]
 		var b := profile[i + 1]
-		var q := [Vector3(a.x, a.y, z_front), Vector3(b.x, b.y, z_front), Vector3(b.x, b.y, z_back), Vector3(a.x, a.y, z_back)]
+		var q := [Vector3(a.x, a.y, 2.5), Vector3(b.x, b.y, 2.5), Vector3(b.x, b.y, -2.5), Vector3(a.x, a.y, -2.5)]
 		for idx in [0, 2, 1, 0, 3, 2]:
-			st.add_vertex(q[idx])
 			faces.append(q[idx])
-		# front skirt so a raised step shows its face
-		var lo := minf(a.y, b.y) - 30.0
-		var f := [Vector3(a.x, lo, z_front), Vector3(b.x, lo, z_front), Vector3(b.x, b.y, z_front), Vector3(a.x, a.y, z_front)]
-		for idx in [0, 2, 1, 0, 3, 2]:
-			st.add_vertex(f[idx])
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = mat
-	add_child(mi)
-	if collide:
-		var body := StaticBody3D.new()
-		body.collision_layer = 1
-		var cs := CollisionShape3D.new()
-		var sh := ConcavePolygonShape3D.new()
-		sh.backface_collision = true
-		sh.set_faces(faces)
-		cs.shape = sh
-		body.add_child(cs)
-		add_child(body)
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	var cs := CollisionShape3D.new()
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = true
+	sh.set_faces(faces)
+	cs.shape = sh
+	body.add_child(cs)
+	add_child(body)
 
 
 ## Height of a profile at x (for placing props and actors).
@@ -204,97 +252,6 @@ static func height_at(profile: PackedVector2Array, x: float) -> float:
 			var t := (x - profile[i].x) / maxf(0.001, profile[i + 1].x - profile[i].x)
 			return lerpf(profile[i].y, profile[i + 1].y, t)
 	return profile[profile.size() - 1].y if x > profile[0].x else profile[0].y
-
-
-## A far mountain ridge: a band of noisy peaks at depth z (bigger z = nearer).
-func ridge(z: float, x0: float, x1: float, base_y: float, height: float, color: Color, rough_seed := 0, jag := 0.04) -> void:
-	var n := FastNoiseLite.new()
-	n.seed = rough_seed
-	n.frequency = jag
-	n.fractal_octaves = 4
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steps := int((x1 - x0) / 3.0)
-	var prev := Vector3.ZERO
-	var prev_lo := Vector3.ZERO
-	for i in steps + 1:
-		var x := x0 + (x1 - x0) * i / float(steps)
-		var h := base_y + height * (0.55 + 0.45 * n.get_noise_1d(x)) + height * 0.25 * n.get_noise_1d(x * 4.0 + 99.0)
-		var top := Vector3(x, h, z + n.get_noise_1d(x + 50.0) * 6.0)
-		var lo := Vector3(x, base_y - 20.0, z)
-		if i > 0:
-			for v in [prev_lo, lo, top, prev_lo, top, prev]:
-				st.set_color(color.lightened(0.08) if v.y > base_y + height * 0.6 else color)
-				st.add_vertex(v)
-		prev = top
-		prev_lo = lo
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-
-
-## Irregular boulder: a sphere broken up by 3D noise, flat-shaded like cut stone.
-func rock(p: Vector3, size: Vector3, mat: Material, collide := false, rot := -1.0) -> Node3D:
-	var root: Node3D = StaticBody3D.new() if collide else Node3D.new()
-	root.position = p
-	var mi := MeshInstance3D.new()
-	mi.mesh = _rock_mesh(randi() % 6)
-	mi.scale = size
-	mi.rotation = Vector3(randf_range(-0.25, 0.25), randf() * TAU if rot < 0.0 else rot, randf_range(-0.2, 0.2))
-	mi.material_override = mat
-	root.add_child(mi)
-	if collide:
-		(root as StaticBody3D).collision_layer = 1
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = Vector3(size.x * 0.85, size.y * 0.9, 3.0)
-		cs.shape = sh
-		root.add_child(cs)
-	add_child(root)
-	return root
-
-
-static var _rock_cache := {}
-
-
-static func _rock_mesh(variant: int) -> Mesh:
-	if _rock_cache.has(variant):
-		return _rock_cache[variant]
-	var n := FastNoiseLite.new()
-	n.seed = 77 + variant * 13
-	n.frequency = 1.6
-	n.fractal_octaves = 2
-	var sm := SphereMesh.new()
-	sm.radial_segments = 14
-	sm.rings = 8
-	sm.radius = 0.5
-	sm.height = 1.0
-	var arr := sm.get_mesh_arrays()
-	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var moved := PackedVector3Array()
-	for v in verts:
-		var d := 1.0 + 0.32 * n.get_noise_3dv(v * 2.0)
-		var w := v * d
-		w.y = maxf(w.y, -0.18)      # flat bottom: sits on the ground
-		# facets: quantise a little for chiselled planes
-		moved.append(w)
-	for i in range(0, idx.size(), 3):
-		for k in [0, 1, 2]:
-			st.add_vertex(moved[idx[i + k]])
-	st.generate_normals(true)
-	var m := st.commit()
-	_rock_cache[variant] = m
-	return m
 
 
 func box(p: Vector3, size: Vector3, mat: Material, collide := true) -> Node3D:
@@ -315,70 +272,6 @@ func box(p: Vector3, size: Vector3, mat: Material, collide := true) -> Node3D:
 	root.add_child(mi)
 	add_child(root)
 	return root
-
-
-## Babool / khejri style tree: a leaning trunk and flat clumps of foliage.
-func tree(p: Vector3, h := 4.0, lean := 0.15) -> void:
-	var root := Node3D.new()
-	root.position = p
-	root.rotation.y = randf() * TAU
-	add_child(root)
-	var bark := noise_mat(Color("5a4330"), 1.5, 0.9, 0.08, 2.0)
-	var leaf := noise_mat(Color("5e6b2c"), 0.8, 0.95, 0.1, 0.0)
-	var trunk := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.09 * h / 4.0
-	cm.bottom_radius = 0.2 * h / 4.0
-	cm.height = h * 0.75
-	cm.radial_segments = 6
-	trunk.mesh = cm
-	trunk.material_override = bark
-	trunk.position.y = h * 0.37
-	trunk.rotation.z = lean
-	root.add_child(trunk)
-	for i in 4:
-		var c := MeshInstance3D.new()
-		var s := SphereMesh.new()
-		s.radial_segments = 8
-		s.rings = 4
-		s.radius = 1.0
-		s.height = 0.8
-		c.mesh = s
-		var r := randf_range(0.8, 1.4) * h / 4.0
-		c.scale = Vector3(r * 1.5, r * 0.55, r * 1.3)
-		c.position = Vector3(randf_range(-1.0, 1.0) * h / 5.0 + lean * h * 0.7, h * randf_range(0.72, 0.95), randf_range(-0.8, 0.8) * h / 5.0)
-		c.material_override = leaf
-		root.add_child(c)
-
-
-## Grass / scrub tuft: thin blades merged into one mesh (one draw call).
-func scrub(p: Vector3, n := 5, color := Color("6f6a2c")) -> void:
-	var key := "scrub" + color.to_html()
-	if not _mats.has(key):
-		var mm := StandardMaterial3D.new()
-		mm.albedo_color = color
-		mm.roughness = 1.0
-		mm.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_mats[key] = mm
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in n * 2:
-		var base := Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.4, 0.4))
-		var w := randf_range(0.03, 0.06)
-		var h := randf_range(0.35, 0.95)
-		var yaw := randf() * TAU
-		var side := Vector3(cos(yaw), 0, sin(yaw)) * w
-		var tip := base + Vector3(randf_range(-0.25, 0.25), h, randf_range(-0.1, 0.1))
-		st.set_normal(Vector3.UP)
-		st.add_vertex(base - side)
-		st.add_vertex(base + side)
-		st.add_vertex(tip)
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = _mats[key]
-	mi.position = p
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
 
 
 ## A banner on a pole, cloth waving in the wind.
@@ -411,25 +304,49 @@ func banner(p: Vector3, color: Color, h := 4.5, emblem := Color(1, 0.85, 0.4)) -
 
 # ------------------------------------------------------------------ actors
 
-func foe(arch: String, x: float, y: float, facing := -1.0, name := "", model := "") -> Foe3D:
+const CAST := {"minion": "paidal", "archer": "paidal", "musket": "paidal", "soldier": "sipahi", "brute": "sipahi", "captain": "bahlol"}
+
+
+func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 	var f := Foe3D.new()
 	f.archetype = arch
 	f.display_name = name
-	if model != "":
-		f.model_path = model
+	f.model_path = "res://assets/3d/cast/%s.glb" % CAST.get(arch, "sipahi")
+	f.quiet = true
 	add_child(f)
 	f.global_position = Vector3(x, y + 0.1, 0)
 	f.rotation.y = -PI * 0.5 * facing
-	PaintedLook.apply(f._model, 0.011)
+	if arch == "minion":           # two honest cuts, not one
+		f.hp = 24.0
+		f.max_hp = 24.0
+	if arch == "captain":
+		f.reach = 2.1
+	PaintedLook.apply(f._model)
 	return f
 
 
+## A foe that is only created when the hero gets near: a phone should never
+## animate soldiers nobody can see.
+func foe_later(arch: String, x: float, y: float, facing := -1.0) -> void:
+	_pending.append([x, arch, y, facing])
+
+
+func _spawn_near(hx: float) -> void:
+	for i in _pending.size():
+		if _pending[i][0] - hx < 34.0:
+			var p: Array = _pending[i]
+			_pending.remove_at(i)
+			foe(p[1], p[0], p[2], p[3])
+			return                       # at most one a frame: no hitch
+
+
 ## An extra in the background battle: animated, not interactive.
-func extra(p: Vector3, clip := "idle", model := "res://assets/3d/characters/soldier.glb", yaw := 0.0) -> Node3D:
+func extra(p: Vector3, clip := "idle", model := "res://assets/3d/cast/paidal.glb", yaw := 0.0) -> Node3D:
 	var n: Node3D = (load(model) as PackedScene).instantiate()
 	n.position = p
 	n.rotation.y = yaw
 	add_child(n)
+	PaintedLook.apply(n)
 	var ap: AnimationPlayer = n.find_child("AnimationPlayer", true, false)
 	if ap and ap.has_animation(clip):
 		ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -437,6 +354,10 @@ func extra(p: Vector3, clip := "idle", model := "res://assets/3d/characters/sold
 		ap.seek(randf() * ap.current_animation_length, true)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# nobody animates off-screen
+	var vis := VisibleOnScreenEnabler3D.new()
+	vis.aabb = AABB(Vector3(-1.5, 0, -1.5), Vector3(3, 2.6, 3))
+	n.add_child(vis)
 	return n
 
 
@@ -464,6 +385,11 @@ func _process(delta: float) -> void:
 			hud.toast("Checkpoint", 1.2)
 	if hero.global_position.y < -12.0 and hero.state != Hero3D.S.DEAD:
 		_on_hero_died()
+	_spawn_near(hx)
+	if sky and cam:
+		# horizon at the picture's foot; stays centred behind the camera's view
+		_sky_card.global_position = Vector3(cam.global_position.x, cam.global_position.y + 265.0, cam.global_position.z - 850.0)
+		sky.set_shader_parameter("scroll", 0.06 + cam.global_position.x * 0.00022)
 	tick(delta)
 
 

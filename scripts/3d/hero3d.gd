@@ -51,6 +51,14 @@ static var lane := NAN
 ## Riding: the horse we sit on (it moves us); null when on foot.
 var mount: Node3D = null
 var _ride: RidePose
+var _buf := ""                     ## last action pressed, kept briefly so early taps still count
+var _buf_t := 0.0
+var _cut := {}
+var _hurt_len := 0.35
+var _swordsman := false            ## the model has the sword clips (slash, block, roll, ...)
+signal struck(power: float)
+var cloak: ShaderMaterial          ## streams with speed (set by the 2.5D levels)
+var _stream := 0.0
 
 
 func _ready() -> void:
@@ -69,7 +77,8 @@ func _ready() -> void:
 	_model.rotation.y = PI    # MakeHuman faces +Z after glTF export; Godot forward is -Z
 	add_child(_model)
 	_anim = _model.find_child("AnimationPlayer", true, false)
-	for a in ["idle", "walk", "run"]:
+	_swordsman = _anim.has_animation("cleave")
+	for a in ["idle", "walk", "run", "guard", "jog", "sprint", "air"]:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	_play("idle")
@@ -81,10 +90,17 @@ func _ready() -> void:
 
 
 func _play(a: String, blend := 0.15, speed := 1.0) -> void:
+	_anim.speed_scale = speed
 	if _anim.current_animation != a or not _anim.is_playing():
-		_anim.play(a, blend, speed)
-	else:
-		_anim.speed_scale = speed
+		_anim.play(a, blend)
+
+
+## Play a one-off clip from the start (or `from`), whatever was playing.
+func _act(a: String, blend := 0.05, speed := 1.0, from := 0.0) -> void:
+	_anim.speed_scale = speed
+	_anim.stop(true)
+	_anim.play(a, blend)
+	_anim.seek(from)
 
 
 func _pressed(a: String) -> bool:
@@ -93,6 +109,29 @@ func _pressed(a: String) -> bool:
 
 func _held(a: String) -> bool:
 	return input_enabled and Input.is_action_pressed(a)
+
+
+## A tap up to 0.25 s early is remembered and used as soon as it can be.
+func _buffered(a: String) -> bool:
+	if _pressed(a):
+		return true
+	if _buf == a and _buf_t > 0.0:
+		_buf = ""
+		return true
+	return false
+
+
+func _read_buffer(delta: float) -> void:
+	_buf_t -= delta
+	for a in ["attack", "dodge", "jump"]:
+		if _pressed(a):
+			_buf = a
+			_buf_t = 0.25
+
+
+## The sword clip if this model has it, else the older mocap one.
+func _clip(a: String, old: String) -> String:
+	return a if _swordsman else old
 
 
 func _move_input() -> Vector3:
@@ -107,10 +146,20 @@ func _move_input() -> Vector3:
 	return dir
 
 
+func _process(delta: float) -> void:
+	if cloak == null:
+		return
+	var sp: float = absf(mount.velocity.x) / 11.0 if mount is CharacterBody3D else absf(velocity.x) / 9.0
+	_stream = lerpf(_stream, clampf(sp, 0.0, 1.0), minf(1.0, 4.0 * delta))
+	cloak.set_shader_parameter("stream", _stream)
+	cloak.set_shader_parameter("near_side", 1.0 if forward().x > 0.0 else -1.0)
+
+
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_iframes = maxf(0.0, _iframes - delta)
 	_regen -= delta
+	_read_buffer(delta)
 	if _regen <= 0.0 and stamina < MAX_ST and state != S.BLOCK:
 		stamina = minf(MAX_ST, stamina + 35.0 * delta)
 		stamina_changed.emit(stamina, MAX_ST)
@@ -126,7 +175,7 @@ func _physics_process(delta: float) -> void:
 		S.DODGE: _st_dodge(delta)
 		S.HURT:
 			_brake(delta, 12.0)
-			if _t > 0.35:
+			if _t > _hurt_len:
 				_go(S.MOVE)
 		S.DEAD: _brake(delta, 12.0)
 		S.SPECIAL: _st_special(delta)
@@ -180,8 +229,6 @@ func _ride_step(delta: float) -> void:
 				_start_attack(0)
 			elif _pressed("special") and veer >= MAX_VEER:
 				_start_attack(2)
-				_go(S.HEAVY)
-				_play("heavy", 0.05, 1.3)
 				veer = 0.0
 				veer_changed.emit(veer, MAX_VEER)
 			elif _held("block"):
@@ -249,22 +296,22 @@ func _st_move(delta: float) -> void:
 	_face(dir, delta)
 	var hs := Vector2(velocity.x, velocity.z).length()
 	if not is_on_floor():
-		_play("jump", 0.2)
+		_play(_clip("air", "jump"), 0.2)
 	elif hs > 3.5:
-		_play("run", 0.2, hs / RUN)
+		_play(_clip("sprint", "run"), 0.2, hs / RUN)
 	elif hs > 0.3:
 		_play("walk", 0.2, maxf(0.6, hs / WALK))
 	else:
-		_play("idle", 0.25)
-	if _pressed("jump") and is_on_floor():
+		_play(_clip("guard", "idle") if _nearest_foe(8.0) else "idle", 0.25)
+	if _buffered("jump") and is_on_floor():
 		velocity.y = JUMP
-		_play("jump", 0.1)
+		_play(_clip("air", "jump"), 0.12)
 		Audio.sfx("jump", 0.1, -8.0)
 	if _pressed("throw") and chakram_ready and stamina >= 15.0:
 		throw_chakram()
 	if _held("attack"):
 		_held_attack += delta
-	if _pressed("attack"):
+	if _buffered("attack"):
 		_held_attack = 0.0
 		var f := _finish_target()
 		if f:
@@ -279,7 +326,7 @@ func _st_move(delta: float) -> void:
 	elif _held("block") and is_on_floor():
 		_block_t = 0.0
 		_go(S.BLOCK)
-	elif _pressed("dodge") and stamina >= 20.0:
+	elif _buffered("dodge") and stamina >= 20.0:
 		_start_dodge(dir if dir.length() > 0.1 else forward())
 
 
@@ -292,16 +339,43 @@ func _use_stamina(v: float) -> void:
 # ------------------------------------------------------------------ combat
 
 const ATTACKS := ["attack1", "attack2", "attack3"]
+## Each cut: length, the moment the blade is at full speed (hit), the earliest
+## moment the next move may follow (cancel), damage, reach and the step in.
+## Nothing cancels the wind-up: a swing is a commitment.
+const CUTS := [
+	{"clip": "slash", "len": 0.78, "hit": 0.23, "cancel": 0.38, "dmg": 13.0, "reach": 2.2, "heavy": false, "step": 3.4},
+	{"clip": "backcut", "len": 0.78, "hit": 0.22, "cancel": 0.38, "dmg": 13.0, "reach": 2.2, "heavy": false, "step": 2.6},
+	{"clip": "cleave", "len": 1.10, "hit": 0.42, "cancel": 0.72, "dmg": 27.0, "reach": 2.4, "heavy": true, "step": 4.2},
+]
 
 
 func _start_attack(i: int) -> void:
 	_combo = i
-	_queued = false
-	_use_stamina(6.0)
-	_go(S.ATTACK)
-	_play(ATTACKS[i], 0.08, 1.35)
+	_buf = ""
+	_use_stamina(14.0 if i == 2 else 8.0)
+	_go(S.HEAVY if i == 2 and _swordsman else S.ATTACK)
+	if _swordsman:
+		_cut = CUTS[i]
+		_act(_cut.clip, 0.07 if i == 0 else 0.1)
+	else:
+		_play(ATTACKS[i], 0.08, 1.35)
+		var l := _clip_len()
+		_cut = {"len": l, "hit": l * 0.42, "cancel": l * 0.72, "dmg": [12.0, 12.0, 18.0][i], "reach": 2.0, "heavy": false, "step": 0.0}
 	_snap_to_nearest_foe()
-	Audio.sfx("swing", 0.12, -6.0)
+	Audio.sfx("swing_heavy" if i == 2 and _swordsman else "swing", 0.12, -5.0)
+
+
+func _start_heavy() -> void:
+	if _swordsman:
+		_use_stamina(8.0)
+		_start_attack(2)
+		return
+	_use_stamina(20.0)
+	_go(S.HEAVY)
+	_play("heavy", 0.1, 1.2)
+	var l := _clip_len()
+	_cut = {"len": l, "hit": l * 0.42, "cancel": l, "dmg": 30.0, "reach": 2.4, "heavy": true, "step": 0.0}
+	Audio.sfx("swing", 0.05, -3.0)
 
 
 func _snap_to_nearest_foe() -> void:
@@ -316,55 +390,70 @@ func _clip_len() -> float:
 
 
 func _st_attack(delta: float) -> void:
-	_brake(delta, 14.0)
-	var u := _t / maxf(0.1, _clip_len())
-	if not _hit_done and u > 0.42:
+	# a short step in behind the blade, never through the man in front
+	var f := _nearest_foe(3.5)
+	var room := f == null or absf(f.global_position.x - global_position.x) > 1.25 or is_nan(lane)
+	if mount == null and _cut.step > 0.0 and room and _t > _cut.hit - 0.14 and _t < _cut.hit + 0.04:
+		velocity.x = forward().x * _cut.step
+		velocity.z = forward().z * _cut.step
+	else:
+		_brake(delta, 24.0)
+	if not _hit_done and _t >= _cut.hit:
 		_hit_done = true
-		var heavy := state == S.HEAVY
-		_strike(2.0 if not heavy else 2.4, 75.0, (30.0 if heavy else [12.0, 12.0, 18.0][_combo]), heavy)
-	if _pressed("attack") and u > 0.3:
-		_queued = true
-	if u >= (0.72 if _queued else 1.0):
-		if _queued and _combo < 2 and state == S.ATTACK:
+		_strike(_cut.reach, 75.0, _cut.dmg, _cut.heavy)
+	if _hit_done and mount == null and stamina >= 20.0 and _t > _cut.hit + 0.08 and _buffered("dodge"):
+		var d := _move_input()
+		_start_dodge(d if d.length() > 0.1 else forward())
+		return
+	if _t >= _cut.cancel:
+		if _buffered("attack") and _combo < 2 and stamina > 0.0:
 			_start_attack(_combo + 1)
-		elif _held("attack") and state == S.ATTACK and stamina > 20.0:
-			_use_stamina(20.0)
-			_go(S.HEAVY)
-			_play("heavy", 0.1, 1.2)
-			Audio.sfx("swing", 0.05, -3.0)
-		else:
-			_go(S.MOVE)
+			return
+		if _held("attack") and state == S.ATTACK and _combo < 2 and stamina > 20.0 and not Input.is_action_just_pressed("attack"):
+			_start_heavy()
+			return
+		if mount == null and _held("block") and is_on_floor():
+			_block_t = 0.0
+			_go(S.BLOCK)
+			return
+	if _t >= _cut.len:
+		_go(S.MOVE)
 
 
 ## Hits every foe in a cone in front of us.
 func _strike(reach: float, cone_deg: float, dmg: float, heavy: bool) -> void:
-	var any := false
+	var landed := false
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if not f.alive():
 			continue
 		var d: Vector3 = f.global_position - global_position
+		if absf(d.y) > 2.2:
+			continue
 		d.y = 0
 		if d.length() > reach + (1.0 if mount != null else 0.0):   # from the saddle the talwar reaches further
 			continue
 		if rad_to_deg(forward().angle_to(d.normalized())) > cone_deg:
 			continue
-		var res: String = f.take_hit({"damage": dmg, "heavy": heavy, "dir": d.normalized(), "source": self})
+		var res: String = f.take_hit({"damage": dmg * (3.0 if mount != null else 1.0), "heavy": heavy, "dir": d.normalized(), "source": self})
 		var at: Vector3 = f.global_position + Vector3(0, 1.25, 0) - d.normalized() * 0.25
 		if res == "guarded":
 			# steel meets steel: sparks, a clang, and our blade is thrown back
-			Combat3D.sparks(at, -d.normalized(), 26, true)
-			Audio.sfx("parry", 0.08, -2.0)
+			Combat3D.sparks(at, -d.normalized(), 18, true)
+			Audio.sfx("block", 0.08, 0.0)
 			velocity.x = -d.normalized().x * 3.0
 			velocity.z = -d.normalized().z * 3.0
+			Combat3D.hitstop(0.05)
+			Combat3D.rumble(2.0, 15)
 		else:
+			landed = true
 			Combat3D.impact(at, -d.normalized())
-			Audio.sfx("heavy" if heavy else "hit", 0.1, -3.0)
-		any = true
-	if any:
+			Audio.sfx("heavy" if heavy or res == "killed" else "hit", 0.1, -1.0)
+			Combat3D.hitstop(0.11 if res == "killed" and heavy else (0.085 if heavy else 0.05))
+			Combat3D.rumble(6.0 if heavy else 2.5, 40 if heavy else 18)
+	if landed:
 		veer = minf(MAX_VEER, veer + 6.0)
 		veer_changed.emit(veer, MAX_VEER)
-		Engine.time_scale = 0.08
-		get_tree().create_timer(0.05, true, false, true).timeout.connect(func(): Engine.time_scale = 1.0)
+		struck.emit(1.0 if heavy else 0.5)
 
 
 func _nearest_foe(r: float) -> Foe3D:
@@ -389,14 +478,25 @@ func _finish_target() -> Foe3D:
 func _st_block(delta: float) -> void:
 	_block_t += delta
 	_brake(delta, 14.0)
-	if _anim.current_animation != "heavy":
-		_anim.play("heavy", 0.1)
-		_anim.seek(0.28, true)
-	_anim.pause()
+	if _swordsman:
+		if _anim.current_animation != "block":
+			_act("block", 0.06)
+		elif _anim.current_animation_position > 0.55:
+			_anim.pause()
+	else:
+		if _anim.current_animation != "heavy":
+			_anim.play("heavy", 0.1)
+			_anim.seek(0.28, true)
+		_anim.pause()
 	var f := _nearest_foe(4.0)
 	if f:
 		_face(f.global_position - global_position, delta)
-	if not _held("block"):
+	if _block_t > 0.12 and _buffered("attack"):
+		_start_attack(0)                       # the riposte
+	elif mount == null and stamina >= 20.0 and _buffered("dodge"):
+		var d := _move_input()
+		_start_dodge(d if d.length() > 0.1 else -forward())
+	elif not _held("block"):
 		_anim.play("idle", 0.15)
 		_go(S.MOVE)
 
@@ -410,12 +510,15 @@ func _start_dodge(dir: Vector3) -> void:
 	velocity.x = dir.normalized().x * 7.5
 	velocity.z = dir.normalized().z * 7.5
 	_face(dir, 1.0, 1.0)
-	_play("dodge", 0.05, 1.6)
+	if _swordsman:
+		_act("roll", 0.05, 2.1, 0.12)
+	else:
+		_play("dodge", 0.05, 1.6)
 
 
 func _st_dodge(delta: float) -> void:
 	_brake(delta, 9.0)
-	if _t > 0.5:
+	if _t > (0.6 if _swordsman else 0.5):
 		_go(S.MOVE)
 
 
@@ -424,7 +527,7 @@ func _start_special() -> void:
 	veer_changed.emit(veer, MAX_VEER)
 	_go(S.SPECIAL)
 	_iframes = 0.6
-	_play("attack3", 0.05, 1.8)
+	_play(_clip("cleave", "attack3"), 0.05, 1.4 if _swordsman else 1.8)
 
 
 func _st_special(delta: float) -> void:
@@ -460,12 +563,17 @@ func take_hit(info: Dictionary) -> String:
 			blocked = true
 	var at := global_position + Vector3(0, 1.3, 0) + from_dir.normalized() * 0.45
 	if blocked:
-		if _block_t < 0.2:
+		if _block_t < 0.22:
 			# parry: the blades meet, sparks fly, both fighters are thrown apart
 			if src and is_instance_valid(src) and src.has_method("on_parried") and not info.has("projectile"):
 				src.on_parried()
-			Combat3D.sparks(at, from_dir.normalized(), 30, true)
-			Audio.sfx("parry", 0.06, 0.0)
+			Combat3D.sparks(at, from_dir.normalized(), 28, true)
+			Audio.sfx("parry", 0.06, 1.0)
+			Combat3D.hitstop(0.12)
+			Combat3D.rumble(5.0, 45)
+			struck.emit(1.5)
+			if _swordsman:
+				_act("block", 0.02, 1.0, 0.05)
 			velocity.x = -from_dir.normalized().x * 2.5
 			velocity.z = -from_dir.normalized().z * 2.5
 			veer = minf(MAX_VEER, veer + 20.0)
@@ -474,7 +582,10 @@ func take_hit(info: Dictionary) -> String:
 		_use_stamina(14.0)
 		if stamina > 0.0:
 			Combat3D.sparks(at, from_dir.normalized(), 12)
-			Audio.sfx("block", 0.08, -3.0)
+			Audio.sfx("block", 0.08, -2.0)
+			Combat3D.rumble(2.0, 20)
+			if _swordsman:
+				_act("block", 0.02, 1.0, 0.05)
 			velocity.x = -from_dir.normalized().x * 1.5
 			velocity.z = -from_dir.normalized().z * 1.5
 			return "blocked"
@@ -484,14 +595,27 @@ func take_hit(info: Dictionary) -> String:
 	_iframes = 0.6
 	if hp <= 0.0:
 		_go(S.DEAD)
-		_play("death", 0.1)
+		_play(_clip("fall", "death"), 0.1, 1.15 if _swordsman else 1.0)
+		Combat3D.rumble(8.0, 120)
 		get_tree().create_timer(2.5).timeout.connect(func(): died.emit())
 		return "hit"
 	_go(S.HURT)
 	var d: Vector3 = info.get("dir", -forward())
 	velocity.x = d.x * 4.0
 	velocity.z = d.z * 4.0
-	_play("dodge", 0.05, 2.0)
+	Combat3D.rumble(5.0, 60)
+	Combat3D.impact(at, from_dir.normalized())
+	_hurt_len = 0.35
+	if not _swordsman:
+		_play("dodge", 0.05, 2.0)
+	elif info.get("knock", false) and mount == null:
+		_hurt_len = 1.55                         # thrown down, then up again
+		_iframes = 1.9
+		velocity.x = d.x * 7.0
+		_act("knock", 0.05, 1.4)
+		_anim.queue("getup")
+	else:
+		_act("hithead" if randf() < 0.4 else "hit", 0.04)
 	return "hit"
 
 

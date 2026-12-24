@@ -1,39 +1,39 @@
 shader_type spatial;
-// "Painted" character shading for the 2.5D game: the real model's texture,
-// lit in soft bands (warm light, cool shadow) with a rim of light, so the
-// realistic MakeHuman characters sit in a hand-painted world.
-render_mode diffuse_lambert, specular_disabled;
+// Character shading: texture x vertex colour, soft wrapped sunlight, cool
+// shadows and a warm rim from the low sun so figures read against the land.
+render_mode specular_disabled, cull_back;
 
 uniform vec4 albedo : source_color = vec4(1.0);
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform bool has_tex = false;
-uniform vec4 shadow_tint : source_color = vec4(0.42, 0.40, 0.58, 1.0);
-uniform float band_soft = 0.12;
-uniform float rim_strength = 0.35;
-uniform vec4 rim_color : source_color = vec4(1.0, 0.86, 0.6, 1.0);
+uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform bool vertex_tint = false;
+uniform vec3 rim_color : source_color = vec3(1.0, 0.72, 0.42);
+uniform float rim_strength = 0.55;
 uniform float metal = 0.0;
 
 void fragment() {
-	vec4 c = albedo;
-	if (has_tex) {
-		c *= texture(albedo_tex, UV);
-	}
-	ALBEDO = c.rgb;
-	ALPHA = c.a;
-	ALPHA_SCISSOR_THRESHOLD = 0.45;   // hair cards and lashes: cut out, stays in the opaque pass
+	vec3 c = albedo.rgb * texture(albedo_tex, UV).rgb;
+	if (vertex_tint) c *= COLOR.rgb;
+	ALBEDO = c * (1.0 - 0.35 * metal);
 	ROUGHNESS = 1.0;
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = rim_color.rgb * rim * rim_strength * c.rgb;
+	float f = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	float rim = f * f * f * smoothstep(-0.3, 0.7, dot(NORMAL, up) - NORMAL.x * 0.6);
+	vec3 e = rim_color * rim * rim_strength * (c + 0.12);
+	if (metal > 0.0) {
+		// polished steel: a cheap fake of the bright horizon in the dusk sky
+		vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
+		float band = smoothstep(-0.25, 0.12, r.y) * (1.0 - 0.55 * smoothstep(0.12, 0.8, r.y));
+		e += c * mix(vec3(0.16, 0.12, 0.12), vec3(1.05, 0.82, 0.58), band) * metal * 0.75;
+	}
 }
 
 void light() {
-	float ndl = dot(NORMAL, LIGHT);
-	float lit = smoothstep(0.05 - band_soft, 0.05 + band_soft, ndl) * ATTENUATION;
-	vec3 shade = mix(shadow_tint.rgb, vec3(1.0), lit);
-	DIFFUSE_LIGHT += shade * LIGHT_COLOR / PI * (0.75 + 0.25 * lit);
+	float ndl = dot(NORMAL, LIGHT) * 0.72 + 0.28;
+	float lit = clamp(ndl, 0.0, 1.0);
+	lit *= mix(0.35, 1.0, ATTENUATION);
+	DIFFUSE_LIGHT += LIGHT_COLOR / PI * lit;
 	if (metal > 0.0) {
-		vec3 h = normalize(VIEW + LIGHT);
-		float spec = pow(max(dot(NORMAL, h), 0.0), 40.0);
-		SPECULAR_LIGHT += step(0.5, spec) * LIGHT_COLOR * metal * 0.6;
+		float s = pow(max(dot(NORMAL, normalize(VIEW + LIGHT)), 0.0), 34.0);
+		SPECULAR_LIGHT += LIGHT_COLOR * s * metal * 0.5 * ATTENUATION;
 	}
 }

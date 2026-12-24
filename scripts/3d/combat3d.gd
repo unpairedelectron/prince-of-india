@@ -41,20 +41,46 @@ static func _mat_smoke() -> StandardMaterial3D:
 	return _smoke_mat
 
 
-static func _burst(pos: Vector3, amount: int, life: float, mesh_size: float, mat: Material, color: Gradient,
-		vel: Vector2, dir := Vector3.UP, spread := 180.0, gravity := Vector3(0, -9.8, 0), damping := 0.0) -> CPUParticles3D:
+static var _pool := {}            ## look key -> Array of CPUParticles3D, reused
+static var _flare_tex: ImageTexture
+
+
+## One puff of particles. Emitters are pooled: a gallop or a duel makes many
+## small bursts and creating nodes for each one stutters on phones.
+static func _burst(key: String, pos: Vector3, amount: int, life: float, mesh_size: float, mat: Material, color: Gradient,
+		vel: Vector2, dir := Vector3.UP, spread := 180.0, gravity := Vector3(0, -9.8, 0), damping := 0.0) -> void:
 	var w := _world()
 	if w == null:
-		return null
-	var p := CPUParticles3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(mesh_size, mesh_size)
-	q.material = mat
-	p.mesh = q
-	p.amount = amount
+		return
+	key = "%s%d" % [key, amount]
+	var list: Array = _pool.get(key, [])
+	var now := Time.get_ticks_msec()
+	var p: CPUParticles3D = null
+	for k in range(list.size() - 1, -1, -1):
+		if not is_instance_valid(list[k]):
+			list.remove_at(k)
+		elif p == null and now >= int(list[k].get_meta("free_at")):
+			p = list[k]
+	if p == null and list.size() >= 6:
+		p = list[0]                       # a very busy moment: recycle the oldest
+		list.push_back(list.pop_front())
+	if p == null:
+		p = CPUParticles3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(mesh_size, mesh_size)
+		q.material = mat
+		p.mesh = q
+		p.amount = amount
+		p.one_shot = true
+		p.explosiveness = 0.95
+		p.color_ramp = color
+		p.scale_amount_min = 0.6
+		p.scale_amount_max = 1.2
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		w.add_child(p)
+		list.append(p)
+	_pool[key] = list
 	p.lifetime = life
-	p.one_shot = true
-	p.explosiveness = 0.95
 	p.direction = dir
 	p.spread = spread
 	p.initial_velocity_min = vel.x
@@ -62,14 +88,9 @@ static func _burst(pos: Vector3, amount: int, life: float, mesh_size: float, mat
 	p.gravity = gravity
 	p.damping_min = damping
 	p.damping_max = damping
-	p.color_ramp = color
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.2
-	w.add_child(p)
 	p.global_position = pos
-	p.emitting = true
-	w.get_tree().create_timer(life + 0.3, false).timeout.connect(p.queue_free)
-	return p
+	p.set_meta("free_at", now + int((life + 0.2) * 1000.0))
+	p.restart()
 
 
 static func _ramp(a: Color, b: Color) -> Gradient:
@@ -81,44 +102,82 @@ static func _ramp(a: Color, b: Color) -> Gradient:
 
 ## Steel on steel: bright sparks thrown along `dir`.
 static func sparks(pos: Vector3, dir := Vector3.UP, amount := 22, strong := false) -> void:
-	_burst(pos, amount, 0.35 if not strong else 0.5, 0.035 if not strong else 0.05, _mat_spark(),
+	_burst("spark_s" if strong else "spark", pos, amount, 0.35 if not strong else 0.5, 0.035 if not strong else 0.05, _mat_spark(),
 		_ramp(Color(1.0, 0.95, 0.7, 1), Color(1.0, 0.45, 0.1, 0)), Vector2(3.0, 7.5 if not strong else 10.0), dir, 70.0)
-	flash(pos, Color(1.0, 0.8, 0.45), 0.6 if strong else 0.35, 2.5)
+	flash(pos, Color(1.0, 0.8, 0.45), 1.5 if strong else 0.8, 0.0, 0.14)
 
 
 ## A blade biting cloth and flesh: dark-red dust (no gore), plus a small puff.
 static func impact(pos: Vector3, dir: Vector3) -> void:
-	_burst(pos, 10, 0.4, 0.06, _mat_spark(), _ramp(Color(0.55, 0.08, 0.05, 0.9), Color(0.3, 0.05, 0.03, 0)),
+	_burst("impact", pos, 10, 0.4, 0.06, _mat_spark(), _ramp(Color(0.55, 0.08, 0.05, 0.9), Color(0.3, 0.05, 0.03, 0)),
 		Vector2(1.5, 3.5), dir, 50.0)
 	dust(pos, 0.5)
 
 
 ## Ground dust (footfalls, landings, arrows hitting earth).
 static func dust(pos: Vector3, size := 1.0) -> void:
-	_burst(pos, int(8 * size) + 4, 0.8, 0.25 * size, _mat_smoke(), _ramp(Color(0.78, 0.68, 0.52, 0.55), Color(0.78, 0.68, 0.52, 0)),
+	_burst("dust%d" % int(size * 10.0), pos, int(8 * size) + 4, 0.8, 0.25 * size, _mat_smoke(), _ramp(Color(0.78, 0.68, 0.52, 0.55), Color(0.78, 0.68, 0.52, 0)),
 		Vector2(0.4, 1.4 * size), Vector3.UP, 80.0, Vector3(0, 0.3, 0), 1.5)
 
 
 ## Black-powder smoke cloud that drifts and lingers.
 static func smoke(pos: Vector3, dir: Vector3) -> void:
-	_burst(pos, 26, 2.6, 0.55, _mat_smoke(), _ramp(Color(0.86, 0.85, 0.82, 0.75), Color(0.7, 0.7, 0.7, 0)),
+	_burst("smoke", pos, 26, 2.6, 0.55, _mat_smoke(), _ramp(Color(0.86, 0.85, 0.82, 0.75), Color(0.7, 0.7, 0.7, 0)),
 		Vector2(1.0, 4.5), dir, 22.0, Vector3(0.25, 0.35, 0), 2.6)
 
 
-## Short-lived light flash (muzzle, clash).
-static func flash(pos: Vector3, color: Color, energy: float, rng: float, time := 0.08) -> void:
+## A four-pointed glint, drawn once in code.
+static func _flare() -> ImageTexture:
+	if _flare_tex == null:
+		var n := 64
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		for y in n:
+			for x in n:
+				var d := Vector2(x - 31.5, y - 31.5) / 31.5
+				var core := pow(clampf(1.0 - d.length(), 0.0, 1.0), 3.0)
+				var ray := clampf(1.0 - absf(d.x) * 14.0 * (0.25 + absf(d.y)), 0.0, 1.0) * clampf(1.0 - absf(d.y), 0.0, 1.0)
+				ray = maxf(ray, clampf(1.0 - absf(d.y) * 14.0 * (0.25 + absf(d.x)), 0.0, 1.0) * clampf(1.0 - absf(d.x), 0.0, 1.0))
+				img.set_pixel(x, y, Color(1, 1, 1, clampf(core + ray * ray, 0.0, 1.0)))
+		_flare_tex = ImageTexture.create_from_image(img)
+	return _flare_tex
+
+
+## A brief glint of light (blades meeting, a raised sword catching the sun).
+## A sprite, not a light: extra lights redraw every lit mesh around them.
+static func flash(pos: Vector3, color: Color, size: float, _rng := 0.0, time := 0.1) -> void:
 	var w := _world()
 	if w == null:
 		return
-	var l := OmniLight3D.new()
-	l.light_color = color
-	l.light_energy = energy * 4.0
-	l.omni_range = rng
-	w.add_child(l)
-	l.global_position = pos
-	var tw := l.create_tween()
-	tw.tween_property(l, "light_energy", 0.0, time)
-	tw.tween_callback(l.queue_free)
+	var s := Sprite3D.new()
+	s.texture = _flare()
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.shaded = false
+	s.no_depth_test = true
+	s.pixel_size = 0.02
+	s.modulate = color
+	s.scale = Vector3.ONE * size
+	w.add_child(s)
+	s.global_position = pos
+	var tw := s.create_tween().set_parallel(true)
+	tw.tween_property(s, "scale", Vector3.ONE * size * 1.7, time)
+	tw.tween_property(s, "modulate:a", 0.0, time)
+	tw.chain().tween_callback(s.queue_free)
+
+
+## The instant of contact is held for a few frames. Never fights slow motion.
+static func hitstop(seconds: float) -> void:
+	if Engine.time_scale < 0.9:
+		return
+	Engine.time_scale = 0.04
+	(Engine.get_main_loop() as SceneTree).create_timer(seconds, true, false, true).timeout.connect(func():
+		if is_equal_approx(Engine.time_scale, 0.04): Engine.time_scale = 1.0)
+
+
+## Camera shake and phone vibration for a blow.
+static func rumble(shake: float, ms := 0) -> void:
+	(Engine.get_main_loop() as SceneTree).call_group("shake_camera", "shake", shake)
+	if ms > 0 and Game.settings.get("vibration", true):
+		Input.vibrate_handheld(ms)
 
 
 ## Where the sword sits in a model: the bone it is skinned to and the hilt and

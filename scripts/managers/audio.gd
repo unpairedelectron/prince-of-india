@@ -53,11 +53,11 @@ func sfx(sound_name: String, pitch_jitter := 0.08, volume_db := 0.0) -> void:
 
 
 func play_music(track: String) -> void:
-	_play_loop(_music, MUSIC_DIR + track + ".wav", Game.settings.music_volume, -6.0)
+	_play_loop(_music, MUSIC_DIR + track + ".ogg", Game.settings.music_volume, -6.0)
 
 
 func play_ambience(track: String) -> void:
-	_play_loop(_ambience, MUSIC_DIR + track + ".wav", Game.settings.sfx_volume, -10.0)
+	_play_loop(_ambience, MUSIC_DIR + track + ".ogg", Game.settings.sfx_volume, -10.0)
 
 
 func stop_all_loops() -> void:
@@ -71,10 +71,8 @@ func _play_loop(player: AudioStreamPlayer, path: String, vol: float, base_db: fl
 		return
 	if player.stream == s and player.playing:
 		return
-	if s is AudioStreamWAV:
-		var w := s as AudioStreamWAV
-		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		w.loop_end = int(w.data.size() / 2.0)  # 16-bit mono samples
+	if s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = true
 	player.stream = s
 	player.volume_db = base_db + linear_to_db(maxf(vol, 0.001))
 	player.play()

@@ -8,6 +8,7 @@ var target: Node3D
 var distance := 8.0
 var height := 2.4
 var lead := 1.8
+var look_up := 1.9                    ## height the lens aims at: a low camera, the horizon behind the fighters
 var _shake := 0.0
 var _x := 0.0
 var _extra := 0.0
@@ -16,8 +17,9 @@ var bounds := Vector2(-INF, INF)     ## camera x limits for the level
 
 func _ready() -> void:
 	fov = 38.0
-	far = 600.0
+	far = 900.0
 	current = true
+	add_to_group("shake_camera")
 	if target:
 		_x = target.global_position.x
 
@@ -49,4 +51,4 @@ func _process(delta: float) -> void:
 		pos += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.02
 		_shake = maxf(0.0, _shake - 40.0 * delta)
 	global_position = pos
-	look_at(Vector3(_x, target.global_position.y + 1.1, target.global_position.z), Vector3.UP)
+	look_at(Vector3(_x, target.global_position.y + look_up, target.global_position.z), Vector3.UP)

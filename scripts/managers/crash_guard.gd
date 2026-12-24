@@ -37,7 +37,7 @@ func _ready() -> void:
 	var hb := Timer.new()
 	hb.wait_time = 5.0
 	hb.autostart = true
-	hb.timeout.connect(func(): crumb("alive fps %d, mem %d MB" % [Engine.get_frames_per_second(), OS.get_static_memory_usage() / 1048576]))
+	hb.timeout.connect(func(): crumb("alive fps %d, nodes %d, vram %d MB" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576]))
 	add_child(hb)
 
 
@@ -89,6 +89,9 @@ func report() -> String:
 	s += "version: %s\n\n-- last session --\n" % ProjectSettings.get_setting("application/config/version", "?")
 	var lines := previous_crumbs.split("\n")
 	s += "\n".join(lines.slice(maxi(0, lines.size() - 40)))
+	for f in ["exit_info.txt", "java_crash.txt"]:
+		if FileAccess.file_exists("user://" + f):
+			s += "\n-- %s --\n%s" % [f.get_basename(), FileAccess.get_file_as_string("user://" + f).left(7000)]
 	var log_tail := _last_log_tail()
 	if log_tail != "":
 		s += "\n-- log --\n" + log_tail

@@ -1,0 +1,103 @@
+class_name Scenery
+extends Node3D
+## Draws rocks, trees and grass for the 2.5D levels in batches: every prop is
+## queued with add() and flush() turns them into one MultiMesh per mesh per
+## 48 m of level, so hundreds of plants cost a handful of draw calls and
+## anything off-screen is culled.
+
+const CHUNK := 48.0
+const DIR := "res://assets/env/props/"
+
+static var _meshes := {}      ## prop name -> Array of [Mesh, Transform3D, kind]
+static var _mats := {}
+
+var _queue := {}              ## [name, part, chunk] -> Array[Transform3D]
+
+
+static func material(kind: String, tint := Color.WHITE) -> ShaderMaterial:
+	var key := kind + tint.to_html()
+	if _mats.has(key):
+		return _mats[key]
+	var m := ShaderMaterial.new()
+	match kind:
+		"foliage", "grass":
+			m.shader = preload("res://shaders/foliage.gdshader")
+			m.set_shader_parameter("tex", preload("res://assets/env/props/foliage.png"))
+			m.set_shader_parameter("sway", 0.012 if kind == "foliage" else 0.09)
+			m.set_shader_parameter("root", 1.2 if kind == "foliage" else 0.05)
+		_:
+			m.shader = preload("res://shaders/rock.gdshader")
+			m.set_shader_parameter("tex", preload("res://assets/env/cliff.jpg"))
+			m.set_shader_parameter("nrm", preload("res://assets/env/cliff_n.jpg"))
+			if kind == "bark":
+				tint *= Color(0.55, 0.47, 0.42)
+				m.set_shader_parameter("dust", Color("4a3524"))
+	m.set_shader_parameter("tint", tint)
+	_mats[key] = m
+	return m
+
+
+static func _load(prop: String) -> Array:
+	if _meshes.has(prop):
+		return _meshes[prop]
+	var out := []
+	var n: Node3D = (load(DIR + prop + ".glb") as PackedScene).instantiate()
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var kind := "rock"
+		if prop.begins_with("grass"):
+			kind = "grass"
+		elif prop.begins_with("tree"):
+			kind = "foliage" if String(mi.name).contains("leaves") else "bark"
+		out.append([mi.mesh, mi.transform, kind])
+	n.free()
+	_meshes[prop] = out
+	return out
+
+
+func add(prop: String, p: Vector3, s := Vector3.ONE, yaw := 0.0, tilt := 0.0) -> void:
+	var t := Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt) * Basis.from_scale(s), p)
+	var key := [prop, int(floorf(p.x / CHUNK))]
+	if not _queue.has(key):
+		_queue[key] = []
+	_queue[key].append(t)
+
+
+func flush() -> void:
+	for key in _queue:
+		var list: Array = _queue[key]
+		for part in _load(key[0]):
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = part[0]
+			mm.instance_count = list.size()
+			for i in list.size():
+				mm.set_instance_transform(i, (list[i] as Transform3D) * (part[1] as Transform3D))
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = material(part[2])
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part[2] == "grass" else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			add_child(mi)
+	_queue.clear()
+
+
+## A backdrop strip: `width` metres across, centred on (x, z), its foot at y.
+func strip(tex: Texture2D, x: float, y: float, z: float, width: float, haze: float, mist: float, flip := false, order := -10, haze_col := Color("e6b689"), mist_h := 0.35) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(width, width * tex.get_height() / tex.get_width())
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/backdrop.gdshader")
+	m.set_shader_parameter("tex", tex)
+	m.set_shader_parameter("haze", haze_col)
+	m.set_shader_parameter("haze_amount", haze)
+	m.set_shader_parameter("mist", mist)
+	m.set_shader_parameter("mist_height", mist_h)
+	m.set_shader_parameter("flip", flip)
+	m.render_priority = order
+	mi.material_override = m
+	mi.position = Vector3(x, y + q.size.y * 0.5, z)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mi

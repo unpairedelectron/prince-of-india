@@ -1,281 +1,125 @@
-"""Retarget CMU motion capture (BVH, MotionBuilder naming) onto a MakeHuman
-character with the cmu_mb rig, then export the character with its actions as
-glTF for Godot.
+"""Adds KinemIQ / Quaternius CC0 clips to our characters.
+   python3 -I retarget.py <kinemiq folder> <in.glb> <out.glb>
+Works on the glTF data directly. For every joint the source's change from its
+rest pose is applied to our joint, after lining the two rest directions up, so
+different proportions and bone rolls do not matter. Hip travel is scaled by leg
+length; sideways/forward drift is removed (the game moves the characters)."""
+import sys, json, struct, os
+import numpy as np
 
-usage: python retarget.py <character.blend> <out.glb>
+CLIPS = {"guard": "Idle_with_a_sword", "slash": "Sword_slash", "block": "Block_with_the_sword", "roll": "Dodge_roll", "hit": "Hit_to_the_chest",
+         "hithead": "Hit_to_the_head", "knock": "Hit_knockback", "fall": "Death_fall_backwards", "jog": "Run_jog_forwards", "sprint": "Run_sprint",
+         "getup": "Move_get_up_from_the_ground", "leap": "Jump_take_off", "air": "Jump_in_the_air", "landing": "Jump_landing"}
+# Attacks cut from the one good slash: (source clip, [(time, source time)...], roll)
+# roll turns the sword arm about the way he faces, so each cut has its own arc.
+# The impact lands where the source blade is fastest (source time ~0.31 s).
+CUTS = {"slash": ("Sword_slash", [(0, .0), (.17, .24), (.25, .34), (.36, .46), (.78, 1.25)], 0),
+        "backcut": ("Sword_slash", [(0, .46), (.15, .48), (.24, .30), (.33, .20), (.78, 0)], 25),
+        "cleave": ("Sword_slash", [(0, 0), (.24, .23), (.36, .25), (.46, .36), (.62, .48), (1.10, 1.3)], -38)}
+CLIPS.pop("slash")
+# ours: (theirs, our child, their child) - children give the bone's direction
+MAP = {"Hips": ("pelvis", "LowerBack", "spine_01"), "LowerBack": ("spine_01", "Spine", "spine_02"), "Spine": ("spine_02", "Spine1", "spine_03"),
+       "Spine1": ("spine_03", "Neck", "neck_01"), "Neck": ("neck_01", "Head", "Head"), "Head": ("Head", None, None)}
+for S, s in (("Left", "l"), ("Right", "r")):
+    MAP.update({S + "Shoulder": ("clavicle_" + s, S + "Arm", "upperarm_" + s), S + "Arm": ("upperarm_" + s, S + "ForeArm", "lowerarm_" + s),
+                S + "ForeArm": ("lowerarm_" + s, S + "Hand", "hand_" + s), S + "Hand": ("hand_" + s, S + "FingerBase", "middle_01_" + s),
+                S + "UpLeg": ("thigh_" + s, S + "Leg", "calf_" + s), S + "Leg": ("calf_" + s, S + "Foot", "foot_" + s),
+                S + "Foot": ("foot_" + s, S + "ToeBase", "ball_" + s)})
+TYPES = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
-Method: both skeletons use the same bone names. For every bone we take the
-source's world-space rotation relative to its frame-1 T-pose and apply it to
-the target's own T-pose (the target rest pose rotated so each bone points the
-way the source's T-pose bone points). Root motion is removed (in-place clips),
-except vertical motion, scaled by hip height.
-"""
-import sys, os, math
-import bpy
-from mathutils import Matrix, Quaternion, Vector
-
-CMU = os.environ.get("CMU_BVH", os.path.expanduser("~/cmu-mocap/data"))
-
-# name: (file, start_s, length_s or None, mode)
-#   mode "loop": search for the best loop end near length_s
-#   mode "peak": attack clip centred on the n-th right-hand speed peak (start_s = peak index)
-#   mode "once": play start..start+length
-CLIPS = {
-    "idle":    ("082/82_08.bvh", 1.0, 2.6, "loop"),
-    "walk":    ("002/02_01.bvh", 0.9, 1.05, "loop"),
-    "run":     ("009/09_01.bvh", 0.5, 0.7, "loop"),
-    "attack1": ("002/02_07.bvh", 0, 0.8, "peak"),
-    "attack2": ("002/02_07.bvh", 2, 0.8, "peak"),
-    "attack3": ("002/02_08.bvh", 1, 0.9, "peak"),
-    "heavy":   ("002/02_09.bvh", 0, 1.1, "peak"),
-    "dodge":   ("077/77_09.bvh", 1.2, 1.0, "once"),
-    "jump":    ("013/13_11.bvh", 1.0, 1.4, "once"),
-    "death":   ("090/90_16.bvh", 0.8, 2.0, "fall"),
-}
-FPS_OUT = 30
-
-
-def log(*a):
-    print("[retarget]", *a, flush=True)
-
-
-def world_rot(arm, pb):
-    return (arm.matrix_world @ pb.matrix).to_quaternion()
-
-
-def import_bvh(path):
-    before = set(bpy.data.objects)
-    bpy.ops.import_anim.bvh(filepath=path, frame_start=1, use_fps_scale=False, update_scene_fps=False,
-                            update_scene_duration=False, rotate_mode="NATIVE", axis_forward="-Z", axis_up="Y")
-    new = [o for o in bpy.data.objects if o not in before]
-    src = [o for o in new if o.type == "ARMATURE"][0]
-    return src
-
-
-def side_vector(arm, posed):
-    """Vector from the right hip to the left hip (character's left), world space."""
-    def p(name):
-        if posed:
-            return arm.matrix_world @ arm.pose.bones[name].head
-        return arm.matrix_world @ arm.data.bones[name].head_local
-    return (p("LeftUpLeg") - p("RightUpLeg"))
-
-
-def hand_speed_peaks(src, f0, f1):
-    sc = bpy.context.scene
-    pts = []
-    for f in range(f0, f1, 2):
-        sc.frame_set(f)
-        pts.append((f, (src.matrix_world @ src.pose.bones["RightHand"].head).copy()))
-    sp = [(pts[i][0], (pts[i + 1][1] - pts[i - 1][1]).length) for i in range(1, len(pts) - 1)]
-    peaks = []
-    for i in range(3, len(sp) - 3):
-        if sp[i][1] == max(s for _, s in sp[i - 3:i + 4]) and sp[i][1] > 0.0:
-            peaks.append(sp[i])
-    peaks.sort(key=lambda x: -x[1])
-    chosen = []
-    for f, s in peaks:
-        if all(abs(f - c) > 120 for c in chosen):
-            chosen.append(f)
-        if len(chosen) >= 6:
-            break
-    return sorted(chosen)
-
-
-def pose_signature(src, f):
-    bpy.context.scene.frame_set(f)
-    return {pb.name: pb.matrix_basis.to_quaternion().copy() for pb in src.pose.bones if pb.parent is not None}
-
-
-def best_loop_end(src, start, guess, fps):
-    a = pose_signature(src, start)
-    best, best_f = 1e9, start + int(guess * fps)
-    for f in range(start + int(guess * fps * 0.75), start + int(guess * fps * 1.35)):
-        b = pose_signature(src, f)
-        d = sum(a[n].rotation_difference(b[n]).angle for n in a)
-        if d < best:
-            best, best_f = d, f
-    return best_f
-
-
-def retarget_clip(tgt, name, spec):
-    fname, start_s, length_s, mode = spec
-    src = import_bvh(os.path.join(CMU, fname))
-    act_src = src.animation_data.action
-    nfr = int(act_src.frame_range[1])
-    fps = 120.0
-    sc = bpy.context.scene
-    # frame 1 = T-pose reference
-    sc.frame_set(1)
-    yaw = side_vector(tgt, False).to_2d().angle_signed(side_vector(src, True).to_2d())
-    G = Matrix.Rotation(yaw, 4, "Z")   # rotate source world into target facing
-    src_T = {pb.name: (G @ src.matrix_world @ pb.matrix).to_quaternion() for pb in src.pose.bones}
-    src_T_dir = {}
-    for pb in src.pose.bones:
-        h = G @ src.matrix_world @ pb.head
-        t = G @ src.matrix_world @ pb.tail
-        src_T_dir[pb.name] = (t - h).normalized()
-    src_hip_h = (G @ src.matrix_world @ src.pose.bones["Hips"].head).z
-    # target T-pose: each rest bone rotated to point along the source T-pose bone
-    tgt_rest = {}
-    tgt_T = {}
-    for b in tgt.data.bones:
-        rest = (tgt.matrix_world @ b.matrix_local).to_quaternion()
-        tgt_rest[b.name] = rest
-        if b.name in src_T_dir:
-            d_rest = (tgt.matrix_world.to_3x3() @ (b.tail_local - b.head_local)).normalized()
-            q = d_rest.rotation_difference(src_T_dir[b.name])
-            tgt_T[b.name] = q @ rest
-        else:
-            tgt_T[b.name] = rest
-    tgt_hip_h = (tgt.matrix_world @ tgt.data.bones["Hips"].head_local).z
-    scale = tgt_hip_h / max(src_hip_h, 1e-6)
-    # frame range
-    if mode == "peak":
-        peaks = hand_speed_peaks(src, 30, nfr - 30)
-        pk = peaks[min(int(start_s), len(peaks) - 1)] if peaks else nfr // 2
-        f0 = max(30, pk - int(length_s * 0.55 * fps))
-        f1 = min(nfr, f0 + int(length_s * fps))
-    elif mode == "fall":
-        # start shortly before the hips drop below 75% of their standing height
-        stand = None
-        f0 = int(start_s * fps)
-        for fr in range(int(start_s * fps), nfr, 4):
-            sc.frame_set(fr)
-            hz = (G @ src.matrix_world @ src.pose.bones["Hips"].head).z
-            stand = hz if stand is None else stand
-            if hz < stand * 0.75:
-                f0 = max(2, fr - int(0.5 * fps))
-                break
-        f1 = min(nfr, f0 + int(length_s * fps))
-    else:
-        f0 = max(2, int(start_s * fps))
-        if mode == "loop":
-            f1 = best_loop_end(src, f0, length_s, fps)
-        else:
-            f1 = min(nfr, f0 + int(length_s * fps))
-    log(name, fname, "frames", f0, f1, "scale %.4f" % scale)
-    # bake
-    act = bpy.data.actions.new(name)
-    tgt.animation_data_create()
-    tgt.animation_data.action = act
-    order = [b for b in tgt.data.bones]          # bones are stored parents-first
-    step = fps / FPS_OUT
-    k = 0
-    f = float(f0)
-    hip0 = None
-    while f <= f1 + 0.01:
-        sc.frame_set(int(round(f)))
-        # cancel the actor's heading drift: keep every frame facing the target's forward
-        yaw_f = side_vector(tgt, False).to_2d().angle_signed(side_vector(src, True).to_2d())
-        Gf = Matrix.Rotation(yaw_f, 4, "Z")
-        desired = {}
-        for b in order:
-            pb = tgt.pose.bones[b.name]
-            if b.name in src.pose.bones:
-                Ws = Gf @ src.matrix_world @ src.pose.bones[b.name].matrix
-                D = Ws.to_quaternion() @ src_T[b.name].inverted()
-                R = D @ tgt_T[b.name]
-            else:
-                R = None
-            # armature-space desired matrix
-            if b.parent is None:
-                if b.name in src.pose.bones:
-                    hip = (Gf @ src.matrix_world @ src.pose.bones[b.name].head)
-                    if hip0 is None:
-                        hip0 = hip.copy()
-                    loc = tgt.matrix_world.inverted() @ (tgt.matrix_world @ b.head_local + Vector((0, 0, (hip.z - hip0.z) * scale)))
-                else:
-                    loc = b.head_local.copy()
-            else:
-                parent_m = desired[b.parent.name]
-                rest_offset = b.parent.matrix_local.inverted() @ b.matrix_local
-                loc = (parent_m @ rest_offset).to_translation()
-            if R is None:
-                if b.parent is None:
-                    m = b.matrix_local.copy()
-                else:
-                    m = desired[b.parent.name] @ (b.parent.matrix_local.inverted() @ b.matrix_local)
-            else:
-                rot_arm = (tgt.matrix_world.to_quaternion().inverted() @ R).to_matrix().to_4x4()
-                m = Matrix.Translation(loc) @ rot_arm
-            desired[b.name] = m
-            # basis = (parent_pose @ parent_rest^-1 @ rest)^-1 @ desired
-            if b.parent is None:
-                basis = b.matrix_local.inverted() @ m
-            else:
-                basis = (desired[b.parent.name] @ b.parent.matrix_local.inverted() @ b.matrix_local).inverted() @ m
-            pb.rotation_mode = "QUATERNION"
-            loc_b, rot_b, _ = basis.decompose()
-            pb.rotation_quaternion = rot_b
-            pb.keyframe_insert("rotation_quaternion", frame=k + 1)
-            if b.parent is None:
-                pb.location = loc_b
-                pb.keyframe_insert("location", frame=k + 1)
-        k += 1
-        f += step
-    # clean up the source armature
-    bpy.data.objects.remove(src, do_unlink=True)
-    bpy.data.actions.remove(act_src)
-    track = tgt.animation_data.nla_tracks.new()
-    track.name = name
-    track.strips.new(name, 1, act)
-    tgt.animation_data.action = None
-    log(name, "frames out", k)
-    return act
-
-
-def prepare_for_game():
-    """Mobile-ready mesh: apply MakeHuman's mask modifiers (hidden helpers and
-    skin under clothes), bake shape keys, drop unseen parts, cap textures."""
-    for ob in list(bpy.data.objects):
-        if ob.type != "MESH":
-            continue
-        if "teeth" in ob.name or "tongue" in ob.name:
-            bpy.data.objects.remove(ob, do_unlink=True)
-            continue
-        bpy.context.view_layer.objects.active = ob
-        for o in bpy.context.selected_objects:
-            o.select_set(False)
-        ob.select_set(True)
-        if ob.data.shape_keys:
-            ob.shape_key_add(name="__mix", from_mix=True)
-            keys = ob.data.shape_keys.key_blocks
-            for k in list(keys):
-                if k.name != "__mix":
-                    ob.shape_key_remove(k)
-            ob.shape_key_remove(ob.data.shape_keys.key_blocks["__mix"])
-        for m in list(ob.modifiers):
-            if m.type == "MASK":
-                try:
-                    bpy.ops.object.modifier_apply(modifier=m.name)
-                except Exception as e:
-                    log("mask apply failed", ob.name, m.name, e)
-    for img in bpy.data.images:
-        if img.size[0] > 1024:
-            img.scale(1024, 1024)
-    log("prepared for game")
-
-
-def main():
-    inp, out = sys.argv[-2], sys.argv[-1]
-    bpy.ops.wm.open_mainfile(filepath=inp)
-    import addon_utils
-    addon_utils.enable("io_anim_bvh", default_set=True)
-    tgt = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
-    bpy.context.scene.render.fps = FPS_OUT
-    only = os.environ.get("CLIPS")
-    for name, spec in CLIPS.items():
-        if only and name not in only.split(","):
-            continue
-        retarget_clip(tgt, name, spec)
-    bpy.ops.wm.save_as_mainfile(filepath=inp.replace(".blend", "_anim.blend"))
-    prepare_for_game()
-    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animations=True, export_animation_mode="NLA_TRACKS",
-                              export_apply=False, export_yup=True, export_image_format="JPEG", export_jpeg_quality=85,
-                              export_skins=True, export_def_bones=False)
-    log("exported", out)
-
-
-if __name__ == "__main__":
-    main()
+def load(p):
+    d = open(p, "rb").read(); n = struct.unpack("<I", d[12:16])[0]
+    j = json.loads(d[20:20 + n]); o = 20 + n
+    return j, bytearray(d[o + 8:o + 8 + struct.unpack("<I", d[o:o + 4])[0]])
+def acc(j, b, i):
+    a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; c = TYPES[a["type"]]
+    assert a["componentType"] == 5126
+    return np.frombuffer(bytes(b), np.float32, a["count"] * c, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(a["count"], c).astype(float)
+def q2m(q):
+    x, y, z, w = np.asarray(q, float) / np.linalg.norm(q)
+    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                     [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+def m2q(m):
+    K = np.array([[m[0, 0] - m[1, 1] - m[2, 2], 0, 0, 0], [m[0, 1] + m[1, 0], m[1, 1] - m[0, 0] - m[2, 2], 0, 0],
+                  [m[0, 2] + m[2, 0], m[1, 2] + m[2, 1], m[2, 2] - m[0, 0] - m[1, 1], 0], [m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1], np.trace(m)]]) / 3
+    w, v = np.linalg.eigh(K); return v[:, -1]
+def between(a, b):
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); v = np.cross(a, b); c = a @ b
+    if c < -.9999: return -np.eye(3)
+    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + k + k @ k / (1 + c)
+def ortho(m): u, _, v = np.linalg.svd(m); return u @ v
+class Rig:
+    def __init__(s, j):
+        s.n = j["nodes"]; s.par = {c: i for i, n in enumerate(s.n) for c in n.get("children", [])}
+        s.id = {n.get("name"): i for i, n in enumerate(s.n)}
+        s.order = []; st = [i for i in range(len(s.n)) if i not in s.par]
+        while st: i = st.pop(); s.order.append(i); st += s.n[i].get("children", [])
+    def world(s, over={}):
+        W = {}
+        for i in s.order:
+            n = s.n[i]; o = over.get(i, {})
+            R = q2m(o.get("rotation", n.get("rotation", [0, 0, 0, 1]))); t = np.asarray(o.get("translation", n.get("translation", [0, 0, 0])), float); k = np.asarray(n.get("scale", [1, 1, 1]), float)
+            if "matrix" in n: M = np.array(n["matrix"], float).reshape(4, 4).T; k = np.linalg.norm(M[:3, :3], axis=0); R, t = M[:3, :3] / k, M[:3, 3]
+            pR, pt, pk = W.get(s.par.get(i), (np.eye(3), np.zeros(3), 1.0)); W[i] = (pR @ R, pt + pR @ (t * pk), pk * float(k.mean()))
+        return W
+def bind(j, b, rig):
+    sk = j["skins"][0]; ib = acc(j, b, sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1); out = {}
+    for k, i in enumerate(sk["joints"]): m = np.linalg.inv(ib[k]); out[rig.n[i]["name"]] = (ortho(m[:3, :3]), m[:3, 3])
+    return out
+def main(folder, src, dst):
+    mj, mb = load(os.path.join(folder, "KinemIQ_Mannequin.glb")); mr = Rig(mj); A = bind(mj, mb, mr)
+    j, b = load(src); rig = Rig(j); B = bind(j, b, rig)
+    up = lambda r, a, c: r[c][1] - r[a][1]
+    scale = (B["Hips"][1][1] - B["LeftFoot"][1][1]) / (A["pelvis"][1][1] - A["foot_l"][1][1])
+    ALIGN = {t: (between(up(B, t, tc), up(A, s, sc)) if tc else np.eye(3)) for t, (s, tc, sc) in MAP.items()}
+    j["animations"] = [a for a in j["animations"] if a["name"] not in CLIPS and a["name"] not in CUTS]
+    def add(arr, kind):
+        while len(b) % 4: b.append(0)
+        j["bufferViews"].append({"buffer": 0, "byteOffset": len(b), "byteLength": arr.size * 4}); b.extend(arr.astype("<f4").tobytes())
+        a = {"bufferView": len(j["bufferViews"]) - 1, "componentType": 5126, "count": len(arr), "type": kind}
+        if kind == "SCALAR": a["min"], a["max"] = [float(arr.min())], [float(arr.max())]
+        j["accessors"].append(a); return len(j["accessors"]) - 1
+    hip = rig.id["Hips"]
+    for name, f in list(CLIPS.items()) + [(k, v[0]) for k, v in CUTS.items()]:
+        cj, cb = load(os.path.join(folder, "GLB", f + ".glb")); cr = Rig(cj); an = cj["animations"][0]
+        ch = [(c["target"]["node"], c["target"]["path"], acc(cj, cb, an["samplers"][c["sampler"]]["input"])[:, 0], acc(cj, cb, an["samplers"][c["sampler"]]["output"])) for c in an["channels"] if c["target"]["path"] != "scale"]
+        T = max(c[2][-1] for c in ch); n = max(2, int(round(T * 30)) + 1); ts = np.linspace(0, T, n); src_t = ts; roll = 0
+        if name in CUTS:
+            keys = np.array(CUTS[name][1]); T = keys[-1, 0]; ts = np.arange(0, T + 1e-6, 1 / 60); src_t = np.interp(ts, keys[:, 0], keys[:, 1]); roll = CUTS[name][2]
+        rot = {t: [] for t in MAP}; pos = []
+        for t in src_t:
+            ov = {}
+            for node, path, ti, v in ch:
+                i = int(np.clip(np.searchsorted(ti, t) - 1, 0, max(len(ti) - 2, 0))); k = min(i + 1, len(ti) - 1)
+                u = 0 if k == i else np.clip((t - ti[i]) / max(ti[k] - ti[i], 1e-6), 0, 1); p, q = v[i], v[k]
+                if path == "rotation" and p @ q < 0: q = -q
+                ov.setdefault(node, {})[path] = p + (q - p) * u
+            W = cr.world(ov); new = {}
+            pos.append(W[cr.id["pelvis"]][1] - A["pelvis"][1])
+            goal = {rig.id[t]: ortho(W[cr.id[s]][0] @ A[s][0].T) @ ALIGN[t] @ B[t][0] for t, (s, _, _) in MAP.items()}
+            if roll:
+                c, q = np.cos(np.radians(roll)), np.sin(np.radians(roll)); Z = np.array([[c, -q, 0], [q, c, 0], [0, 0, 1]])
+                for t in ("RightArm", "RightForeArm", "RightHand"): goal[rig.id[t]] = Z @ goal[rig.id[t]]
+            for i in rig.order:                                  # parents first: world goal -> local rotation
+                pR = new.get(rig.par.get(i), np.eye(3))
+                L = q2m(rig.n[i].get("rotation", [0, 0, 0, 1])) if "matrix" not in rig.n[i] else np.eye(3)
+                if i in goal: rot[rig.n[i]["name"]].append(m2q(pR.T @ goal[i])); new[i] = goal[i]
+                else: new[i] = pR @ L
+        pos = np.array(pos); ramp = (ts / T)[:, None]
+        pos[:, [0, 2]] -= pos[0, [0, 2]] + ramp * (pos[-1, [0, 2]] - pos[0, [0, 2]]) if name not in ("fall", "getup") and name not in CUTS else pos[0, [0, 2]] * 0
+        w0 = rig.world(); pR, pt, pk = w0.get(rig.par.get(hip), (np.eye(3), np.zeros(3), 1.0))
+        P = np.array([pR.T @ (B["Hips"][1] + p * scale - pt) / pk for p in pos])
+        tin = add(ts, "SCALAR"); a = {"name": name, "channels": [], "samplers": []}
+        def track(node, path, arr, kind):
+            a["samplers"].append({"input": tin, "output": add(arr, kind), "interpolation": "LINEAR"}); a["channels"].append({"sampler": len(a["samplers"]) - 1, "target": {"node": node, "path": path}})
+        for t, qs in rot.items():
+            q = np.array(qs)
+            for k in range(1, len(q)):
+                if q[k] @ q[k - 1] < 0: q[k] = -q[k]
+            track(rig.id[t], "rotation", q, "VEC4")
+        track(hip, "translation", P, "VEC3"); j["animations"].append(a)
+    while len(b) % 4: b.append(0)
+    j["buffers"][0]["byteLength"] = len(b); js = json.dumps(j, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4)
+    open(dst, "wb").write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(b)) + struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(b), 0x004E4942) + b)
+    print("[retarget]", os.path.basename(dst), "scale %.3f" % scale, [a["name"] for a in j["animations"]])
+main(*sys.argv[1:4])

@@ -45,7 +45,7 @@ func _ready() -> void:
 	_model = (load("res://assets/3d/chetak/chetak.glb") as PackedScene).instantiate()
 	_model.scale = Vector3.ONE * SCALE
 	add_child(_model)
-	PaintedLook.apply(_model, 0.018)
+	PaintedLook.apply(_model)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	for a in ["gallop", "walk", "idle", "idle2", "idle_headlow"]:
 		if _anim.has_animation(a):

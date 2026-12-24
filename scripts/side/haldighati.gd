@@ -9,7 +9,6 @@ extends SideLevel
 ##   Act 3 "Chetak's Leap": Chetak returns, wounded, and carries Pratap out
 ##          of the battle; one perfectly timed leap over the stream.
 
-const SOIL := Color("c99a45")        # haldi: the turmeric-yellow earth that named the pass
 const DISMOUNT_X := 300.0
 const ARENA := Vector2(400.0, 452.0)
 const STREAM := Vector2(612.0, 622.0)
@@ -28,7 +27,7 @@ var _leap_queued := false
 func build() -> void:
 	level_id = "haldighati"
 	hero_id = "pratap"
-	build_environment(Color("5d8fd0"), Color("e8c48c"), Color("d9bb8c"), 0.0045)
+	build_environment()
 	profile = PackedVector2Array([
 		Vector2(-40, 0), Vector2(0, 0), Vector2(30, 0.4), Vector2(70, 0.0), Vector2(110, 0.9), Vector2(150, 0.3),
 		Vector2(190, 0.8), Vector2(230, 0.1), Vector2(270, 0.5), Vector2(300, 0.0),
@@ -36,9 +35,9 @@ func build() -> void:
 		Vector2(340, 0.0), Vector2(343, 1.2), Vector2(372, 1.2), Vector2(375, 0.0),
 		# Bahlol Khan's ground, then the way out
 		Vector2(460, 0.0), Vector2(520, 0.6), Vector2(570, 0.0), Vector2(STREAM.x, 0.0),
-		Vector2(STREAM.x + 0.5, -6.0), Vector2(STREAM.y - 0.5, -6.0), Vector2(STREAM.y, 0.3),
+		Vector2(STREAM.x + 0.7, -9.0), Vector2(STREAM.y - 0.7, -9.0), Vector2(STREAM.y, 0.3),
 		Vector2(700, 0.6), Vector2(760, 0.0)])
-	ground(profile, noise_mat(SOIL, 0.25, 0.95, 0.04, 4.0))
+	ground(profile)
 	_water()
 	_scenery()
 	_army()
@@ -57,79 +56,98 @@ func y(x: float) -> float:
 func _water() -> void:
 	var w := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(STREAM.y - STREAM.x + 2.0, 40.0)
+	pm.size = Vector2(STREAM.y - STREAM.x + 4.0, 140.0)
 	w.mesh = pm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.25, 0.42, 0.45, 0.85)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.roughness = 0.08
-	m.metallic = 0.3
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/river.gdshader")
+	m.set_shader_parameter("ripple", preload("res://assets/env/ground_n.jpg"))
 	w.material_override = m
-	w.position = Vector3((STREAM.x + STREAM.y) * 0.5, -3.8, -5)
+	w.position = Vector3((STREAM.x + STREAM.y) * 0.5, -6.6, -56)
 	add_child(w)
-	# the stream runs in from the hills
-	var bed := MeshInstance3D.new()
-	var bm := PlaneMesh.new()
-	bm.size = Vector2(STREAM.y - STREAM.x + 8.0, 120.0)
-	bed.mesh = bm
-	bed.material_override = m
-	bed.position = Vector3((STREAM.x + STREAM.y) * 0.5, -0.4, -75)
-	add_child(bed)
 
 
+func gy(x: float, z: float) -> float:
+	return ground_y(profile, x, z)
+
+
+func _in_gorge(x: float, margin := 2.5) -> bool:
+	return x > STREAM.x - margin and x < STREAM.y + margin
+
+
+func _put(prop: String, x: float, z: float, s: Vector3, sink := 0.05) -> void:
+	if not _in_gorge(x):
+		scenery.add(prop, Vector3(x, gy(x, z) - sink, z), s, randf() * TAU)
+
+
+## Composition, back to front: painted sky; the high Aravallis with the hill
+## fort; scrub hills with outworks; rocky slopes; then real trees, boulders
+## and grass around the lane, kept low in front so nothing hides a blade.
 func _scenery() -> void:
 	seed(1576)
-	# far Aravalli ridges, each layer paler (aerial perspective)
-	ridge(-260, -300, 1100, -2, 70, Color("b8a98f"), 3, 0.012)
-	ridge(-150, -250, 1000, -2, 42, Color("9c8a68"), 7, 0.02)
-	ridge(-80, -200, 950, -1, 24, Color("8c7448"), 11, 0.03)
-	ridge(-42, -150, 900, -1, 11, Color("a17f43"), 17, 0.05)
-	var stone := noise_mat(Color("8f7a5e"), 0.5, 0.9, 0.06, 6.0)
-	var dark := noise_mat(Color("6e5a44"), 0.5, 0.9, 0.06, 6.0)
-	# rocky walls of the pass behind the lane
-	var x := -40.0
-	while x < 760.0:
-		var h := randf_range(2.0, 6.5)
-		if x > 300 and x < 380:
-			h += 5.0     # the ghati narrows
-		rock(Vector3(x, y(x) + h * 0.25, randf_range(-22, -14)), Vector3(randf_range(5, 10), h, randf_range(3, 6)), stone if randf() < 0.6 else dark)
-		x += randf_range(5.0, 10.0)
-	# foreground: low rocks and scrub between camera and lane (never tall enough to hide the fight)
-	x = -30.0
-	while x < 760.0:
-		if not (x > STREAM.x - 3 and x < STREAM.y + 3):
-			if randf() < 0.45:
-				rock(Vector3(x, y(x) - 0.1, randf_range(3.5, 5.5)), Vector3(randf_range(0.8, 1.8), randf_range(0.4, 0.8), 1.0), stone)
-			scrub(Vector3(x + randf_range(-2, 2), y(x), randf_range(1.8, 4.0)), 4)
-		x += randf_range(4.0, 9.0)
-	# trees in the mid-ground
-	x = -30.0
-	while x < 760.0:
-		tree(Vector3(x, y(x) - 0.1, randf_range(-8, -4)), randf_range(3.5, 5.5), randf_range(-0.25, 0.25))
-		x += randf_range(14.0, 30.0)
-	for i in 30:
-		var sx := randf_range(-40, 760)
-		scrub(Vector3(sx, y(sx), randf_range(-6, -1.5)), 3, Color("8e8040"))
-	# the ghati's rock steps (visible stone over the raised ground)
-	for rx in range(343, 373, 3):
-		rock(Vector3(rx, 0.15, randf_range(-4.5, -2.5)), Vector3(randf_range(2.5, 3.5), randf_range(2.2, 3.0), 2.5), stone)
-		rock(Vector3(rx + 1.5, 0.0, randf_range(2.0, 3.0)), Vector3(randf_range(2.0, 3.0), 1.5, 1.5), dark)
-	# Mewar's camp at the start, Mughal banners ahead
-	banner(Vector3(-14, 0, -3), Color("e07b16"))
-	banner(Vector3(-9, 0, -5), Color("e07b16"))
-	for bx in [90.0, 175.0, 260.0, 395.0, 455.0]:
-		banner(Vector3(bx, y(bx), -6), Color("2f6b3a"), 4.5, Color(0.95, 0.9, 0.75))
-	# tents of the Mughal line
-	for tx in [140.0, 300.0, 470.0]:
+	scenery.strip(preload("res://assets/env/far.webp"), 170, -26, -610, 1780, 0.34, 0.62, false, -50, Color("e9b98f"), 0.42)
+	scenery.strip(preload("res://assets/env/mid.webp"), 360, -7, -190, 1180, 0.17, 0.5, false, -40, Color("dfa87b"), 0.34)
+	for i in 6:
+		scenery.strip(preload("res://assets/env/near_a.webp") if i % 2 == 0 else preload("res://assets/env/near_b.webp"), -80 + i * 198.0, -2.2, -74, 200, 0.05, 0.26, i % 4 > 1, -30, Color("d79c6c"), 0.3)
+	var x := -44.0
+	while x < 772.0:                                   # rock walls of the pass
+		var narrow := x > 300 and x < 385
+		var z := randf_range(-30, -17) if not narrow else randf_range(-13, -7)
+		var h := randf_range(2.0, 4.6) + (3.4 if narrow else 0.0)
+		for k in randi_range(1, 3):
+			_put("rock%d" % (randi() % 6), x + randf_range(-3, 3), z + randf_range(-2, 2), Vector3(randf_range(0.9, 1.6), randf_range(0.6, 1.0), randf_range(0.8, 1.2)) * h * (1.0 if k == 1 else 0.5), h * 0.12)
+		x += randf_range(6.0, 15.0) if not narrow else 4.0
+	x = -40.0
+	while x < 772.0:                                   # trees: a loose line, and groves farther back
+		_put("tree%d" % (randi() % 4), x, randf_range(-12, -6.5), Vector3.ONE * randf_range(0.85, 1.25))
+		if randf() < 0.75:
+			for k in randi_range(1, 3):
+				_put("tree%d" % (randi() % 4), x + randf_range(-8, 8), randf_range(-44, -17), Vector3.ONE * randf_range(0.8, 1.5))
+		x += randf_range(13.0, 30.0)
+	for i in 1500:                                     # grass in drifts, thin on the trodden path
+		var gx := randf_range(-44, 772)
+		var gz := randf_range(-26, 4.4)
+		if absf(gz) < 1.7 or _hills.get_noise_2d(gx * 3.0, gz * 3.0) < -0.12:
+			continue
+		var s := randf_range(0.55, 1.15) * (0.8 if gz > 0.0 else 1.0)
+		_put("grass%d" % (randi() % 4), gx, gz, Vector3(s, s * randf_range(0.7, 1.2), s))
+	x = -40.0
+	while x < 772.0:                                   # foreground: low stones and tufts at the frame's edge
+		_put("rock%d" % (randi() % 6), x, randf_range(3.0, 4.2), Vector3(randf_range(0.4, 0.8), randf_range(0.2, 0.35), 0.5), 0.1)
+		_put("grass%d" % (randi() % 4), x + randf_range(-1, 1), randf_range(3.2, 4.6), Vector3.ONE * randf_range(0.6, 0.95))
+		x += randf_range(5.0, 13.0)
+	for i in 60:                                       # pebbles
+		var s := randf_range(0.08, 0.28)
+		_put("rock%d" % (randi() % 6), randf_range(-40, 770), randf_range(-5, 3.5), Vector3(s, s * 0.7, s), 0.0)
+	for rx in range(343, 373, 3):                      # the ghati's rock steps
+		scenery.add("rock%d" % (randi() % 6), Vector3(rx, 0.2, randf_range(-4.5, -2.6)), Vector3(randf_range(1.6, 2.3), randf_range(1.4, 2.2), 1.6), randf() * TAU)
+		scenery.add("rock%d" % (randi() % 6), Vector3(rx + 1.5, 0.0, randf_range(2.2, 3.2)), Vector3(1.4, 0.9, 1.0), randf() * TAU)
+	for side in [STREAM.x, STREAM.y]:                  # broken lips of the gorge
+		for k in 14:
+			var z := randf_range(-40, 9)
+			if absf(z) > 2.6:
+				scenery.add("rock%d" % (randi() % 6), Vector3(side + randf_range(-1.6, 1.6), gy(side - 1.0 if side == STREAM.x else side + 1.0, z) - randf_range(0.3, 3.5), z), Vector3.ONE * randf_range(0.8, 2.2), randf() * TAU)
+	scenery.flush()
+	# Mewar's banners behind Pratap, the Mughal line ahead
+	for b in [[-15.0, -3.0], [-10.0, -5.5], [2.0, -7.5], [16.0, -6.0]]:
+		banner(Vector3(b[0], gy(b[0], b[1]), b[1]), Color("8e1c12"), 5.6)
+	for bx in [92.0, 176.0, 262.0, 330.0, 397.0, 425.0, 456.0, 520.0]:
+		banner(Vector3(bx, gy(bx, -6.5), -6.5), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58))
+	for tx in [136.0, 146.0, 296.0, 468.0, 478.0]:
+		_tent(Vector3(tx, gy(tx, -13.0), -13.0))
+
+
+## A campaign tent: ivory cotton with a red valance.
+func _tent(p: Vector3) -> void:
+	for part in [[0.04, 2.5, 1.5, 2.6, Color("cdbb97")], [2.5, 2.7, 0.32, 1.69, Color("7a2a1c")], [2.45, 2.6, 1.5, 0.8, Color("bda983")]]:
 		var t := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		cm.top_radius = 0.05
-		cm.bottom_radius = 2.6
-		cm.height = 2.8
-		cm.radial_segments = 8
+		cm.top_radius = part[0]
+		cm.bottom_radius = part[1]
+		cm.height = part[2]
+		cm.radial_segments = 10
 		t.mesh = cm
-		t.material_override = noise_mat(Color("e6dcc0"), 0.6, 0.95, 0.1, 0.0)
-		t.position = Vector3(tx, y(tx) + 1.4, -11)
+		t.material_override = flat_mat(part[4], 1.0)
+		t.position = p + Vector3(0, part[3], 0)
 		add_child(t)
 
 
@@ -139,7 +157,8 @@ func _army() -> void:
 	var spots := [20.0, 55.0, 85.0, 120.0, 160.0, 205.0, 245.0, 330.0, 410.0, 480.0, 530.0]
 	for i in spots.size():
 		var sx: float = spots[i]
-		extra(Vector3(sx, y(sx), randf_range(-7.5, -5.5)), clips[i % clips.size()], "res://assets/3d/characters/soldier.glb", randf_range(-1.8, -1.2) if i % 2 else randf_range(1.2, 1.8))
+		var ez := randf_range(-8.5, -5.5)
+		extra(Vector3(sx, gy(sx, ez), ez), clips[i % clips.size()], "res://assets/3d/cast/%s.glb" % ("sipahi" if i % 3 == 0 else "paidal"), randf_range(-1.8, -1.2) if i % 2 else randf_range(1.2, 1.8))
 
 
 func _arrow_volley(n: int, spread_x: float, ahead: float) -> void:
@@ -174,7 +193,7 @@ func _barricade(x: float) -> void:
 	cs.shape = sh
 	cs.position.y = 0.55
 	root.add_child(cs)
-	var wood := noise_mat(Color("6b4a2b"), 1.2, 0.8, 0.09, 3.0)
+	var wood := Scenery.material("bark")
 	for k in 7:
 		var st := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
@@ -205,7 +224,7 @@ func _act1() -> void:
 	for p in [[44.0, "minion"], [47.0, "minion"], [51.0, "minion"], [90.0, "minion"], [93.0, "soldier"],
 			[97.0, "minion"], [146.0, "minion"], [150.0, "minion"], [154.0, "archer"], [175.0, "soldier"],
 			[212.0, "minion"], [215.0, "minion"], [219.0, "minion"], [236.0, "archer"], [242.0, "soldier"], [282.0, "minion"], [286.0, "minion"]]:
-		foe(p[1], p[0], y(p[0]))
+		foe_later(p[1], p[0], y(p[0]))
 	trigger(5.0, func(): hud.objective("Ride! Tap ATTACK to cut them down. JUMP the stakes."))
 	trigger(30.0, func(): _arrow_volley(7, 2.5, 26.0))
 	trigger(55.0, func(): hud.toast("JUMP!", 0.8))
@@ -223,11 +242,11 @@ func _act1() -> void:
 
 func _act2() -> void:
 	for p in [[318.0, "minion"], [321.0, "minion"], [324.0, "soldier"], [327.0, "minion"]]:
-		foe(p[1], p[0], y(p[0]))
-	foe("archer", 366.0, 1.2)
-	foe("soldier", 362.0, 1.2)
-	foe("soldier", 386.0, 0.0)
-	foe("brute", 392.0, 0.0)
+		foe_later(p[1], p[0], y(p[0]))
+	foe_later("archer", 366.0, 1.2)
+	foe_later("soldier", 362.0, 1.2)
+	foe_later("soldier", 386.0, 0.0)
+	foe_later("brute", 392.0, 0.0)
 	trigger(340.0, func(): hud.objective("Up the rocks. Archers hold the ledge."))
 	trigger(380.0, func(): hud.objective("A brute: he cannot be blocked. DODGE his blows, then strike."))
 	checkpoint(335.0, 0.0)
@@ -302,7 +321,7 @@ func _boss_down() -> void:
 
 func _act3() -> void:
 	for p in [[488.0, "minion"], [492.0, "minion"], [540.0, "soldier"], [560.0, "minion"], [564.0, "minion"]]:
-		foe(p[1], p[0], y(p[0]))
+		foe_later(p[1], p[0], y(p[0]))
 
 
 func _escape() -> void:
@@ -447,7 +466,7 @@ func _debug_skip(to: String) -> void:
 
 
 func start() -> void:
-	if OS.has_environment("SIDE_START"):
+	if OS.get_environment("SIDE_START") != "":
 		chetak = Chetak.new()
 		add_child(chetak)
 		chetak.global_position = Vector3(-6, 0.4, 0)
@@ -463,7 +482,7 @@ func start() -> void:
 	cam.target = chetak
 	cam.lead = 5.0
 	cam.distance = 10.5
-	cam.height = 2.8
+	cam.height = 1.9
 	hud.set_riding(true)
 	cinematic(true)
 	Audio.play_music("ride_theme")
@@ -485,7 +504,8 @@ func _physics_process(_d: float) -> void:
 	if cam.target != want:
 		cam.target = want
 	cam.lead = lerpf(cam.lead, 5.5 if riding else 2.2, 0.05)
-	cam.distance = lerpf(cam.distance, 13.0 if riding else 10.5, 0.05)
-	cam.height = lerpf(cam.height, 3.0 if riding else 2.5, 0.05)
+	cam.distance = lerpf(cam.distance, 11.5 if riding else 8.6, 0.05)
+	cam.height = lerpf(cam.height, 1.9 if riding else 1.6, 0.05)
+	cam.look_up = lerpf(cam.look_up, 2.3 if riding else 1.75, 0.05)
 	if riding and hero.state == Hero3D.S.DEAD:
 		chetak.target_speed = 0.0

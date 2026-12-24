@@ -2,7 +2,11 @@ class_name Foe3D
 extends CharacterBody3D
 ## 3D enemy: the same tiers as the 2D game. minion (one blow), soldier, brute
 ## (unblockable slam, not staggered by light blows), captain (boss).
-## Every attack is telegraphed: a red ring under the foe and a "!" above.
+## Every attack is telegraphed by the body and the blade: the sword goes up and
+## is held, then glints just before it falls. An ivory glint can be parried or
+## blocked; a vermilion one cannot, so dodge it.
+## Soldiers do not stand and take it: after two light cuts in a row they raise
+## the shield and answer. A heavy cut breaks the guard, a parry opens them up.
 ## One threat at a time: only one foe may wind up on the hero at once, with a
 ## short breather between wind-ups (as in the 2D game).
 ## Ranged: archers loose real arrows on a ballistic arc, leading a moving
@@ -12,7 +16,17 @@ extends CharacterBody3D
 
 signal defeated(foe: Foe3D)
 
-enum S { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, STAGGER, DEAD }
+signal posture_changed(value: float)
+
+enum S { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, STAGGER, DEAD, GUARD }
+
+## clip, wind-up reached (then held), blade at full speed, end, damage factor, unblockable
+const CUTS := {
+	"slash": [0.16, 0.24, 0.72, 1.0, false],
+	"backcut": [0.13, 0.22, 0.72, 0.9, false],
+	"cleave": [0.34, 0.43, 1.0, 1.5, true],
+}
+const POSTURE_MAX := 100.0
 
 static var _last_windup := -100.0
 const GAP := 0.9
@@ -33,9 +47,20 @@ var _stagger := 0.3
 var _hit_done := false
 var _model: Node3D
 var _anim: AnimationPlayer
-var _ring: MeshInstance3D
-var _mark: Label3D
+var _swordsman := false
+var _blade := {}
+var _trail: SwordTrail3D
+var _cut := "slash"
+var _chain: Array = []           ## cuts still to come in this string
+var _tele := 0.6                 ## wind-up time of the current cut
+var _glinted := false
+var _pressure := 0               ## light cuts taken in a row
+var _pressure_t := 0.0
+var posture := 0.0               ## captain: fills from parries and blows; full = guard broken
+var broken := false
+var _pattern := 0
 var _bar: Sprite3D
+var _bar_hp := -1.0
 var hero: Hero3D
 var ranged := false
 var _band := Vector2(6.0, 13.0)       ## preferred distance for ranged foes
@@ -43,6 +68,7 @@ var _aim_line: MeshInstance3D
 var _aim_dir := Vector3.FORWARD
 var _prop: Node3D
 var shots := 0
+var quiet := false           ## 2.5D: no name label over the head (the HUD shows it)
 
 
 func _ready() -> void:
@@ -71,38 +97,16 @@ func _ready() -> void:
 	_model.scale = Vector3.ONE * k
 	add_child(_model)
 	_anim = _model.find_child("AnimationPlayer", true, false)
+	_swordsman = _anim.has_animation("cleave")
 	if ranged:
 		_arm_ranged()
-	for a in ["idle", "walk", "run"]:
+	for a in ["idle", "walk", "run", "guard", "jog", "sprint"]:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	_anim.play("idle", 0.0, randf_range(0.85, 1.1))
 	_anim.seek(randf() * 2.0, true)
-	# telegraph ring and mark
-	_ring = MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.55
-	tm.outer_radius = 0.7
-	_ring.mesh = tm
-	var rm := StandardMaterial3D.new()
-	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rm.albedo_color = Color(1, 0.15, 0.1, 0.8) if archetype != "brute" else Color(1, 0.0, 0.0, 0.95)
-	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ring.material_override = rm
-	_ring.position.y = 0.05
-	_ring.scale = Vector3(1, 0.2, 1)
-	_ring.visible = false
-	add_child(_ring)
-	_mark = Label3D.new()
-	_mark.text = "!!" if archetype == "brute" else "!"
-	_mark.font_size = 96
-	_mark.modulate = Color(1, 0.25, 0.15)
-	_mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_mark.no_depth_test = true
-	_mark.position.y = 2.3 * k
-	_mark.visible = false
-	add_child(_mark)
-	if display_name != "":
+	_blade = Combat3D.blade_of(_model)
+	if display_name != "" and not quiet:
 		var nl := Label3D.new()
 		nl.text = display_name
 		nl.font_size = 48
@@ -228,9 +232,8 @@ func _ranged_chase(to: Vector3, dist: float, delta: float) -> void:
 		# cornered: shove with the bow / musket butt
 		_brake(delta)
 		if _cool <= 0.0 and _may_attack():
-			_go(S.TELEGRAPH)
 			set_meta("melee", true)
-			_anim.play("attack1", 0.1, 0.4)
+			_wind_up("slash")
 		return
 	var dir := to.normalized()
 	if dist > _band.y:
@@ -246,8 +249,10 @@ func _ranged_chase(to: Vector3, dist: float, delta: float) -> void:
 		_play("idle")
 		if _cool <= 0.0 and _may_attack():
 			remove_meta("melee")
+			_glinted = false
+			_tele = telegraph
 			_go(S.TELEGRAPH)
-			_anim.play("heavy", 0.15, 0.5)
+			_act("heavy", 0.15, 0.5)
 
 
 func alive() -> bool:
@@ -296,26 +301,30 @@ func _physics_process(delta: float) -> void:
 				_ranged_chase(to, dist, delta)
 			else:
 				_face(to, delta)
-				if dist > reach:
+				if dist > reach - 0.15:
 					var sp := speed if dist > 3.0 else speed * 0.6
 					velocity.x = to.normalized().x * sp
 					velocity.z = to.normalized().z * sp
-					_play("run" if sp > 2.5 else "walk")
+					_play(("jog" if _swordsman else "run") if sp > 2.5 else "walk", clampf(sp / (3.2 if sp > 2.5 else 1.5), 0.6, 1.3))
 				else:
 					_brake(delta)
-					_play("idle")
+					_play("guard" if _swordsman else "idle")
 					if _cool <= 0.0 and _may_attack():
-						_go(S.TELEGRAPH)
-						_anim.play("attack1", 0.1, 0.35)
+						_choose_attack()
 		S.TELEGRAPH:
 			_brake(delta)
 			var locked := archetype == "musket" and _t > telegraph - 0.3 and not has_meta("melee")
 			if not locked:
 				_face(to, delta)
-			_ring.visible = true
-			_mark.visible = true
 			var pulse := 0.6 + 0.4 * sin(_t * 30.0)
-			(_ring.material_override as StandardMaterial3D).albedo_color.a = pulse
+			if _swordsman and not (ranged and not has_meta("melee")) and _anim.current_animation_position >= CUTS[_cut][0]:
+				_anim.pause()                      # the blade hangs in the air
+			if not _glinted and _t > _tele - 0.26:
+				_glinted = true
+				var bad := _unblockable()
+				Combat3D.flash(_tip() if not ranged else _muzzle(), Color(1.0, 0.24, 0.12) if bad else Color(1.0, 0.95, 0.82), 1.7 if bad else 1.1, 0.0, 0.24)
+				if bad:
+					Audio.sfx("warn", 0.02, -6.0)
 			if ranged and not has_meta("melee"):
 				if not locked and hero:
 					_aim_dir = (hero.global_position + Vector3(0, 1.1, 0) - _muzzle()).normalized()
@@ -327,35 +336,47 @@ func _physics_process(delta: float) -> void:
 					_aim_line.scale = Vector3(1, 1, len)
 					(_aim_line.material_override as StandardMaterial3D).albedo_color = Color(1, 1, 1, 0.9) if locked else Color(1, 0.1, 0.05, 0.35 + 0.3 * pulse)
 				if _t >= telegraph:
-					_ring.visible = false
-					_mark.visible = false
 					if _aim_line:
 						_aim_line.visible = false
 					_shoot()
 					_go(S.RECOVER)
 					set_meta("reload", 3.2 if archetype == "musket" else 1.0)
 					_play("idle")
-			elif _t >= telegraph:
-				_ring.visible = false
-				_mark.visible = false
+			elif _t >= _tele:
 				_go(S.ATTACK)
-				_anim.play("attack1", 0.05, 1.3)
-				_anim.seek(_anim.current_animation_length * 0.3, true)
+				if _swordsman:
+					_act(_cut, 0.0, 1.0, CUTS[_cut][0])
+				else:
+					_act("attack1", 0.05, 1.3, 0.25)
+				Audio.sfx("swing_heavy" if CUTS[_cut][4] else "swing", 0.12, -7.0)
 		S.ATTACK:
-			_brake(delta)
-			if not _hit_done and _t > 0.18:
+			var c: Array = CUTS[_cut]
+			var hit_at: float = c[1] - c[0] if _swordsman else 0.18
+			if _t < hit_at and dist > 1.35 and archetype != "minion":
+				velocity.x = -global_transform.basis.z.x * 3.2     # steps in with the cut
+			else:
+				_brake(delta, 20.0)
+			if not _hit_done and _t >= hit_at:
 				_hit_done = true
-				if hero and dist < reach + 0.5 and (-global_transform.basis.z).angle_to(to.normalized()) < deg_to_rad(70):
-					var dmg := damage if not has_meta("melee") else 6.0
-					hero.take_hit({"damage": dmg, "dir": to.normalized(), "source": self, "unblockable": archetype == "brute"})
-					if archetype == "brute":
-						Combat3D.dust(hero.global_position + Vector3(0, 0.1, 0), 1.4)
-						Audio.sfx("heavy", 0.05, 0.0)
-			if _t > 0.55:
-				_go(S.RECOVER)
+				if hero and dist < reach + 0.45 and absf(hero.global_position.y - global_position.y) < 1.5 \
+						and (-global_transform.basis.z).angle_to(to.normalized()) < deg_to_rad(70):
+					var dmg: float = (damage if not has_meta("melee") else 6.0) * (c[3] if archetype != "brute" else 1.0)
+					hero.take_hit({"damage": dmg, "dir": to.normalized(), "source": self, "unblockable": _unblockable(), "knock": _unblockable()})
+				if state != S.ATTACK:
+					pass                                         # parried: already staggering
+				elif _unblockable():
+					Combat3D.dust(global_position - global_transform.basis.z * 1.4 + Vector3(0, 0.1, 0), 1.2)
+					Audio.sfx("heavy", 0.05, -3.0)
+					Combat3D.rumble(5.0)
+			if state == S.ATTACK and _t > (c[2] - c[0] if _swordsman else 0.55):
+				if not _chain.is_empty() and dist < reach + 1.6 and hero.state != Hero3D.S.DEAD:
+					_wind_up(_chain.pop_front(), true)
+				else:
+					_chain = []
+					_go(S.RECOVER)
 		S.RECOVER:
 			_brake(delta)
-			_play("idle")
+			_play("guard" if _swordsman and not ranged else "idle")
 			if _t > (1.2 if archetype == "brute" else float(get_meta("reload", 0.6))):
 				remove_meta("reload")
 				_cool = randf_range(0.9, 1.7) * (0.6 if archetype == "captain" else 1.0)
@@ -363,15 +384,84 @@ func _physics_process(delta: float) -> void:
 		S.STAGGER:
 			_brake(delta, 6.0)
 			if _t > _stagger:
+				if broken:
+					broken = false
+					posture = 0.0
+					posture_changed.emit(posture)
 				state = S.CHASE
+		S.GUARD:
+			_brake(delta, 14.0)
+			_face(to, delta)
+			if _t > 0.5:
+				_pressure = 0
+				if dist < reach + 0.4:
+					_wind_up("backcut", true)      # and answers
+				else:
+					state = S.CHASE
 		S.DEAD:
 			_brake(delta)
 	if not is_nan(Hero3D.lane):
 		velocity.z = 0.0
+	_pressure_t -= delta
+	if _pressure_t <= 0.0:
+		_pressure = 0
+	if archetype == "captain" and state not in [S.STAGGER, S.DEAD] and posture > 0.0:
+		posture = maxf(0.0, posture - 3.0 * delta)
+		posture_changed.emit(posture)
+	if _swordsman and not ranged:
+		_show_trail()
 	move_and_slide()
 	if not is_nan(Hero3D.lane) and state != S.DEAD:
 		global_position.z = Hero3D.lane
 	_update_bar()
+
+
+## Raise the sword for a cut; `quick` is a follow-up inside a string.
+func _wind_up(cut: String, quick := false) -> void:
+	_cut = cut
+	_glinted = false
+	_tele = telegraph * (0.55 if quick else 1.0) * (1.25 if CUTS[cut][4] else 1.0)
+	_go(S.TELEGRAPH)
+	if _swordsman:
+		_act(cut, 0.12 if quick else 0.18, CUTS[cut][0] / (_tele * 0.7))
+	else:
+		_act("attack1", 0.1, 0.35)
+
+
+func _unblockable() -> bool:
+	return archetype == "brute" or (_swordsman and CUTS[_cut][4] and archetype == "captain")
+
+
+## Which string of cuts comes next. The captain's order is fixed so it can be
+## learned; below half strength he adds a cut and hurries.
+func _choose_attack() -> void:
+	_chain = []
+	match archetype:
+		"brute":
+			_wind_up("cleave")
+		"captain":
+			var strings := [["slash"], ["slash", "backcut"], ["cleave"], ["backcut", "slash"]] if hp > max_hp * 0.5 \
+				else [["slash", "backcut"], ["cleave"], ["slash", "backcut", "cleave"], ["backcut", "slash"]]
+			_chain = (strings[_pattern % strings.size()] as Array).duplicate()
+			_pattern += 1
+			_wind_up(_chain.pop_front())
+		_:
+			if archetype == "soldier" and randf() < 0.35:
+				_chain = ["backcut"]
+			_wind_up("slash")
+
+
+func _act(a: String, blend := 0.08, speed := 1.0, from := 0.0) -> void:
+	_anim.speed_scale = speed
+	_anim.stop(true)
+	_anim.play(a, blend)
+	_anim.seek(from)
+
+
+func _tip() -> Vector3:
+	if _blade.is_empty():
+		return global_position + Vector3(0, 2.0, 0)
+	return Combat3D.blade_world(_blade)[1]
 
 
 func _go(s: S) -> void:
@@ -394,9 +484,46 @@ func _face(dir: Vector3, delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 8.0 * delta))
 
 
-func _play(a: String) -> void:
-	if _anim.current_animation != a:
+func _play(a: String, speed := 1.0) -> void:
+	_anim.speed_scale = speed
+	if _anim.current_animation != a or not _anim.is_playing():
 		_anim.play(a, 0.2)
+
+
+## A thin arc of light behind the enemy blade, only while it cuts.
+func _show_trail() -> void:
+	if _blade.is_empty():
+		return
+	if state == S.ATTACK:
+		if _trail == null:
+			_trail = SwordTrail3D.new()
+			_trail.color = Color(1.0, 0.45, 0.3) if _unblockable() else Color(0.95, 0.9, 0.8)
+			add_child(_trail)
+		_trail.color = Color(1.0, 0.45, 0.3) if _unblockable() else Color(0.95, 0.9, 0.8)
+		var pts := Combat3D.blade_world(_blade)
+		_trail.push(pts[0], pts[1])
+	elif _trail:
+		_trail.fade()
+
+
+## Captain only: parries and heavy cuts wear his guard down until it breaks.
+func add_posture(v: float) -> bool:
+	if archetype != "captain" or broken:
+		return false
+	posture = minf(POSTURE_MAX, posture + v)
+	posture_changed.emit(posture)
+	if posture < POSTURE_MAX:
+		return false
+	broken = true
+	_chain = []
+	_stagger = 2.6
+	_go(S.STAGGER)
+	if _swordsman:
+		_act("hithead", 0.05, 0.28)
+	Combat3D.sparks(global_position + Vector3(0, 1.4, 0), Vector3.UP, 28, true)
+	Audio.sfx("guard_break", 0.03, 1.0)
+	Combat3D.rumble(8.0, 80)
+	return true
 
 
 func can_be_finished() -> bool:
@@ -423,53 +550,73 @@ func _drop_prop(d: Vector3) -> void:
 
 
 func on_parried() -> void:
-	_ring.visible = false
-	_mark.visible = false
+	_chain = []
 	if hero:
 		var away := global_position - hero.global_position
 		away.y = 0
 		velocity.x = away.normalized().x * 3.0
 		velocity.z = away.normalized().z * 3.0
-	_stagger = 1.1
+	if add_posture(34.0):
+		return
+	_stagger = 1.25
 	_go(S.STAGGER)
-	_anim.play("dodge", 0.05, 0.8)
+	if _swordsman:
+		_act("hithead", 0.04, 0.45)
+	else:
+		_act("dodge", 0.05, 0.8)
 
 
 ## Returns "guarded" (blade caught on steel), "absorbed", "hit" or "killed".
 func take_hit(info: Dictionary) -> String:
 	if state == S.DEAD:
 		return "ignored"
-	# a captain who sees the blow coming catches light strikes on his own blade
-	if archetype == "captain" and info.get("source") is Hero3D and not info.get("heavy", false) \
-			and not info.has("projectile") and state in [S.CHASE, S.IDLE, S.RECOVER] and randf() < 0.3:
-		_anim.play("dodge", 0.05, 2.0)
-		_cool = minf(_cool, 0.25)    # and answers quickly
-		return "guarded"
-	hp -= float(info.get("damage", 10.0))
+	var heavy: bool = info.get("heavy", false)
+	var by_blade: bool = info.get("source") is Hero3D and not info.has("projectile") and (info.source as Hero3D).mount == null
+	if by_blade and not heavy and archetype in ["soldier", "captain"] and state in [S.CHASE, S.IDLE, S.RECOVER, S.GUARD]:
+		_pressure += 1
+		_pressure_t = 1.6
+		if state == S.GUARD or _pressure > 2:
+			if state != S.GUARD:
+				_go(S.GUARD)
+			_act("block" if _swordsman else "dodge", 0.03, 1.0, 0.04)
+			return "guarded"
+	var dmg := float(info.get("damage", 10.0)) * (1.8 if broken else 1.0)
+	hp -= dmg
 	if hp <= 0.0:
 		_die(info)
 		return "killed"
-	if archetype == "brute" and not info.get("heavy", false):
+	if archetype == "brute" and not heavy:
 		return "absorbed"
-	_ring.visible = false
-	_mark.visible = false
+	if archetype == "captain":
+		# he fights through light cuts; only heavy ones or a broken guard stop him
+		if broken:
+			_act("hit", 0.03, 0.4)
+			return "hit"
+		if add_posture(16.0 if heavy else 5.0):
+			return "hit"
+		if state in [S.TELEGRAPH, S.ATTACK] or not heavy:
+			return "absorbed"
 	if _aim_line:
 		_aim_line.visible = false
+	_chain = []
 	var d: Vector3 = info.get("dir", Vector3.ZERO)
-	velocity.x = d.x * (5.0 if info.get("heavy", false) else 2.5)
-	velocity.z = d.z * (5.0 if info.get("heavy", false) else 2.5)
-	_stagger = 0.9 if info.get("heavy", false) else 0.35
+	velocity.x = d.x * (5.0 if heavy else 2.5)
+	velocity.z = d.z * (5.0 if heavy else 2.5)
+	_stagger = 0.9 if heavy else 0.4
 	_go(S.STAGGER)
-	_anim.play("dodge", 0.05, 2.2)
+	if _swordsman:
+		_act("hithead" if heavy else "hit", 0.03, 0.6 if heavy else 1.0)
+	else:
+		_act("dodge", 0.05, 2.2)
 	return "hit"
 
 
 func _die(info: Dictionary) -> void:
 	_go(S.DEAD)
-	_ring.visible = false
-	_mark.visible = false
 	collision_layer = 0
-	_anim.play("death", 0.1, 1.2)
+	if _trail:
+		_trail.fade()
+	_act("knock" if _swordsman and info.get("heavy", false) else ("fall" if _swordsman else "death"), 0.06, 1.2, 0.2 if _swordsman and not info.get("heavy", false) else 0.0)
 	if _aim_line:
 		_aim_line.visible = false
 	var d: Vector3 = info.get("dir", Vector3.ZERO)
@@ -481,10 +628,17 @@ func _die(info: Dictionary) -> void:
 		velocity.x = d.x * k
 		velocity.z = d.z * k
 		velocity.y = 3.8 if archetype == "minion" else 2.6
-		_anim.play("death", 0.05, 1.5)
+		if not _swordsman:
+			_act("death", 0.05, 1.5)
 	if _prop:
 		_drop_prop(d)
 	defeated.emit(self)
+	if quiet:                      # 2.5D chapters: no coins, no counters
+		var tq := create_tween()
+		tq.tween_interval(4.0)
+		tq.tween_property(_model, "position:y", -0.6, 1.2)
+		tq.tween_callback(queue_free)
+		return
 	var by_hero: bool = info.get("source") is Hero3D
 	Game.earn_coins({"minion": 1, "soldier": 3, "archer": 3, "musket": 4, "brute": 12, "captain": 60}.get(archetype, 2))
 	Meta.on_defeat({"soldier": "sword", "captain": "champion", "musket": "musket"}.get(archetype, archetype), by_hero or info.get("projectile", "") == "chakram", info.get("source") is Trap3D)
@@ -503,9 +657,10 @@ func _update_bar() -> void:
 		var img := Image.create(64, 6, false, Image.FORMAT_RGBA8)
 		_bar.texture = ImageTexture.create_from_image(img)
 		add_child(_bar)
-	_bar.visible = state != S.DEAD and hp < max_hp and archetype != "minion"
-	if _bar.visible:
+	_bar.visible = state != S.DEAD and hp < max_hp and not (quiet and archetype == "captain")
+	if _bar.visible and not is_equal_approx(hp, _bar_hp):
+		_bar_hp = hp
 		var img := Image.create(64, 6, false, Image.FORMAT_RGBA8)
 		img.fill(Color(0, 0, 0, 0.6))
-		img.fill_rect(Rect2i(1, 1, int(62.0 * maxf(0.0, hp) / max_hp), 4), Color("d9a441"))
+		img.fill_rect(Rect2i(1, 1, int(62.0 * maxf(0.0, hp) / max_hp), 4), Color("a8321f"))
 		(_bar.texture as ImageTexture).update(img)

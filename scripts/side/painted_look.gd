@@ -1,41 +1,53 @@
 class_name PaintedLook
 extends RefCounted
-## Re-shades an imported model with the painted shader and an ink outline.
+## Gives imported characters the game's shading. Materials are matched by the
+## names tools/character_pipeline/tailor.py writes: skin, eye, hair, cloth,
+## brocade, metal, cloak. Shader materials are shared between all copies of a
+## model; only cloaks are unique (each streams at its own speed).
 
 static var _painted: Shader = preload("res://shaders/painted.gdshader")
-static var _outline: Shader = preload("res://shaders/ink_outline.gdshader")
+static var _hair: Shader = preload("res://shaders/painted_hair.gdshader")
+static var _cloak: Shader = preload("res://shaders/cloak.gdshader")
 static var _cache := {}
 
 
-static func apply(root: Node, outline_width := 0.012, outline := true) -> void:
+static func apply(root: Node, _outline_width := 0.0, _outline := false) -> void:
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		_apply_mesh(mi as MeshInstance3D, outline_width, outline)
+		_apply_mesh(mi as MeshInstance3D)
 
 
-static func _apply_mesh(mi: MeshInstance3D, w: float, outline: bool) -> void:
+## The cloak material of a dressed model (set "stream" on it), or null.
+static func cloak_of(root: Node) -> ShaderMaterial:
+	for mi in root.find_children("*_cloak", "MeshInstance3D", true, false):
+		return (mi as MeshInstance3D).get_surface_override_material(0)
+	return null
+
+
+static func _apply_mesh(mi: MeshInstance3D) -> void:
 	if mi.mesh == null:
 		return
-	var tiny := mi.get_aabb().size.length() < 0.06   # eyelashes, eyebrows: no outline
 	for i in mi.mesh.get_surface_count():
-		var src: Material = mi.get_active_material(i)
-		var key := str(src.get_instance_id()) + ("o" if outline and not tiny else "") if src else "none"
+		var src: Material = mi.mesh.surface_get_material(i)
+		if src == null:
+			continue
+		var kind := src.resource_name.get_slice(".", 0)
+		var key := src.get_instance_id()
 		var m: ShaderMaterial = _cache.get(key)
-		if m == null:
+		if m == null or kind == "cloak":
 			m = ShaderMaterial.new()
-			m.shader = _painted
-			if src is BaseMaterial3D:
-				var b := src as BaseMaterial3D
+			var b := src as BaseMaterial3D
+			m.shader = _cloak if kind == "cloak" else (_hair if kind == "hair" or (b and b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED) else _painted)
+			if b:
 				m.set_shader_parameter("albedo", b.albedo_color)
 				if b.albedo_texture:
 					m.set_shader_parameter("albedo_tex", b.albedo_texture)
-					m.set_shader_parameter("has_tex", true)
-				m.set_shader_parameter("metal", b.metallic)
-				if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-					m.render_priority = 1
-			if outline and not tiny:
-				var o := ShaderMaterial.new()
-				o.shader = _outline
-				o.set_shader_parameter("width", w)
-				m.next_pass = o
-			_cache[key] = m
+			var fmt: int = mi.mesh.surface_get_format(i) if mi.mesh is ArrayMesh else 0
+			m.set_shader_parameter("vertex_tint", (fmt & Mesh.ARRAY_FORMAT_COLOR) != 0)
+			m.set_shader_parameter("metal", 1.0 if kind == "metal" else 0.0)
+			if kind == "eye":
+				m.set_shader_parameter("rim_strength", 0.0)
+			if kind != "cloak":
+				_cache[key] = m
 		mi.set_surface_override_material(i, m)
+		if kind in ["hair", "eye"]:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
