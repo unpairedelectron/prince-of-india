@@ -32,6 +32,7 @@ var help_every := HELP_EVERY      ## longer when they have their own hands full
 var _rivals: Array = []          ## [x, z, model, Warrior or null, done]
 var _pairs: Array = []           ## [x, z, enemy, blows, spawned, Clash or null]
 var _help_t := 2.0
+var _eager := 0.0                ## after the war cry, for this long
 var _bow_t := 1.0
 var _depth := 0
 var _loose: Array[Warrior] = []  ## winners and others not marching, to be cleared
@@ -74,6 +75,16 @@ func regroup(x: float) -> void:
 				w.halt()
 				w.foot = _spot(i, x)
 	_help_t = 4.0
+
+
+## The war cry: swords go up, and for a while they do not wait to be asked.
+func charge(seconds := 7.0) -> void:
+	_eager = seconds
+	_help_t = minf(_help_t, 0.45)
+	_bow_t = minf(_bow_t, 0.7)
+	for w in men:
+		if is_instance_valid(w) and w.free_to_fight() and w != leader and not w.moving() and w._holding <= 0.0:
+			w.hail(0.9)
 
 
 func in_fight() -> int:
@@ -179,7 +190,7 @@ func _shoot(delta: float, hx: float) -> void:
 		return
 	for w in men:
 		if w.archer and w._holding <= 0.0 and not w.moving():
-			_bow_t = 2.4
+			_bow_t = 2.4 if _eager <= 0.0 else 1.3
 			w.loose_at(best)
 			return
 
@@ -221,6 +232,7 @@ func _stage_rivals(hx: float) -> void:
 ## over it. Nobody takes a man the hero has already struck, nor a brute.
 func _help(delta: float, hx: float) -> void:
 	_help_t -= delta
+	_eager -= delta
 	if _help_t > 0.0 or level.hero.mount:
 		return
 	_help_t = 0.25
@@ -241,7 +253,7 @@ func _help(delta: float, hx: float) -> void:
 			c = _nearest_free(f.global_position.x)
 		if c == null:
 			return
-		_help_t = help_every
+		_help_t = help_every if _eager <= 0.0 else 0.15
 		_take_on(c, f, hx)
 		return
 

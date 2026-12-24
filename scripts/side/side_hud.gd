@@ -7,9 +7,9 @@ extends CanvasLayer
 
 var hero: Hero3D
 var fade: ColorRect
-var _hp: ProgressBar
-var _st: ProgressBar
-var _veer: ProgressBar
+var _hp: HudBar
+var _st: HudBar
+var _veer: HudBar.Courage
 var _obj: Label
 var _obj_t := 0.0
 var _shade: GradientTexture2D
@@ -17,7 +17,8 @@ const C_TITLE := Color("ffedc4")       ## pale: gold vanished against the evenin
 var _toast: Label
 var _toast_t := 0.0
 var _boss_box: VBoxContainer
-var _boss_bar: ProgressBar
+var _boss_bar: HudBar
+var _guard: HudBar               ## how far the commander's guard is worn down
 var _boss_label: Label
 var _boss: Foe3D
 var _root: Control
@@ -48,23 +49,23 @@ func _ready() -> void:
 	_root.theme = UiKit.theme()
 	add_child(_root)
 	# vitals
-	var tl := VBoxContainer.new()
+	var tl := HBoxContainer.new()
 	var edge := UiKit.safe_margins(get_viewport()) if OS.has_feature("mobile") else {"left": 0.0, "right": 0.0}
-	tl.position = Vector2(28 + edge.left, 20)
+	tl.position = Vector2(26 + edge.left, 16)
+	tl.add_theme_constant_override("separation", 7)
 	_vitals = tl
-	tl.add_theme_constant_override("separation", 4)
 	_root.add_child(tl)
-	_hp = UiKit.bar(Color("c0392b"), 300, 20)
-	_st = UiKit.bar(Color("d9a441"), 240, 10)
-	_veer = UiKit.bar(Color("e8892b"), 240, 10)
-	tl.add_child(_hp)
-	tl.add_child(_st)
-	var vh := HBoxContainer.new()
-	vh.add_child(_veer)
-	var vl := UiKit.label("VEER", 12, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
-	vh.add_child(vl)
-	tl.add_child(vh)
-	_veer.value = 0
+	_veer = HudBar.Courage.new(62.0)
+	_hp = HudBar.new(Color("c0392b"), 300, 20)
+	_st = HudBar.new(Color("d9a441"), 226, 11)
+	_st.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var bars := VBoxContainer.new()
+	bars.alignment = BoxContainer.ALIGNMENT_CENTER
+	bars.add_theme_constant_override("separation", 5)
+	bars.add_child(_hp)
+	bars.add_child(_st)
+	tl.add_child(_veer)
+	tl.add_child(bars)
 	_obj = UiKit.label("", 24, C_TITLE)
 	_obj.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_obj.position = Vector2(-320, 18)
@@ -87,9 +88,13 @@ func _ready() -> void:
 	_boss_label = UiKit.label("", 22, C_TITLE, HORIZONTAL_ALIGNMENT_RIGHT)
 	_boss_label.add_theme_constant_override("outline_size", 7)
 	_boss_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_boss_bar = UiKit.bar(Color("b3261e"), 340, 18)
+	_boss_bar = HudBar.new(Color("b3261e"), 340, 18, true)
+	_guard = HudBar.new(Color("e9d9b0"), 240, 9, true)
+	_guard.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_guard.value = 0.0
 	_boss_box.add_child(_boss_label)
 	_boss_box.add_child(_boss_bar)
+	_boss_box.add_child(_guard)
 	_root.add_child(_boss_box)
 	_prompt = UiKit.label("", 40, Color(1, 0.95, 0.8))
 	_prompt.add_theme_font_override("font", UiKit.BODY)
@@ -141,8 +146,16 @@ func _ready() -> void:
 	_pause_btn = UiKit.button("II", func(): _pause())
 	_pause_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_pause_btn.position = Vector2(-74, 90)
-	_pause_btn.custom_minimum_size = Vector2(54, 48)
+	_pause_btn.custom_minimum_size = Vector2(52, 52)
 	_root.add_child(_pause_btn)
+	for k in ["normal", "hover", "pressed", "focus"]:
+		var round_box := _pause_btn.get_theme_stylebox(k).duplicate() as StyleBox
+		if round_box is StyleBoxFlat:
+			(round_box as StyleBoxFlat).set_corner_radius_all(26)
+			(round_box as StyleBoxFlat).anti_aliasing = true
+			round_box.content_margin_left = 6.0
+			round_box.content_margin_right = 6.0
+			_pause_btn.add_theme_stylebox_override(k, round_box)
 	if Game.touch_controls_enabled():
 		_build_touch()
 	Game.settings_changed.connect(_relayout)
@@ -172,6 +185,7 @@ func _relayout() -> void:
 
 
 var _glow := -1.0
+var _told := false               ## that his courage is full, and what to do with it
 var _pads: Node2D
 var _stick: TouchStick
 var _reins := true               ## the pad reins the horse in; it is only shown while he can be
@@ -278,7 +292,13 @@ func bind(h: Hero3D) -> void:
 	hero = h
 	h.health_changed.connect(func(c, m): _hp.max_value = m; _hp.value = c)
 	h.stamina_changed.connect(func(c, m): _st.max_value = m; _st.value = c)
-	h.veer_changed.connect(func(c, m): _veer.max_value = m; _veer.value = c)
+	h.veer_changed.connect(func(c, m):
+		_veer.max_value = m
+		_veer.value = c
+		if c >= m and not _told and not Game.progress.get("cried", false):
+			_told = true
+			toast("Courage is full.  %s:  give the war cry" % ("Touch the sun" if Game.touch_controls_enabled() else "Press I"), 4.5))
+	h.cried.connect(func(): Game.progress["cried"] = true)
 	_hp.max_value = h.MAX_HP
 	_hp.value = h.hp
 	_st.value = h.stamina
@@ -303,6 +323,9 @@ func show_boss(f: Foe3D) -> void:
 	_boss = f
 	_boss_label.text = f.display_name
 	_boss_bar.max_value = f.max_hp
+	_boss_bar.value = f.hp
+	_boss_bar._lost = f.hp
+	_guard.max_value = Foe3D.POSTURE_MAX
 	_boss_box.visible = true
 
 
@@ -458,14 +481,26 @@ func _process(delta: float) -> void:
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t / 0.5, 0.0, 1.0)
+		var low := _root.size.y * 0.5 - 262.0                    # clear of the words above it
+		if not _cine and _caption.modulate.a > 0.05:
+			low = maxf(low, _caption.position.y + _caption.size.y + 6.0)
+		_toast.position.y = low if _toast.modulate.a < 0.05 or low > _toast.position.y else move_toward(_toast.position.y, low, 160.0 * delta)
 	# the special button is dim until courage is full, then it lights up
 	if _btn.has("special"):
-		var g := 1.0 if _veer.value >= _veer.max_value - 0.5 else 0.38
+		var g := 1.0 if _veer.full() else 0.38
+		if _btn["special"].charge != _veer.value / _veer.max_value:
+			_btn["special"].charge = _veer.value / _veer.max_value
+			_btn["special"].queue_redraw()
 		if g != _glow:
 			_glow = g
-			_btn["special"].modulate = Color(1.25, 1.1, 0.8) if g >= 1.0 else Color(1, 1, 1, g)
+			_btn["special"].modulate = Color.WHITE if g >= 1.0 else Color(1, 1, 1, 0.62)
+		_btn["special"].scale = Vector2.ONE * (1.06 + 0.06 * sin(Time.get_ticks_msec() * 0.005) if g >= 1.0 else 1.0)
 	if _boss_box.visible and _boss:
-		_boss_bar.value = maxf(0.0, _boss.hp)
+		if _boss_bar.value != _boss.hp:
+			_boss_bar.value = maxf(0.0, _boss.hp)
+		if _guard.value != _boss.posture:
+			_guard.value = _boss.posture
+		_guard.color = Color("f0a03c") if _boss.broken else Color("e9d9b0")
 		if not _boss.alive():
 			_boss_box.visible = false
 	if _prompt.text != "":

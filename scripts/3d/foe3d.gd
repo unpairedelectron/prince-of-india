@@ -825,6 +825,30 @@ func bowl_over(dir: Vector3) -> void:
 		_act("hithead", 0.05, 0.6)
 
 
+## The Rana's war cry: the small fry lose heart for a moment, a commander gives
+## a step and keeps his shield up. `after` seconds later, the farther he stands.
+func daunted(side: float, after := 0.0) -> void:
+	if after > 0.0:
+		await get_tree().create_timer(after, false).timeout
+	if state == S.DEAD or state == S.STAGGER or not is_physics_processing():
+		return
+	if watching:
+		notice()
+		return
+	_chain = []
+	if _aim_line:
+		_aim_line.visible = false
+	velocity.x = side * 2.6
+	if archetype == "captain":
+		if not add_posture(16.0):
+			_go(S.CHASE)
+			hold_off = maxf(hold_off, 1.1)
+		return
+	_stagger = 0.8 if archetype == "brute" else 1.7
+	_go(S.STAGGER)
+	_act("hithead" if _swordsman else "dodge", 0.12, 0.55)
+
+
 ## The hero fell: his opponent gets his breath back.
 func rally(part: float) -> void:
 	if state == S.DEAD:

@@ -62,3 +62,20 @@ def nagara(take, seed, beats):                               # war kettledrums, 
     save("nagara_%d" % take, air(low(out, 950), rng, 1.6, .35), .78)
 nagara(1, 61, [(.02, 1, 1.0), (.60, 0, .55), (.88, 0, .6), (1.18, 1, .95), (1.78, 0, .55), (2.06, 0, .5), (2.34, 1, 1.0), (2.64, 0, .6), (2.92, 0, .55), (3.22, 1, .9), (3.52, 1, .75)])
 nagara(2, 62, [(.02, 1, 1.0), (.42, 1, .7), (.86, 0, .6), (1.18, 1, .95), (1.60, 1, .7), (2.06, 0, .55), (2.34, 1, 1.0), (2.50, 0, .5), (2.68, 0, .55), (2.86, 0, .6), (3.22, 1, 1.0)])
+def war_cry(take, seed, f0):                                  # two drum strokes, a conch, and men answering some way off
+    rng = np.random.default_rng(seed); n = int(2.1 * SR); t = np.arange(n) / SR; out = np.zeros(n)
+    for at, amp in ((.0, 1.0), (.34, .8)):
+        m = n - int(at * SR); u = t[:m]; ph = 2 * np.pi * np.cumsum(56 * (1 + .45 * np.exp(-u * 28))) / SR
+        out[-m:] += amp * (np.sin(ph) * np.exp(-u * 5) + .4 * np.sin(1.59 * ph) * np.exp(-u * 9)) * np.minimum(1, u / .003)
+    f = ramp([(0, f0 * .86), (.16, f0), (1.1, f0 * 1.012), (1.6, f0 * .97)], n); ph = 2 * np.pi * np.cumsum(f * (1 + .004 * np.sin(2 * np.pi * 5.1 * t))) / SR
+    shell = sum(np.sin(k * ph) * a for k, a in ((1, 1), (2, .42), (3, .2), (4, .08))) + .05 * low(rng.standard_normal(n), 1400)
+    out += .52 * shell * ramp([(0, 0), (.12, .7), (.35, 1), (1.0, .85), (1.55, 0), (2.1, 0)], n)
+    men = np.zeros(n)
+    for _ in range(16):                                       # each with his own pitch, start and length: "ho"
+        s = .30 + .16 * rng.random(); d = .62 + .25 * rng.random(); p0 = rng.uniform(118, 205); e = ramp([(0, 0), (s, 0), (s + .07, 1), (s + d * .6, .8), (s + d, 0), (2.2, 0)], n)
+        ph = np.cumsum(p0 * (1 + .10 * np.exp(-np.maximum(0, t - s) * 5) + .012 * np.sin(2 * np.pi * rng.uniform(4, 7) * t + _))) / SR
+        men += e * (np.exp(-(ph % 1) * 6) - .166) * rng.uniform(.5, 1)
+    men = reson(men, 520, 3.5, 1) + reson(men, 900, 5, .7) + reson(men, 2400, 6, .12)
+    out += .36 * men / np.abs(men).max(); save("war_cry_%d" % take, air(low(out, 2600), rng, 1.1, .3), .8)
+war_cry(1, 71, 311)
+war_cry(2, 72, 294)

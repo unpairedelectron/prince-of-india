@@ -328,6 +328,7 @@ func _ride_step(delta: float) -> void:
 					_start_attack(0)
 			elif _pressed("special") and not instead_of_cut.is_valid() and veer >= MAX_VEER:
 				_start_attack(2)
+				_call_out()
 				veer = 0.0
 				veer_changed.emit(veer, MAX_VEER)
 			elif _held("block"):
@@ -443,7 +444,7 @@ func _st_move(delta: float) -> void:
 			_start_attack(2)
 		else:
 			_start_attack(0)
-	elif _pressed("special") and veer >= MAX_VEER:
+	elif _pressed("special") and veer >= MAX_VEER and (is_on_floor() or is_nan(lane)):
 		_start_special()
 	elif _held("block") and is_on_floor():
 		_block_t = 0.0
@@ -802,12 +803,63 @@ func _st_dodge(delta: float) -> void:
 func _start_special() -> void:
 	veer = 0.0
 	veer_changed.emit(veer, MAX_VEER)
+	if _swordsman and not is_nan(lane):
+		_war_cry()
+		return
 	_go(S.SPECIAL)
 	_iframes = 0.6
 	_play(_clip("cleave", "attack3"), 0.05, 1.4 if _swordsman else 1.8)
 
 
+## On the lane his courage is a war cry: the sword goes up, the men in front of
+## him waver, his own come running, and then the blade falls.
+const CRY := {"clip": "cleave", "from": 0.0, "len": 1.5, "hit": 0.90, "cancel": 1.16, "dmg": 34.0, "reach": 2.6, "heavy": true, "step": 4.6}
+const CRY_UP := 0.24             ## the clip rests here, sword raised,
+const CRY_FALL := 0.72           ## until now
+const CRY_FAR := 7.5
+signal cried
+
+
+func _war_cry() -> void:
+	_go(S.SPECIAL)
+	_combo = 2
+	_cut = CRY
+	_iframes = 1.0
+	velocity.x = 0.0
+	_snap_to_nearest_foe()
+	_act("cleave", 0.12, 1.0)
+	_call_out()
+
+
+func _call_out() -> void:
+	stamina = MAX_ST
+	stamina_changed.emit(stamina, MAX_ST)
+	Audio.sfx("war_cry", 0.03, -1.0)
+	Combat3D.dust(global_position + Vector3(0, 0.05, 0), 1.3)
+	Combat3D.flash(global_position + Vector3(0, 2.3, 0.1), Color(1.0, 0.82, 0.45), 1.5, 0.0, 0.5)
+	Combat3D.rumble(3.0, 60)
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		var d: Vector3 = f.global_position - global_position
+		if f.alive() and absf(d.x) < CRY_FAR and absf(d.y) < 1.5:
+			f.daunted(signf(d.x), absf(d.x) * 0.035)
+	cried.emit()
+
+
+func _st_cry(delta: float) -> void:
+	if _t >= CRY_UP and _t < CRY_FALL:
+		_anim.speed_scale = 0.0
+		_brake(delta, 30.0)
+		return
+	if _t - delta < CRY_FALL and _t >= CRY_FALL:
+		_anim.speed_scale = 1.0
+		state = S.HEAVY                      # from here on it is a great cut like any other
+		Audio.sfx("swing_heavy", 0.1, -4.0)
+
+
 func _st_special(delta: float) -> void:
+	if _cut == CRY:
+		_st_cry(delta)
+		return
 	# Tiger Dash: vanish through the enemy line, striking everything passed
 	if _t < 0.32:
 		velocity.x = forward().x * 14.0

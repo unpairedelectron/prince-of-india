@@ -44,6 +44,9 @@ func _ready() -> void:
 	hero.global_position = cp_pos
 	hero.rotation.y = -PI * 0.5
 	hero.died.connect(_on_hero_died)
+	hero.cried.connect(func():
+		for b in get_tree().get_nodes_in_group("war_band"):
+			b.charge())
 	hud.bind(hero)
 	Game.apply_smoothing()
 	cam = SideCamera.new()

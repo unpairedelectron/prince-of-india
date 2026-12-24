@@ -6,6 +6,7 @@ extends TouchScreenButton
 var radius := 56.0
 var glyph := "attack"
 var caption := ""
+var charge := -1.0               ## 0..1: a ring that fills, for what must first be earned; below 0 there is none
 var _was_pressed := false
 ## Asset-pack icon per glyph: [icon name, rotation]. "block" and "dodge" keep
 ## procedural glyphs: the pack's shield icon carries a cross emblem that does not
@@ -75,8 +76,13 @@ func _draw() -> void:
 			draw_polyline(pts, c, 5.0)
 			draw_line(Vector2(-s * 0.95, s * 0.35), Vector2(-s * 0.35, s * 0.95), c, 5.0)
 		"block":
-			draw_circle(Vector2.ZERO, s, c)
-			draw_circle(Vector2.ZERO, s * 0.25, Color(0.3, 0.2, 0.1, a + 0.3))
+			# a dhal: hide shield with a gold rim and four bosses
+			draw_circle(Vector2.ZERO, s * 1.16, Color(0.42, 0.13, 0.08, c.a), true, -1.0, true)
+			draw_circle(Vector2(-s * 0.2, -s * 0.24), s * 0.62, Color(0.62, 0.24, 0.13, c.a * 0.55), true, -1.0, true)
+			draw_arc(Vector2.ZERO, s * 1.10, 0, TAU, 36, Color(0.95, 0.76, 0.36, c.a), s * 0.17, true)
+			HudBar.sun(self, Vector2.ZERO, s * 0.46, Color(1.0, 0.84, 0.46, c.a))
+			for k in 4:
+				draw_circle(Vector2.from_angle(PI * 0.25 + k * PI * 0.5) * s * 0.74, s * 0.10, Color(1.0, 0.86, 0.52, c.a), true, -1.0, true)
 		"dodge":
 			for k in 2:
 				var o := -s * 0.45 + k * s * 0.8
@@ -86,11 +92,12 @@ func _draw() -> void:
 				var o := -s * 0.75 + k * s * 0.65
 				draw_polyline(PackedVector2Array([Vector2(o - s * 0.3, -s * 0.6), Vector2(o + s * 0.25, 0), Vector2(o - s * 0.3, s * 0.6)]), c, 4.5)
 		"special":
-			# eight-pointed sun: the Veer special
-			for i in 8:
-				var ang := i * PI / 4.0
-				draw_line(Vector2.ZERO, Vector2(cos(ang), sin(ang)) * s * (1.0 if i % 2 == 0 else 0.6), c, 4.0)
-			draw_circle(Vector2.ZERO, s * 0.35, c)
+			# the sun of Mewar: the war cry
+			if charge >= 1.0:
+				draw_circle(Vector2.ZERO, radius * 1.16, Color(1.0, 0.66, 0.2, 0.28), true, -1.0, true)
+			if charge > 0.0:
+				draw_arc(Vector2.ZERO, radius - 4, -PI * 0.5, -PI * 0.5 + TAU * minf(1.0, charge), 40, Color(1.0, 0.62, 0.2, c.a), 6.0, true)
+			HudBar.sun(self, Vector2.ZERO, radius * 0.66, Color(1.0, 0.82, 0.36, c.a) if charge >= 1.0 else c, Color(0.36, 0.13, 0.05, c.a))
 		"throw":
 			draw_arc(Vector2.ZERO, s * 0.75, 0, TAU, 24, c, 4.0)
 			draw_arc(Vector2.ZERO, s * 0.4, 0, TAU, 16, c, 2.5)
