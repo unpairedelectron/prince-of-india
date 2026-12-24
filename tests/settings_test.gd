@@ -18,6 +18,56 @@ func frames(k: int) -> void:
 		await get_tree().physics_frame
 
 
+func _touch(at: Vector2, down: bool, finger := 0) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = finger
+	e.position = at
+	e.pressed = down
+	get_viewport().push_input(e, true)
+
+
+func _drag(at: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.position = at
+	get_viewport().push_input(e, true)
+
+
+## The round movement pad, driven by real touch events.
+func _pad(hud: SideHud) -> void:
+	var st: TouchStick = hud._stick
+	hud._cine = false
+	hud._show_buttons(true)
+	hud.set_riding(false)
+	check("pad fully on screen", st.home.x - st.radius >= 0.0 and st.home.y + st.radius <= get_viewport().get_visible_rect().size.y)
+	_touch(st.home, true)
+	check("thumb at rest does not move him", Input.get_axis("move_left", "move_right") == 0.0)
+	_drag(st.home + Vector2(st.radius, 0))
+	check("slide right runs right", Input.get_axis("move_left", "move_right") > 0.95)
+	_drag(st.home + Vector2(-st.radius * 0.35, 0))
+	var half := Input.get_axis("move_left", "move_right")
+	check("half a slide left walks left (%.2f)" % half, half < -0.3 and half > -0.7)
+	_touch(st.home + Vector2(700, 0), false, 1)
+	check("another finger lifting does not stop him", Input.get_axis("move_left", "move_right") < -0.3)
+	_touch(st.home, false)
+	check("letting go stops him", Input.get_axis("move_left", "move_right") == 0.0)
+	_touch(st.home + Vector2(st.radius * 1.4, -st.radius * 1.2), true)
+	check("pad comes to the thumb", st.position != st.home and Input.get_axis("move_left", "move_right") == 0.0)
+	_drag(st.position + Vector2(st.radius, 0))
+	hud.cinematic(true)
+	check("a cutscene stops him and hides the pad", Input.get_axis("move_left", "move_right") == 0.0 and not st.visible)
+	_touch(st.home, false)
+	hud.cinematic(false)
+	hud.set_riding(true)
+	_touch(st.home, true)
+	_drag(st.home + Vector2(st.radius, 0))
+	check("in the saddle, right does nothing", Input.get_axis("move_left", "move_right") == 0.0)
+	_drag(st.home + Vector2(-st.radius, 0))
+	check("in the saddle, left reins in", Input.get_axis("move_left", "move_right") < -0.95)
+	_touch(st.home, false)
+	hud.set_riding(false)
+	await frames(2)
+
+
 func _ready() -> void:
 	var keep: Dictionary = Game.settings.duplicate()
 	Game.settings.touch_controls = "on"
@@ -37,6 +87,7 @@ func _ready() -> void:
 		inside = inside and view.has_point(b.position)
 	check("largest buttons stay on screen", inside)
 	check("buttons stay under the panels", lv.hud._root.is_ancestor_of(lv.hud._btn["attack"]) and lv.hud._pads.get_index() == 0)
+	await _pad(lv.hud)
 	var right: float = view.size.x - lv.hud._btn["attack"].position.x
 	get_window().size = Vector2i(1600, 592)
 	await frames(3)

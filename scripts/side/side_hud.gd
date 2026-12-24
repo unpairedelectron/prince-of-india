@@ -1,8 +1,8 @@
 class_name SideHud
 extends CanvasLayer
 ## HUD for the 2.5D game, laid out like a fighting game on a phone:
-## hero portrait and bars top-left, boss bar top-right, movement buttons
-## bottom-left, a large attack button with jump / block / dodge / special
+## hero portrait and bars top-left, boss bar top-right, round movement
+## pad bottom-left, a large attack button with jump / block / dodge / special
 ## around it bottom-right. Riding swaps to a riding set (attack, block, jump).
 
 var hero: Hero3D
@@ -161,6 +161,7 @@ func _relayout() -> void:
 
 var _glow := -1.0
 var _pads: Node2D
+var _stick: TouchStick
 
 
 func _build_touch() -> void:
@@ -174,8 +175,6 @@ func _build_touch() -> void:
 	var br := Vector2(vs.x - 30 - edge.right, vs.y - 30)
 	var k: float = Game.settings.button_scale
 	var specs := [
-		["left", "left", "move_left", bl + Vector2(95, -110), 70],
-		["right", "right", "move_right", bl + Vector2(265, -110), 70],
 		["attack", "attack", "attack", br + Vector2(-125, -135), 86],
 		["jump", "jump", "jump", br + Vector2(-305, -85), 58],
 		["block", "block", "block", br + Vector2(-110, -330), 58],
@@ -186,18 +185,24 @@ func _build_touch() -> void:
 	for s in specs:
 		var b := TouchButton.new()
 		_pads.add_child(b)
-		b.configure(s[4] * k, s[1], s[2], s[0] in ["left", "right"])
-		var corner := bl if s[0] in ["left", "right"] else br
-		b.position = corner + (s[3] - corner) * k
+		b.configure(s[4] * k, s[1], s[2])
+		b.position = br + (s[3] - br) * k
 		_btn[s[0]] = b
+	if _stick == null:
+		_stick = TouchStick.new()
+		_pads.add_child(_stick)
+	_stick.radius = 105.0 * k
+	_stick.home = bl + Vector2(135, -135) * k
+	_stick.zone = Rect2(0, vs.y * 0.38, vs.x * 0.42, vs.y * 0.62)
+	_stick.release()
 	_show_buttons(true)
 
 
 func set_riding(on: bool) -> void:
 	riding = on
-	if _btn.has("left"):
-		_btn["left"].caption = "BACK" if on else ""
-		_btn["left"].queue_redraw()
+	if _stick:
+		_stick.back_only = on
+		_stick.release()
 	_show_buttons(true)
 
 
@@ -213,9 +218,11 @@ func horse_button(label: String) -> void:
 
 
 func _show_buttons(on: bool) -> void:
+	if _stick:
+		_stick.visible = on and not _cine
 	for k in _btn:
 		var show := on and not _cine
-		if k in ["right", "dodge"] and riding:
+		if k == "dodge" and riding:
 			show = false
 		if k == "horse" and _horse == "":
 			show = false
