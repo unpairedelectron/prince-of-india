@@ -1,13 +1,13 @@
-# Visual quality reference (proposal, needs approval)
+# Visual quality reference (approved by the owner, 24 December 2026)
 
-No asset is made, bought or replaced until this bar is agreed.
+No asset is made, bought or replaced until the device test in `DEVICE_TEST.md` has passed.
 
 ![Top: target. Bottom: the game today.](reference/target_vs_current.jpg)
 
 Top: the owner's concept images 3 (left) and 4 (right). Bottom: 0.4.1 today, on
 a PC. The bottom row is well below the top row.
 
-**Proposed bar:** image 4 for costume, horse and light; image 3 for the haze,
+**Approved bar:** image 4 for costume, horse and light; image 3 for the haze,
 the fort and Pratap's portrait (dark moustache). Not to be copied: the blond
 portraits in images 1, 2 and 4, and the fantasy leather armour. For motion and
 readability: Grimvalor first, then Prince of Persia: The Lost Crown. The concepts
