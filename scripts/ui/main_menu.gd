@@ -51,6 +51,9 @@ func _ready() -> void:
 	_menu.add_child(_continue_btn)
 	_menu.add_child(UiKit.button("Play", _on_heroes))
 	_menu.add_child(UiKit.button("Armoury", _on_armoury))
+	_menu.add_child(UiKit.button("3D Preview", func():
+		Audio.stop_all_loops()
+		Game.goto("res://scenes/3d/fort3d.tscn")))
 	_menu.add_child(UiKit.button("Settings", _on_settings))
 	_menu.add_child(UiKit.button("Historical Gallery", _on_gallery))
 	_menu.add_child(UiKit.button("Credits", _on_credits))
@@ -282,7 +285,9 @@ func _on_credits() -> void:
 	p.add_child(v)
 	v.add_child(UiKit.label("Credits", 32, Game.C_GOLD))
 	for line in ["Design & development: the %s team" % Campaigns.GAME_TITLE, "Engine: Godot Engine 4 (MIT licence)",
-			"Art & audio: Mewar 2D asset pack + original procedural placeholders", "Levels, traps, soldiers and bosses are fictional and labelled in-game.",
+			"Art & audio: Mewar 2D asset pack + original procedural placeholders",
+			"3D characters: MakeHuman (CC0) assets, built with MPFB2",
+			"Motion capture: mocap.cs.cmu.edu (CMU Graphics Lab, NSF EIA-0196217)", "Levels, traps, soldiers and bosses are fictional and labelled in-game.",
 			"Historical framing: see Historical Gallery"]:
 		v.add_child(UiKit.label(line, 20))
 	v.add_child(UiKit.button("Close", _close_overlay))

@@ -218,7 +218,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 	won = s.state == Soldier.S.DEFEATED
 	check("AI detects + approaches", states.has(Soldier.S.APPROACH))
-	check("AI telegraphs before attacking", states.has(Soldier.S.TELEGRAPH))
+	check("AI telegraphs before attacking", states.has(Soldier.S.TELEGRAPH), str(states.keys().map(func(k): return Soldier.S.keys()[k])) + " hp %.0f" % s.health.current)
 	check("Sparring partner can be defeated (yields)", won)
 	await wait(2.0)
 	check("Training gate opens after bout", mission.training_gate.is_open)

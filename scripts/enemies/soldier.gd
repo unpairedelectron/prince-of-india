@@ -539,6 +539,8 @@ func take_hit(info: Dictionary) -> void:
 		return
 	if archetype == "brute" and not info.get("heavy", false):
 		return   # poise: light blows hurt him but do not interrupt him
+	if state == S.TELEGRAPH and Soldier._clock() - _last_windup < attack_gap:
+		_last_windup = -100.0   # an interrupted wind-up does not use up the breather
 	var kb := float(info.get("knockback", 120.0)) * (0.5 if archetype in ["armoured", "brute"] else 1.0)
 	velocity.x = -from_dir * kb
 	facing = from_dir
@@ -548,7 +550,7 @@ func take_hit(info: Dictionary) -> void:
 
 ## True when the player may finish this soldier with a single takedown blow.
 func can_be_finished() -> bool:
-	if state != S.STAGGER or archetype == "champion" or team != "imperial":
+	if state != S.STAGGER or archetype in ["champion", "training"] or team != "imperial":
 		return false
 	return _stagger_time >= 0.7 or health.current <= max_health * 0.25 or archetype == "minion"
 
