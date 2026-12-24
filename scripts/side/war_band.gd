@@ -25,6 +25,7 @@ var may_help := true             ## may draw a man off the hero
 var back := 0.0                  ## they stand this much farther from the lane
 var ahead := 0.0                 ## and this much farther along it (they lead the way)
 var limit := INF                 ## they go no farther than this along the lane
+var edge := -INF                 ## nor back beyond this (a gorge, a shut gate)
 var narrow := Vector2(INF, INF)  ## between these x the rocks leave no room behind the lane
 var helped := 0
 var _rivals: Array = []          ## [x, z, model, Warrior or null, done]
@@ -87,6 +88,8 @@ func _spot(i: int, hx: float) -> Vector2:
 	var x := hx + s.x + ahead
 	if x > limit + s.x * 0.45:
 		x = limit + s.x * 0.45
+	if x < edge:
+		x = edge + (i % STATION.size()) * 0.7
 	return Vector2(x, _room(x, s.y - back))
 
 
@@ -126,7 +129,7 @@ func _march(hx: float) -> void:
 			continue
 		var to := _spot(i, hx)
 		if w.foot.x < hx - 16.0:       # left behind: he catches up out of sight
-			w.foot = Vector2(hx - 12.5, to.y)
+			w.foot = Vector2(maxf(hx - 12.5, edge), to.y)
 		var off := to - w.foot
 		w.rest = "guard" if close or w.foot.x > limit - 8.0 else "idle"
 		if w.moving() or absf(off.x) > 0.9 or absf(off.y) > 0.5:

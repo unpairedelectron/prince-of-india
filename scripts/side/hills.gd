@@ -26,7 +26,9 @@ const BRIDGE := Vector2(384.0, 400.0)
 const ARENA := Vector2(411.0, 441.0)
 const FALLS_X := 427.0
 ## Tall grass beside the high path. While he is in it nobody sees him from afar.
-const COVER := [Vector2(12.0, 20.5), Vector2(35.0, 43.0), Vector2(58.0, 67.0), Vector2(88.0, 96.5)]
+## There is some between any two men on watch, so each can be reached unseen.
+const COVER := [Vector2(12.0, 20.5), Vector2(35.0, 43.0), Vector2(48.3, 50.3), Vector2(58.0, 67.0), Vector2(72.4, 74.6), Vector2(78.4, 80.6),
+	Vector2(88.0, 96.5), Vector2(102.3, 104.3), Vector2(107.8, 109.8), Vector2(113.3, 114.9)]
 
 ## Debug builds and tests can start at "ambush", "vanish" or "duel".
 static var start_at := ""
@@ -478,9 +480,9 @@ func _foes() -> Array:
 ## [x, kind, looks away for, looks back for, where in that he begins]
 const WATCH := [
 	[25.0, "minion", 3.6, 1.4, 1.2],
-	[47.0, "minion", 3.0, 1.6, 0.0], [51.0, "minion", 3.0, 1.6, 1.4],
-	[71.0, "minion", 2.8, 1.7, 0.4], [75.5, "soldier", 2.8, 1.7, 2.0], [79.0, "minion", 2.6, 1.7, 0.8],
-	[101.0, "minion", 2.8, 1.8, 0.0], [105.0, "soldier", 2.6, 1.8, 1.0], [109.0, "minion", 2.8, 1.8, 1.9], [112.0, "minion", 2.6, 1.6, 0.6],
+	[47.0, "minion", 3.0, 1.6, 0.0], [52.5, "minion", 3.0, 1.6, 1.4],
+	[71.0, "minion", 2.8, 1.7, 0.4], [76.8, "soldier", 2.8, 1.7, 2.0], [82.8, "minion", 2.6, 1.7, 0.8],
+	[101.0, "minion", 2.8, 1.8, 0.0], [106.5, "soldier", 2.6, 1.8, 1.0], [112.0, "minion", 2.8, 1.8, 1.9], [117.0, "minion", 2.6, 1.6, 0.6],
 ]
 
 
@@ -587,6 +589,8 @@ func _overlook() -> void:
 		return
 	_phase = "overlook"
 	_prompt("")
+	if seen == 0:
+		hud.toast("Past them all, and nobody saw him.", 2.6)
 	hud.objective("")
 	_set_ponies()
 	_man_machans()
@@ -902,6 +906,7 @@ func _cut_bridge() -> void:
 	cinematic(true)
 	_block(BRIDGE.y + 0.8)
 	band.ahead = 0.0
+	band.edge = BRIDGE.y + 1.4
 	chase_x = maxf(chase_x, BRIDGE.x - 9.0)
 	var p: Warrior = band.leader
 	await _step_to(BRIDGE.y + 5.2)
@@ -1120,6 +1125,8 @@ func _skip_to(to: String) -> void:
 			bridge._fall = 3.5
 			bridge._body.queue_free()
 			_block(BRIDGE.y + 0.8)
+			band.edge = BRIDGE.y + 1.4
+			band.regroup(x)
 			_meet_salar()
 
 
@@ -1221,6 +1228,9 @@ func _physics_process(_d: float) -> void:
 		elif falls:
 			dist = 11.0
 			up = 2.9
+		elif _phase == "path":            # room to see the next man on watch, clear of the buttons
+			dist = 10.4
+			lead = 3.9
 	cam.lead = lerpf(cam.lead, lead, 0.05)
 	cam.distance = lerpf(cam.distance, dist, 0.05)
 	cam.height = lerpf(cam.height, high, 0.05)

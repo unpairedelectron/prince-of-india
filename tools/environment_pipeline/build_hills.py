@@ -231,7 +231,8 @@ def cliff(name, W, H, seed, tri, notch=None):
     if notch:
         w, lip, ledge = notch; q = np.clip(1 - (np.abs(X + .35 * np.sin(Z * .7)) / w) ** 4, 0, 1)
         top = top * (1 - q) + lip * q; Y += q * (1.5 * (Z > ledge) + .55)
-    over = np.clip(Z - top, 0, None); Zf = np.minimum(Z, top + .12 * over); Y = Y + over * 1.7
+    over = np.clip(Z - top, 0, None); turn = np.clip((e - .55) / .45, 0, 1) ** 1.3          # at its ends the flat top rounds down behind, instead of ending as a thin slab
+    Zf = np.minimum(Z, top + .12 * over) - 1.5 * over * turn; Y = Y + over * 1.7 * (1 - .55 * turn)
     V = np.stack([X.ravel(), Y.ravel(), Zf.ravel()], 1); i = np.arange((nz - 1) * nx).reshape(nz - 1, nx)[:, :-1].ravel()
     F = np.stack([i, i + 1, i + nx + 1, i + nx], 1).tolist()
     o = mesh(name, V.tolist(), F, mat("rock"), smooth=True)

@@ -70,11 +70,15 @@ func _ready() -> void:
 	Engine.time_scale = 6.0
 	await get_tree().create_timer(6.0).timeout
 	Engine.time_scale = 1.0
-	check("banner up, road drawn, next chapter is Dewair", m.raise == 1.0 and m.road == 1.0 and MewarCampaign.STOPS[MewarCampaign.next_index()].id == "dewair")
+	check("banner up, road drawn, next chapter is the hills", m.raise == 1.0 and m.road == 1.0 and MewarCampaign.STOPS[MewarCampaign.next_index()].id == "hills")
 	check("only celebrated once", CampaignMap.just_won == "")
 	m.queue_free()
 	await frames(2)
+	Game.progress.side_done = {"haldighati": true, "hills": true}
+	check("after the hills comes Dewair", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "dewair" and MewarCampaign.last_won() == 1)
 	Game.progress.side_done = {"haldighati": true, "dewair": true}
+	check("who won Dewair before there were hills is shown the hills", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "hills" and MewarCampaign.last_won() == 2)
+	Game.progress.side_done = {"haldighati": true, "hills": true, "dewair": true}
 	check("after Dewair the road goes on to Kumbhalgarh", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "kumbhalgarh" and MewarCampaign.last_won() == 2)
 	Game.progress.side_done = {}
 	Game.save_game()

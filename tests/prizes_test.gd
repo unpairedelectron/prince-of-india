@@ -39,12 +39,16 @@ func open(chapter: String) -> void:
 		await frames(3)
 	Haldighati.start_at = "duel"
 	Dewair.start_at = "duel"
+	Hills.start_at = "duel"
 	lv = load("res://scenes/side/%s.tscn" % chapter).instantiate()
 	add_child(lv)
 	await until(func(): return lv.hero != null and is_instance_valid(lv.boss), 300)
 	await frames(100)
 	Haldighati.start_at = ""
 	Dewair.start_at = ""
+	Hills.start_at = ""
+	if chapter == "hills":
+		lv.hero.global_position.x = Hills.ARENA.x + 4.0
 	if chapter == "dewair":
 		lv.hero.global_position.x = Dewair.ARENA.x + 6.0
 	await until(func(): return lv.get("_phase") == "boss", 600)
@@ -136,6 +140,30 @@ func _ready() -> void:
 	var both := measure()
 	check("blocks cost 15% less", absf(both[1] / own[1] - 0.85) < 0.005, "%.1f, was %.1f" % [both[1], own[1]])
 
+	# --- the captain of the column: his shamshir
+	var tired := func(h: Hero3D) -> float:
+		h.stamina = 100.0
+		h.state = Hero3D.S.MOVE
+		h._start_attack(0)
+		var used := 100.0 - h.stamina
+		h.state = Hero3D.S.MOVE
+		return used
+	await open("hills")
+	hero = lv.hero
+	var before: float = tired.call(hero)
+	boss = lv.boss
+	boss.turning = 0.0
+	hero.input_enabled = false
+	boss.take_hit({"damage": 9999.0, "dir": Vector3(1, 0, 0)})
+	check("the captain's shamshir leaves his hand", await until(func(): return prize() != null, 300) and not seen(boss._model, "_weapon_"))
+	check("Pratap takes it", await until(func(): return WarPrizes.owned("salar_shamshir"), 1200))
+	check("it is in his hand, and only it", seen(hero._model, "_shamshir_") and not seen(hero._model, "_weapon_") and not seen(hero._model, "_tegha_"))
+	await until(func(): return lv._done, 1500)
+	hero.set_physics_process(false)
+	var after: float = tired.call(hero)
+	check("cuts tire him 15% less", absf(after / before - 0.85) < 0.005, "%.1f, was %.1f" % [after, before])
+	WarPrizes.carry("khan_tegha")
+
 	# --- kept, and once only
 	Game.progress.arms_won = []
 	Game.progress.sword = "talwar"
@@ -160,7 +188,7 @@ func _ready() -> void:
 		b.pressed.emit()
 	await frames(2)
 	var mine: Button = m._box.find_child("Arm_talwar", true, false)
-	check("both swords and both shields are offered", mine != null and m._box.find_children("Arm_*", "Button", true, false).size() == 4)
+	check("three swords and both shields are offered", mine != null and m._box.find_children("Arm_*", "Button", true, false).size() == 5)
 	if mine:
 		mine.pressed.emit()
 	await frames(2)

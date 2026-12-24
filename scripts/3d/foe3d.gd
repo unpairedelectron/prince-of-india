@@ -563,7 +563,7 @@ func _watch(delta: float) -> void:
 		var far := sight * (0.27 if hero.hidden else 1.0)
 		seen = absf(d.y) < 1.8 and absf(d.x) < far and -global_transform.basis.z.x * signf(d.x) > 0.35
 		if seen:                           # near, he knows him at once; far off, he looks twice
-			suspicion += delta / lerpf(0.22, 0.75, absf(d.x) / sight)
+			suspicion += delta / lerpf(0.30, 0.85, absf(d.x) / sight)
 	if not seen:
 		suspicion = maxf(0.0, suspicion - 0.7 * delta)
 	_eye.modulate = Color(1.0, 0.96, 0.86).lerp(Color(1.0, 0.24, 0.10), minf(1.0, suspicion * 1.3))
