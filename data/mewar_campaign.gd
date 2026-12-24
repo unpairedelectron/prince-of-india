@@ -18,7 +18,7 @@ const STOPS := [
 		"tale": [
 			["HISTORICAL RECORD", "Chittor fell to Akbar in 1568. Four years later Pratap was made Maharana of Mewar, in the hill town of Gogunda."],
 			["HISTORICAL RECORD", "Most of the great houses of Rajputana made their peace with the emperor. Four times his envoys came to Pratap. He would not go to court."],
-			["HISTORICAL RECORD", "In June 1576 an imperial army under Man Singh of Amber marched on Mewar. The Rana waited for it at a narrow pass of yellow earth: Haldighati."],
+			["HISTORICAL RECORD", "In June 1576 an imperial army under Man Singh of Amber marched on Mewar. The Rana waited for it at a narrow pass of yellow earth: Haldighati.", "elephant"],
 		]},
 	{"id": "hills", "line": "The raid in the rains", "name": "The Aravalli Hills", "at": Vector2(73.27, 24.60), "holder": "", "when": "After Haldighati", "side": -1,
 		"scene": "res://scenes/side/hills.tscn", "prize": "salar_shamshir", "go": "Go up into the hills", "again": "Raid again",
@@ -27,9 +27,9 @@ const STOPS := [
 		"won": "The army at Gogunda was short of grain, and went back that autumn. The hills stayed with the Rana.",
 		"army": "With you now: Mewar's swordsmen, and Rana Punja's Bhil archers.",
 		"tale": [
-			["HISTORICAL RECORD", "The imperial army kept the field at Haldighati. The Rana got away to the hills."],
-			["TRADITIONAL ACCOUNT", "Chetak carried him out of the battle, wounded, and died when he was safe."],
-			["HISTORICAL RECORD", "The army lay at Gogunda through the rains, waiting for grain that had to come over the hill roads. Little came. And the Bhils, who knew those hills, stood with Pratap."],
+			["HISTORICAL RECORD", "The imperial army kept the field at Haldighati. The Rana got away to the hills.", "ring"],
+			["TRADITIONAL ACCOUNT", "Chetak carried him out of the battle, wounded, and died when he was safe.", "haldighati"],
+			["HISTORICAL RECORD", "The army lay at Gogunda through the rains, waiting for grain that had to come over the hill roads. Little came. And the Bhils, who knew those hills, stood with Pratap.", "hills"],
 		]},
 	{"id": "dewair", "line": "Break the gate, take the pass", "name": "Dewair", "at": Vector2(73.804, 25.416), "holder": "mughal", "when": "1582",
 		"scene": "res://scenes/side/dewair.tscn", "prize": "kiladar_dhal", "go": "March out", "again": "March again",
@@ -38,9 +38,9 @@ const STOPS := [
 		"won": "The post at Dewair fell in 1582. Other posts in Mewar were given up after it.",
 		"army": "With you now: Mewar's swordsmen, Bhil archers, a ram and its crew, and the men of the garrison.",
 		"tale": [
-			["HISTORICAL RECORD", "The next armies came in the years that followed. In April 1578 Kumbhalgarh fell to Shahbaz Khan, and Pratap went back to the hills."],
-			["TRADITIONAL ACCOUNT", "When there was nothing to pay an army with, the minister Bhamashah laid his own fortune at the Rana's feet."],
-			["HISTORICAL RECORD", "In 1582 Mewar came down from the hills. The attack fell on the Mughal post in the pass of Dewair."],
+			["HISTORICAL RECORD", "The next armies came in the years that followed. In April 1578 Kumbhalgarh fell to Shahbaz Khan, and Pratap went back to the hills.", "hills"],
+			["TRADITIONAL ACCOUNT", "When there was nothing to pay an army with, the minister Bhamashah laid his own fortune at the Rana's feet.", "gift"],
+			["HISTORICAL RECORD", "In 1582 Mewar came down from the hills. The attack fell on the Mughal post in the pass of Dewair.", "dewair"],
 		]},
 	{"id": "kumbhalgarh", "line": "Over the great wall by night", "name": "Kumbhalgarh", "at": Vector2(73.580, 25.149), "holder": "mughal", "when": "After Dewair", "side": -1,
 		"scene": "res://scenes/side/kumbhalgarh.tscn", "prize": "khan_gurz", "go": "Climb the wall", "again": "Climb again",
@@ -49,9 +49,9 @@ const STOPS := [
 		"won": "Mewar had its great fort again. Writers differ on the year, and on whether there was a fight at all.",
 		"army": "With you now: Mewar's swordsmen under Amar Singh, Bhil archers, Bhamashah's men, and the guns of the fort.",
 		"tale": [
-			["HISTORICAL RECORD", "Dewair fell, and other imperial posts in Mewar were given up after it."],
-			["TRADITIONAL ACCOUNT", "To the south stands the great fort of Rana Kumbha, among the clouds. Tradition says that Pratap was born there."],
-			["GAMEPLAY - FICTIONAL", "No army breaks that wall by day, with the guns on the gate. So he goes by night, with ladders, and over the top."],
+			["HISTORICAL RECORD", "Dewair fell, and other imperial posts in Mewar were given up after it.", "dewair"],
+			["TRADITIONAL ACCOUNT", "To the south stands the great fort of Rana Kumbha, among the clouds. Tradition says that Pratap was born there.", "kumbhalgarh"],
+			["GAMEPLAY - FICTIONAL", "No army breaks that wall by day, with the guns on the gate. So he goes by night, with ladders, and over the top.", "climb"],
 		]},
 	{"id": "udaipur", "line": "Across the lake to his father's city", "name": "Udaipur", "at": Vector2(73.680, 24.580), "holder": "mughal", "when": "After Dewair",
 		"scene": "res://scenes/side/udaipur.tscn", "prize": "faujdar_dhal", "go": "Cross the lake", "again": "Cross again",
@@ -60,8 +60,8 @@ const STOPS := [
 		"won": "Mewar held Gogunda and Udaipur again. When, and how, the writers do not agree.",
 		"army": "With you now: Mewar's swordsmen under Amar Singh, Bhil archers, and the boatmen of the lake.",
 		"tale": [
-			["HISTORICAL RECORD", "Mewar had Kumbhalgarh again, and Gogunda, the town where Pratap was made Maharana."],
-			["HISTORICAL RECORD", "South of them lay Udaipur, beside the lake. His father, Udai Singh, had founded the city; Mewar lost it after Haldighati."],
+			["HISTORICAL RECORD", "Mewar had Kumbhalgarh again, and Gogunda, the town where Pratap was made Maharana.", "duel"],
+			["HISTORICAL RECORD", "South of them lay Udaipur, beside the lake. His father, Udai Singh, had founded the city; Mewar lost it after Haldighati.", "udaipur"],
 			["GAMEPLAY - FICTIONAL", "The streets are watched. The water is not. At first light the boats push off."],
 		]},
 	{"id": "chavand", "line": "The last capital", "name": "Chavand", "at": Vector2(73.810, 24.188), "holder": "", "when": "December 1584",
@@ -72,8 +72,8 @@ const STOPS := [
 		"army": "With you to the end: Amar Singh, the Bhil archers, and all who have marched here from Haldighati.",
 		"tale": [
 			["HISTORICAL RECORD", "In December 1584 Akbar sent one more army into Mewar. Jagannath Kachhwaha of Amber led it. For about a year it hunted the Rana through the hills."],
-			["HISTORICAL RECORD", "In those years Pratap took Chavand, far in the south, among the wooded hills of Chappan, and made it his capital."],
-			["GAMEPLAY - FICTIONAL", "The vanguard comes by night, ahead of the rest. On the ridge stand three beacons, and nobody has lit them yet."],
+			["HISTORICAL RECORD", "In those years Pratap took Chavand, far in the south, among the wooded hills of Chappan, and made it his capital.", "home"],
+			["GAMEPLAY - FICTIONAL", "The vanguard comes by night, ahead of the rest. On the ridge stand three beacons, and nobody has lit them yet.", "chavand"],
 		]},
 ]
 

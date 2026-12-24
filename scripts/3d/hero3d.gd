@@ -112,8 +112,8 @@ func _ready() -> void:
 ## A walk in peace: his hands are empty.
 func be_at_peace() -> void:
 	at_peace = true
-	for id in WarPrizes.ARMS:
-		for mi in _model.find_children("*" + WarPrizes.ARMS[id].mesh + "*", "MeshInstance3D", true, false):
+	for hand in ["*_RightHand", "*_LeftForeArm"]:
+		for mi in _model.find_children(hand, "MeshInstance3D", true, false):
 			(mi as Node3D).visible = false
 
 

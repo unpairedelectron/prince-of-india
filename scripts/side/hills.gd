@@ -9,6 +9,7 @@ extends SideLevel
 ##   Act 3 "Vanish": the relief comes up the road; he runs for the rope bridge
 ##          with them at his heels.
 ##   Act 4 The captain of the column, below the falls, with the bridge gone.
+##   After it, some years on: the hidden camp and Bhamashah's gift (HiddenCamp).
 ## GAMEPLAY - FICTIONAL: the raid, the column, its captain and the duel.
 ## HISTORICAL RECORD: the army at Gogunda short of grain, and the Bhils at
 ## Mewar's side (documentation/HISTORICAL_REFERENCES.md).
@@ -30,7 +31,7 @@ const FALLS_X := 427.0
 const COVER := [Vector2(12.0, 20.5), Vector2(35.0, 43.0), Vector2(48.3, 50.3), Vector2(58.0, 67.0), Vector2(72.4, 74.6), Vector2(78.4, 80.6),
 	Vector2(88.0, 96.5), Vector2(102.3, 104.3), Vector2(107.8, 109.8), Vector2(113.3, 114.9)]
 
-## Debug builds and tests can start at "ambush", "vanish" or "duel".
+## Debug builds and tests can start at "ambush", "vanish", "duel" or "camp".
 static var start_at := ""
 
 var profile := PackedVector2Array()
@@ -63,6 +64,8 @@ var _eye_at: Node3D                  ## what the camera looks at when it leaves 
 var _view := ""
 var _day := 0.0
 var _shield: Node3D
+var camp: HiddenCamp
+var close_up := 0.0                  ## the camera this near, for a scene he only looks on at
 var _titled := 0.0                   ## his name is on the screen: the camera stays wide
 
 
@@ -106,6 +109,7 @@ func build() -> void:
 	_road()
 	_flight()
 	_weather()
+	camp = HiddenCamp.plan(self)
 	cp_pos = Vector3(-6, 10.4, 0)
 	_daylight(0.0)
 
@@ -113,12 +117,14 @@ func build() -> void:
 func y(x: float) -> float:
 	if bridge and not bridge.gone and x > BRIDGE.x and x < BRIDGE.y:
 		return bridge.deck(x)
-	return height_at(profile, x)
+	return height_at(profile if x < 520.0 else camp.profile, x)
 
 
 ## Banks close in on the road and the ravine; the gorge runs back out of sight.
 func ground_y(p: PackedVector2Array, x: float, z: float) -> float:
 	var h := super(p, x, z)
+	if x > 520.0:                                      # the camp lies in a hollow
+		return h + smoothstep(-8.0, -20.0, z) * 3.4
 	var bank := smoothstep(-4.5, -15.0, z)
 	for g in GAPS:                                     # the streams rise a little way up the bank
 		if x > g.x - 0.05 and x < g.y + 0.05:
@@ -141,7 +147,7 @@ func ground_at(x: float, z: float) -> float:
 			return ground_y(profile, m, -6.4) + DECK
 	if x > BRIDGE.x and x < BRIDGE.y and absf(z) < 1.3:
 		return y(x)
-	return ground_y(profile, x, z)
+	return ground_y(profile if x < 520.0 else camp.profile, x, z)
 
 
 # ------------------------------------------------------------------ rain and light
@@ -1079,7 +1085,33 @@ func _boss_down() -> void:
 		w.hail(2.0)
 	hero._act("cleave", 0.25, 0.7)
 	await wait(3.6)
-	complete("THE ARAVALLI HILLS", "After Haldighati the imperial army held Gogunda, but little grain reached it over the hill roads, and it went hungry there. Bhil archers had fought at Pratap's side, led by Rana Punja.\n\nThis raid, the column, its captain and the duel are invented.")
+	won()
+	create_tween().tween_property(hud.fade, "color:a", 1.0, 1.4)
+	await wait(1.6)
+	_to_the_camp()
+
+
+func _to_the_camp() -> void:
+	_phase = "camp"
+	_view = "camp"
+	for t in _triggers:
+		t[2] = true
+	_pending.clear()
+	for f in get_tree().get_nodes_in_group("foe3d"):       # anyone he slipped past years ago
+		f.queue_free()
+	for w in band.men + bows + pursuers:
+		if is_instance_valid(w):
+			w.queue_free()
+	band.men.clear()
+	bows.clear()
+	pursuers.clear()
+	band.following = false
+	if is_instance_valid(boss):
+		boss.queue_free()
+	hud._boss_box.visible = false
+	hero.hidden = false
+	camp.over.connect(func(): complete("THE ARAVALLI HILLS", "After Haldighati the imperial army held Gogunda, but little grain reached it over the hill roads, and it went hungry there. Bhil archers had fought at Pratap's side, led by Rana Punja. Tradition holds that Bhamashah's gift paid for the army that came down to Dewair.\n\nThe raid, the column, its captain, the duel and this camp are invented."))
+	camp.open()
 
 
 # ------------------------------------------------------------------ running it
@@ -1103,8 +1135,13 @@ func start() -> void:
 	hud.objective("Along the high path, and quietly.")
 
 
-## Test shortcut (start_at, or SIDE_START=ambush|vanish|duel).
+## Test shortcut (start_at, or SIDE_START=ambush|vanish|duel|camp).
 func _skip_to(to: String) -> void:
+	if to == "camp":
+		hud.fade.color.a = 1.0
+		cinematic(true)
+		_to_the_camp()
+		return
 	Audio.play_music("varsha")
 	var x: float = {"ambush": EDGE - 9.0, "vanish": 254.0, "duel": BRIDGE.y + 5.0}.get(to, 0.0)
 	for t in _triggers:
@@ -1140,7 +1177,7 @@ func _skip_to(to: String) -> void:
 
 
 func tick(delta: float) -> void:
-	if hero == null or _phase == "intro":
+	if hero == null or _phase in ["intro", "camp"]:
 		return
 	var hx := hero.global_position.x
 	hero.hidden = _phase == "path" and _covered(hx) and hero.state in [Hero3D.S.MOVE, Hero3D.S.BLOCK]
@@ -1215,7 +1252,20 @@ func _physics_process(d: float) -> void:
 	var up := 1.75
 	var lead := 2.2
 	cam.focus = null
-	if _view == "far":
+	if close_up > 0.0:
+		dist = close_up
+		up = 1.2
+		lead = 1.5
+	elif _view == "camp":
+		dist = 9.4
+		up = 1.75
+		lead = 2.4
+	elif _view == "hills":
+		dist = 15.5
+		high = 1.6
+		up = 3.1
+		lead = 0.0
+	elif _view == "far":
 		dist = 14.5
 		high = 3.4
 		up = 1.4
@@ -1244,6 +1294,7 @@ func _physics_process(d: float) -> void:
 			dist = 10.4
 			lead = 3.9
 	cam.lead = lerpf(cam.lead, lead, 0.05)
-	cam.distance = lerpf(cam.distance, dist, 0.05)
-	cam.height = lerpf(cam.height, high, 0.05)
-	cam.look_up = lerpf(cam.look_up, up, 0.05)
+	var ease_ := 0.05 if _view != "hills" else 0.014
+	cam.distance = lerpf(cam.distance, dist, ease_)
+	cam.height = lerpf(cam.height, high, ease_)
+	cam.look_up = lerpf(cam.look_up, up, ease_)

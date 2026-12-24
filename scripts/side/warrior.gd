@@ -134,6 +134,17 @@ func pose(a: String, speed: float) -> void:
 	_anim.speed_scale = speed
 
 
+## A clip that his own model came without: every soldier has the same bones.
+func learn(a: String, from: String) -> void:
+	if _anim.has_animation(a):
+		return
+	var n: Node = (load("res://assets/3d/cast/%s.glb" % from) as PackedScene).instantiate()
+	var clip := (n.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation(a)
+	clip.loop_mode = Animation.LOOP_LINEAR
+	_anim.get_animation_library("").add_animation(a, clip)
+	n.free()
+
+
 func act(a: String, blend := 0.08, speed := 1.0, from := 0.0) -> void:
 	_anim.speed_scale = speed
 	_anim.stop(true)

@@ -9,6 +9,9 @@ const EVERY := 2.6              ## seconds from one passage to the next
 
 var _words: VBoxContainer
 var _parts: Array[Control] = []
+var _tale: Array = []
+var _pics: Control
+var _pic: Poster
 var _shown := 0
 var _wait := 0.6
 var _go: Button
@@ -32,9 +35,14 @@ func _ready() -> void:
 	back.color = Color(0.05, 0.03, 0.07)
 	back.set_anchors_preset(PRESET_FULL_RECT)
 	add_child(back)
-	var pic := Poster.new(s.get("poster", s.id))
-	pic.stand = 0.27
-	add_child(pic)
+	_pics = Control.new()
+	_pics.mouse_filter = MOUSE_FILTER_IGNORE
+	_pics.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(_pics)
+	_tale = s.tale
+	_show(_picture(0, s.get("poster", s.id)), 0.0)
+	for k in _tale.size():
+		Poster.fetch(_picture(k, _pic.id))
 	var veil := _Veil.new()
 	veil.mouse_filter = MOUSE_FILTER_IGNORE
 	veil.set_anchors_preset(PRESET_FULL_RECT)
@@ -93,7 +101,29 @@ func _process(delta: float) -> void:
 		Game.goto(_scene)
 
 
+## A passage can bring its own picture along (its third entry); the picture stays
+## until another comes.
+func _picture(k: int, otherwise: String) -> String:
+	return _tale[k][2] if (_tale[k] as Array).size() > 2 else otherwise
+
+
+func _show(id: String, fade: float) -> void:
+	if _pic and _pic.id == id:
+		return
+	var old := _pic
+	_pic = Poster.new(id)
+	_pic.stand = 0.27
+	_pics.add_child(_pic)
+	if fade > 0.0:
+		_pic.modulate.a = 0.0
+		var tw := _pic.create_tween()
+		tw.tween_property(_pic, "modulate:a", 1.0, fade)
+		if old:
+			tw.tween_callback(old.queue_free)
+
+
 func _next() -> void:
+	_show(_picture(_shown, _pic.id), 1.4)
 	create_tween().tween_property(_parts[_shown], "modulate:a", 1.0, 0.9)
 	_shown += 1
 	_wait = EVERY

@@ -25,6 +25,8 @@ var _bars: Array = []
 var _caption: VBoxContainer
 var _cap_title: Label
 var _cap_body: Label
+var _cap_tw: Tween
+var _cap_end := 0.0
 var _btn := {}
 var _prompt: Label
 var _pause_btn: Button
@@ -314,7 +316,9 @@ func cinematic(on: bool) -> void:
 		tw.tween_property(b, "size:y", h, 0.5)
 		if i == 1:
 			tw.parallel().tween_property(b, "position:y", vs.y - h, 0.5)
-	_cine = on
+	if on != _cine:
+		_cine = on
+		_move_caption()
 	_show_buttons(not on)
 	_pause_btn.visible = not on
 
@@ -326,10 +330,43 @@ func caption(t: String, body := "", hold := 3.0) -> void:
 	_obj_t = minf(_obj_t, 0.4)
 	_cap_title.text = t
 	_cap_body.text = body
-	var tw := create_tween()
-	tw.tween_property(_caption, "modulate:a", 1.0, 0.8)
-	tw.tween_interval(hold)
-	tw.tween_property(_caption, "modulate:a", 0.0, 0.8)
+	_cap_end = Time.get_ticks_msec() * 0.001 + 0.8 + hold
+	_place_caption()
+	_show_caption(0.8, hold)
+
+
+func _show_caption(fade_in: float, hold: float) -> void:
+	if _cap_tw:
+		_cap_tw.kill()
+	_cap_tw = create_tween()
+	_cap_tw.tween_property(_caption, "modulate:a", 1.0, fade_in)
+	_cap_tw.tween_interval(hold)
+	_cap_tw.tween_property(_caption, "modulate:a", 0.0, 0.8)
+
+
+## Looking on: at the lower edge, off the men's faces. Playing: in the sky, for the
+## lower edge belongs to his thumbs.
+func _place_caption() -> void:
+	_caption.set_anchors_preset(Control.PRESET_CENTER_BOTTOM if _cine else Control.PRESET_CENTER_TOP)
+	_caption.grow_vertical = Control.GROW_DIRECTION_BEGIN if _cine else Control.GROW_DIRECTION_END
+	_caption.offset_top = -8.0 if _cine else 104.0
+	_caption.offset_bottom = _caption.offset_top
+	_caption.offset_left = -500.0
+	_caption.offset_right = 500.0
+	_caption.reset_size()
+
+
+## The bars come or go while there is something to read: the words move with them.
+func _move_caption() -> void:
+	if _caption.modulate.a < 0.05:
+		_place_caption()
+		return
+	var left := _cap_end - Time.get_ticks_msec() * 0.001
+	_cap_tw.kill()
+	_cap_tw = create_tween()
+	_cap_tw.tween_property(_caption, "modulate:a", 0.0, 0.2)
+	if left > 0.9:
+		_cap_tw.tween_callback(func(): _place_caption(); _show_caption(0.25, left - 0.4))
 
 
 func end_card(t: String, body: String) -> void:

@@ -15,6 +15,7 @@ var checkpoints: Array = []      ## Array of [x, Callable or null]
 var cp_pos := Vector3.ZERO
 var _triggers: Array = []        ## [x, Callable, fired]
 var _done := false
+var _won := false
 var _letterbox: Array = []
 var _mats := {}
 var level_id := ""
@@ -593,13 +594,21 @@ func complete(caption: String, body: String) -> void:
 	if _done:
 		return
 	_done = true
-	if level_id != "":
-		var won: Dictionary = Game.progress.get("side_done", {})
-		won[level_id] = true
-		Game.progress["side_done"] = won
-		CampaignMap.just_won = level_id
-		Game.save_game()
-		Meta.add_stat("level")
-		Meta.gain_xp(300)
+	won()
 	hud.end_card(caption, body)
 	finished.emit(true)
+
+
+## The chapter counts from here on, even if he puts the phone away during what
+## is only to be looked at.
+func won() -> void:
+	if _won or level_id == "":
+		return
+	_won = true
+	var done: Dictionary = Game.progress.get("side_done", {})
+	done[level_id] = true
+	Game.progress["side_done"] = done
+	CampaignMap.just_won = level_id
+	Game.save_game()
+	Meta.add_stat("level")
+	Meta.gain_xp(300)

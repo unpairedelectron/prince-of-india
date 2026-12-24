@@ -289,3 +289,18 @@ Found by web search (extracts only): https://wikipedia.com/wiki/Jhala_Man_Singh 
 https://military-history.fandom.com/wiki/Battle_of_Haldighati , https://rajras.in/?p=5827 ,
 https://pragyata.com/chronicles-of-valour-the-battle-of-haldighati/ , https://cshc.substack.com/p/revisiting-haldighati-examining-the ,
 https://www.wikiwand.com/en/articles/Battle_of_Haldighati
+
+## The hidden camp and Bhamashah's gift (0.11.0)
+Search extracts only, on 24 December 2026; no page was opened, and Tod's *Annals* was not seen.
+| Claim in game | Label | Basis, and what to verify |
+|---|---|---|
+| Kumbhalgarh fell to Shahbaz Khan in April 1578 | **Record** | As in the Kumbhalgarh section above |
+| Bhamashah laid the fortune of his house at Pratap's feet | **Traditional account** | The extracts agree on the gift and differ on the sum, so the game names no sum. One extract gives G. N. Sharma's view that it was the state's own fund, which Bhamashah had been given to look after; the codex says so. **Check Sharma** |
+| Enough for 25,000 men for twelve years | **Traditional account**, "as James Tod retold it" | Two extracts trace the figure to Tod. **Check the passage in Tod** |
+| His children ate bread of grass seed, and a wild cat took it | **Traditional account, doubted** | Popular pages repeat it; several say historians doubt it. Labelled "doubted by historians" on screen |
+| The camp, who is in it, its look, where the gift was made, the fires on the hills | **Fiction** | One tradition names a place for the gift; it was searched for and not found, so none is named |
+| Chests, coins, hand mill, leaf shelters | **Interpretation** | The general kind of thing, not dated examples |
+
+Found by web search (extracts only): https://en.wikipedia.org/wiki/Bhamashah , https://encyclopediaofjainism.com/?p=117288 ,
+https://www.imaindia.com/executive-briefings/history/bhamashah , https://sandeep-d-bhandari.blogspot.com/2011/05/who-was-bhamashah.html ,
+https://learn.culturalindia.net/?p=475 , https://www.prekshaa.in/node/8935 , https://ritamdigital.com/articles/nation/whats-the-truth-behind-eating-grass-rotis-know-about-the-biggest-secret-of-maharana-pratap-hidden-in-aravalis

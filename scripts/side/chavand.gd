@@ -1224,6 +1224,7 @@ func _boss_down() -> void:
 	for w in band.men:
 		w.hail(2.0)
 	hero._act("cleave", 0.25, 0.7)
+	won()
 	await wait(7.2)
 	create_tween().tween_property(hud.fade, "color:a", 1.0, 1.4)
 	await wait(1.6)

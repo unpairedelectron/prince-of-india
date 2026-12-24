@@ -2,7 +2,7 @@ extends Node
 ## The Aravalli hills: men on watch, the tall grass, the signal and the ponies,
 ## the chase to the bridge, and the duel below the falls.
 ## Run: godot --headless --path . --fixed-fps 60 res://tests/hills_test.tscn
-## (PART=watch|road|run|duel runs one part.)
+## (PART=watch|road|run|duel|camp runs one part.)
 
 var _ok := 0
 var _bad := 0
@@ -73,6 +73,8 @@ func _ready() -> void:
 		await _run()
 	if part in ["", "duel"]:
 		await _duel()
+	if part in ["", "camp"]:
+		await _camp()
 	Game.progress.side_done = {}
 	CampaignMap.just_won = ""
 	Game.save_game()
@@ -256,6 +258,42 @@ func _duel() -> void:
 			break
 		await get_tree().physics_frame
 	boss.take_hit({"damage": 9999.0, "heavy": true, "dir": Vector3(1, 0, 0)})
-	await until(func(): return lv._done, 2600)
-	check("the hills are won, and his sword is taken", lv._done and MewarCampaign.won("hills") and WarPrizes.owned("salar_shamshir"))
+	await until(func(): return lv._phase == "camp", 2600)
+	check("the hills are won, and his sword is taken", lv._won and MewarCampaign.won("hills") and WarPrizes.owned("salar_shamshir"))
 	check("then the road goes on to Dewair", CampaignMap.just_won == "hills")
+
+
+## The hidden camp, some years on: a walk, and what Bhamashah brings.
+func _camp() -> void:
+	await open("camp")
+	var c := lv.camp
+	var hero := lv.hero
+	check("the chapter's enemies are gone", foes().is_empty() and lv.band.men.is_empty())
+	check("he looks first", not hero.input_enabled)
+	check("then he may walk", await until(func(): return hero.input_enabled, 600))
+	check("nobody fights at home", hero.at_peace and lv.hud.peace)
+	check("the rain has stopped", not lv._rain_card.visible)
+	Input.action_press("move_left")
+	await frames(240)
+	Input.action_release("move_left")
+	check("the camp ends behind him", hero.global_position.x > HiddenCamp.WALK.x - 3.0, "x %.1f" % hero.global_position.x)
+	Input.action_press("move_right")
+	var said := {}
+	for i in 3000:
+		await get_tree().physics_frame
+		if lv.hud._caption.modulate.a > 0.9:
+			said[lv.hud._cap_title.text] = true
+		if c.given:
+			break
+	Input.action_release("move_right")
+	check("he comes to Bhamashah", c.given)
+	check("and has read of the camp on the way", said.has("BREAD OF GRASS SEED") and said.has("NOTHING LEFT TO PAY THEM WITH"), str(said.keys()))
+	check("Bhamashah kneels", await until(func(): return c.bhama._anim.current_animation == "kneel", 900))
+	check("Pratap stands before him, on the ground", absf(hero.global_position.x - (HiddenCamp.WALK.y - 0.55)) < 0.1 and absf(hero.global_position.y - lv.y(hero.global_position.x)) < 0.15, "%.2f, %.2f against %.2f" % [hero.global_position.x, hero.global_position.y, lv.y(hero.global_position.x)])
+	check("he does not kneel long", await until(func(): return c.bhama.rest == "idle", 1200))
+	check("fires answer on the hills, and the chapter ends", await until(func(): return lv._done, 1500) and c.lit == HiddenCamp.SIGNAL_FIRES)
+	var close := false
+	for w in c.men:
+		close = close or absf(w.foot.x - hero.global_position.x) < 3.5
+	check("his men stand behind him", close and c.men.all(func(w): return w.foot.x < hero.global_position.x))
+	check("the chapter is won", MewarCampaign.won("hills") and CampaignMap.just_won == "hills")
