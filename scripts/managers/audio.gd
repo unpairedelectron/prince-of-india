@@ -14,6 +14,7 @@ const PIECES := {"mewar": false, "ghati": true, "dawn": true, "duel": true, "far
 const OLD_NAMES := {"gogunda_theme": "mewar", "ride_theme": "ghati", "battle_theme": "ghati", "boss_theme": "duel",
 	"night_theme": "farewell", "jhansi_theme": "dawn", "assam_theme": "dawn", "sahyadri_theme": "ghati"}
 const MUSIC_DB := -4.0
+const SFX_DB := -3.0                ## room for a dozen blades at once; at full level the mix clipped
 const FADE_IN := 2.2
 const FADE_OUT := 1.8
 const FIGHT_RISE := 1.4             ## seconds for the battle layer to come in,
@@ -35,6 +36,10 @@ var _river: AudioStreamPlayer
 
 
 func _ready() -> void:
+	var lim := AudioEffectHardLimiter.new()       # nothing leaves the game distorted
+	lim.ceiling_db = -1.5
+	lim.release = 0.15
+	AudioServer.add_bus_effect(0, lim)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in POOL_SIZE:
 		var p := AudioStreamPlayer.new()
@@ -90,7 +95,7 @@ func sfx(sound_name: String, pitch_jitter := 0.08, volume_db := 0.0, pitch := 1.
 	_next = (_next + 1) % POOL_SIZE
 	p.stream = s
 	p.pitch_scale = pitch + randf_range(-pitch_jitter, pitch_jitter)
-	p.volume_db = volume_db + linear_to_db(maxf(Game.settings.sfx_volume, 0.001))
+	p.volume_db = SFX_DB + volume_db + linear_to_db(maxf(Game.settings.sfx_volume, 0.001))
 	p.play()
 
 

@@ -68,6 +68,8 @@ func _ready() -> void:
 	check("the slider turns it off", Audio._decks[Audio._deck].base.volume_db < -70.0)
 	Game.settings.music_volume = 0.7
 
+	check("a limiter keeps the whole mix from clipping", AudioServer.get_bus_effect_count(0) == 1 and AudioServer.get_bus_effect(0, 0) is AudioEffectHardLimiter)
+
 	# --- in the game itself
 	Haldighati.start_at = "duel"
 	var lv: Haldighati = load("res://scenes/side/haldighati.tscn").instantiate()

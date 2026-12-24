@@ -322,7 +322,13 @@ def master(name, x, lufs):
         over = np.abs(y).max()
         if over > .7:                                                # round off the few highest peaks
             y = np.where(np.abs(y) > .55, np.sign(y) * (.55 + .30 * np.tanh((np.abs(y) - .55) / .30)), y)
-        save(tmp + "/b.wav", y)
+        # half the sample rate: nothing is left above 9 kHz, and a browser keeps the whole piece decoded in memory.
+        # Done on the whole loop at once, so the end still meets the beginning.
+        Y = np.fft.rfft(y, axis=0)
+        n = len(y) // 2
+        with wave.open(tmp + "/b.wav", "wb") as w:
+            w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR // 2)
+            w.writeframes((np.clip(np.fft.irfft(Y[:n // 2 + 1], n, axis=0) / 2, -1, 1) * 32767).astype(np.int16).tobytes())
         path = os.path.join(OUT, name + ".ogg")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp + "/b.wav", "-c:a", "libvorbis", "-q:a", "3.5", path], check=True)
     i, p = loudness(path)

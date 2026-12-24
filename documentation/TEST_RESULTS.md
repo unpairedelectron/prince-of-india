@@ -4,7 +4,7 @@
 Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music.
 | Check | Result |
 |---|---|
-| `prizes_test` / `allies_test` / `dewair_test` / `music_test` | 26/26, 30/30, 28/28, 27/27 |
+| `prizes_test` / `allies_test` / `dewair_test` / `music_test` | 26/26, 30/30, 28/28, 28/28 |
 | `map_test` / `physics3d` / `combat_test` / `settings_test` / `meta_test` / `smoke` | 14/14, 13/13, 28/28, 24/24, 20/20, clean |
 | Haldighati, whole chapter | practised bot finished with 1 defeat; Pratap felled 14, his men 7 |
 | Dewair, whole chapter | practised bot 0-1 defeats, clumsy bot 4; Pratap felled 34-36, his men 33-35 |
@@ -12,6 +12,7 @@ Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels
 | Arrows, both chapters | 125 watched: none hung in the air, all gone within about 5 s of landing |
 | Cost, software renderer | Dewair court up to 336k triangles and 221 draw calls; Haldighati ghati up to 229k and 227 |
 | Music | 80-112 s a piece, -21 to -23 LUFS, no clipping, no step where it loops, layers of equal length |
+| The game's own mix, recorded from the engine, about 30 s of each | Before: loud seconds peaked at -1.2 dB. After (effects 3 dB lower, limiter on the output): -3.7 dB in the ride, -5.0 dB in the duel, no clipping |
 
 
 ## 0.5.0: Dewair (24 Dec 2026)
