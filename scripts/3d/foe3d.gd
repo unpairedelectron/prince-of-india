@@ -96,6 +96,7 @@ var strings: Array = []      ## captain: his own strings, [first half, second ha
 var hold_off := 0.0          ## stands away from the hero for this long, shield up
 var poise := 1.0             ## captain: how much a parry or a blow shakes his guard
 var turning := 0.0           ## captain: at this strength the duel turns, once (see turned)
+var ground := Vector2(-INF, INF) ## the boat or roof he stands on: he does not walk off it, but he can be thrown off
 var errand := NAN            ## runs to this x and pays the hero no heed
 var errand_time := 3.0       ## and is busy there for this long
 var guards := -1             ## light cuts he catches before one gets through; -1 = as GUARDS says
@@ -357,6 +358,8 @@ func _keep_apart(delta: float) -> void:
 
 
 func _shift(dx: float) -> bool:
+	if global_position.x + dx < ground.x or global_position.x + dx > ground.y:
+		return false
 	if test_move(global_transform, Vector3(dx, 0, 0)):
 		return false
 	global_position.x += dx
@@ -365,6 +368,11 @@ func _shift(dx: float) -> bool:
 
 func alive() -> bool:
 	return state != S.DEAD
+
+
+## The hero is on another boat, or another roof.
+func _cut_off() -> bool:
+	return not is_inf(ground.x) and hero != null and (hero.global_position.x < ground.x - 0.5 or hero.global_position.x > ground.y + 0.5)
 
 
 static func _clock() -> float:
@@ -424,6 +432,15 @@ func _physics_process(delta: float) -> void:
 				else:
 					_brake(delta)
 					_play("guard")
+			elif _cut_off():                       # across a gap: he waits for him, clear of the edge
+				_face(to, delta)
+				var stand := clampf(hero.global_position.x, ground.x + 1.7, ground.y - 1.7) - global_position.x
+				if absf(stand) > 0.25:
+					velocity.x = signf(stand) * 1.9
+					_play("walk", 1.1)
+				else:
+					_brake(delta)
+					_play("guard" if _swordsman else "idle")
 			else:
 				_face(to, delta)
 				if dist > reach - 0.15:
@@ -552,6 +569,8 @@ func _physics_process(delta: float) -> void:
 		posture_changed.emit(posture)
 	if _swordsman and not ranged:
 		_show_trail()
+	if state not in [S.STAGGER, S.DEAD] and ((global_position.x < ground.x and velocity.x < 0.0) or (global_position.x > ground.y and velocity.x > 0.0)):
+		velocity.x = 0.0
 	move_and_slide()
 	if not is_nan(Hero3D.lane) and state != S.DEAD:
 		# a man on foot comes at a rider from the side, on the sword-arm side

@@ -183,6 +183,16 @@ func ground_y(profile: PackedVector2Array, x: float, z: float) -> float:
 
 
 ## Where a man stands who is not on the lane. Levels with hills override it.
+## Override where the path is broken (boats, roofs): is there nothing underfoot here?
+func over_gap(_x: float) -> bool:
+	return false
+
+
+## And where the nearest firm footing is, `margin` in from its edge.
+func firm(x: float, _margin := 0.8) -> float:
+	return x
+
+
 func ground_at(_x: float, _z: float) -> float:
 	return 0.0
 
@@ -503,7 +513,7 @@ func cinematic(on: bool) -> void:
 ## GAMEPLAY - FICTIONAL. The beaten commander's sword or shield lies on the
 ## ground. The player walks Pratap to it (or, after a while, he goes himself);
 ## he kneels, takes it up, and carries it from then on. Once only.
-func claim(id: String, from: Foe3D) -> void:
+func claim(id: String, from: Foe3D, lying: WarPrize = null) -> void:
 	if WarPrizes.owned(id) or not is_instance_valid(from):
 		return
 	while hero.state == Hero3D.S.DEAD:
@@ -512,7 +522,9 @@ func claim(id: String, from: Foe3D) -> void:
 	var x := from.global_position.x - side * 0.9                 # clear of the man himself
 	if absf(x - hero.global_position.x) < 1.0:                  # leave him a step to take
 		x = hero.global_position.x + side * 1.0
-	var prize := WarPrize.drop(self, from, id, Vector3(x, from.global_position.y, 0.35))
+	if lying:                                                   # he threw it down before the end
+		x = lying.global_position.x
+	var prize := lying if lying else WarPrize.drop(self, from, id, Vector3(x, from.global_position.y, 0.35))
 	await wait(0.7)
 	var arm: Dictionary = WarPrizes.ARMS[id]
 	hud.toast(String(arm.name).to_upper(), 3.0)

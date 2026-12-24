@@ -459,7 +459,7 @@ def finish(name, p, cut=1.3):
     for o in objs:
         m = o.name.split("_")[-1]
         bm = bmesh.new(); bm.from_mesh(o.data)
-        if m in ("stone", "trim"):
+        if m in ("stone", "trim", "lime", "floor"):
             for _ in range(3):
                 es = [e for e in bm.edges if e.calc_length() > cut]
                 if not es:

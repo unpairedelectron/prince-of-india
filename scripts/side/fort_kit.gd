@@ -7,8 +7,9 @@ extends Node3D
 const DIR := "res://assets/env/fort/"
 const KUMBHAL := "res://assets/env/kumbhal/" ## build_kumbhal.py: the great wall, gate, palace, lamp
 const HILLS := "res://assets/env/hills/"     ## build_hills.py: platform, bridge, logs, sacks
+const UDAI := "res://assets/env/udai/"       ## build_udai.py: boats, ghats, white houses, roofs, court
 const CHUNK := 40.0
-## colour, and what the shader should make of it (1 stone, 0.5 wood, 0 plain)
+## colour, and what the shader should make of it (1 stone, 0.5 wood, 0.15 lime-wash, 0 plain)
 const LOOK := {
 	"stone": [Color(0.51, 0.445, 0.415), 1.0],
 	"trim": [Color(0.62, 0.50, 0.46), 0.9],
@@ -23,6 +24,13 @@ const LOOK := {
 	"thatch": [Color(0.33, 0.27, 0.15), 0.5],
 	"jute": [Color(0.40, 0.31, 0.19), 0.5],
 	"cut": [Color(0.50, 0.37, 0.21), 0.5],
+	"lime": [Color(0.79, 0.75, 0.68), 0.15],
+	"floor": [Color(0.60, 0.535, 0.45), 0.15],
+	"door": [Color(0.055, 0.145, 0.155), 0.5],
+	"madder": [Color(0.36, 0.050, 0.032), 0.0],
+	"haldi": [Color(0.66, 0.39, 0.070), 0.0],
+	"neel": [Color(0.055, 0.085, 0.235), 0.0],
+	"clay": [Color(0.42, 0.195, 0.105), 0.0],
 }
 
 static var _parts := {}
@@ -48,7 +56,7 @@ static func part(piece: String) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var from := DIR
-	for d in [DIR, KUMBHAL, HILLS]:
+	for d in [DIR, KUMBHAL, HILLS, UDAI]:
 		if ResourceLoader.exists(d + piece + ".glb"):
 			from = d
 			break

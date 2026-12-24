@@ -269,7 +269,9 @@ func _walk(delta: float) -> void:
 	foot += to.normalized() * step
 	if absf(to.x) > 0.25:
 		face(to.x)
-	if _pace > 2.5:
+	if level.over_gap(foot.x):           # from boat to boat, from roof to roof
+		play("air")
+	elif _pace > 2.5:
 		play("jog", clampf(_pace / 3.2, 0.7, 1.5))
 	else:
 		play("walk", clampf(_pace / 1.5, 0.6, 1.4))

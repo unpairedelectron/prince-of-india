@@ -19,6 +19,7 @@ const RUN := 5.6
 const ACCEL := 22.0
 const GRAVITY := 18.0
 const JUMP := 6.2
+const PARRY := 0.22               ## a block this fresh turns the blow aside
 const MAX_HP := 100.0
 const MAX_ST := 100.0
 const MAX_VEER := 100.0
@@ -31,6 +32,7 @@ var _cut_k := 1.0               ## what he carries: his cuts, times this
 var _block_k := 1.0             ## and what a caught blow costs him
 var _tire_k := 1.0              ## and what a cut costs him
 var _shake_k := 1.0             ## and how hard it shakes a commander's guard
+var _parry_k := 1.0            ## a better shield: more time to turn a blow
 var hidden := false             ## in tall grass: watchers see him only from close by
 var _push_t := 0.0
 var veer := 0.0
@@ -112,6 +114,7 @@ func arm() -> void:
 	_block_k = 1.0
 	_tire_k = 1.0
 	_shake_k = 1.0
+	_parry_k = 1.0
 	for slot in tag:
 		var a: Dictionary = WarPrizes.ARMS[WarPrizes.carried(slot)]
 		if _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false).is_empty():
@@ -121,6 +124,7 @@ func arm() -> void:
 		_block_k *= float(a.get("block", 1.0))
 		_tire_k *= float(a.get("tire", 1.0))
 		_shake_k *= float(a.get("shake", 1.0))
+		_parry_k *= float(a.get("timing", 1.0))
 	for id in WarPrizes.ARMS:
 		var a: Dictionary = WarPrizes.ARMS[id]
 		for mi in _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false):
@@ -818,7 +822,7 @@ func take_hit(info: Dictionary) -> String:
 			blocked = true
 	var at := global_position + Vector3(0, 1.3, 0) + from_dir.normalized() * 0.45
 	if blocked:
-		if _block_t < 0.22:
+		if _block_t < PARRY * _parry_k:
 			# parry: the blades meet, sparks fly, both fighters are thrown apart
 			if src and is_instance_valid(src) and src.has_method("on_parried") and not info.has("projectile"):
 				src.on_parried()

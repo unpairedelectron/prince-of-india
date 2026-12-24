@@ -70,6 +70,10 @@ R = {
     "bhama": dict(robe=(0.74, 0.69, 0.58), trim=GOLD, pants=(0.72, 0.67, 0.57), sash=(0.46, 0.035, 0.115), boots=(0.17, 0.085, 0.045),
         head="pagri", turban=(0.74, 0.17, 0.24), band=GOLD, plate=None, cloak=(0.330, 0.022, 0.070), face="beard", beard=(0.30, 0.27, 0.25),
         brocade=True, shield=(0.11, 0.055, 0.035), keep=0.42),
+    # the Faujdar, who holds Udaipur for the emperor (invented, and given no name): oxblood and steel, a charcoal cloak
+    "faujdar": dict(robe=(0.200, 0.018, 0.020), trim=SILVER, pants=(0.40, 0.37, 0.33), sash=(0.60, 0.36, 0.07), boots=(0.06, 0.045, 0.04),
+        head="helmet", turban=(0.52, 0.53, 0.56), band=SILVER, plate=(0.46, 0.47, 0.50), cloak=(0.050, 0.050, 0.062), face="beard", beard=(0.075, 0.060, 0.050), plume=True,
+        brocade=True, shield=(0.30, 0.32, 0.36), keep=0.5),
 }[recipe]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -771,7 +775,7 @@ for sg in (-1, 1):                                             # swept out and u
             for k in range(6):
                 s_ = k / 5; x = x0 + L * s_
                 e = max(0, x - .036)
-                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol", "kiladar", "salar", "abdulla") else e * .25), .0035 + .0022 * row + .003 * s_))
+                pts.append(on_face(sg * min(x, .050), z0 - .0105 * math.sin(min(1, x / .046) * math.pi * .62) + (e * 1.15 if recipe in ("pratap", "bahlol", "kiladar", "salar", "abdulla", "faujdar") else e * .25), .0035 + .0022 * row + .003 * s_))
                 pts[-1].x = sg * x
             lock(pts, .0050 if recipe == "pratap" else .0060, Vector((sg * .25, -1, .15)), rnd.uniform(.75, 1.35))
 if full:                                                       # rows from ear to ear along the jaw, combed down
@@ -803,6 +807,9 @@ def dhal(style):
         P = [(.0, .092), (.014, .088), (.026, .070), (.040, .062), (.046, .062), (.060, .0595), (.076, .056), (.092, .0525), (.108, .0485), (.124, .0435), (.140, .039),
              (.150, .037), (.168, .030), (.188, .019), (.192, .022), (.212, .016), (.222, .004), (.212, -.004), (.10, .036), (0, .046)]
         sg = 40
+    if style == "steel":                                # broader and deeper: a man can stand behind it
+        P = [(.0, .118), (.016, .113), (.030, .092), (.052, .084), (.090, .078), (.130, .068), (.168, .055), (.200, .040), (.228, .024), (.240, .020), (.258, .012), (.266, .0), (.254, -.006), (.12, .050), (0, .062)]
+        sg = 40
     for r, h in P:
         for k in range(sg):
             a = 2 * math.pi * k / sg
@@ -816,6 +823,9 @@ def dhal(style):
         r = math.hypot(p.y - c.y, p.z - c.z)
         if style == "gilt":
             return GOLD if r > .189 or r < .047 else GREEN
+        if style == "steel":                            # watered steel, its rings of light and dark, a brass rim
+            k = .5 + .5 * math.sin(r * 150 + 2.2 * math.sin(math.atan2(p.z - c.z, p.y - c.y) * 5))
+            return (0.62, 0.42, 0.16) if r > .238 or r < .034 else tuple(x * (.72 + .5 * k) for x in (0.40, 0.43, 0.48))
         return R["trim"] if r > .194 or r < .032 else tuple(x * (1.25 if .09 < r < .11 else 1) for x in R["shield"])
     finish(o, "metal", dcol, lambda c: {"LeftForeArm": 1.0}); got.append(o)
     if style == "gilt":                                # a gold sun: ten rays laid on the face, each narrowing to a point
@@ -831,24 +841,37 @@ def dhal(style):
             o = new("ray", vs, fs); recalc(o)
             if o.data.polygons[0].normal.x < 0: o.data.flip_normals()
             finish(o, "metal", GOLD, lambda c: {"LeftForeArm": 1.0}); got.append(o)
-    nb, br, bh = (6, .170, .030) if style == "gilt" else (4, .115, .046)
+    if style == "steel":                                # a crescent let into it above the boss
+        vs, fs = [], []
+        rs, hs = [p[0] for p in P[:12]], [p[1] for p in P[:12]]
+        for i in range(15):
+            a = math.radians(-68 + 136 * i / 14); w = .030 * math.cos(math.radians(-68 + 136 * i / 14) * 1.30) ** .7 if i not in (0, 14) else .001
+            for q in (.150 - w * .5, .150 + w * .5):
+                x = c.x + float(np.interp(q, rs, hs)) + .003
+                vs.append((x, c.y + math.sin(a) * q, c.z + math.cos(a) * q))
+        for i in range(14): fs.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
+        o = new("moon", vs, fs); recalc(o)
+        if o.data.polygons[0].normal.x < 0: o.data.flip_normals()
+        finish(o, "metal", (0.62, 0.42, 0.16), lambda c: {"LeftForeArm": 1.0}); got.append(o)
+    nb, br, bh = (6, .170, .030) if style == "gilt" else ((8, .200, .040) if style == "steel" else (4, .115, .046))
     for k in range(nb):
         a = math.radians(45 + 360 / nb * k)
         o = lathe("boss", (0, 0, 0), [(.019, 0), (.016, .010), (.0, .016)], 10)
         o.data.transform(Matrix.Translation((c.x + bh, c.y + math.cos(a) * br, c.z + math.sin(a) * br)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
-        finish(o, "metal", GOLD if style == "gilt" else R["trim"], lambda c: {"LeftForeArm": 1.0}); got.append(o)
+        finish(o, "metal", GOLD if style == "gilt" else ((0.62, 0.42, 0.16) if style == "steel" else R["trim"]), lambda c: {"LeftForeArm": 1.0}); got.append(o)
     return got
 
 
 # arms are meshes of their own, so the game can hide, trace, drop or swap them
 arms = {}
 if R["shield"]:
-    if recipe in ("pratap", "kiladar", "salar"):
-        arms["_shield_LeftForeArm"] = dhal("gilt" if recipe == "kiladar" else "plain")
+    if recipe in ("pratap", "kiladar", "salar", "faujdar"):
+        arms["_shield_LeftForeArm"] = dhal({"kiladar": "gilt", "faujdar": "steel"}.get(recipe, "plain"))
     else:
         parts += dhal("plain")
 if recipe == "pratap":
     arms["_gilt_LeftForeArm"] = dhal("gilt")
+    arms["_steel_LeftForeArm"] = dhal("steel")
 
 # ---------------------------------------------------------------- cloak: hangs from the shoulders, moved by the shader (UV.y = distance down)
 if R["cloak"]:
@@ -1012,6 +1035,12 @@ if recipe == "pratap":
     arms["_tegha_RightHand"] = sword("tegha")
     arms["_shamshir_RightHand"] = sword("shamshir")
     arms["_gurz_RightHand"] = sword("gurz")
+if recipe == "faujdar":                               # a second blade, for when he throws the shield away: the first, mirrored
+    twin = sword("talwar")
+    for o in twin:
+        o.data.transform(Matrix.Scale(-1, 4, Vector((1, 0, 0)))); o.data.flip_normals()
+        o.vertex_groups.clear(); g_ = o.vertex_groups.new(name="LeftHand"); g_.add(range(len(o.data.vertices)), 1.0, "REPLACE")
+    arms["_twin_LeftHand"] = twin
 
 # ---------------------------------------------------------------- baked shade: folds, armpits, under the chin, under the armour
 from mathutils.bvhtree import BVHTree as BT

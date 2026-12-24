@@ -9,7 +9,7 @@ const POOL_SIZE := 10
 const STAND_IN := {}
 ## The pieces (tools/audio_pipeline/build_music.py). Those listed with true have
 ## a second layer, <name>_fight.ogg, that joins when blades are out.
-const PIECES := {"mewar": false, "ghati": true, "dawn": true, "varsha": true, "raat": true, "duel": true, "farewell": false}
+const PIECES := {"mewar": false, "ghati": true, "dawn": true, "varsha": true, "raat": true, "sanjh": true, "duel": true, "farewell": false}
 ## What the older 2D missions ask for, and what they get now.
 const OLD_NAMES := {"gogunda_theme": "mewar", "ride_theme": "ghati", "battle_theme": "ghati", "boss_theme": "duel",
 	"night_theme": "farewell", "jhansi_theme": "dawn", "assam_theme": "dawn", "sahyadri_theme": "ghati"}

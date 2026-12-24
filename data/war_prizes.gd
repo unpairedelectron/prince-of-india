@@ -8,6 +8,7 @@ extends RefCounted
 ## mesh: part of the model that shows it. cut: his cuts, times this.
 ## tire: what each cut costs his stamina, times this.
 ## block: what a caught blow costs his stamina, times this.
+## timing: how early a block still turns the blow aside (a parry), times this.
 ## shake: how much his cuts shake a commander's guard, times this.
 const ARMS := {
 	"talwar": {"slot": "sword", "name": "Pratap's talwar", "line": "The sword he rode out with", "mesh": "_weapon_"},
@@ -20,6 +21,8 @@ const ARMS := {
 	"dhal": {"slot": "shield", "name": "Pratap's dhal", "line": "The shield he rode out with", "mesh": "_shield_"},
 	"kiladar_dhal": {"slot": "shield", "name": "The Kiladar's gilt dhal", "line": "Well made: blocks tire him 15% less", "mesh": "_gilt_",
 		"block": 0.85, "from": "_shield_", "ask": "Take up his shield"},
+	"faujdar_dhal": {"slot": "shield", "name": "The Faujdar's steel dhal", "line": "Broad and bright: 15% more time to turn a blow", "mesh": "_steel_",
+		"timing": 1.15, "from": "_shield_", "ask": "Take up his shield"},
 }
 const OWN := {"sword": "talwar", "shield": "dhal"}
 

@@ -98,6 +98,7 @@ func _spot(i: int, hx: float) -> Vector2:
 		x = limit + s.x * 0.45
 	if x < edge:
 		x = edge + (i % STATION.size()) * 0.7
+	x = level.firm(x)
 	return Vector2(x, _room(x, s.y - back))
 
 
@@ -209,7 +210,7 @@ func _stage_rivals(hx: float) -> void:
 		var c := _nearest_free(w.foot.x)
 		if c:
 			r[4] = true
-			var x := clampf((c.foot.x + w.foot.x) * 0.5, c.foot.x + 0.7, hx + 5.0)
+			var x := level.firm(clampf((c.foot.x + w.foot.x) * 0.5, c.foot.x + 0.7, hx + 5.0), 1.2)
 			_loose.append(w)
 			Clash.between(c, w, Vector2(x, _room(x, r[1])), randi_range(4, 6))
 
@@ -262,7 +263,7 @@ func _take_on(c: Warrior, f: Foe3D, hx: float) -> void:
 	for o in men:                    # not on top of the fight next to it
 		if o != c and is_instance_valid(o) and o.clash and absf(o.clash.where.x - x) < 1.9:
 			x = o.clash.where.x + 2.1 * signf(x - o.clash.where.x + 0.01)
-	x = minf(x, limit)
+	x = level.firm(minf(x, limit), 1.2)
 	var blows := randi_range(0, 1) if small else randi_range(2, 3)
 	if c != leader:
 		blows = randi_range(2, 4) if small else randi_range(4, 6)
