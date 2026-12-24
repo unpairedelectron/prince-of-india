@@ -8,6 +8,8 @@ extends SideLevel
 ##          two skirmishes to the commander Bahlol Khan.
 ##   Act 3 "Chetak's Leap": Chetak returns, wounded, and carries Pratap out
 ##          of the battle; one perfectly timed leap over the stream.
+## Mewar's men fight all along the way (WarBand): beside the charge, behind
+## Pratap through the ghati, and holding the pass as he rides out.
 
 const DISMOUNT_X := 300.0
 const ARENA := Vector2(400.0, 452.0)
@@ -20,6 +22,9 @@ var profile := PackedVector2Array()
 var chetak: Chetak
 var boss: Foe3D
 var _phase := "intro"
+var band: WarBand
+var khan_men: Array[Warrior] = []   ## Bahlol's own, watching the duel
+var _khan_flags: Array[ShaderMaterial] = []
 var _stakes: Array[float] = []   ## stakes still standing
 var _volley_src: Node3D
 var _walls: Array = []
@@ -82,6 +87,10 @@ func _water() -> void:
 
 func gy(x: float, z: float) -> float:
 	return ground_y(profile, x, z)
+
+
+func ground_at(x: float, z: float) -> float:
+	return gy(x, z)
 
 
 func _in_gorge(x: float, margin := 2.5) -> bool:
@@ -162,8 +171,10 @@ func _scenery() -> void:
 	# Mewar's banners behind Pratap, the Mughal line ahead
 	for b in [[-15.0, -3.0], [-10.0, -5.5], [2.0, -7.5], [16.0, -6.0]]:
 		banner(Vector3(b[0], gy(b[0], b[1]), b[1]), Color("8e1c12"), 5.6)
-	for bx in [92.0, 176.0, 262.0, 330.0, 397.0, 425.0, 456.0, 520.0]:
-		banner(Vector3(bx, gy(bx, -4.6), -4.6), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58))
+	for bx in [92.0, 176.0, 262.0, 330.0, 397.0, 425.0, 440.5, 520.0]:
+		var flag := banner(Vector3(bx, gy(bx, -4.6), -4.6), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58))
+		if bx in [425.0, 440.5]:
+			_khan_flags.append(flag)
 	for tx in [136.0, 146.0, 296.0, 468.0, 478.0]:
 		_tent(Vector3(tx, gy(tx, -13.0), -13.0))
 	randomize()                      # the seed was for the scenery only: no two fights alike
@@ -184,18 +195,76 @@ func _tent(p: Vector3) -> void:
 		add_child(t)
 
 
-## The battle in depth: Mughal soldiers standing in pairs behind the lane, on
-## guard and watching. Nobody swings at the air or runs on the spot.
+## The battle in depth: Mewar's men and the Mughals fighting in pairs beside the
+## road, and behind them Mughal reserves standing on guard and watching.
+## Nobody swings at the air or runs on the spot.
 func _army() -> void:
-	var spots := [20.0, 55.0, 85.0, 120.0, 160.0, 205.0, 245.0, 330.0, 412.0, 438.0, 480.0, 530.0]
+	var spots := [55.0, 85.0, 120.0, 160.0, 205.0, 245.0]
 	for i in spots.size():
-		var ez := randf_range(-8.5, -6.0)
+		var ez := randf_range(-9.0, -7.0)
 		for k in 2:
 			var sx: float = spots[i] + k * randf_range(1.3, 1.8)
 			var z := ez - k * 0.6
 			# they face the lane, turned a little toward the man coming up it
 			extra(Vector3(sx, gy(sx, z), z), "guard" if (i + k) % 2 else "idle",
 				"res://assets/3d/cast/%s.glb" % ("sipahi" if (i + k) % 3 == 0 else "paidal"), randf_range(-0.75, -0.25))
+	band = WarBand.new()
+	band.level = self
+	band.narrow = Vector2(337.0, 378.0)
+	add_child(band)
+	# the men at the first banners go forward with the charge
+	for p in [[-11.8, -3.0, "mewar"], [-9.4, -4.4, "mewar"], [-3.0, -3.4, "mewar"], [-1.2, -4.9, "bhil"], [1.7, -3.7, "mewar"], [4.2, -4.8, "mewar"]]:
+		_line.append(Warrior.enlist(self, p[2], Vector2(p[0], p[1])))
+	# beside the charge
+	for p in [[27.0, -3.6, "paidal"], [40.0, -4.6, "sipahi"], [71.0, -3.7, "paidal"], [104.0, -4.3, "sipahi"], [137.0, -3.7, "paidal"],
+			[168.0, -4.5, "paidal"], [186.0, -3.7, "sipahi"], [226.0, -4.2, "paidal"], [254.0, -3.7, "sipahi"], [276.0, -4.2, "paidal"]]:
+		band.pair(p[0], p[1], p[2])
+	# in the ghati, for the men who climb with him
+	for p in [[322.0, -1.9, "paidal"], [330.5, -2.3, "sipahi"], [361.0, -1.3, "paidal"], [383.0, -2.0, "sipahi"], [390.0, -2.4, "paidal"]]:
+		band.rival(p[0], p[1], p[2])
+	# and along the way out
+	for p in [[484.0, -3.8, "sipahi"], [503.0, -4.3, "paidal"], [527.0, -3.7, "paidal"], [549.0, -4.4, "sipahi"], [574.0, -3.8, "paidal"]]:
+		band.pair(p[0], p[1], p[2])
+	# Bahlol Khan's own men stand behind their commander
+	for p in [[440.6, -3.6, "sipahi"], [442.7, -4.7, "paidal"], [444.6, -3.7, "sipahi"], [446.6, -4.9, "paidal"]]:
+		_khan_posts.append(p)
+
+
+var _line: Array[Warrior] = []
+var _khan_posts: Array = []
+
+
+## Those who marched under the banners cheer, then run in with the horse.
+func _line_charges() -> void:
+	for i in _line.size():
+		var w := _line[i]
+		if is_instance_valid(w):
+			w.go(w.foot + Vector2(34.0 + i * 1.3, 0.0), 5.4 + (i % 3) * 0.3)
+
+
+## Out of sight behind the horse, the line is dismissed.
+func _line_clears(hx: float) -> void:
+	for w in _line:
+		if is_instance_valid(w) and w.foot.x < hx - 22.0:
+			w.queue_free()
+	_line = _line.filter(func(w): return is_instance_valid(w) and not w.is_queued_for_deletion())
+
+
+## The Khan's men are made when Pratap comes near the field.
+func _khan_men() -> void:
+	for p in _khan_posts:
+		var w := Warrior.enlist(self, p[2], Vector2(p[0], p[1]), -1.0)
+		khan_men.append(w)
+	_khan_posts.clear()
+
+
+## Three swordsmen and two Bhil archers climb the ghati behind him.
+func _muster(x: float) -> void:
+	if not band.men.is_empty():
+		return
+	for i in 5:
+		band.recruit("mewar" if i < 3 else "bhil", Vector2(x - i * 1.5, WarBand.STATION[i].y))
+	band.following = true
 
 
 func _arrow_volley(n: int, spread_x: float, ahead: float) -> void:
@@ -304,6 +373,7 @@ func _act2() -> void:
 		if now - _hint_ms > 12000:
 			_hint_ms = now
 			hud.toast("He has read that. Block or dodge first, then strike.", 2.8))
+	trigger(ARENA.x - 14.0, _khan_men)
 	trigger(ARENA.x + 6.0, _boss_start)
 
 
@@ -324,7 +394,8 @@ func _dismount() -> void:
 		chetak.dismount(Vector3(chetak.global_position.x + 1.2, chetak.global_position.y + 0.3, 0))
 	hud.set_riding(false)
 	hero.rotation.y = -PI * 0.5
-	hud.caption("THE GHATI", "The pass narrows into rock. No horse can follow. Pratap goes on foot.", 2.2)
+	hud.caption("THE GHATI", "The pass narrows into rock. No horse can follow. Pratap goes on foot,\nand his men climb behind him.", 2.2)
+	_muster(hero.global_position.x - 11.0)
 	await wait(2.8)
 	cinematic(false)
 	_phase = "foot"
@@ -335,6 +406,10 @@ func _dismount() -> void:
 
 func _boss_start() -> void:
 	_phase = "boss"
+	# both sides stand and watch: this is between the two of them
+	band.may_help = false
+	band.limit = 429.5
+	band.back = 2.0
 	for wx in [ARENA.x, ARENA.y]:
 		var w := StaticBody3D.new()
 		w.collision_layer = 1
@@ -368,11 +443,78 @@ func _boss_down() -> void:
 		w.queue_free()
 	_walls.clear()
 	cam.bounds = Vector2(-INF, INF)
+	# anyone left behind on the road is out of this
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if f.alive() and f.global_position.x < ARENA.y + 4.0:
-			f.take_hit({"damage": 999.0, "dir": Vector3(1, 0, 0)})
-	await wait(3.0)
+			f.queue_free()
+	for w in band.men:
+		if w.clash == null:
+			w.hail(2.2)
+	await wait(2.4)
+	await _khan_men_come_over()
 	_escape()
+
+
+## GAMEPLAY - FICTIONAL. With their commander dead his men lay down their
+## swords. Nobody harms them; they take them up again under Mewar's banner.
+func _khan_men_come_over() -> void:
+	if khan_men.is_empty():
+		return
+	cinematic(true)
+	hero.rotation.y = -PI * 0.5
+	band.limit = INF
+	band.back = 0.0
+	# they come to him, and stop out of reach
+	var x := hero.global_position.x
+	for i in khan_men.size():
+		khan_men[i].foot.x = minf(khan_men[i].foot.x, x + 11.0 + i)      # from just out of the picture
+		khan_men[i].go(Vector2(x + 2.3 + i * 1.35, -0.9 - (i % 2) * 1.1), 3.4)
+	var t := 0.0
+	while t < 3.0 and khan_men.any(func(w): return w.moving()):
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	for w in khan_men:
+		w.face(-1.0)
+	await wait(0.35)
+	for w in khan_men:
+		w.lay_down_sword()
+		await wait(0.22)
+	hud.caption("HIS MEN LAY DOWN THEIR SWORDS", "Pratap spares them. They will march with Mewar now.", 2.6)
+	await wait(1.7)
+	var tw := create_tween()         # the field changes hands
+	tw.tween_method(func(k: float):
+		for m in _khan_flags:
+			m.set_shader_parameter("color", Color("22402c").lerp(Color("8e1c12"), k))
+			m.set_shader_parameter("emblem", Color(0.86, 0.78, 0.58).lerp(Color(1, 0.85, 0.4), k)), 0.0, 1.0, 1.0)
+	await wait(0.9)
+	for w in khan_men:
+		w.take_up_sword()
+		w.face(1.0)
+	await wait(0.7)
+	band.men.append_array(khan_men)
+
+
+## They hold the pass while he gets away.
+func _hold_the_pass() -> void:
+	band.following = false
+	var x := hero.global_position.x
+	var i := 0
+	for w in band.men:
+		if w.archer:
+			w.go(Vector2(x + 30.0 + i, w.foot.y - 1.0), 4.4)
+		elif w.clash == null and i < 4:
+			var ax := x + 5.0 + i * 3.3
+			var az := -1.9 - (i % 2) * 1.3
+			var e := Warrior.enlist(self, "sipahi" if i % 2 else "paidal", Vector2(ax + 9.0 + i, az), -1.0)
+			band._loose.append(e)
+			w._holding = 0.0
+			var c := Clash.between(w, e, Vector2(ax, az), 9)
+			c.hold = true
+		else:
+			w.go(Vector2(x + 34.0 + i * 1.5, w.foot.y - 1.5), 4.8)
+		band._loose.append(w)
+		i += 1
+	band.men.clear()
 
 
 # ------------------------------------------------------------------ act 3: chetak's leap
@@ -385,8 +527,9 @@ func _act3() -> void:
 func _escape() -> void:
 	_phase = "escape"
 	cinematic(true)
-	hud.caption("CHETAK'S LEAP", "Man Singh's elephants press in. Chetak, already wounded, comes for his master.", 2.6)
+	hud.caption("CHETAK'S LEAP", "Man Singh's elephants press in. Chetak, already wounded, comes for his master.\nThe men of Mewar hold the pass behind him.", 2.6)
 	Audio.sfx("neigh", 0.0, 0.0)
+	_hold_the_pass()
 	# Chetak gallops in from behind and Pratap swings up
 	chetak.trample = false
 	chetak.global_position = Vector3(hero.global_position.x - 14.0, y(hero.global_position.x - 14.0) + 0.5, 0)
@@ -488,6 +631,8 @@ var _saddle_wait := 0.0
 
 
 func tick(_delta: float) -> void:
+	if not _line.is_empty() and hero:
+		_line_clears(hero.global_position.x)
 	_saddle()
 	if _phase == "intro" or chetak == null:
 		return
@@ -549,6 +694,7 @@ func _ending() -> void:
 
 
 func on_respawn() -> void:
+	band.regroup(cp_pos.x)
 	if _phase == "boss" and is_instance_valid(boss):
 		boss.rally(0.2 if _falls < 3 else 0.0)   # after three falls he no longer recovers
 		_falls += 1
@@ -589,6 +735,8 @@ func _debug_skip(to: String) -> void:
 	hud.set_riding(false)
 	cinematic(false)
 	_phase = "foot"
+	_muster(ARENA.x + 1.0)
+	_khan_men()
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if f != boss and f.global_position.x < ARENA.x:
 			f.queue_free()
@@ -625,7 +773,10 @@ func start() -> void:
 	await wait(1.0)
 	Audio.sfx("neigh", 0.0, 0.0)
 	chetak.play_rear()
+	for w in _line:
+		w.hail(2.2 + randf() * 0.5)
 	await wait(3.4)
+	_line_charges()
 	cinematic(false)
 	_phase = "ride"
 	chetak.target_speed = 10.0

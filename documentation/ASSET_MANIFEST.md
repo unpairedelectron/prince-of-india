@@ -51,7 +51,7 @@ sheet per faction with side-on attack frames; (3) a tileset and two backgrounds 
 ## Models rebuilt in 0.4.6
 | Asset | Files | Source and licence |
 |---|---|---|
-| Pratap, Bahlol Khan, sipahi, paidal | `assets/3d/cast/*.glb` | MakeHuman body, CC0; costume cut by our own `tailor.py`; KinemIQ sword clips, CC0 |
+| Pratap, Bahlol Khan, sipahi, paidal, Mewar swordsman (`mewar`), Bhil archer (`bhil`) | `assets/3d/cast/*.glb` | MakeHuman body, CC0; costume cut by our own `tailor.py`; KinemIQ sword clips, CC0 |
 | Chetak | `assets/3d/chetak/chetak.glb` | Quaternius horse, CC0; reshaped and dressed by our own `build_chetak.py` |
 | Hair strands, saddle cloth | `*_hair.png`, `chetak_caparison.jpg` | Original, drawn by `hair_tex.py` and `caparison.py` |
 

@@ -34,6 +34,12 @@ R = {
     "bahlol": dict(robe=(0.10, 0.13, 0.085), trim=GOLD, pants=(0.35, 0.31, 0.24), sash=(0.60, 0.42, 0.13), boots=(0.10, 0.05, 0.03),
         head="helmet", turban=(0.42, 0.41, 0.42), band=GOLD, plate=(0.36, 0.35, 0.36), cloak=(0.085, 0.12, 0.075), face="beard", plume=True,
         brocade=True, shield=(0.09, 0.05, 0.035), keep=0.5),
+    # Mewar's own: ivory and saffron against the Mughals' rust and steel, so a glance tells friend from foe
+    "mewar": dict(robe=(0.66, 0.60, 0.48), trim=(0.45, 0.05, 0.035), pants=(0.44, 0.36, 0.25), sash=(0.50, 0.055, 0.04), boots=(0.15, 0.075, 0.04),
+        head="turban", turban=(0.82, 0.36, 0.05), band=(0.45, 0.05, 0.035), plate=None, cloak=None, face="moustache", brocade=False, shield=(0.085, 0.045, 0.032), keep=0.34),
+    # a Bhil archer: short turmeric tunic, indigo headcloth, no armour and no shield
+    "bhil": dict(robe=(0.56, 0.36, 0.09), trim=(0.40, 0.06, 0.04), pants=(0.40, 0.32, 0.21), sash=(0.42, 0.06, 0.04), boots=(0.20, 0.11, 0.065),
+        head="turban", turban=(0.07, 0.10, 0.22), band=(0.42, 0.06, 0.04), plate=None, cloak=None, face="moustache", brocade=False, shield=None, keep=0.34, skirt=.13),
 }[recipe]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -442,7 +448,7 @@ for s in ("Left", "Right"):                                                  # b
     parts.append(o)
 
 # ---------------------------------------------------------------- skirt of the jama: pleated, flared, bordered hem
-wz, bz = hips.z + .115, knee.z - .085
+wz, bz = hips.z + .115, knee.z - .085 + R.get("skirt", 0)
 rows, seg = 9, 56
 vs, fs = [], []
 for i in range(rows + 1):

@@ -177,6 +177,11 @@ func ground_y(profile: PackedVector2Array, x: float, z: float) -> float:
 	return h + back * (_hills.get_noise_2d(x, z) * 2.6 + (0.9 if z < 0.0 else -0.8))
 
 
+## Where a man stands who is not on the lane. Levels with hills override it.
+func ground_at(_x: float, _z: float) -> float:
+	return 0.0
+
+
 ## Fighting ground along a height profile [(x, y), ...]: a wide textured
 ## terrain, and a narrow collision strip under the lane itself.
 func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> void:
@@ -277,7 +282,7 @@ func box(p: Vector3, size: Vector3, mat: Material, collide := true) -> Node3D:
 
 
 ## A banner on a pole, cloth waving in the wind.
-func banner(p: Vector3, color: Color, h := 4.5, emblem := Color(1, 0.85, 0.4)) -> void:
+func banner(p: Vector3, color: Color, h := 4.5, emblem := Color(1, 0.85, 0.4)) -> ShaderMaterial:
 	var pole := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.04
@@ -302,6 +307,7 @@ func banner(p: Vector3, color: Color, h := 4.5, emblem := Color(1, 0.85, 0.4)) -
 	cloth.material_override = sm
 	cloth.position = p + Vector3(0.8, h - 0.55, 0)
 	add_child(cloth)
+	return sm
 
 
 # ------------------------------------------------------------------ actors
@@ -327,6 +333,9 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 	if arch == "captain":
 		f.reach = 2.1
 	PaintedLook.apply(f._model)
+	if arch != "captain":            # several at once: only Bahlol gets every fold of his coat
+		for mi in f._model.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).lod_bias = 0.6
 	return f
 
 
@@ -359,6 +368,7 @@ func extra(p: Vector3, clip := "idle", model := "res://assets/3d/cast/paidal.glb
 		ap.seek(randf() * ap.current_animation_length, true)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		(mi as MeshInstance3D).lod_bias = 0.3
 	# nobody animates off-screen
 	var vis := VisibleOnScreenEnabler3D.new()
 	vis.aabb = AABB(Vector3(-1.5, 0, -1.5), Vector3(3, 2.6, 3))

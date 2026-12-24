@@ -1,6 +1,6 @@
 # Campaign: Winning Back Mewar
 
-Status: **map built in 0.4.7; allies and the later chapters are not built yet** (24 December 2026). The owner's idea: beat a commander, take over his army,
+Status: **map built in 0.4.7, allies in 0.4.8; the later chapters are not built yet** (24 December 2026). The owner's idea: beat a commander, take over his army,
 march to the next palace, and see the conquest grow on a map. The owner left the final call to the developer.
 
 ## The call
@@ -29,9 +29,19 @@ Chittor stays green on the map to the end. Pratap never won it back, and that is
 
 ## Order of work
 1. Done in 0.4.7: map screen, with only finished places open (no buttons that lead nowhere).
-2. Allies who fight beside you, first in the Haldighati chapter.
+2. Done in 0.4.8: allies in the Haldighati chapter (below).
 3. Dewair as the second full chapter, with its own fort, light and commander.
 4. Then the hills, Kumbhalgarh, Gogunda and Udaipur, one at a time.
+
+## How the allies work (0.4.8)
+- `scripts/side/warrior.gd` is a man, `clash.gd` a fight between two of them, `war_band.gd` the group. Use the same three in Dewair.
+- Every fight is a pair with real opponents: the shield is up when the blade lands. Nobody swings at the air.
+- They have no physics bodies and are not targets, so they cannot block Pratap or Chetak or take his blows.
+- When three or more men come at Pratap at once, a comrade draws one off the lane. Never the nearest, never a commander or a brute.
+- Bhil archers shoot only at men still coming, never at the one Pratap is fighting. Their arrows pass him by.
+- The duel is his alone: both sides stand and watch.
+- After Bahlol Khan falls, four of his men lay down their swords and join (GAMEPLAY - FICTIONAL).
+- Cost, software renderer: usually 115-245k triangles and 150-250 draw calls (was 75-150k and 100-180). Not measured on a phone yet.
 
 ## The map
 The land is painted from real elevation data by `tools/map/paint_mewar.py`; places sit at their real

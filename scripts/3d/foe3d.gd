@@ -145,43 +145,9 @@ func _arm_ranged() -> void:
 	var b := Combat3D.blade_of(_model)
 	if not b.is_empty():
 		(b.mesh as MeshInstance3D).visible = false
-	_prop = Node3D.new()
+	_prop = make_bow() if archetype == "archer" else Node3D.new()
 	add_child(_prop)
-	if archetype == "archer":
-		# recurve bow: a curved stave built from short segments, and a string
-		_prop.position = Vector3(0.28, 1.3, -0.32)
-		var wood := _mat(Color(0.35, 0.2, 0.1))
-		var seg := 9
-		var r := 0.55
-		var span := deg_to_rad(110.0)
-		var prev := Vector3.ZERO
-		for i in seg + 1:
-			var a := -span / 2.0 + span * i / seg
-			var p := Vector3(0, sin(a) * r, cos(a) * r - r)       # arc bulging toward the foe's front (-z)
-			p.z = -p.z * 0.6
-			if i > 0:
-				var m := MeshInstance3D.new()
-				var c := CylinderMesh.new()
-				c.top_radius = 0.012
-				c.bottom_radius = 0.012
-				c.height = prev.distance_to(p)
-				m.mesh = c
-				m.material_override = wood
-				_prop.add_child(m)
-				m.position = (prev + p) / 2.0
-				var d := (p - prev).normalized()
-				m.basis = Basis(Quaternion(Vector3.UP, d))
-			prev = p
-		var str_ := MeshInstance3D.new()
-		var cy := CylinderMesh.new()
-		cy.top_radius = 0.003
-		cy.bottom_radius = 0.003
-		cy.height = 2.0 * sin(span / 2.0) * r
-		str_.mesh = cy
-		str_.material_override = _mat(Color(0.9, 0.88, 0.8))
-		str_.position.z = (cos(span / 2.0) * r - r) * -0.6
-		_prop.add_child(str_)
-	else:
+	if archetype == "musket":
 		# toradar matchlock: long barrel on a wooden stock, held at the shoulder
 		_prop.position = Vector3(-0.18, 1.38, -0.25)
 		var stock := MeshInstance3D.new()
@@ -212,6 +178,55 @@ func _arm_ranged() -> void:
 		_aim_line.top_level = true
 		_aim_line.visible = false
 		add_child(_aim_line)
+
+
+static var _bow: ArrayMesh
+
+## A recurve bow, held in front of the body: one shared mesh, stave and string.
+static func make_bow() -> Node3D:
+	if _bow == null:
+		var stave := SurfaceTool.new()
+		stave.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var seg := 9
+		var r := 0.55
+		var span := deg_to_rad(110.0)
+		var prev := Vector3.ZERO
+		for i in seg + 1:
+			var a := -span / 2.0 + span * i / seg
+			var p := Vector3(0, sin(a) * r, cos(a) * r - r)       # arc bulging toward the front (-z)
+			p.z = -p.z * 0.6
+			if i > 0:
+				stave.append_from(_rod(0.012, prev.distance_to(p)), 0,
+					Transform3D(Basis(Quaternion(Vector3.UP, (p - prev).normalized())), (prev + p) / 2.0))
+			prev = p
+		stave.set_material(_plain(Color(0.35, 0.2, 0.1)))
+		_bow = stave.commit()
+		var line := SurfaceTool.new()
+		line.begin(Mesh.PRIMITIVE_TRIANGLES)
+		line.append_from(_rod(0.003, 2.0 * sin(span / 2.0) * r), 0, Transform3D(Basis(), Vector3(0, 0, (cos(span / 2.0) * r - r) * -0.6)))
+		line.set_material(_plain(Color(0.9, 0.88, 0.8)))
+		line.commit(_bow)
+	var bow := MeshInstance3D.new()
+	bow.mesh = _bow
+	bow.position = Vector3(0.28, 1.3, -0.32)
+	return bow
+
+
+static func _rod(radius: float, length: float) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = radius
+	c.bottom_radius = radius
+	c.height = length
+	c.radial_segments = 8
+	c.rings = 1
+	return c
+
+
+static func _plain(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.6
+	return m
 
 
 func _muzzle() -> Vector3:

@@ -36,6 +36,7 @@ How the game uses history: every story card and gallery entry carries one of thr
 - Chronicle Leaves (collectibles): game items, not artefacts.
 - Mission 2: all soldiers (imperial and allied), the chokepoint "waves", the rear guard and the arrow-volley pattern are invented gameplay.
 - Mission 3: the route, obstacles and their order are invented; only the stream crossing echoes the tradition.
+- Haldighati chapter: the swordsmen and Bhil archers who climb with Pratap, their clothes and colours, and their fights are invented. So are Bahlol Khan's men laying down their swords and joining him.
 - Saffron pennants are generic decoration, not reconstructions of a specific historical flag.
 
 ## Still to verify

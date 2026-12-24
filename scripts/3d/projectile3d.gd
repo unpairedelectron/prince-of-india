@@ -19,6 +19,7 @@ var drag := 0.0
 var damage := 10.0
 var shooter: Node3D
 var life := 6.0
+var friendly := false          ## loosed by the hero's own side: passes him by
 var _done := false
 var _hit: Array = []           ## chakram: foes already cut
 var _back := false
@@ -62,38 +63,46 @@ func _mat(c: Color, metal := 0.0, rough := 0.6, emit := 0.0) -> StandardMaterial
 	return m
 
 
+static var _arrow: ArrayMesh
+
+## One shared mesh for every arrow: a volley is many of them.
 func _arrow_mesh() -> Node3D:
-	var n := Node3D.new()
-	var shaft := MeshInstance3D.new()
-	var cy := CylinderMesh.new()
-	cy.top_radius = 0.008
-	cy.bottom_radius = 0.008
-	cy.height = 0.8
-	shaft.mesh = cy
-	shaft.material_override = _mat(Color(0.55, 0.42, 0.25))
-	shaft.rotation.x = PI / 2
-	n.add_child(shaft)
-	var head := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = 0.0
-	cone.bottom_radius = 0.022
-	cone.height = 0.08
-	head.mesh = cone
-	head.material_override = _mat(Color(0.6, 0.6, 0.62), 0.9, 0.3)
-	head.rotation.x = -PI / 2
-	head.position.z = -0.44
-	n.add_child(head)
-	for i in 3:
-		var f := MeshInstance3D.new()
-		var bx := BoxMesh.new()
-		bx.size = Vector3(0.002, 0.04, 0.12)
-		f.mesh = bx
-		f.material_override = _mat(Color(0.9, 0.88, 0.8))
-		f.position.z = 0.34
-		f.rotation.z = i * TAU / 3.0
-		f.position += Vector3(0, 0.02, 0).rotated(Vector3.FORWARD, i * TAU / 3.0)
-		n.add_child(f)
-	return n
+	if _arrow == null:
+		var shaft := SurfaceTool.new()
+		shaft.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.008
+		cy.bottom_radius = 0.008
+		cy.height = 0.8
+		cy.radial_segments = 6
+		cy.rings = 1
+		shaft.append_from(cy, 0, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
+		shaft.set_material(_mat(Color(0.55, 0.42, 0.25)))
+		_arrow = shaft.commit()
+		var head := SurfaceTool.new()
+		head.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var cone := CylinderMesh.new()
+		cone.top_radius = 0.0
+		cone.bottom_radius = 0.022
+		cone.height = 0.08
+		cone.radial_segments = 6
+		cone.rings = 1
+		head.append_from(cone, 0, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0, -0.44)))
+		head.set_material(_mat(Color(0.6, 0.6, 0.62), 0.9, 0.3))
+		head.commit(_arrow)
+		var vanes := SurfaceTool.new()
+		vanes.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 3:
+			var bx := BoxMesh.new()
+			bx.size = Vector3(0.002, 0.04, 0.12)
+			var turn := i * TAU / 3.0
+			vanes.append_from(bx, 0, Transform3D(Basis(Vector3.BACK, turn), Vector3(0, 0, 0.34) + Vector3(0, 0.02, 0).rotated(Vector3.BACK, turn)))
+		vanes.set_material(_mat(Color(0.9, 0.88, 0.8)))
+		vanes.commit(_arrow)
+	var m := MeshInstance3D.new()
+	m.mesh = _arrow
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
 
 
 func _ball_mesh() -> Node3D:
@@ -139,7 +148,7 @@ func _physics_process(delta: float) -> void:
 	vel *= 1.0 - drag * delta
 	var from := global_position
 	var to := from + vel * delta
-	var q := PhysicsRayQueryParameters3D.create(from, to, WORLD | HERO | FOES)
+	var q := PhysicsRayQueryParameters3D.create(from, to, (WORLD | FOES) if friendly else (WORLD | HERO | FOES))
 	var ex: Array[RID] = []
 	if is_instance_valid(shooter) and shooter is CollisionObject3D:
 		ex.append((shooter as CollisionObject3D).get_rid())

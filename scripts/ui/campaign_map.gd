@@ -135,7 +135,9 @@ func choose(i: int) -> void:
 	_box.add_child(UiKit.label(s.name, 38, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
 	_box.add_child(UiKit.label(s.when, 20, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
 	_box.add_child(_para(s.won if is_won and s.has("won") else s.text, 21, Color("f3e3c0")))
-	_box.add_child(UiKit.label(s.tag, 14, Color(Game.C_GOLD, 0.85), HORIZONTAL_ALIGNMENT_LEFT))
+	if is_won and s.has("army"):
+		_box.add_child(_para(s.army, 18, Game.C_SAFFRON))
+	_box.add_child(UiKit.label(s.tag + ("\nMen coming over to Pratap: GAMEPLAY - FICTIONAL" if is_won and s.has("army") else ""), 14, Color(Game.C_GOLD, 0.85), HORIZONTAL_ALIGNMENT_LEFT))
 	var go: Button = null
 	if s.scene != "":
 		go = UiKit.button("Ride again" if is_won else "Ride out", func():

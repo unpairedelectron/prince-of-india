@@ -16,6 +16,8 @@ const GALLERY := [
 	["The Doctrine of Lapse", "HISTORICAL RECORD", "A Company policy under which a princely state was annexed if its ruler died without a natural heir. Adopted heirs, like Jhansi's Damodar Rao, were not recognised."],
 	["Lachit Borphukan", "HISTORICAL RECORD", "Commander of the Ahom kingdom of Assam (1622-1672). He recovered Guwahati in 1667 and defeated a much larger Mughal force on the Brahmaputra at Saraighat in 1671."],
 	["The Ahom kingdom", "HISTORICAL RECORD", "A kingdom in the Brahmaputra valley that lasted nearly six hundred years (1228-1826) and repeatedly turned back invasions from the west."],
+	["The men beside Pratap", "HISTORICAL RECORD", "Accounts of Haldighati place Bhil archers and an Afghan contingent under Hakim Khan Sur in Mewar's army, beside Pratap's own men."],
+	["Bahlol Khan's men", "GAMEPLAY - FICTIONAL", "In this game some of Bahlol Khan's men lay down their swords and join Pratap. No record of that is known to us. The soldiers who march with him here are invented."],
 	["About this game", "GAMEPLAY - FICTIONAL", "Level layouts, traps, ordinary soldiers and the way every duel is fought are invented. These were wars between kingdoms and empires, with people of many communities on every side; no opponent in the game stands for a faith or a people."],
 ]
 
