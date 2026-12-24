@@ -42,14 +42,14 @@ func _load(path: String) -> AudioStream:
 	return s
 
 
-func sfx(sound_name: String, pitch_jitter := 0.08, volume_db := 0.0) -> void:
+func sfx(sound_name: String, pitch_jitter := 0.08, volume_db := 0.0, pitch := 1.0) -> void:
 	var s := _load(SFX_DIR + String(STAND_IN.get(sound_name, sound_name)) + ".wav")
 	if s == null:
 		return
 	var p := _pool[_next]
 	_next = (_next + 1) % POOL_SIZE
 	p.stream = s
-	p.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
+	p.pitch_scale = pitch + randf_range(-pitch_jitter, pitch_jitter)
 	p.volume_db = volume_db + linear_to_db(maxf(Game.settings.sfx_volume, 0.001))
 	p.play()
 

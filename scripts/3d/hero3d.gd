@@ -360,9 +360,9 @@ const ATTACKS := ["attack1", "attack2", "attack3"]  # older models only
 ## moment the next move may follow (cancel), damage, reach and the step in.
 ## Nothing cancels the wind-up: a swing is a commitment.
 const CUTS := [
-	{"clip": "slash", "len": 0.78, "hit": 0.23, "cancel": 0.38, "dmg": 13.0, "reach": 2.2, "heavy": false, "step": 3.4},
-	{"clip": "backcut", "len": 0.78, "hit": 0.22, "cancel": 0.38, "dmg": 13.0, "reach": 2.2, "heavy": false, "step": 2.6},
-	{"clip": "cleave", "len": 1.10, "hit": 0.42, "cancel": 0.72, "dmg": 27.0, "reach": 2.4, "heavy": true, "step": 4.2},
+	{"clip": "slash", "from": 0.07, "len": 0.71, "hit": 0.16, "cancel": 0.31, "dmg": 13.0, "reach": 2.2, "heavy": false, "step": 3.4},
+	{"clip": "backcut", "from": 0.06, "len": 0.72, "hit": 0.16, "cancel": 0.32, "dmg": 13.0, "reach": 2.2, "heavy": false, "step": 2.6},
+	{"clip": "cleave", "from": 0.08, "len": 1.02, "hit": 0.34, "cancel": 0.62, "dmg": 27.0, "reach": 2.4, "heavy": true, "step": 4.2},
 ]
 
 
@@ -372,8 +372,8 @@ func _start_attack(i: int) -> void:
 	_use_stamina(14.0 if i == 2 else 8.0)
 	_go(S.HEAVY if i == 2 and _swordsman else S.ATTACK)
 	if _swordsman:
-		_cut = CUTS[i if mount == null else 0]     # one cut from the saddle: down along the flank
-		_act(_cut.clip, 0.07 if i == 0 else 0.1)
+		_cut = CUTS[i] if mount == null else RIDE_CUT     # one cut from the saddle: down along the flank
+		_act(_cut.clip, 0.05 if i == 0 else 0.08, 1.0, _cut.from)
 	else:
 		_play(ATTACKS[i], 0.08, 1.35)
 		var l := _clip_len()
@@ -390,6 +390,7 @@ func _start_attack(i: int) -> void:
 
 ## From the saddle: when in the cut the blade reaches a man beside the horse,
 ## and when the raised sword may wait for him.
+const RIDE_CUT := {"clip": "slash", "from": 0.0, "len": 0.78, "hit": 0.23, "cancel": 0.38, "dmg": 13.0, "reach": 2.2, "heavy": false, "step": 0.0}
 const CUT_MEETS := 0.29
 const POISE_AT := 0.13
 var _poise := 0.0
@@ -460,6 +461,10 @@ func _st_attack(delta: float) -> void:
 	if _hit_done and mount == null and stamina >= 20.0 and _t > _cut.hit + 0.08 and _buffered("dodge"):
 		var d := _move_input()
 		_start_dodge(d if d.length() > 0.1 else forward())
+		return
+	if mount == null and _t > _cut.hit + 0.1 and _held("block") and is_on_floor():
+		_block_t = 0.0                       # the blow is struck: the shield may come up
+		_go(S.BLOCK)
 		return
 	if _t >= _cut.cancel:
 		if _buffered("attack") and (_combo < 2 or mount) and stamina > 0.0:
@@ -578,12 +583,12 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 		return
 	if res == "ignored":
 		return
+	f.flash_hit()
 	Combat3D.cut_mark(at, sweep, 1.5 if heavy else 1.0)
 	Combat3D.impact(at, sweep.normalized() if sweep.length() > 0.01 else -d)
 	Audio.sfx("hit", 0.12, 1.0)
-	if heavy or res == "killed":
-		Audio.sfx("heavy", 0.1, -1.0)
-	_feel(0.16 if res == "killed" else (0.13 if heavy else 0.075), 8.0 if heavy else 4.0, 55 if heavy else 28)
+	Audio.sfx("heavy", 0.06, 0.0 if heavy or res == "killed" else -5.0, 0.72)      # weight under the cut
+	_feel(0.16 if res == "killed" else (0.13 if heavy else 0.09), 8.0 if heavy else 4.0, 55 if heavy else 28)
 	veer = minf(MAX_VEER, veer + 6.0)
 	veer_changed.emit(veer, MAX_VEER)
 	struck.emit(1.0 if heavy else 0.5)

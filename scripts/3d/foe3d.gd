@@ -63,6 +63,9 @@ var _glinted := false
 var _pressure := 0               ## light cuts caught on the shield lately
 var _pressure_t := 0.0
 var _side := 0.0
+var _taken := 0                  ## cuts the captain has taken without answering
+var _answer := 0.7               ## how long he stays behind the shield before striking back
+var _flash_mat: StandardMaterial3D
 var posture := 0.0               ## captain: fills from parries and blows; full = guard broken
 var broken := false
 var _pattern := 0
@@ -385,6 +388,7 @@ func _physics_process(delta: float) -> void:
 					_play("idle")
 			elif _t >= _tele:
 				_go(S.ATTACK)
+				_taken = 0
 				if _swordsman:
 					_act(_cut, 0.0, 1.0, CUTS[_cut][0])
 				else:
@@ -433,7 +437,7 @@ func _physics_process(delta: float) -> void:
 		S.GUARD:
 			_brake(delta, 14.0)
 			_face(to, delta)
-			if _t > 0.7:
+			if _t > _answer:
 				if dist < reach + 0.4:
 					_wind_up("backcut", true)      # and answers
 				else:
@@ -657,10 +661,23 @@ func take_hit(info: Dictionary) -> String:
 	var heavy: bool = info.get("heavy", false)
 	var by_blade: bool = info.get("source") is Hero3D and not info.has("projectile") and (info.source as Hero3D).mount == null
 	var ready := state in [S.CHASE, S.IDLE, S.GUARD] or (archetype == "captain" and state == S.RECOVER)
-	if by_blade and not heavy and ready and _pressure < int(GUARDS.get(archetype, 0)):
+	var boss := archetype == "captain"
+	if boss and by_blade and not heavy and _taken >= 3 and state == S.TELEGRAPH:
+		return "guarded"                   # he has had enough: turns the cut aside and swings through
+	if boss and _taken >= 4 and not broken and state == S.STAGGER:
+		ready = true                       # enough: he gets his shield up again
+	if by_blade and not heavy and ready and (boss or _pressure < int(GUARDS.get(archetype, 0))):
 		_pressure += 1
 		_pressure_t = 2.2
+		var held := _t if state == S.GUARD else 0.0
 		_go(S.GUARD)
+		_answer = 0.5 if boss else 0.7
+		if boss and _pressure >= 2:        # hammering on the shield only invites the answer
+			_t = held
+			_answer = 0.3
+			add_posture(3.0)
+			if broken:
+				return "guarded"
 		_act("block" if _swordsman else "dodge", 0.03, 1.0, 0.04)
 		velocity.x = info.get("dir", Vector3.ZERO).x * 2.2
 		return "guarded"
@@ -672,27 +689,45 @@ func take_hit(info: Dictionary) -> String:
 	if archetype == "brute" and not heavy:
 		return "absorbed"
 	if archetype == "captain":
-		# he fights through light cuts; only heavy ones or a broken guard stop him
+		# every cut that gets through is felt; only his great blow cannot be stopped
 		if broken:
-			_act("hit", 0.03, 0.4)
+			_act("hit", 0.03, 0.6)
 			return "hit"
-		if add_posture(16.0 if heavy else 5.0):
+		if add_posture(16.0 if heavy else 6.0):
 			return "hit"
-		if state in [S.TELEGRAPH, S.ATTACK] or not heavy:
+		if state in [S.TELEGRAPH, S.ATTACK] and _unblockable():
 			return "absorbed"
+		_taken += 2 if heavy else 1
+		_pressure = 0
 	if _aim_line:
 		_aim_line.visible = false
 	_chain = []
 	var d: Vector3 = info.get("dir", Vector3.ZERO)
 	velocity.x = d.x * (5.0 if heavy else 2.5)
 	velocity.z = d.z * (5.0 if heavy else 2.5)
-	_stagger = 0.9 if heavy else 0.4
+	# a cut into an opening does not close it
+	_stagger = maxf(0.9 if heavy else 0.42, (_stagger - _t) if state == S.STAGGER else 0.0)
 	_go(S.STAGGER)
 	if _swordsman:
 		_act("hithead" if heavy else "hit", 0.03, 0.6 if heavy else 1.0)
 	else:
 		_act("dodge", 0.05, 2.2)
 	return "hit"
+
+
+## The struck man lights up for an instant, so the eye sees who was hit.
+func flash_hit() -> void:
+	if _flash_mat == null:
+		_flash_mat = StandardMaterial3D.new()
+		_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		for m in _model.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).material_overlay = _flash_mat
+	_flash_mat.albedo_color = Color(1.0, 0.8, 0.55, 0.2)
+	var tw := create_tween().set_ignore_time_scale(true)
+	tw.tween_interval(0.05)
+	tw.tween_property(_flash_mat, "albedo_color:a", 0.0, 0.12)
 
 
 func _die(info: Dictionary) -> void:

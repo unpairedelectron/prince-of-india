@@ -155,14 +155,18 @@ func _tent(p: Vector3) -> void:
 		add_child(t)
 
 
-## The battle in depth: Mughal ranks and skirmishes behind the lane.
+## The battle in depth: Mughal soldiers standing in pairs behind the lane, on
+## guard and watching. Nobody swings at the air or runs on the spot.
 func _army() -> void:
-	var clips := ["idle", "walk", "attack1", "attack2", "heavy", "run"]
-	var spots := [20.0, 55.0, 85.0, 120.0, 160.0, 205.0, 245.0, 330.0, 410.0, 480.0, 530.0]
+	var spots := [20.0, 55.0, 85.0, 120.0, 160.0, 205.0, 245.0, 330.0, 412.0, 438.0, 480.0, 530.0]
 	for i in spots.size():
-		var sx: float = spots[i]
-		var ez := randf_range(-8.5, -5.5)
-		extra(Vector3(sx, gy(sx, ez), ez), clips[i % clips.size()], "res://assets/3d/cast/%s.glb" % ("sipahi" if i % 3 == 0 else "paidal"), randf_range(-1.8, -1.2) if i % 2 else randf_range(1.2, 1.8))
+		var ez := randf_range(-8.5, -6.0)
+		for k in 2:
+			var sx: float = spots[i] + k * randf_range(1.3, 1.8)
+			var z := ez - k * 0.6
+			# they face the lane, turned a little toward the man coming up it
+			extra(Vector3(sx, gy(sx, z), z), "guard" if (i + k) % 2 else "idle",
+				"res://assets/3d/cast/%s.glb" % ("sipahi" if (i + k) % 3 == 0 else "paidal"), randf_range(-0.75, -0.25))
 
 
 func _arrow_volley(n: int, spread_x: float, ahead: float) -> void:
@@ -262,8 +266,9 @@ func _act2() -> void:
 	checkpoint(335.0, 0.0)
 	checkpoint(398.0, 0.0)
 	boss = foe("captain", 438.0, 0.0, -1.0, "Bahlol Khan")
-	boss.max_hp = 480.0
-	boss.hp = 480.0
+	boss.max_hp = 320.0
+	boss.hp = 320.0
+	boss.damage = 12.0
 	boss.defeated.connect(func(_f): _boss_down())
 	trigger(ARENA.x + 6.0, _boss_start)
 
@@ -315,12 +320,10 @@ func _boss_start() -> void:
 	hud.caption("BAHLOL KHAN", "Mughal commander. Watch his blade; parry and strike back.", 1.6)
 	hud.objective("Defeat Bahlol Khan.")
 	Audio.play_music("boss_theme")
-	foe("minion", ARENA.y - 4.0, 0.0)
-	foe("minion", ARENA.y - 2.5, 0.0)
-	get_tree().create_timer(14.0, false).timeout.connect(func():
-		if boss.alive():
-			foe("soldier", ARENA.y - 3.0, 0.0)
-			foe("minion", ARENA.x + 2.0, 0.0, 1.0))
+	# a duel: his men stand back and leave the two of them to it
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		if f != boss and f.alive() and f.global_position.x > ARENA.x - 12.0:
+			f.queue_free()
 
 
 func _boss_down() -> void:
@@ -594,8 +597,10 @@ func _physics_process(_d: float) -> void:
 	if cam.target != want:
 		cam.target = want
 	cam.lead = lerpf(cam.lead, 5.5 if riding else 2.2, 0.05)
-	cam.distance = lerpf(cam.distance, 11.5 if riding else 8.6, 0.05)
-	cam.height = lerpf(cam.height, 1.9 if riding else 1.6, 0.05)
-	cam.look_up = lerpf(cam.look_up, 2.3 if riding else 1.75, 0.05)
+	# close on the two fighters in an exchange, wider on the move
+	cam.focus = null if riding or hero.state == Hero3D.S.DEAD else hero._nearest_foe(4.5)
+	cam.distance = lerpf(cam.distance, 11.5 if riding else (6.6 if cam.focus else 8.6), 0.05)
+	cam.height = lerpf(cam.height, 1.9 if riding else 1.5, 0.05)
+	cam.look_up = lerpf(cam.look_up, 2.3 if riding else (1.35 if cam.focus else 1.75), 0.05)
 	if riding and hero.state == Hero3D.S.DEAD:
 		chetak.target_speed = 0.0

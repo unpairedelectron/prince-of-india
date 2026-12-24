@@ -11,6 +11,8 @@ var lead := 1.8
 var look_up := 1.9                    ## height the lens aims at: a low camera, the horizon behind the fighters
 var _shake := 0.0
 var _x := 0.0
+var focus: Node3D                    ## the opponent: the camera frames both men
+var _kick := 0.0
 var _extra := 0.0
 var bounds := Vector2(-INF, INF)     ## camera x limits for the level
 
@@ -26,6 +28,8 @@ func _ready() -> void:
 
 func shake(amount: float) -> void:
 	_shake = maxf(_shake, amount)
+	if amount >= 5.0:
+		_kick = 0.45                 # pushes in on the big blows
 
 
 func _process(delta: float) -> void:
@@ -36,6 +40,8 @@ func _process(delta: float) -> void:
 		fwd = target.global_transform.basis.z      # Chetak's model faces +Z
 	var facing := signf(fwd.x) if absf(fwd.x) > 0.3 else 0.0
 	var want_x := target.global_position.x + facing * lead
+	if focus and is_instance_valid(focus):
+		want_x = (target.global_position.x + focus.global_position.x) * 0.5
 	_x = lerpf(_x, want_x, minf(1.0, 3.0 * delta))
 	_x = clampf(_x, bounds.x, bounds.y)
 	# pull back a little when a crowd is near
@@ -44,7 +50,8 @@ func _process(delta: float) -> void:
 		if f.alive() and absf(f.global_position.x - target.global_position.x) < 7.0:
 			near += 1
 	_extra = lerpf(_extra, clampf((near - 2) * 0.8, 0.0, 3.0), minf(1.0, 1.5 * delta))
-	var d := distance + _extra
+	_kick = move_toward(_kick, 0.0, 1.6 * delta)
+	var d := distance + _extra - _kick
 	var y := target.global_position.y + height + _extra * 0.25
 	var pos := Vector3(_x, y, target.global_position.z + d)
 	if _shake > 0.0:

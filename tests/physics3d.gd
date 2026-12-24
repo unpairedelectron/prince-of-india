@@ -120,7 +120,10 @@ func _ready() -> void:
 		cap.state = Foe3D.S.CHASE
 		if cap.take_hit({"damage": 1.0, "heavy": false, "dir": Vector3.FORWARD, "source": h}) == "guarded":
 			guarded += 1
-	check("Captain sometimes guards light strikes (steel on steel)", guarded > 2 and guarded < 25, "%d / 30" % guarded)
+	check("Captain on guard catches light strikes on his shield", guarded == 30, "%d / 30" % guarded)
+	cap.on_parried()
+	var opened: String = cap.take_hit({"damage": 1.0, "heavy": false, "dir": Vector3.FORWARD, "source": h})
+	check("After a parry a light strike gets through and staggers him", opened == "hit" and cap.state == Foe3D.S.STAGGER, opened)
 	await _clear_foes()
 
 	# 8. chakram cuts a foe and returns
