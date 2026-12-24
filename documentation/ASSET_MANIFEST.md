@@ -9,7 +9,7 @@ In use: Pratap (8 anims), Chetak (4), imperial soldier (4), ally standees, fort 
 
 ## Procedural placeholders still in use
 
-All current art and audio is **PLACEHOLDER** and original: drawn in code or synthesised by script. No third-party assets are used.
+The table directly below describes the ORIGINAL 2D game: placeholder art and audio, drawn in code or synthesised by script. Since 0.4.5 most sound effects are edited recordings from third parties; see `AUDIO_CREDITS.md` (**one source requires credit**). Music is still synthesised.
 
 | Asset | Where | Status | Licence | Final replacement |
 |---|---|---|---|---|
@@ -27,7 +27,9 @@ All current art and audio is **PLACEHOLDER** and original: drawn in code or synt
 | Objects (lamp checkpoints, ladders, gates, hurdles, leaves) | scripts/objects/*.gd | Placeholder | Original | Painted props |
 | UI theme, touch icons | ui_kit.gd, touch_button.gd | Placeholder | Original | Designed UI kit |
 | App icon | assets/ui/icon.png | Placeholder | Original (script-generated) | Designed icon |
-| 29 sound effects (+ bow, arrow volley, splash, branch) | assets/audio/sfx/*.wav | Placeholder (synthesised) | Original | Recorded/licensed foley |
+| Remaining synthesised effects: cannon, collect, dummy, gate, musket, splash, stone, supply, tired, yield | assets/audio/sfx/*.wav | Placeholder (synthesised) | Original | Recorded/licensed foley |
+| All other effects, river and wind | assets/audio/sfx/*.ogg, assets/audio/music/{river,pass_air}.ogg | Edited recordings | See AUDIO_CREDITS.md | Listening pass by a person |
+| Typefaces Rozha One, Mukta 600 | assets/ui/fonts/ | Final | SIL OFL 1.1 (licence files alongside) | - |
 | Music "gogunda_theme", "battle_theme", "ride_theme" (drone + percussion loops), "wind" | assets/audio/music/*.wav | Placeholder (synthesised) | Original | Composed score with Rajasthani instrumentation |
 
 Generator script for audio/icon: tools/make_assets.py

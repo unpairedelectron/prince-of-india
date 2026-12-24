@@ -187,7 +187,7 @@ func _take_off() -> void:
 		_air = true
 		_anim.play("gallop_jump", 0.1, 1.25)
 		_anim.seek(0.25, true)
-		Audio.sfx("jump", 0.1, -4.0)
+		Audio.sfx("horse_jump", 0.05, -3.0)
 
 
 func hurt(amount: float) -> void:
@@ -195,7 +195,7 @@ func hurt(amount: float) -> void:
 	_stun = 0.7
 	speed *= 0.35
 	_anim.play("hit_l" if randf() < 0.5 else "hit_r", 0.08)
-	Audio.sfx("hurt", 0.1, -2.0)
+	Audio.sfx("horse_hurt", 0.05, -2.0)
 	if rider:
 		rider.take_hit({"damage": amount, "dir": Vector3(-dir, 0, 0), "unblockable": true})
 	stumbled.emit()
@@ -227,7 +227,7 @@ func _physics_process(delta: float) -> void:
 	if _air and is_on_floor() and velocity.y <= 0.01:
 		_air = false
 		Combat3D.dust(global_position + Vector3(0.6 * dir, 0.05, 0), 1.4)
-		Audio.sfx("land", 0.1, -2.0)
+		Audio.sfx("hoof_land", 0.05, -4.0)
 		landed.emit()
 	_animate(delta)
 	if trample and rider != null and speed > 6.0:
@@ -264,7 +264,7 @@ func _animate(delta: float) -> void:
 		_hoof_t -= delta
 		if _hoof_t <= 0.0:
 			_hoof_t = _anim.current_animation_length / maxf(0.1, sc) * 0.5
-			Audio.sfx("land", 0.25, -14.0)
+			Audio.sfx("hoof", 0.06, -7.0)
 
 
 ## Chetak's chest knocks men aside. It does not kill them: that is the sword's work.
@@ -293,7 +293,6 @@ func _trample() -> void:
 
 func play_rear() -> void:
 	_anim.play("rear", 0.1, 0.9)
-	Audio.sfx("hurt", 0.1, -6.0)
 
 
 func collapse() -> void:

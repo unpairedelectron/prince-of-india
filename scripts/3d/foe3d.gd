@@ -18,6 +18,8 @@ extends CharacterBody3D
 signal defeated(foe: Foe3D)
 
 signal posture_changed(value: float)
+## The captain has seen the same string before and turns it aside.
+signal read_him
 
 enum S { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, STAGGER, DEAD, GUARD }
 
@@ -65,6 +67,9 @@ var _pressure_t := 0.0
 var _side := 0.0
 var _taken := 0                  ## cuts the captain has taken without answering
 var _answer := 0.7               ## how long he stays behind the shield before striking back
+var _seen_t := 0.0
+var _open := false               ## his blow found only air: he is open until he recovers
+var _seen := 0                   ## how far he has learnt a plain string of cuts (2 = he has read it)
 var _flash_mat: StandardMaterial3D
 var posture := 0.0               ## captain: fills from parries and blows; full = guard broken
 var broken := false
@@ -92,6 +97,7 @@ func _ready() -> void:
 		"captain": hp = 380.0; damage = 15.0; speed = 2.8; telegraph = 0.55; reach = 1.9
 		"archer": hp = 40.0; damage = 10.0; speed = 2.4; telegraph = 0.9; ranged = true; _band = Vector2(6.0, 13.0)
 		"musket": hp = 50.0; damage = 24.0; speed = 2.0; telegraph = 1.3; ranged = true; _band = Vector2(8.0, 16.0)
+	telegraph *= float(Game.difficulty().windup)
 	max_hp = hp
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -403,10 +409,15 @@ func _physics_process(delta: float) -> void:
 				_brake(delta, 20.0)
 			if not _hit_done and _t >= hit_at:
 				_hit_done = true
+				_open = false
+				var before := hero.hp if hero else 0.0
 				if hero and dist < reach + 0.45 and absf(hero.global_position.y - global_position.y) < 1.5 \
 						and (-global_transform.basis.z).angle_to(to.normalized()) < deg_to_rad(70):
 					var dmg: float = (damage if not has_meta("melee") else 6.0) * (c[3] if archetype != "brute" else 1.0)
 					hero.take_hit({"damage": dmg, "dir": to.normalized(), "source": self, "unblockable": _unblockable(), "knock": _unblockable()})
+				if hero and hero.hp >= before and hero.state != Hero3D.S.BLOCK:
+					_seen = 0                    # his blow was avoided: the opening is earned
+					_open = true
 				if state != S.ATTACK:
 					pass                                         # parried: already staggering
 				elif _unblockable():
@@ -447,6 +458,9 @@ func _physics_process(delta: float) -> void:
 	if not is_nan(Hero3D.lane):
 		velocity.z = 0.0
 	_pressure_t -= delta
+	_seen_t -= delta
+	if _seen_t <= 0.0:                    # even he cannot keep it up for ever
+		_seen = 0
 	if _pressure_t <= 0.0:
 		_pressure = 0
 	if archetype == "captain" and state not in [S.STAGGER, S.DEAD] and posture > 0.0:
@@ -588,7 +602,7 @@ func clash(dir: Vector3) -> void:
 	_chain = []
 	velocity.x = dir.x * 4.5
 	velocity.z = dir.z * 4.5
-	if add_posture(10.0):
+	if add_posture(10.0 if _seen < 2 else 3.0):
 		return
 	_stagger = 0.38
 	_go(S.STAGGER)
@@ -616,6 +630,20 @@ func bowl_over(dir: Vector3) -> void:
 		_act("hithead", 0.05, 0.6)
 
 
+## The hero fell: his opponent gets his breath back.
+func rally(part: float) -> void:
+	if state == S.DEAD:
+		return
+	hp = minf(max_hp, hp + max_hp * part)
+	posture = 0.0
+	broken = false
+	_seen = 0
+	_taken = 0
+	_chain = []
+	posture_changed.emit(posture)
+	_go(S.CHASE)
+
+
 func can_be_finished() -> bool:
 	return state == S.STAGGER and archetype != "captain" and (_stagger >= 0.9 or hp <= max_hp * 0.25)
 
@@ -641,6 +669,7 @@ func _drop_prop(d: Vector3) -> void:
 
 func on_parried() -> void:
 	_chain = []
+	_seen = 0
 	if hero:
 		var away := global_position - hero.global_position
 		away.y = 0
@@ -662,8 +691,24 @@ func take_hit(info: Dictionary) -> String:
 		return "ignored"
 	var heavy: bool = info.get("heavy", false)
 	var by_blade: bool = info.get("source") is Hero3D and not info.has("projectile") and (info.source as Hero3D).mount == null
-	var ready := state in [S.CHASE, S.IDLE, S.GUARD] or (archetype == "captain" and state == S.RECOVER)
+	var ready := state in [S.CHASE, S.IDLE, S.GUARD] or (archetype == "captain" and state == S.RECOVER and not _open)
 	var boss := archetype == "captain"
+	if boss and by_blade and _seen >= 2 and not broken:
+		# the same cuts, one after another, beat his guard once. Not twice: until
+		# he is parried or made to miss he swings through them, and turns even
+		# the great cut aside with an answer already on its way.
+		if state == S.TELEGRAPH:
+			return "guarded"
+		if heavy and state in [S.CHASE, S.IDLE, S.GUARD]:
+			_go(S.GUARD)
+			_answer = 0.2
+			_act("block" if _swordsman else "dodge", 0.03, 1.0, 0.04)
+			velocity.x = info.get("dir", Vector3.ZERO).x * 3.0
+			read_him.emit()
+			return "guarded"
+	if boss and by_blade and (state == S.TELEGRAPH or (heavy and state in [S.CHASE, S.IDLE, S.GUARD])):
+		_seen_t = 6.0
+		_seen += 2 if heavy else 1        # beaten to it by swinging first, or through his guard
 	if boss and by_blade and not heavy and _taken >= 3 and state == S.TELEGRAPH:
 		return "guarded"                   # he has had enough: turns the cut aside and swings through
 	if boss and _taken >= 4 and not broken and state == S.STAGGER:
@@ -677,7 +722,8 @@ func take_hit(info: Dictionary) -> String:
 		if boss and _pressure >= 2:        # hammering on the shield only invites the answer
 			_t = held
 			_answer = 0.3
-			add_posture(3.0)
+			if _seen < 2:
+				add_posture(3.0)
 			if broken:
 				return "guarded"
 		_act("block" if _swordsman else "dodge", 0.03, 1.0, 0.04)
@@ -760,6 +806,7 @@ func _die(info: Dictionary) -> void:
 			_act("death", 0.05, 1.5)
 	if _prop:
 		_drop_prop(d)
+	Audio.sfx("fall", 0.05, -2.0)
 	defeated.emit(self)
 	if quiet:                      # 2.5D chapters: no coins, no counters
 		var tq := create_tween()

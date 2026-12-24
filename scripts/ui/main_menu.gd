@@ -1,12 +1,13 @@
 extends Control
-## Main menu: title, hero artwork, Continue / Play (hero select -> level
-## select) / Settings / Historical Gallery / Credits.
+## Main menu over a live view of the pass: Play, Chapters, Historical Codex,
+## Settings, Credits.
 
 const GALLERY := [
 	["Maharana Pratap", "HISTORICAL RECORD", "Pratap Singh (1540-1597) of the Sisodia dynasty became Maharana of Mewar in 1572. He is remembered for resisting incorporation into the Mughal empire under Akbar for the rest of his life."],
 	["Kumbhalgarh", "HISTORICAL RECORD", "A 15th-century hill fort of Mewar in the Aravalli range, built under Rana Kumbha. Part of the UNESCO World Heritage property 'Hill Forts of Rajasthan' (2013). Traditionally associated with Pratap's birth."],
 	["Haldighati", "HISTORICAL RECORD", "A mountain pass whose yellowish soil gives it its name. On 18 June 1576 Mewar's forces fought the Mughal army commanded by Raja Man Singh of Amber here. The battle did not end the conflict."],
 	["Chetak", "TRADITIONAL ACCOUNT", "Pratap's horse. Tradition holds that the wounded Chetak carried him to safety after Haldighati and died soon after. The story is widely told; not every detail is documented."],
+	["Bahlol Khan", "TRADITIONAL ACCOUNT", "Popular tradition tells of Pratap cutting down the Mughal commander Bahlol Khan with a single stroke. Retellings disagree on whether it happened at Haldighati or at Dewair in 1582. The duel in this game, and how it is fought, is invented."],
 	["Dewair", "HISTORICAL RECORD", "Site of a 1582 campaign associated with the revival of Mewar's fortunes. Pratap later ruled from Chavand and died in 1597."],
 	["Chhatrapati Shivaji Maharaj", "HISTORICAL RECORD", "Shivaji Bhonsle (1630-1680) built an independent Maratha kingdom in the Sahyadri mountains from a chain of hill forts, and was crowned Chhatrapati at Raigad in 1674. He is remembered for his forts, his navy and his administration."],
 	["Ganimi Kava", "HISTORICAL RECORD", "The Maratha way of war: speed, surprise, knowledge of the hills, and refusing battle on the enemy's terms."],
@@ -15,7 +16,7 @@ const GALLERY := [
 	["The Doctrine of Lapse", "HISTORICAL RECORD", "A Company policy under which a princely state was annexed if its ruler died without a natural heir. Adopted heirs, like Jhansi's Damodar Rao, were not recognised."],
 	["Lachit Borphukan", "HISTORICAL RECORD", "Commander of the Ahom kingdom of Assam (1622-1672). He recovered Guwahati in 1667 and defeated a much larger Mughal force on the Brahmaputra at Saraighat in 1671."],
 	["The Ahom kingdom", "HISTORICAL RECORD", "A kingdom in the Brahmaputra valley that lasted nearly six hundred years (1228-1826) and repeatedly turned back invasions from the west."],
-	["About this game", "GAMEPLAY - FICTIONAL", "Level layouts, traps, ordinary soldiers and every boss are invented. These were wars between kingdoms and empires, with people of many communities on every side; no opponent in the game stands for a faith or a people."],
+	["About this game", "GAMEPLAY - FICTIONAL", "Level layouts, traps, ordinary soldiers and the way every duel is fought are invented. These were wars between kingdoms and empires, with people of many communities on every side; no opponent in the game stands for a faith or a people."],
 ]
 
 var _menu: VBoxContainer
@@ -76,44 +77,47 @@ func _on_chapters() -> void:
 func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var art := _MenuArt.new()
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(art)
+	add_child(MenuStage.new())
+	var veil := _Veil.new()
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(veil)
 	var title := VBoxContainer.new()
-	title.position = Vector2(60, 34)
-	title.add_theme_constant_override("separation", -4)
+	title.position = Vector2(64, 30)
+	title.add_theme_constant_override("separation", -14)
 	add_child(title)
-	title.add_child(UiKit.label(Campaigns.GAME_TITLE, 96, Game.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT))
-	title.add_child(UiKit.label(Campaigns.GAME_SUBTITLE, 30, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
-	title.add_child(UiKit.label(Campaigns.GAME_TAGLINE, 20, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
+	title.add_child(UiKit.label(Campaigns.GAME_TITLE, 104, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
+	title.add_child(UiKit.label("Legends Who Never Bowed", 32, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
 	for l in title.get_children():
-		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.75))
-		l.add_theme_constant_override("shadow_offset_x", 3)
+		l.add_theme_color_override("font_shadow_color", Color(0.12, 0.04, 0.06, 0.6))
+		l.add_theme_constant_override("shadow_offset_x", 2)
 		l.add_theme_constant_override("shadow_offset_y", 3)
 	_menu = VBoxContainer.new()
-	_menu.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	_menu.position = Vector2(-400, -190)
 	_menu.add_theme_constant_override("separation", 12)
 	add_child(_menu)
-	# One game: the 2.5D campaign. (The old 2D levels and the free-roam 3D
-	# preview are no longer offered; their code stays until it is removed.)
-	_continue_btn = UiKit.button("Play: Haldighati", _play_haldighati)
+	# One game: the 2.5D campaign. (The old 2D levels, the daily rewards and the
+	# armoury belong to the earlier game and change nothing here, so they are not
+	# offered; their code stays until it is removed.)
+	_continue_btn = UiKit.button("Play", _play_haldighati, 330)
 	_menu.add_child(_continue_btn)
-	_menu.add_child(UiKit.button("Chapters", _on_chapters))
+	_menu.add_child(UiKit.button("Chapters", _on_chapters, 330))
+	_menu.add_child(UiKit.button("Historical Codex", _on_gallery, 330))
+	_menu.add_child(UiKit.button("Settings", _on_settings, 330))
+	_menu.add_child(UiKit.button("Credits", _on_credits, 330))
 	Meta.check_in()
-	var n := Meta.unclaimed_count()
-	_menu.add_child(UiKit.button("Daily Rewards" + ("  (%d)" % n if n > 0 else ""), _on_daily))
-	_menu.add_child(UiKit.button("Armoury", _on_armoury))
-	_menu.add_child(UiKit.button("Settings", _on_settings))
-	_menu.add_child(UiKit.button("Historical Gallery", _on_gallery))
-	_menu.add_child(UiKit.button("Credits", _on_credits))
 	if OS.is_debug_build() or OS.has_feature("web"):   # test builds only: straight to the duel
-		_menu.add_child(UiKit.button("TEST: Duel", func():
+		_menu.add_child(UiKit.button("Test: the duel", func():
 			Haldighati.start_at = "duel"
-			_play_haldighati()))
+			_play_haldighati(), 330))
 	(_menu.get_child(0) as Button).grab_focus()
-	var note := UiKit.label("Development build - placeholder art & audio", 14, Color(0.9, 0.85, 0.75, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
+	var edge := UiKit.safe_margins(get_viewport()) if OS.has_feature("mobile") else {"left": 0.0, "right": 0.0}
+	title.position.x += edge.left
+	_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_menu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_menu.offset_right = -64.0 - edge.right
+	_menu.offset_left = _menu.offset_right - 330.0
+	var note := UiKit.label("Test build " + str(ProjectSettings.get_setting("application/config/version")), 14, Color(0.9, 0.85, 0.75, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
 	note.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	note.position = Vector2(20, -34)
 	add_child(note)
@@ -130,10 +134,6 @@ func _ready() -> void:
 		CrashGuard.set_meta("told", true)
 		_greeted = true
 		_crash_notice.call_deferred()
-	# first visit today: show the daily reward straight away
-	if not _greeted and Meta._ensure().claimed_login != Meta.today() and not OS.has_environment("AJEYA_NO_GREET"):
-		_greeted = true
-		_on_daily.call_deferred()
 
 
 func _modal(content: Control) -> void:
@@ -391,7 +391,7 @@ func _on_gallery() -> void:
 	p.custom_minimum_size = Vector2(900, 560)
 	var v := VBoxContainer.new()
 	p.add_child(v)
-	v.add_child(UiKit.label("Historical Gallery", 32, Game.C_GOLD))
+	v.add_child(UiKit.label("Historical Codex", 32, Game.C_GOLD))
 	var sc := ScrollContainer.new()
 	sc.custom_minimum_size = Vector2(860, 420)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -407,7 +407,6 @@ func _on_gallery() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size.x = 820
 		list.add_child(b)
-	v.add_child(UiKit.label("Sources: documentation/HISTORICAL_REFERENCES.md", 14, Color(0.8, 0.75, 0.65)))
 	v.add_child(UiKit.button("Close", _close_overlay))
 	_modal(p)
 
@@ -419,52 +418,20 @@ func _on_credits() -> void:
 	p.add_child(v)
 	v.add_child(UiKit.label("Credits", 32, Game.C_GOLD))
 	for line in ["Design & development: the %s team" % Campaigns.GAME_TITLE, "Engine: Godot Engine 4 (MIT licence)",
-			"Art & audio: Mewar 2D asset pack + original procedural placeholders",
-			"3D characters: MakeHuman (CC0) assets, built with MPFB2",
+			"Sound effects: Oculus Audio Pack 1, (c) 2015 Oculus VR, LLC, used under CC BY 4.0, edited and mixed", "More recordings (CC0): Fenodyrie, PixelsphereStudios, saturdaysoundguy, Ali_6868, cyoung510, sazanami12, Kenney, OpenGameArt", "Music: original, synthesised", "Typefaces: Rozha One and Mukta (SIL Open Font License)",
+			"3D characters: MakeHuman (CC0), built with MPFB2. Horse: Quaternius (CC0)",
 			"Motion capture: mocap.cs.cmu.edu (CMU Graphics Lab, NSF EIA-0196217)", "Levels, traps, soldiers and bosses are fictional and labelled in-game.",
-			"Historical framing: see Historical Gallery"]:
-		v.add_child(UiKit.label(line, 20))
+			"Historical framing: see the Historical Codex"]:
+		v.add_child(UiKit.label(line, 18))
 	v.add_child(UiKit.button("Close", _close_overlay))
 	_modal(p)
 
 
-class _MenuArt extends Control:
-	var _bg: Texture2D
-	var _figures: Array = []
-
-	func _ready() -> void:
-		_bg = MewarAssets.background("kumbhalgarh_parallax")
-		var chetak := HorseSprite.new()
-		chetak.scale = Vector2(2.0, 2.0)
-		add_child(chetak)
-		chetak.play("idle")
-		chetak.head_look = 1.0
-		_figures.append([chetak, 0.1])
-		var i := 0
-		for h in Campaigns.HERO_ORDER:
-			var rig := HeroPortrait.make_rig(h)
-			rig.scale = Vector2(2.3, 2.3)
-			add_child(rig)
-			rig.play("idle")
-			if not Game.is_hero_unlocked(h):
-				rig.modulate = Color(0.08, 0.07, 0.1, 0.9)
-			_figures.append([rig, 0.24 + i * 0.105])
-			i += 1
-		resized.connect(_place)
-		_place()
-
-	func _place() -> void:
-		var s := size if size.x > 0 else Vector2(1280, 720)
-		for f in _figures:
-			(f[0] as Node2D).position = Vector2(s.x * f[1], s.y * 0.86)
-
+## Dusk gathers at the edges, so the words on both sides can be read.
+class _Veil extends Control:
 	func _draw() -> void:
-		var s := size
-		if _bg:
-			var k := maxf(s.x / _bg.get_width(), s.y / _bg.get_height())
-			draw_texture_rect(_bg, Rect2(Vector2(s.x - _bg.get_width() * k, s.y - _bg.get_height() * k) * 0.5, Vector2(_bg.get_width(), _bg.get_height()) * k), false)
-		else:
-			draw_rect(Rect2(Vector2.ZERO, s), Color("e9b979"))
-		draw_rect(Rect2(Vector2.ZERO, s), Color(0.1, 0.05, 0.12, 0.28))
-		draw_rect(Rect2(0, s.y * 0.86, s.x, s.y * 0.14), Color("8a6440"))
-		draw_rect(Rect2(0, s.y * 0.86, s.x, 6), Color("c89a5c"))
+		var c := Color(0.10, 0.04, 0.09)
+		var w := size.x
+		var h := size.y
+		draw_polygon([Vector2(w * 0.52, 0), Vector2(w, 0), Vector2(w, h), Vector2(w * 0.52, h)], [Color(c, 0.0), Color(c, 0.72), Color(c, 0.72), Color(c, 0.0)])
+		draw_polygon([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * 0.42), Vector2(0, h * 0.42)], [Color(c, 0.5), Color(c, 0.3), Color(c, 0.0), Color(c, 0.0)])

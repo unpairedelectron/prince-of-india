@@ -41,12 +41,12 @@ func _ready() -> void:
 	dh.add_child(dopt)
 	v.add_child(dh)
 	v.add_child(note)
-	v.add_child(UiKit.label("Takes effect from the next checkpoint or level.", 14, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_LEFT))
+	v.add_child(UiKit.label("Enemy speed changes from the next fight or level.", 14, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_LEFT))
 	var eh := HBoxContainer.new()
-	eh.add_child(UiKit.label("Visual effects", 22, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
+	eh.add_child(UiKit.label("Smooth edges", 22, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
 	var eopt := OptionButton.new()
-	eopt.add_item("High (lights, bloom)")
-	eopt.add_item("Low (older phones)")
+	eopt.add_item("On (cleaner picture)")
+	eopt.add_item("Off (faster)")
 	eopt.selected = 0 if Game.settings.get("effects", "high") == "high" else 1
 	eopt.item_selected.connect(func(i): Game.set_setting("effects", ["high", "low"][i]))
 	eopt.size_flags_horizontal = Control.SIZE_EXPAND_FILL

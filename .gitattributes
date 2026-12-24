@@ -2,3 +2,5 @@
 *.png binary
 *.jpg binary
 *.wav binary
+*.ogg binary
+*.woff2 binary

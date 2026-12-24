@@ -26,6 +26,11 @@ How the game uses history: every story card and gallery entry carries one of thr
 | Chetak Samadhi at Balicha near Haldighati; protected by ASI (monument of national importance, 2003) | Historical | ASI Jaipur Circle: https://asijaipurcircle.nic.in/ (Balicha - Chetak Samadhi). The memorial shown in game is a generic design, not a reconstruction. |
 | Dewair 1582 (teaser only) | Historical | Mission 4 is not built yet. |
 
+## Bahlol Khan (the duel in the 2.5D chapter)
+| Claim in game | Label | Notes / sources |
+|---|---|---|
+| Pratap cut down the Mughal commander Bahlol Khan with one stroke | **Traditional account** | Popular retellings only; no contemporary chronicle found. Some place it at Haldighati, others at Dewair (1582). Find an academic source before release. |
+
 ## Fictional content (labelled in game)
 - Training ground, straw targets, sparring partners, wall course, approach course, final "simulated encounter".
 - Chronicle Leaves (collectibles): game items, not artefacts.

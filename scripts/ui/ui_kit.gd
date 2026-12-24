@@ -3,31 +3,34 @@ extends RefCounted
 ## Shared look: subtle Mewar-inspired palette (indigo panels, gold trim, sandstone text).
 
 static var _theme: Theme
+const HEAD := preload("res://assets/ui/fonts/rozha_one.woff2")
+const BODY := preload("res://assets/ui/fonts/mukta_600.woff2")
 
 
 static func theme() -> Theme:
 	if _theme:
 		return _theme
 	var t := Theme.new()
+	t.default_font = BODY
 	t.default_font_size = 22
 	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color(0.11, 0.1, 0.22, 0.92)
-	panel.border_color = Game.C_GOLD
-	panel.set_border_width_all(2)
-	panel.set_corner_radius_all(10)
+	panel.bg_color = Color(0.075, 0.065, 0.15, 0.95)
+	panel.border_color = Color(Game.C_GOLD, 0.55)
+	panel.set_border_width_all(1)
+	panel.set_corner_radius_all(3)
 	panel.set_content_margin_all(22)
 	t.set_stylebox("panel", "PanelContainer", panel)
 	t.set_stylebox("panel", "Panel", panel)
 	var b := StyleBoxFlat.new()
-	b.bg_color = Color(0.24, 0.16, 0.12, 0.95)
-	b.border_color = Game.C_GOLD.darkened(0.2)
-	b.set_border_width_all(2)
-	b.set_corner_radius_all(8)
+	b.bg_color = Color(0.11, 0.085, 0.17, 0.86)
+	b.border_color = Color(Game.C_GOLD, 0.6)
+	b.set_border_width_all(1)
+	b.set_corner_radius_all(3)
 	b.set_content_margin_all(12)
 	b.content_margin_left = 26
 	b.content_margin_right = 26
 	var bh := b.duplicate()
-	bh.bg_color = Color(0.45, 0.25, 0.1, 0.98)
+	bh.bg_color = Color(0.46, 0.12, 0.09, 0.96)
 	bh.border_color = Game.C_GOLD
 	var bp := b.duplicate()
 	bp.bg_color = Game.C_SAFFRON.darkened(0.3)
@@ -81,6 +84,8 @@ static func label(text: String, size := 22, color := Color("f3e3c0"), align := H
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
+	if size >= 30:
+		l.add_theme_font_override("font", HEAD)
 	l.add_theme_color_override("font_color", color)
 	l.horizontal_alignment = align
 	return l

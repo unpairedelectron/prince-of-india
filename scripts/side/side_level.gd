@@ -44,6 +44,7 @@ func _ready() -> void:
 	hero.rotation.y = -PI * 0.5
 	hero.died.connect(_on_hero_died)
 	hud.bind(hero)
+	Game.apply_smoothing()
 	cam = SideCamera.new()
 	cam.target = hero
 	add_child(cam)
@@ -51,6 +52,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	Audio.near_river(0.0)
 	Hero3D.lane = NAN
 	Engine.time_scale = 1.0
 

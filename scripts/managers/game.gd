@@ -146,8 +146,14 @@ func touch_controls_enabled() -> bool:
 	return DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
 
 
+## "Smooth edges": multisampling. Off by default on phones.
+func apply_smoothing() -> void:
+	get_viewport().msaa_3d = Viewport.MSAA_4X if settings.get("effects", "high") == "high" else Viewport.MSAA_DISABLED
+
+
 func set_setting(key: String, value) -> void:
 	settings[key] = value
+	apply_smoothing()
 	Audio.apply_volumes()
 	settings_changed.emit()
 	save_game()

@@ -65,6 +65,7 @@ var contacts_steel := 0            ## ... that met a guard or a blade
 var near_misses := 0               ## swings given to the player by reach alone
 var cloak: ShaderMaterial          ## streams with speed (set by the 2.5D levels)
 var _stream := 0.0
+var _stride := 0
 
 
 func _ready() -> void:
@@ -322,6 +323,11 @@ func _st_move(delta: float) -> void:
 		_play("walk", 0.2, maxf(0.6, hs / WALK))
 	else:
 		_play(_clip("guard", "idle") if _nearest_foe(8.0) else "idle", 0.25)
+	if is_on_floor() and hs > 0.8:          # a footfall each half of the stride
+		var half := int(_anim.current_animation_position / maxf(0.01, _anim.current_animation_length) * 2.0)
+		if half != _stride:
+			_stride = half
+			Audio.sfx("step", 0.06, -4.0 if hs > 3.5 else -9.0)
 	if _buffered("jump") and is_on_floor():
 		velocity.y = JUMP
 		_play(_clip("air", "jump"), 0.12)
@@ -753,7 +759,7 @@ func take_hit(info: Dictionary) -> String:
 			velocity.z = -from_dir.normalized().z * 1.5
 			return "blocked"
 	Audio.sfx("hurt", 0.1, -3.0)
-	hp = maxf(0.0, hp - float(info.get("damage", 10.0)))
+	hp = maxf(0.0, hp - float(info.get("damage", 10.0)) * float(Game.difficulty().damage))
 	health_changed.emit(hp, MAX_HP)
 	_iframes = 0.6
 	if hp <= 0.0:

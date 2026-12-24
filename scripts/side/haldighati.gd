@@ -64,7 +64,17 @@ func _water() -> void:
 	w.mesh = pm
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://shaders/river.gdshader")
-	m.set_shader_parameter("ripple", preload("res://assets/env/ground_n.jpg"))
+	var n := FastNoiseLite.new()
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.022
+	n.fractal_octaves = 3
+	var tex := NoiseTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.seamless = true
+	tex.generate_mipmaps = true
+	tex.noise = n
+	m.set_shader_parameter("ripple", tex)
 	w.material_override = m
 	w.position = Vector3((STREAM.x + STREAM.y) * 0.5, -6.6, -56)
 	add_child(w)
@@ -143,6 +153,9 @@ func _scenery() -> void:
 				scenery.add(rock, Vector3(side + into * (0.1 + tier * 0.35), foot, zz),
 					Vector3(s * 0.9, s * 1.25, s), randf() * TAU)
 			z += 2.3
+		for k in 9:                                    # close to the eye the bare earth would show
+			var s := randf_range(1.7, 2.3)
+			scenery.add("rock%d" % (randi() % 6), Vector3(side + into * 0.2, gy(side - into, 7.0) - 2.3 - (k % 3) * 1.0 - (k / 3) * 2.2, 3.6 + (k % 3) * 2.6), Vector3(s * 0.8, s * 1.2, s * 1.2), randf() * TAU)
 	for k in 5:                                        # and it bends out of sight in the hills
 		scenery.add("rock%d" % (randi() % 6), Vector3(lerpf(STREAM.x, STREAM.y, k / 4.0), -3.5, -53.0 - (k % 2) * 3.0), Vector3.ONE * randf_range(4.5, 6.0), randf() * TAU)
 	scenery.flush()
@@ -153,6 +166,7 @@ func _scenery() -> void:
 		banner(Vector3(bx, gy(bx, -4.6), -4.6), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58))
 	for tx in [136.0, 146.0, 296.0, 468.0, 478.0]:
 		_tent(Vector3(tx, gy(tx, -13.0), -13.0))
+	randomize()                      # the seed was for the scenery only: no two fights alike
 
 
 ## A campaign tent: ivory cotton with a red valance.
@@ -281,10 +295,15 @@ func _act2() -> void:
 	checkpoint(335.0, 0.0)
 	checkpoint(398.0, 0.0)
 	boss = foe("captain", 438.0, 0.0, -1.0, "Bahlol Khan")
-	boss.max_hp = 320.0
-	boss.hp = 320.0
+	boss.max_hp = 380.0
+	boss.hp = 380.0
 	boss.damage = 12.0
 	boss.defeated.connect(func(_f): _boss_down())
+	boss.read_him.connect(func():
+		var now := Time.get_ticks_msec()
+		if now - _hint_ms > 12000:
+			_hint_ms = now
+			hud.toast("He has read that. Block or dodge first, then strike.", 2.8))
 	trigger(ARENA.x + 6.0, _boss_start)
 
 
@@ -463,6 +482,8 @@ func _saddle() -> void:
 
 
 var _called := false
+var _hint_ms := -20000
+var _falls := 0
 var _saddle_wait := 0.0
 
 
@@ -528,6 +549,9 @@ func _ending() -> void:
 
 
 func on_respawn() -> void:
+	if _phase == "boss" and is_instance_valid(boss):
+		boss.rally(0.2 if _falls < 3 else 0.0)   # after three falls he no longer recovers
+		_falls += 1
 	if _phase == "escape" or _phase == "leap":
 		_leapt = false
 		_leap_queued = false
@@ -574,6 +598,7 @@ func _debug_skip(to: String) -> void:
 
 
 func start() -> void:
+	Audio.play_ambience("pass_air")
 	var skip := start_at if start_at != "" else OS.get_environment("SIDE_START")
 	start_at = ""
 	if skip != "":
@@ -612,6 +637,7 @@ func start() -> void:
 func _physics_process(_d: float) -> void:
 	if cam == null or chetak == null:
 		return
+	Audio.near_river(clampf(1.0 - absf(cam.global_position.x - (STREAM.x + STREAM.y) * 0.5) / 60.0, 0.0, 1.0))
 	var riding := hero.mount == chetak
 	var want: Node3D = chetak if riding else hero
 	if cam.target != want:

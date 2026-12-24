@@ -42,7 +42,8 @@ func _ready() -> void:
 	add_child(_root)
 	# vitals
 	var tl := VBoxContainer.new()
-	tl.position = Vector2(28, 20)
+	var edge := UiKit.safe_margins(get_viewport()) if OS.has_feature("mobile") else {"left": 0.0, "right": 0.0}
+	tl.position = Vector2(28 + edge.left, 20)
 	tl.add_theme_constant_override("separation", 4)
 	_root.add_child(tl)
 	_hp = UiKit.bar(Color("c0392b"), 300, 20)
@@ -64,6 +65,7 @@ func _ready() -> void:
 	_obj.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	_root.add_child(_obj)
 	_toast = UiKit.label("", 32, C_TITLE)
+	_toast.add_theme_font_override("font", UiKit.BODY)      # plain letters: read at a glance
 	_toast.set_anchors_preset(Control.PRESET_CENTER)
 	_toast.position = Vector2(-350, -262)
 	_toast.custom_minimum_size = Vector2(700, 0)
@@ -82,6 +84,7 @@ func _ready() -> void:
 	_boss_box.add_child(_boss_bar)
 	_root.add_child(_boss_box)
 	_prompt = UiKit.label("", 40, Color(1, 0.95, 0.8))
+	_prompt.add_theme_font_override("font", UiKit.BODY)
 	_prompt.set_anchors_preset(Control.PRESET_CENTER)
 	_prompt.position = Vector2(-300, -215)
 	_prompt.custom_minimum_size = Vector2(600, 0)
@@ -130,6 +133,8 @@ func _ready() -> void:
 	_root.add_child(_pause_btn)
 	if Game.touch_controls_enabled():
 		_build_touch()
+	Game.settings_changed.connect(_relayout)
+	get_viewport().size_changed.connect(_relayout)      # full screen, or a folded phone opened
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0, 1)
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -138,10 +143,36 @@ func _ready() -> void:
 	create_tween().tween_property(fade, "color:a", 0.0, 1.2)
 
 
+## New size or opacity from the settings: lay the buttons out again.
+func _relayout() -> void:
+	if _btn.is_empty():
+		return
+	for b in _btn.values():
+		b.get_parent().remove_child(b)
+		b.queue_free()
+	_btn.clear()
+	_build_touch()
+	set_riding(riding)
+	var h := _horse
+	_horse = "-"
+	horse_button(h)
+	_glow = -1.0
+
+
+var _glow := -1.0
+var _pads: Node2D
+
+
 func _build_touch() -> void:
+	if _pads == null:                     # beneath everything else: never on top of a panel or the fade
+		_pads = Node2D.new()
+		_root.add_child(_pads)
+		_root.move_child(_pads, 0)
 	var vs := get_viewport().get_visible_rect().size
-	var bl := Vector2(30, vs.y - 30)
-	var br := Vector2(vs.x - 30, vs.y - 30)
+	var edge := UiKit.safe_margins(get_viewport()) if OS.has_feature("mobile") else {"left": 0.0, "right": 0.0}
+	var bl := Vector2(30 + edge.left, vs.y - 30)
+	var br := Vector2(vs.x - 30 - edge.right, vs.y - 30)
+	var k: float = Game.settings.button_scale
 	var specs := [
 		["left", "left", "move_left", bl + Vector2(95, -110), 70],
 		["right", "right", "move_right", bl + Vector2(265, -110), 70],
@@ -154,9 +185,10 @@ func _build_touch() -> void:
 	]
 	for s in specs:
 		var b := TouchButton.new()
-		add_child(b)
-		b.configure(s[4], s[1], s[2], s[0] in ["left", "right"])
-		b.position = s[3]
+		_pads.add_child(b)
+		b.configure(s[4] * k, s[1], s[2], s[0] in ["left", "right"])
+		var corner := bl if s[0] in ["left", "right"] else br
+		b.position = corner + (s[3] - corner) * k
 		_btn[s[0]] = b
 	_show_buttons(true)
 
@@ -297,6 +329,17 @@ func _pause() -> void:
 		bg.queue_free()
 		c.queue_free()
 	v.add_child(UiKit.button("Resume", close))
+	v.add_child(UiKit.button("Settings", func():
+		c.visible = false
+		var sp := SettingsPanel.new()
+		var sc := CenterContainer.new()
+		sc.process_mode = Node.PROCESS_MODE_ALWAYS
+		sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sc.add_child(sp)
+		_root.add_child(sc)
+		sp.closed.connect(func():
+			sc.queue_free()
+			c.visible = true)))
 	v.add_child(UiKit.button("Restart level", func():
 		get_tree().paused = false
 		get_tree().reload_current_scene()))
@@ -318,6 +361,12 @@ func _process(delta: float) -> void:
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t / 0.5, 0.0, 1.0)
+	# the special button is dim until courage is full, then it lights up
+	if _btn.has("special"):
+		var g := 1.0 if _veer.value >= _veer.max_value - 0.5 else 0.38
+		if g != _glow:
+			_glow = g
+			_btn["special"].modulate = Color(1.25, 1.1, 0.8) if g >= 1.0 else Color(1, 1, 1, g)
 	if _boss_box.visible and _boss:
 		_boss_bar.value = maxf(0.0, _boss.hp)
 		if not _boss.alive():

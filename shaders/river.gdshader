@@ -1,17 +1,23 @@
 shader_type spatial;
-// River in the gorge: two scrolling ripples tilt a reflection of the dusk sky.
+// River in the gorge: long ripples drawn out along the current tilt a
+// reflection of the dusk sky; white water where it meets the rocks.
 render_mode unshaded, shadows_disabled, fog_disabled;
 
-uniform sampler2D ripple : hint_normal, filter_linear_mipmap, repeat_enable;
-uniform vec3 deep : source_color = vec3(0.13, 0.22, 0.27);
-uniform vec3 sky : source_color = vec3(0.93, 0.72, 0.52);
-uniform vec3 foam : source_color = vec3(0.98, 0.90, 0.78);
+uniform sampler2D ripple : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform vec3 deep : source_color = vec3(0.10, 0.19, 0.23);
+uniform vec3 sky : source_color = vec3(0.86, 0.66, 0.50);
+uniform vec3 foam : source_color = vec3(0.95, 0.89, 0.80);
 
 void fragment() {
-	vec2 n = texture(ripple, UV * vec2(3.0, 14.0) + vec2(0.0, TIME * 0.10)).rg + texture(ripple, UV * vec2(5.0, 23.0) + vec2(0.3, TIME * 0.17)).rg - 1.0;
-	float f = clamp(0.36 + n.x * 0.9 + n.y * 0.7 + 0.30 * (1.0 - UV.y), 0.0, 1.0);
-	vec3 c = mix(deep, sky, f * 0.8);
-	c = mix(c, foam, smoothstep(0.86, 1.0, f + n.x * 0.35) * 0.7);
-	float edge = smoothstep(0.10, 0.0, min(UV.x, 1.0 - UV.x));
-	ALBEDO = mix(c, foam, edge * 0.45);
+	// UV.x across the stream, UV.y along it
+	float a = texture(ripple, UV * vec2(2.6, 11.0) + vec2(0.0, TIME * 0.11)).r;
+	float b = texture(ripple, UV * vec2(5.5, 21.0) + vec2(0.37, TIME * 0.19)).r;
+	float w = (a + b) * 0.5;
+	float glow = smoothstep(0.36, 0.70, w);                 // crests catch the sky
+	vec3 c = mix(deep, sky, 0.20 + glow * 0.20 + 0.30 * (1.0 - UV.y));
+	float side = min(UV.x, 1.0 - UV.x);
+	float bank = smoothstep(0.30, 0.14, side + (a - 0.5) * 0.22);   // broken line of white water
+	float fleck = smoothstep(0.64, 0.74, b * 0.65 + a * 0.35);
+	c = mix(c, foam, clamp(bank * smoothstep(0.42, 0.62, b) * 0.5 + fleck * 0.28, 0.0, 1.0));
+	ALBEDO = c;
 }
