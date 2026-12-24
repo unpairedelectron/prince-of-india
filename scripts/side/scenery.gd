@@ -30,7 +30,7 @@ static func material(kind: String, tint := Color.WHITE) -> ShaderMaterial:
 	match kind:
 		"foliage", "grass":
 			# grass is everywhere and thin: lit by the corner, no shadow falls on it (a third of the hills' frame)
-			m.shader = preload("res://shaders/foliage.gdshader") if kind == "foliage" else preload("res://shaders/foliage_wet.gdshader")
+			m.shader = preload("res://shaders/foliage_wet.gdshader")
 			m.set_shader_parameter("tex", preload("res://assets/env/props/foliage.png"))
 			m.set_shader_parameter("sway", 0.012 if kind == "foliage" else 0.09)
 			m.set_shader_parameter("root", 1.2 if kind == "foliage" else 0.05)
@@ -83,7 +83,7 @@ static func _load(prop: String) -> Array:
 			kind = ("leaf" if teak else "cane") if String(mi.name).contains("leaves") else ("bark" if teak else "culm")
 		elif prop.begins_with("dhok") or prop.begins_with("neem"):
 			kind = "foliage" if String(mi.name).contains("leaves") else "bark"
-		elif prop.begins_with("wreck") or prop.begins_with("drape") or prop.begins_with("mantlet") or prop.begins_with("ladder9"):
+		elif prop.begins_with("wreck") or prop.begins_with("drape") or prop.begins_with("mantlet") or prop.begins_with("ladder9") or prop.begins_with("chhatra"):
 			kind = "wreck_" + String(mi.name).get_slice("_", 0)
 		elif prop.begins_with("crag"):
 			kind = "cliff"

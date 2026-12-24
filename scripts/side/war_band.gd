@@ -28,6 +28,7 @@ var limit := INF                 ## they go no farther than this along the lane
 var edge := -INF                 ## nor back beyond this (a gorge, a shut gate)
 var narrow := Vector2(INF, INF)  ## between these x the rocks leave no room behind the lane
 var helped := 0
+var help_every := HELP_EVERY      ## longer when they have their own hands full
 var _rivals: Array = []          ## [x, z, model, Warrior or null, done]
 var _pairs: Array = []           ## [x, z, enemy, blows, spawned, Clash or null]
 var _help_t := 2.0
@@ -240,7 +241,7 @@ func _help(delta: float, hx: float) -> void:
 			c = _nearest_free(f.global_position.x)
 		if c == null:
 			return
-		_help_t = HELP_EVERY
+		_help_t = help_every
 		_take_on(c, f, hx)
 		return
 

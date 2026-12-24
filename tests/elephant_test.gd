@@ -162,6 +162,18 @@ func _after() -> void:
 	check("his sword is back in his hand", lv.hero._model.find_children("*_tegha_*", "MeshInstance3D", true, false)[0].visible and lv.hero._ride.spear == 0.0)
 	var e := lv.elephant
 	check("the elephant turns and goes", await until(func(): return not is_instance_valid(e) or e.leaving, 300))
+	# then the last stand: ring_test looks at it closely, here it is only gone through
+	check("they close in on him", await until(func(): return lv._phase == "ring" and lv.ring != null and lv.ring.fighting, 1800))
+	check("whole, for the last stand", lv.hero.mount == null and lv.hero.hp == lv.hero.MAX_HP)
+	for i in 9000:
+		lv.hero.hp = lv.hero.MAX_HP
+		for f in get_tree().get_nodes_in_group("foe3d"):
+			if f.alive() and f.get_meta("age", 0) > 40:
+				f.take_hit({"damage": 200.0, "dir": Vector3(1, 0, 0)})
+			f.set_meta("age", f.get_meta("age", 0) + 1)
+		await get_tree().physics_frame
+		if lv._phase == "escape":
+			break
 	check("the way out is open", await until(func(): return lv._phase == "escape" and lv.hero.input_enabled, 900))
 	check("the elephant is off the lane", not is_instance_valid(e) or e.z < -4.0, "gone" if not is_instance_valid(e) else "z %.1f" % e.z)
 	check("he is still in the saddle, and whole", lv.hero.mount == lv.chetak and lv.hero.hp == lv.hero.MAX_HP)

@@ -272,3 +272,20 @@ https://military-history.fandom.com/wiki/Battle_of_Haldighati , https://www.wiki
 https://qalam.global/en/articles/cetak-ru , https://madrascourier.com/insight/chetak-a-partner-in-life-death/ ,
 https://www.theweek.in/news/defence/2026/06/18/the-story-of-indian-warfare-june-18-1576-the-pass-of-blood-the-battle-of-haldighati.html ,
 https://en.wikipedia.org/wiki/Ramprasad_(elephant)
+
+## Jhala Man and the royal umbrella (0.11.0)
+Search extracts only, on 24 December 2026; no page and no chronicle was opened. The extracts are popular or encyclopedic, not
+scholarly. **Before release** check G. N. Sharma, J. Sarkar's *Military History of India* and Badauni.
+| Claim in game | Label | Basis, and what to verify |
+|---|---|---|
+| Jhala Man (Bida Jhala) took Pratap's umbrella, was taken for him, drew the attack and was killed | **Traditional account** | The extracts agree on the core and differ in detail (from over his head, from his back). One says his men covered the retreat. Labelled so on screen and in the codex |
+| "of Sadri" | **Provisional** | The seat of that Jhala family; not confirmed by the extracts read. Verify |
+| Mihtar Khan, with the Mughal rear guard, beat kettledrums and spread word that Akbar had come | **Record** (provisional) | Given by several extracts, one naming K. G. Sharma; what Badauni and the Akbarnama say was not seen. The on-screen text gives it no label; the codex says "are told of" |
+| That the cry decided the day | not claimed | Disputed |
+| Pratap on foot, Chetak sent back, three rounds from both sides, Hakim Khan beside him | **Fiction** | Game rules |
+| Jhala Man's face, age and dress; the look of the umbrella | **Interpretation** | Invented; a scarlet umbrella with a gold finial is drawn from the general look of royal umbrellas in Rajput painting, not from one example |
+
+Found by web search (extracts only): https://wikipedia.com/wiki/Jhala_Man_Singh , https://www.wikipedia.com/wiki/Battle_of_Haldighat ,
+https://military-history.fandom.com/wiki/Battle_of_Haldighati , https://rajras.in/?p=5827 ,
+https://pragyata.com/chronicles-of-valour-the-battle-of-haldighati/ , https://cshc.substack.com/p/revisiting-haldighati-examining-the ,
+https://www.wikiwand.com/en/articles/Battle_of_Haldighati

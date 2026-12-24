@@ -9,6 +9,7 @@ const GALLERY := [
 	["Chetak", "TRADITIONAL ACCOUNT", "Pratap's horse. Tradition holds that the wounded Chetak carried him to safety after Haldighati and died soon after. The story is widely told; not every detail is documented."],
 	["Bahlol Khan", "TRADITIONAL ACCOUNT", "Popular tradition tells of Pratap cutting down the Mughal commander Bahlol Khan with a single stroke. Retellings disagree on whether it happened at Haldighati or at Dewair in 1582. The duel in this game, and how it is fought, is invented."],
 	["Man Singh's elephant", "TRADITIONAL ACCOUNT", "Both armies brought war elephants to Haldighati. The ballads of Mewar say that Chetak set his hooves on the head of Man Singh's own, and that Pratap's spear killed the driver while Man Singh ducked and lived. The tellings differ on whether a tusk or a sword in the trunk wounded Chetak, and some historians doubt that the two men ever met. How it is fought in this game is invented."],
+	["Jhala Man of Sadri", "TRADITIONAL ACCOUNT", "When the battle turned at Haldighati, the accounts of Mewar say, a chief named Jhala Man, also called Bida, took the royal umbrella from over Pratap and held it over his own head. The Mughals took him for the king and went for him; Pratap was got away, and Jhala Man was killed. The drums, and the cry that Akbar himself had come, are told of Mihtar Khan, who led the Mughal rear guard. His face and dress in this game are invented."],
 	["The hunger at Gogunda", "HISTORICAL RECORD", "After Haldighati the imperial army held Gogunda, but little grain reached it over the hill roads, and accounts tell of great want in the camp. It left in late September 1576."],
 	["Rana Punja", "HISTORICAL RECORD", "Accounts of Haldighati name Punja of Panarwa as the leader of the Bhil archers who fought at Pratap's side. Whether he was a Bhil himself or a Solanki Rajput is argued over today. His look and what he does in this game are invented."],
 	["The raid in the rains", "GAMEPLAY - FICTIONAL", "Raids on supply columns are often mentioned in retellings, but we have found no account of one like this. The high path, the column and its ponies, the captain (a qafila-salar is the leader of a caravan), the bridge and the duel are invented."],
@@ -184,10 +185,11 @@ func _ready() -> void:
 		_menu.add_child(tests)
 		for t in [["Test: the duel", func():
 				Haldighati.start_at = "duel"
-				_play_haldighati()], ["Test: the roofs", func():
-				Audio.stop_all_loops()
-				Udaipur.start_at = "roofs"
-				Game.goto("res://scenes/side/udaipur.tscn")]]:
+				_play_haldighati()], ["Test: the elephant", func():
+				Haldighati.start_at = "elephant"
+				_play_haldighati()], ["Test: the umbrella", func():
+				Haldighati.start_at = "ring"
+				_play_haldighati()]]:
 			var b := UiKit.button(t[0], t[1], 0)
 			b.add_theme_font_size_override("font_size", 16)
 			b.custom_minimum_size.y = 48
@@ -219,10 +221,11 @@ func _ready() -> void:
 				Audio.stop_all_loops()
 				Game.goto.call_deferred("res://scenes/side/%s.tscn" % chapter)
 				return
-		if asked.has("duel") or asked.has("chapter"):
-			Haldighati.start_at = "duel" if asked.has("duel") else ""
-			_play_haldighati.call_deferred()
-			return
+		for part in ["duel", "elephant", "ring", "chapter"]:
+			if asked.has(part):
+				Haldighati.start_at = part if part != "chapter" else ""
+				_play_haldighati.call_deferred()
+				return
 	Audio.play_music("mewar")
 	if CrashGuard.previous_crashed and not CrashGuard.has_meta("told"):
 		CrashGuard.set_meta("told", true)

@@ -52,3 +52,13 @@ def peacock(take, seed, up=1.0):                             # "may-AW": far off
         out = np.concatenate([out, amp * y * ramp([(0, 0), (.06, .5), (.22, 1), (secs * .75, .7), (secs, 0)], n), np.zeros(int(.16 * SR))])
     save("peacock_%d" % take, air(low(out, 2900), rng, 1.3, .55), .5)
 peacock(1, 41); peacock(2, 42, .93)
+def nagara(take, seed, beats):                               # war kettledrums, a pair on an elephant's back, some way off
+    rng = np.random.default_rng(seed); out = np.zeros(int(4.6 * SR))
+    for at, big, amp in beats:
+        n = int(.95 * SR); t = np.arange(n) / SR; f0 = (58 if big else 96) * (1 + .012 * rng.standard_normal())
+        f = f0 * (1 + .42 * np.exp(-t * 30)); ph = 2 * np.pi * np.cumsum(f) / SR
+        x = np.sin(ph) * np.exp(-t * 5.2) + .55 * np.sin(1.59 * ph) * np.exp(-t * 9) + .30 * np.sin(2.14 * ph) * np.exp(-t * 13)
+        x += .35 * low(rng.standard_normal(n), 700) * np.exp(-t * 38); i = int(at * SR); m = min(n, len(out) - i); out[i:i + m] += amp * (x * np.minimum(1, t / .003))[:m]
+    save("nagara_%d" % take, air(low(out, 950), rng, 1.6, .35), .78)
+nagara(1, 61, [(.02, 1, 1.0), (.60, 0, .55), (.88, 0, .6), (1.18, 1, .95), (1.78, 0, .55), (2.06, 0, .5), (2.34, 1, 1.0), (2.64, 0, .6), (2.92, 0, .55), (3.22, 1, .9), (3.52, 1, .75)])
+nagara(2, 62, [(.02, 1, 1.0), (.42, 1, .7), (.86, 0, .6), (1.18, 1, .95), (1.60, 1, .7), (2.06, 0, .55), (2.34, 1, 1.0), (2.50, 0, .5), (2.68, 0, .55), (2.86, 0, .6), (3.22, 1, 1.0)])

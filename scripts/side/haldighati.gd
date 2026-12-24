@@ -8,6 +8,8 @@ extends SideLevel
 ##          two skirmishes to the commander Bahlol Khan.
 ##   Act 3 "Man Singh's Elephant" (ElephantDuel): the shield against the sword
 ##          in its trunk, Chetak's hooves on its brow, one throw of the spear.
+##          Then the ring (LastStand): on foot under the royal umbrella, until
+##          Jhala Man takes it over his own head.
 ##   Act 4 "Chetak's Leap": wounded, Chetak carries Pratap out of the battle;
 ##          one perfectly timed leap over the stream.
 ## Mewar's men fight all along the way (WarBand): beside the charge, behind
@@ -17,7 +19,7 @@ const DISMOUNT_X := 300.0
 const ARENA := Vector2(400.0, 452.0)
 const STREAM := Vector2(612.0, 622.0)
 
-## Debug builds and tests can start at "duel", "elephant" or "escape".
+## Debug builds and tests can start at "duel", "elephant", "ring" or "escape".
 static var start_at := ""
 
 var profile := PackedVector2Array()
@@ -31,7 +33,9 @@ var _khan_flags: Array[ShaderMaterial] = []
 var _stakes: Array[float] = []   ## stakes still standing
 var elephant: Elephant
 var bout: ElephantDuel
-var _past_elephant := false
+var ring: LastStand
+var _past_elephant := ""           ## tests: go on from Bahlol's fall to "ring" or "escape"
+var close_up := 0.0                ## the camera this near, on what happens beside him
 var _shown: Node3D                 ## what the camera looks at in place of Pratap
 var _volley_src: Node3D
 var _walls: Array = []
@@ -527,10 +531,13 @@ func _boss_down() -> void:
 	cam.bounds = Vector2(-INF, INF)
 	await wait(0.6)
 	await _khan_men_come_over()
-	if _past_elephant:
-		_escape()
-	else:
-		_man_singh()
+	match _past_elephant:
+		"ring":
+			_ring()
+		"escape":
+			_escape()
+		_:
+			_man_singh()
 
 
 ## GAMEPLAY - FICTIONAL. With their commander dead his men lay down their
@@ -639,6 +646,15 @@ func _man_singh_lives() -> void:
 	await wait(1.5)
 	elephant.leave()
 	bout.queue_free()
+	_ring()
+
+
+# ------------------------------------------------------------------ the ring
+
+func _ring() -> void:
+	_phase = "ring"
+	ring = LastStand.begin(self, chetak)
+	await ring.over
 	_escape()
 
 
@@ -684,10 +700,12 @@ func _escape() -> void:
 	band.limit = INF
 	band.back = 0.0
 	if hero.mount == null:
-		hud.caption("CHETAK'S LEAP", "Chetak, already wounded, comes for his master.\nThe men of Mewar hold the pass behind him.", 2.6)
+		hud.caption("CHETAK'S LEAP", "Cut in the leg, Chetak still comes for his master.\n%s hold the pass behind him." % ("Jhala Man and the men of Mewar" if ring else "The men of Mewar"), 2.6)
 		chetak.wounded = true
-		_hold_the_pass()
+		if ring == null:
+			_hold_the_pass()
 		await _chetak_comes()
+		_made_whole()
 	else:
 		_hold_the_pass()
 		_made_whole()
@@ -828,7 +846,7 @@ func _ending() -> void:
 	hero.rotation.y = PI * 0.5      # Pratap turns back to Chetak
 	Audio.sfx("neigh", 0.0, -6.0)
 	await wait(2.5)
-	complete("HALDIGHATI", "Wounded, Chetak carried his master out of the battle and leapt the stream. He fell soon after, and Mewar never forgot him.\n\nPratap fought on from the hills for twenty years. He never bowed to Akbar.")
+	complete("HALDIGHATI", "Wounded, Chetak carried his master out of the battle and leapt the stream. He fell soon after, and Mewar never forgot him.\n\nJhala Man died in the pass, under his king's umbrella.\n\nPratap fought on from the hills for twenty years. He never bowed to Akbar.")
 
 
 func on_respawn() -> void:
@@ -845,6 +863,8 @@ func on_respawn() -> void:
 		chetak.speed = 0.0
 		chetak.mount(hero)
 		bout.restart()
+	elif _phase == "ring":
+		ring.restart()
 	elif _phase == "escape" or _phase == "leap":
 		_leapt = false
 		_leap_queued = false
@@ -869,7 +889,7 @@ func on_respawn() -> void:
 
 # ------------------------------------------------------------------ intro
 
-## Test shortcut (start_at, or SIDE_START=duel|elephant|escape): skip ahead to a later act.
+## Test shortcut (start_at, or SIDE_START=duel|elephant|ring|escape): skip ahead to a later act.
 func _debug_skip(to: String) -> void:
 	for t in _triggers:
 		if t[0] < ARENA.x + (5.0 if to == "duel" else 7.0):
@@ -888,7 +908,7 @@ func _debug_skip(to: String) -> void:
 		if f != boss and f.global_position.x < ARENA.x:
 			f.queue_free()
 	if to != "duel":
-		_past_elephant = to == "escape"
+		_past_elephant = to if to != "elephant" else ""
 		await wait(0.3)
 		boss.take_hit({"damage": 9999.0, "dir": Vector3(1, 0, 0)})
 
@@ -948,6 +968,12 @@ func _physics_process(_d: float) -> void:
 		cam.distance = lerpf(cam.distance, 8.6 if up else 13.6, 0.07)
 		cam.height = lerpf(cam.height, 2.2, 0.05)
 		cam.look_up = lerpf(cam.look_up, 2.25 if up else 2.7, 0.07)
+		return
+	if close_up > 0.0:
+		cam.focus = null
+		cam.lead = lerpf(cam.lead, -1.1, 0.05)
+		cam.distance = lerpf(cam.distance, close_up, 0.05)
+		cam.look_up = lerpf(cam.look_up, 1.35, 0.05)
 		return
 	cam.lead = lerpf(cam.lead, 5.5 if riding else 2.2, 0.05)
 	# close on the two fighters in an exchange, wider on the move

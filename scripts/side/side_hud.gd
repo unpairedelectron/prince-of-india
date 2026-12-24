@@ -108,14 +108,18 @@ func _ready() -> void:
 		_root.add_child(b)
 		_bars.append(b)
 	_caption = VBoxContainer.new()
-	_caption.set_anchors_preset(Control.PRESET_CENTER)
-	_caption.position = Vector2(-420, -110)
-	_caption.custom_minimum_size = Vector2(840, 0)
+	_caption.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)      # below the men, never over their faces
+	_caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_caption.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_caption.offset_bottom = -8.0
+	_caption.offset_top = -8.0
+	_caption.custom_minimum_size = Vector2(1000, 0)
+	_caption.add_theme_constant_override("separation", 0)
 	_caption.modulate.a = 0.0
-	_cap_title = UiKit.label("", 52, C_TITLE)
+	_cap_title = UiKit.label("", 40, C_TITLE)
 	_cap_title.add_theme_constant_override("outline_size", 10)
 	_cap_title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_cap_body = UiKit.label("", 24, Color("f3e3c0"))
+	_cap_body = UiKit.label("", 23, Color("f3e3c0"))
 	_cap_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_cap_body.add_theme_constant_override("outline_size", 6)
 	_cap_body.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))

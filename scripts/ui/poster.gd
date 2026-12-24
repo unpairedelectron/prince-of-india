@@ -12,6 +12,7 @@ const DIR := "res://assets/ui/posters/"
 const ALL := {
 	"haldighati": {"men": Rect2(171, 184, 1429, 491), "hero": 0.36, "air": "dust"},
 	"elephant": {"men": Rect2(160, 0, 1416, 670), "hero": 0.30, "air": "dust"},
+	"ring": {"men": Rect2(0, 157, 1600, 435), "hero": 0.38, "air": "dust"},
 	"hills": {"men": Rect2(227, 203, 828, 463), "hero": 0.40, "air": "rain"},
 	"dewair": {"men": Rect2(0, 0, 1352, 599), "hero": 0.37, "air": "dust"},
 	"kumbhalgarh": {"men": Rect2(359, 205, 882, 535), "hero": 0.33, "air": "embers"},

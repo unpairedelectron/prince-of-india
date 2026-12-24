@@ -1,6 +1,6 @@
 """Plants of the dry Aravallis for the fighting plane, one GLB each: dhok trees
 (3), a dhok bush, neem trees (2), and clumps of thor, the candelabra spurge (3), crags of tilted rock (3), and what a battle
-leaves lying: a broken ox cart, planted spears, shields, war drums. Leaves are
+leaves lying: a broken ox cart, planted spears, shields, war drums; and the royal umbrella. Leaves are
 cards from the atlas that build_props.py draws (foliage.png).
 
 python -I build_scrub.py -- <out dir>
@@ -210,3 +210,21 @@ for y in (-.24, .24): w.rod((-1.9, y, .06), (.75, y, .10), .038, c=.6); w.rod((.
 for k in range(8): x = -1.7 + k * .42; w.rod((x, -.27, .09), (x, .27, .09 + .10 * (k == 3)), .024, c=.72)
 for x in (1.1, 1.6): w.rod((x, -.02 + (x - .85) * .28, .08), (x, .46 + (x - .85) * .28, .08), .024, c=.72)
 export([w.done("wood")], "ladder9")
+
+# the chhatra, the umbrella carried over the Maharana: scarlet, gold at the ribs and the hem, a gilt pole. Its foot is at the origin
+c_, g = Part(), Part(); R0, Z = .66, 2.02
+dome = [(R0 * math.sin(t), Z + .30 * math.cos(t)) for t in np.linspace(.03, 1.50, 9)]
+c_.lathe(dome[::-1], (0, 0, 0), (0, 0, 0), 32, lambda k: .86 - .02 * k); c_.lathe([(r_ * .97, z_ - .022) for r_, z_ in dome], (0, 0, 0), (0, 0, 0), 32, lambda k: .42)
+k = len(c_.V); n = 64                                      # the hanging border, in scallops
+for lvl in range(3):
+    for j in range(n): a = j / n * 2 * math.pi; rr = R0 * (1.0 + .018 * lvl); c_.V.append(Vector((rr * math.cos(a), rr * math.sin(a), Z + .025 - .062 * lvl - (.030 * abs(math.sin(a * 8)) if lvl == 2 else 0)))); c_.UV.append((a, lvl * .1)); c_.C.append((.80, .92, .74)[lvl])
+c_.F += [q for lvl in range(2) for j in range(n) for q in ((k + lvl * n + j, k + (lvl + 1) * n + j, k + (lvl + 1) * n + (j + 1) % n, k + lvl * n + (j + 1) % n), (k + lvl * n + (j + 1) % n, k + (lvl + 1) * n + (j + 1) % n, k + (lvl + 1) * n + j, k + lvl * n + j))]
+g.lathe([(R0 * 1.012, Z + .012), (R0 * 1.022, Z + .030), (R0 * 1.0, Z + .046)], (0, 0, 0), (0, 0, 0), 32, lambda k: .9)
+for j in range(8):                                         # ribs, and a gold drop at each
+    a = j / 8 * 2 * math.pi; d = Vector((math.cos(a), math.sin(a), 0))
+    for i in range(7): t0, t1 = .08 + i * .203, .08 + (i + 1) * .203; g.rod(d * (R0 * math.sin(t0)) + Vector((0, 0, Z + .008 + .30 * math.cos(t0))), d * (R0 * math.sin(t1)) + Vector((0, 0, Z + .008 + .30 * math.cos(t1))), .009, .009, 4, .85)
+    a += math.pi / 8; q = Vector((R0 * 1.035 * math.cos(a), R0 * 1.035 * math.sin(a), Z - .13)); g.rod(q, q - Vector((0, 0, .075)), .008, .020, 5, .95)
+g.lathe([(.001, Z + .53), (.018, Z + .47), (.046, Z + .43), (.050, Z + .40), (.022, Z + .365), (.040, Z + .345), (.075, Z + .30)], (0, 0, 0), (0, 0, 0), 12, lambda k: 1.0)
+g.rod((0, 0, -.12), (0, 0, Z + .30), .019, .016, 8, .80)
+for z in (.0, .62, 1.30, 1.72): g.lathe([(.018, z + .05), (.034, z + .025), (.018, z)], (0, 0, 0), (0, 0, 0), 10, lambda k: 1.0)
+export([c_.done("cloth"), g.done("trim")], "chhatra0")
