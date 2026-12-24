@@ -158,7 +158,7 @@ func _perch() -> void:
 	horse._anim.seek(0.2, true)
 	ele.act("struck", 0.12)
 	var from := horse.global_position
-	var to := Vector3(ele.x - 2.56 - 0.90, lv.ground_at(ele.x - 3.5, 0.0) + 0.34, 0)      # hooves on the lowered brow
+	var to := Vector3(ele.x - 2.56 - 0.60, lv.ground_at(ele.x - 3.5, 0.0) + 0.34, 0)      # hooves on the lowered brow
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
 		horse.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.35, 0)

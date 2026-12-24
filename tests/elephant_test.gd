@@ -128,7 +128,7 @@ func _brow() -> void:
 	check("JUMP: up he goes", await until(func(): return prompt().begins_with("ATTACK"), 400))
 	var c := lv.chetak
 	var hoof: float = lv.elephant.brow().x - c.global_position.x
-	check("his hooves are on its brow", hoof > 0.6 and hoof < 1.2 and c.global_position.y > lv.y(c.global_position.x) + 0.2 and lv.elephant.brow().y < 2.1,
+	check("his hooves are on its brow", hoof > 0.35 and hoof < 0.9 and c.global_position.y > lv.y(c.global_position.x) + 0.2 and lv.elephant.brow().y < 2.1,
 		"%.2f m before him, %.2f m up" % [hoof, lv.elephant.brow().y])
 	check("the spear is raised", await until(func(): return b.spear.aim > 0.95, 60))
 	check("no throw: he is shaken off, unhurt", await until(func(): return b.state == ElephantDuel.BACK, 500) and hero.hp == hero.MAX_HP and not c.held)

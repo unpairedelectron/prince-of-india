@@ -168,6 +168,7 @@ func _relayout() -> void:
 var _glow := -1.0
 var _pads: Node2D
 var _stick: TouchStick
+var _reins := true               ## the pad reins the horse in; it is only shown while he can be
 
 
 func _build_touch() -> void:
@@ -253,7 +254,7 @@ func horse_button(label: String) -> void:
 
 func _show_buttons(on: bool) -> void:
 	if _stick:
-		_stick.visible = on and not _cine and only.is_empty()
+		_stick.visible = on and not _cine and only.is_empty() and (_reins or not riding)
 	for k in _btn:
 		var show := on and not _cine and not peace
 		if k == "dodge" and riding:
@@ -408,6 +409,9 @@ func _unhandled_input(e: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if riding and is_instance_valid(hero) and hero.mount is Chetak and (hero.mount as Chetak).can_rein != _reins:
+		_reins = not _reins
+		_show_buttons(true)
 	_obj_t = maxf(0.0, _obj_t - delta)
 	_obj.modulate.a = clampf(_obj_t / 0.6, 0.0, 1.0)
 	if _toast_t > 0.0:

@@ -167,6 +167,7 @@ static var _hills: FastNoiseLite
 
 
 var ground_tint := Color.WHITE   ## set before ground()
+var near_shade := 0.0            ## how far the ground sinks into shadow toward the foot of the picture (0..1)
 var meadow := 0.0                ## how much of it is under grass
 var ground_mat: ShaderMaterial
 
@@ -247,6 +248,7 @@ func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> vo
 					var tone := 0.80 + 0.30 * patches.get_noise_2d(v.x, v.z)
 					# the trodden path is paler
 					tone += 0.10 * smoothstep(3.6, 0.6, absf(v.z + 0.2))
+					tone *= 1.0 - near_shade * smoothstep(1.0, 4.6, v.z)
 					st.set_color(Color(tone * (0.72 if steep else 1.0), 1.0 if steep else clampf(patches.get_noise_2d(v.x * 1.7 + 90.0, v.z * 1.7) * 2.2 - 0.75, 0.0, 0.7),
 						0.0 if steep else clampf(smoothstep(1.1, 3.4, absf(v.z + 0.2)) * (0.75 + patches.get_noise_2d(v.x * 0.8 - 40.0, v.z * 1.3) * 1.6), 0.0, 1.0)))
 					st.set_uv(Vector2(v.x, v.z) * 0.21)

@@ -40,7 +40,7 @@ g1, g2 = cells(110, .38); fold = np.clip((g2 - g1) / .13, 0, 1)
 h = .55 * crease ** .6 + .75 * fold ** .5 + .25 * w                      # height
 gy = np.roll(h, 1, 0) - np.roll(h, -1, 0)                                # lit a little from above
 v = .80 + .12 * (h - h.mean()) + .55 * np.clip(gy, -.3, .3) + .16 * (w - .5) + .05 * (noise(64, 2) - .5)
-v *= .86 + .14 * crease ** .5
+v *= .94 + .06 * crease ** .5
 v *= .80 + .20 * fold ** .6
 v = np.clip(v, .12, 1)
 rgb = np.stack([v, v * .955, v * .915], -1)

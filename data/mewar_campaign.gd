@@ -11,8 +11,8 @@ const LAT := Vector2(25.80, 23.70)
 ## holder: whose banner flies before you win it ("mughal", or "" for nobody's).
 const STOPS := [
 	{"id": "haldighati", "line": "Ride with Chetak against an empire", "name": "Haldighati", "at": Vector2(73.698, 24.892), "holder": "mughal", "when": "18 June 1576",
-		"scene": "res://scenes/side/haldighati.tscn", "go": "Ride out", "prize": "khan_tegha", "tag": "HISTORICAL RECORD  (the duel: TRADITIONAL ACCOUNT)",
-		"text": "Akbar's army under Man Singh waits at the pass. Ride with Chetak, break the line, and face Bahlol Khan.",
+		"scene": "res://scenes/side/haldighati.tscn", "go": "Ride out", "prize": "khan_tegha", "tag": "HISTORICAL RECORD  (the duel, the elephant: TRADITIONAL ACCOUNT)",
+		"text": "Akbar's army under Man Singh waits at the pass. Ride with Chetak, break the line, face Bahlol Khan, and then Man Singh on his war elephant.",
 		"won": "The imperial army held the field that day, but it never held the Rana. He got away to the hills, and men gathered to his banner.",
 		"army": "With you now: Mewar's swordsmen, Bhil archers, and men who served Bahlol Khan.",
 		"tale": [

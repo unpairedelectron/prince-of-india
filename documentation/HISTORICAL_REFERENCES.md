@@ -1,5 +1,11 @@
 # Historical references
 
+> **How far this has been checked.** Up to 0.10.0 every claim below rests on the
+> short extracts that a web search returns. The pages themselves were **not
+> opened** (earlier versions of this file wrongly said "Pages read"), and no
+> book or primary source has been consulted. Treat every "Record" label as
+> provisional until a person has checked it against an academic source.
+
 How the game uses history: every story card and gallery entry carries one of three labels:
 **HISTORICAL RECORD**, **TRADITIONAL ACCOUNT**, or **GAMEPLAY - FICTIONAL**.
 
@@ -42,7 +48,7 @@ Searched in December 2026. **No scholarly text could be read**, only general and
 | 36,000 men surrendered | **Not shown** | No source found that supports it |
 | The fort, ram, beacon, courtyard and duel | **Fictional** | Said in the codex and on the end card |
 
-Pages read: https://rajras.in/1582-battle-of-dewair/ , https://en.wikipedia.org/wiki/Dewair ,
+Found by web search (extracts only, pages not opened): https://rajras.in/1582-battle-of-dewair/ , https://en.wikipedia.org/wiki/Dewair ,
 https://en.wikipedia.org/wiki/Battle_of_Dewair_(1606) , https://en.wikipedia.org/wiki/Amar_Singh_I ,
 https://www.india.gov.in/explore-india/travel-and-tourism/details/victory-memorial-in-dewair-3179634927032207 ,
 https://historicindia.org/article/first-battle-of-dewair
@@ -60,7 +66,7 @@ Searched in December 2026. General and popular pages only; Badayuni is quoted th
 | The column, its captain, the platforms, the bridge, the duel | **Fiction** | Said in the codex and on the end card. "Qafila-Salar" (leader of a caravan) is a description, not a known post |
 | Punja's face, dress and part in the raid | **Interpretation** | Not a likeness |
 
-Pages read: https://en.wikipedia.org/wiki/Battle_of_Haldighati , https://en.wikipedia.org/wiki/Man_Singh_I ,
+Found by web search (extracts only, pages not opened): https://en.wikipedia.org/wiki/Battle_of_Haldighati , https://en.wikipedia.org/wiki/Man_Singh_I ,
 https://hritambhara.com/2019/06/06/haldighati-the-thermopylae-of-rajasthan-v/ ,
 https://theprint.in/pageturner/excerpt/after-haldighati-this-is-how-maharana-pratap-used-guerrilla-warfare-to-elude-akbar/134497 ,
 https://www.pressreader.com/india/india-today/20220620/282192244637964 , https://vajiramandravi.com/current-affairs/rana-punja-bhil/
@@ -69,7 +75,7 @@ https://www.pressreader.com/india/india-today/20220620/282192244637964 , https:/
 All pages below are secondary, and they do not agree. **An academic source is needed before release.**
 | Claim in game | Label | Basis, and what to verify |
 |---|---|---|
-| Shahbaz Khan took the fort for Akbar in April 1578; Pratap had left before it fell | **Record** | Agreed by the pages read. How it fell (a gun burst, a fire) differs, so nothing is said of it |
+| Shahbaz Khan took the fort for Akbar in April 1578; Pratap had left before it fell | **Record** | Agreed by the search extracts. How it fell (a gun burst, a fire) differs, so nothing is said of it |
 | Mewar held it again in the years after Dewair | **Record** | 1583 in several, 1585 in others. The game gives no year and says that writers differ |
 | Whether there was a fight | **Said to be disputed** | Some name a beaten commander, one says the garrison left without a fight. Said on the map, the end card and in the codex |
 | The commander was Abdullah Khan | **Fiction** (his part here) | Named in several general histories; no scholarly source found. His look, his mace, his duel and that he is spared are ours |
@@ -78,7 +84,7 @@ All pages below are secondary, and they do not agree. **An academic source is ne
 | Bhamashah gave his fortune | **Traditional account** | As in the older level. That he leads the climbers is **fiction**: no page places him here |
 | The thick wall with rounded bastions, seven gates, the palace on the summit | **Interpretation** | The wall and gates are recorded; our wall, gate and palace are not measured from it. Badal Mahal is of the late 19th century and is not shown |
 
-Pages read: https://en.wikipedia.org/wiki/Kumbhalgarh , https://en.bharatpedia.org/wiki/Battle_of_Dewair_(1582) ,
+Found by web search (extracts only, pages not opened): https://en.wikipedia.org/wiki/Kumbhalgarh , https://en.bharatpedia.org/wiki/Battle_of_Dewair_(1582) ,
 https://www.rajras.in/1582-battle-of-dewair/ , https://vajiramandravi.com/upsc-exam/maharana-pratap/ ,
 https://wikipedia.com/wiki/Shahbaz_khan%27s_invasions_of_mewar , https://kambojsociety.com/post/shahbaz-khan-kamboh ,
 https://indianculture.gov.in/node/2801042 , https://www.heritagedaily.com/2020/03/kumbhalgarh-the-great-wall-of-india/126940 ,
@@ -88,7 +94,7 @@ https://udaipurbeats.com/?p=843 , https://en.wikipedia.com/wiki/Bhamashah
 All pages below are secondary, and they do not agree. **An academic source is needed before release.**
 | Claim in game | Label | Basis, and what to verify |
 |---|---|---|
-| Pratap was made Maharana at Gogunda in 1572 | **Record** | Agreed by the pages read |
+| Pratap was made Maharana at Gogunda in 1572 | **Record** | Agreed by the search extracts |
 | Mewar lost Gogunda and Udaipur after Haldighati, and held both again in his later years | **Record** | Agreed. Dates and manner are not: Gogunda is said to have been won back in 1576 already, and lost and won again. The game gives no year and says that the writers do not agree |
 | Chittor was never won back | **Record** | Agreed. Said on the end card, and it stays green on the map |
 | Udai Singh II founded the city beside the lake, 1559 the year most often given | **Record** | 1553, 1559 and 1568 are all found |
@@ -98,7 +104,7 @@ All pages below are secondary, and they do not agree. **An academic source is ne
 | The look of the city, the ghat, the palace court and the terrace | **Interpretation** | White lime walls, jharokhas and chhatris are of the region; nothing is measured from the City Palace, most of which is later. The island palaces, the Tripolia (1725) and the Jagdish temple (1651) are not shown |
 | Amar Singh at the gate | **Fiction** | His place in this scene is ours |
 
-Pages read: https://en.wikipedia.org/wiki/Udai_Singh_II , https://en.wikipedia.org/wiki/City_Palace,_Udaipur ,
+Found by web search (extracts only, pages not opened): https://en.wikipedia.org/wiki/Udai_Singh_II , https://en.wikipedia.org/wiki/City_Palace,_Udaipur ,
 https://en.wikipedia.com/wiki/History_of_Udaipur , https://en.wikipedia.org/wiki/Lake_Pichola ,
 https://ignca.gov.in/asi_reports/rjudp001.pdf , https://www.sahapedia.org/marvels-mewar-lakes-udaipur ,
 https://sacredplacesindia.com/history/maharana-pratap , https://india.fandom.com/wiki/Maharana_Pratap ,
@@ -121,7 +127,7 @@ All pages below are secondary. **An academic source is needed before release**; 
 | The house on the hill, the temple, the huts | **Interpretation** | The palace is a ruin of which little is left; ours is not measured from it. The temple of Chamunda is attributed to Pratap |
 | A bay horse | **Fiction** | Chetak died after Haldighati, so it is a different horse and looks it |
 
-Pages read: https://en.wikipedia.org/wiki/Chavand,_Rajasthan , https://en.wikipedia.org/wiki/Maharana_Pratap ,
+Found by web search (extracts only, pages not opened): https://en.wikipedia.org/wiki/Chavand,_Rajasthan , https://en.wikipedia.org/wiki/Maharana_Pratap ,
 https://www.onmanorama.com/travel/beyond-kerala/2020/10/16/chavand-maharana-pratap-last-capital-breathed-his-last-lies-in-ruins.html ,
 https://esamskriti.com/e/History/Indian-History/Chawand-Was-The-Capital-Of-Maharana-Pratap-1.aspx ,
 https://rajras.in/wp-content/uploads/2024/10/historic_battles.pdf , https://ignca.gov.in/asi_reports/rjudp171.pdf ,
@@ -138,7 +144,7 @@ https://rajras.in/1576-battle-haldighati-akbar-vs-maharana-pratap/ , https://en.
 | Their faces and dress | **Interpretation** | Not copied from portraits; not likenesses |
 | Pratap takes a tegha from Bahlol Khan and a gilt shield from the Kiladar | **Fiction** | Broad-bladed tegha and hide or metal dhal are types of the period; check museum pieces before release |
 
-Pages read: https://en.wikipedia.org/wiki/Hakim_Khan_Suri , https://www.wikiwand.com/en/articles/Battle_of_Haldighati ,
+Found by web search (extracts only, pages not opened): https://en.wikipedia.org/wiki/Hakim_Khan_Suri , https://www.wikiwand.com/en/articles/Battle_of_Haldighati ,
 https://www.rajras.in/1582-battle-of-dewair/ , https://en.bharatpedia.org/wiki/Battle_of_Dewair_(1582) ,
 https://en.wikipedia.org/wiki/Battle_of_Dewair_(1606) , https://en.wikipedia.org/wiki/Amar_Singh_I
 
@@ -247,3 +253,22 @@ Invaders, Officer of the Hussars, Captain of Itakhuli, Leader of the Night Raid,
 
 All bosses added in chapter 2 are fictional composites: Leader of the Ambush, Captain of Kondhana,
 Officer of the Gate, Commander of the Assault, The Shadow of Conquest.
+
+## Man Singh's elephant (0.10.0)
+Search extracts only. On 24 December 2026 five pages were asked for (Wikipedia on the battle, on Chetak and on the elephant
+Ram Prasad; Madras Courier; The Week) and **none could be opened** from this environment.
+| Claim in game | Label | Basis, and what to verify |
+|---|---|---|
+| Both armies had war elephants at Haldighati | **Record** (provisional) | The extracts agree and name Mewar's Lona and Ram Prasad; Badauni, who was there, is given as the source. Check Badauni |
+| Man Singh of Amber commanded Akbar's army | **Record** | Agreed |
+| Pratap rode Chetak at Man Singh's elephant; the hooves came down on its head; the spear killed the driver; Man Singh ducked and lived | **Traditional account** | Ballads of Mewar, retold by James Tod. Some historians, Jadunath Sarkar among those named, doubt that the two leaders met at all. Labelled so on screen and in the codex, and the codex says it is doubted |
+| A sword in the elephant's trunk wounded Chetak | **Traditional account** | The accounts differ: a tusk, or a sword in the trunk. The codex says so |
+| The number and order of the rides, the shield against the trunk, the trumpeting | **Fiction** | Game rules |
+| Howdah, cloth, tusk points, anklets, colours, the driver's and Man Singh's dress | **Interpretation** | Not taken from a measured or dated example. Compare with Akbarnama paintings before release |
+| That this happens after a duel with Bahlol Khan | **Fiction** | The order of events is the game's |
+
+Found by web search (extracts only, pages not opened): https://en.wikipedia.org/wiki/Battle_of_Haldighati ,
+https://military-history.fandom.com/wiki/Battle_of_Haldighati , https://www.wikiwand.com/en/articles/Chetak ,
+https://qalam.global/en/articles/cetak-ru , https://madrascourier.com/insight/chetak-a-partner-in-life-death/ ,
+https://www.theweek.in/news/defence/2026/06/18/the-story-of-indian-warfare-june-18-1576-the-pass-of-blood-the-battle-of-haldighati.html ,
+https://en.wikipedia.org/wiki/Ramprasad_(elephant)

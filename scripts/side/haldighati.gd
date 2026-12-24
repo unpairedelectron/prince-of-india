@@ -25,6 +25,7 @@ var chetak: Chetak
 var boss: Foe3D
 var _phase := "intro"
 var band: WarBand
+var _front: Scenery              ## what stands between us and them
 var khan_men: Array[Warrior] = []   ## Bahlol's own, watching the duel
 var _khan_flags: Array[ShaderMaterial] = []
 var _stakes: Array[float] = []   ## stakes still standing
@@ -42,7 +43,10 @@ var _leap_queued := false
 func build() -> void:
 	level_id = "haldighati"
 	hero_id = "pratap"
-	build_environment()
+	build_environment(Color("e6b98a"))
+	env.fog_density = 0.0075
+	near_shade = 0.52
+	ground_tint = Color(0.97, 0.94, 0.58)          # the turmeric earth that gives the pass its name
 	profile = PackedVector2Array([
 		Vector2(-40, 0), Vector2(0, 0), Vector2(30, 0.4), Vector2(70, 0.0), Vector2(110, 0.9), Vector2(150, 0.3),
 		Vector2(190, 0.8), Vector2(230, 0.1), Vector2(270, 0.5), Vector2(300, 0.0),
@@ -103,48 +107,96 @@ func _in_gorge(x: float, margin := 2.5) -> bool:
 
 
 func _put(prop: String, x: float, z: float, s: Vector3, sink := 0.05) -> void:
-	if prop.begins_with("tree") and x > 455.0 and x < 535.0 and z > -12.5:
+	if (prop.begins_with("dhok") or prop.begins_with("thor")) and x > 455.0 and x < 535.0 and z > -12.5:
 		return                             # the elephant runs off this way
 	if not _in_gorge(x):
 		scenery.add(prop, Vector3(x, gy(x, z) - sink, z), s, randf() * TAU)
 
 
-## Composition, back to front: painted sky; the high Aravallis with the hill
-## fort; scrub hills with outworks; rocky slopes; then real trees, boulders
-## and grass around the lane, kept low in front so nothing hides a blade.
+## Composition, back to front: painted sky; the high Aravallis; ranks of bare
+## ridges; the steep yellow walls of the pass; then real crags, dhok trees and
+## clumps of thor around the lane, low in front so nothing hides a blade; and
+## nearest of all, dark shapes along the foot of the picture.
 func _scenery() -> void:
 	seed(1576)
-	scenery.strip(preload("res://assets/env/far.webp"), 170, -26, -610, 1780, 0.34, 0.62, false, -50, Color("e9b98f"), 0.42)
-	scenery.strip(preload("res://assets/env/mid.webp"), 360, -7, -190, 1180, 0.17, 0.5, false, -40, Color("dfa87b"), 0.34)
-	for i in 6:
-		scenery.strip(preload("res://assets/env/near_a.webp") if i % 2 == 0 else preload("res://assets/env/near_b.webp"), -80 + i * 198.0, -2.2, -74, 200, 0.05, 0.26, i % 4 > 1, -30, Color("d79c6c"), 0.3)
+	scenery.strip(preload("res://assets/env/far.webp"), 170, -26, -610, 1780, 0.50, 0.70, false, -50, Color("ecc093"), 0.46)
+	for i in 2:
+		scenery.strip(preload("res://assets/env/ghati_mid.webp"), -20 + i * 756.0, -9, -190, 760, 0.36, 0.62, i == 1, -40, Color("e6b384"), 0.5)
+	for i in 9:                                        # the painted hills run out at both ends, so they overlap
+		scenery.strip(preload("res://assets/env/ghati_a.webp") if i % 2 == 0 else preload("res://assets/env/ghati_b.webp"), -90 + i * 166.0, -2.4, -64.0 - (i % 2) * 5.0, 200, 0.14, 0.42, i % 4 > 1, -30, Color("e2b27c"), 0.46)
+	scenery.leaf_tint = Color(0.92, 0.96, 0.62)
+	scenery.rock_tint = Color(1.02, 0.95, 0.74)
+	_front = Scenery.new()
+	add_child(_front)
+	_front.leaf_tint = Color(0.20, 0.17, 0.10)
+	_front.grass_tint = Color(0.34, 0.26, 0.15)
+	_front.rock_tint = Color(0.17, 0.125, 0.095)
+	_front.thor_tint = Color(0.13, 0.11, 0.09)
+	var moss := Scenery.moss
+	Scenery.moss = Color("a8874a")                     # yellow earth on the ledges, not moss
 	var x := -44.0
-	while x < 772.0:                                   # rock walls of the pass
-		var narrow := x > 300 and x < 385
-		var z := randf_range(-30, -17) if not narrow else randf_range(-13, -7)
-		var h := randf_range(2.0, 4.6) + (3.4 if narrow else 0.0)
-		for k in randi_range(1, 3):
-			_put("rock%d" % (randi() % 6), x + randf_range(-3, 3), z + randf_range(-2, 2), Vector3(randf_range(0.9, 1.6), randf_range(0.6, 1.0), randf_range(0.8, 1.2)) * h * (1.0 if k == 1 else 0.5), h * 0.12)
-		x += randf_range(6.0, 15.0) if not narrow else 4.0
-	x = -40.0
-	while x < 772.0:                                   # trees: a loose line, and groves farther back
-		_put("tree%d" % (randi() % 4), x, randf_range(-12, -6.5), Vector3.ONE * randf_range(0.85, 1.25))
-		if randf() < 0.75:
+	while x < 772.0:                                   # crags of the pass, closest in the ghati
+		var narrow := x > 300 and x < 392
+		var wide := x > 398 and x < 535            # the open ground of the duel and the elephant
+		var z := randf_range(-9.5, -7.5) if narrow else (randf_range(-24, -19) if wide else randf_range(-19, -12.5))
+		var cs := randf_range(0.62, 0.9) if narrow else randf_range(0.5, 1.0)
+		if not _in_gorge(x, 9.0) and randf() < (0.95 if narrow else 0.62):
+			scenery.add("crag%d" % (randi() % 3), Vector3(x, gy(x, z - 1.0) - 0.5, z), Vector3(cs, cs * randf_range(0.8, 1.15), cs) * (1.15 if narrow else 1.0), randf_range(-0.35, 0.35))
+			if randf() < 0.6:                          # and another bed of it behind
+				scenery.add("crag%d" % (randi() % 3), Vector3(x + randf_range(-7, 7), gy(x, z - 6.0) - 0.6, z - randf_range(4, 7)), Vector3.ONE * cs * randf_range(1.2, 1.7), randf_range(-0.3, 0.3) + (PI if randf() < 0.3 else 0.0))
+			for k in 3:                                # broken rock at its foot
+				var h := randf_range(0.5, 1.5)
+				_put("rock%d" % (randi() % 6), x + randf_range(-6, 6) * cs, z + randf_range(0.6, 2.2), Vector3(randf_range(0.9, 1.5), randf_range(0.6, 1.0), 1.0) * h, h * 0.15)
+		else:
 			for k in randi_range(1, 3):
-				_put("tree%d" % (randi() % 4), x + randf_range(-8, 8), randf_range(-44, -17), Vector3.ONE * randf_range(0.8, 1.5))
-		x += randf_range(13.0, 30.0)
-	for i in 1500:                                     # grass in drifts, thin on the trodden path
+				var h := randf_range(1.2, 2.8)
+				_put("rock%d" % (randi() % 6), x + randf_range(-3, 3), z + randf_range(-2, 2), Vector3(randf_range(0.9, 1.6), randf_range(0.6, 1.0), randf_range(0.8, 1.2)) * h, h * 0.14)
+		x += randf_range(7.0, 10.0) if narrow else randf_range(10.0, 19.0)
+	x = -40.0
+	while x < 772.0:                                   # dhok, and thor on the stony ground between
+		var tz := randf_range(-11.0, -6.0)
+		_put("dhok%d" % (randi() % 3), x, tz, Vector3.ONE * randf_range(0.7, 1.05))
+		for k in randi_range(1, 3):
+			_put("thor%d" % (randi() % 3), x + randf_range(3, 11), randf_range(-10.0, -4.4), Vector3.ONE * randf_range(0.6, 1.0))
+		if randf() < 0.7:
+			_put("dhok3", x + randf_range(4, 9), randf_range(-9.0, -4.6), Vector3.ONE * randf_range(0.7, 1.1))
+		if randf() < 0.6:
+			for k in randi_range(1, 3):
+				_put("dhok%d" % (randi() % 3), x + randf_range(-8, 8), randf_range(-36, -17), Vector3.ONE * randf_range(0.8, 1.3))
+		x += randf_range(11.0, 24.0)
+	for i in 1300:                                     # grass in drifts, thin on the trodden path
 		var gx := randf_range(-44, 772)
-		var gz := randf_range(-26, 4.4)
+		var gz := randf_range(-20, 4.4)
 		if absf(gz) < 1.7 or _hills.get_noise_2d(gx * 3.0, gz * 3.0) < -0.12:
 			continue
 		var s := randf_range(0.55, 1.15) * (0.8 if gz > 0.0 else 1.0)
 		_put("grass%d" % (randi() % 4), gx, gz, Vector3(s, s * randf_range(0.7, 1.2), s))
 	x = -40.0
-	while x < 772.0:                                   # foreground: low stones and tufts at the frame's edge
+	while x < 772.0:                                   # low stones and tufts at the path's near edge
 		_put("rock%d" % (randi() % 6), x, randf_range(3.0, 4.2), Vector3(randf_range(0.4, 0.8), randf_range(0.2, 0.35), 0.5), 0.1)
 		_put("grass%d" % (randi() % 4), x + randf_range(-1, 1), randf_range(3.2, 4.6), Vector3.ONE * randf_range(0.6, 0.95))
 		x += randf_range(5.0, 13.0)
+	x = -40.0
+	while x < 772.0:                                   # dark shapes along the foot of the picture
+		var on_foot := x > DISMOUNT_X - 14.0 and x < 480.0
+		var fz := randf_range(5.6, 6.3)
+		if not _in_gorge(x, 4.0):
+			var what: String = ["thor0", "thor2", "dhok3", "grass0", "grass2", "rock1", "rock4", "grass3", "grass1"].pick_random()
+			var fs := randf_range(0.42, 0.62) if what.begins_with("thor") or what.begins_with("dhok") else randf_range(0.7, 1.0)
+			if on_foot:                                # nothing may reach up to the fighters' knees
+				what = "grass%d" % (randi() % 4) if randf() < 0.6 else "rock%d" % (randi() % 6)
+				fs = randf_range(0.45, 0.7)
+				fz += 0.4
+			if what.begins_with("rock"):
+				fs *= 0.8
+			_front.add(what, Vector3(x, ground_y(profile, x, fz) - 0.15, fz), Vector3.ONE * fs, randf() * TAU)
+		x += randf_range(2.6, 7.5)
+	# what the fighting has left beside the road: carts, planted spears, shields, war drums
+	for w in [["wreck1", 33.0, -5.6], ["wreck2", 46.0, -2.7], ["wreck0", 60.0, -5.8], ["wreck1", 98.0, -6.2], ["wreck2", 112.0, -3.0], ["wreck3", 131.0, -6.2],
+			["wreck0", 153.0, -5.6], ["wreck2", 179.0, -2.6], ["wreck1", 199.0, -5.4], ["wreck1", 219.0, -6.4], ["wreck0", 237.0, -6.0], ["wreck2", 268.0, -2.9],
+			["wreck3", 290.0, -6.0], ["wreck1", 311.0, -4.6], ["wreck2", 350.0, -2.8], ["wreck1", 372.0, -4.2], ["wreck2", 404.0, -3.4], ["wreck1", 416.0, -6.0],
+			["wreck3", 436.0, -6.6], ["wreck0", 452.0, -7.4], ["wreck2", 463.0, -4.4], ["wreck1", 492.0, -6.0], ["wreck0", 514.0, -6.4], ["wreck2", 540.0, -3.0], ["wreck1", 560.0, -5.6], ["wreck3", 584.0, -6.0]]:
+		scenery.add(w[0], Vector3(w[1], gy(w[1], w[2]), w[2]), Vector3.ONE * randf_range(0.95, 1.1), randf_range(-0.5, 0.5) + (PI if randf() < 0.4 else 0.0))
 	for i in 60:                                       # pebbles
 		var s := randf_range(0.08, 0.28)
 		_put("rock%d" % (randi() % 6), randf_range(-40, 770), randf_range(-5, 3.5), Vector3(s, s * 0.7, s), 0.0)
@@ -175,6 +227,17 @@ func _scenery() -> void:
 	for k in 5:                                        # and it bends out of sight in the hills
 		scenery.add("rock%d" % (randi() % 6), Vector3(lerpf(STREAM.x, STREAM.y, k / 4.0), -3.5, -53.0 - (k % 2) * 3.0), Vector3.ONE * randf_range(4.5, 6.0), randf() * TAU)
 	scenery.flush()
+	_front.flush()
+	Scenery.moss = moss
+	for i in 9:                                        # dust of the battle, hanging in the low places
+		var m := FortKit.mist(Vector2(randf_range(40, 56), randf_range(3.0, 5.0)))
+		var mx := -10.0 + i * 78.0
+		m.position = Vector3(mx, gy(mx, -11.0) - 0.2, randf_range(-12.5, -9.5))
+		(m.material_override as ShaderMaterial).set_shader_parameter("amount", 0.34)
+		(m.material_override as ShaderMaterial).set_shader_parameter("color", Color("f0c792"))
+		add_child(m)
+	for k in [[70.0, 17.0, -52.0], [232.0, 15.0, -46.0], [433.0, 16.0, -50.0], [566.0, 18.0, -52.0], [690.0, 15.0, -46.0]]:
+		Kites.over(self, Vector3(k[0], k[1], k[2]), 4 if k[0] < 400.0 else 6)
 	# Mewar's banners behind Pratap, the Mughal line ahead
 	for b in [[-15.0, -3.0], [-10.0, -5.5], [2.0, -7.5], [16.0, -6.0]]:
 		banner(Vector3(b[0], gy(b[0], b[1]), b[1]), Color("8e1c12"), 5.6)
