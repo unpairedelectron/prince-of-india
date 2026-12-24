@@ -245,7 +245,7 @@ func _scenery() -> void:
 		var flag := banner(Vector3(bx, gy(bx, -4.6), -4.6), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58))
 		if bx in [425.0, 440.5]:
 			_khan_flags.append(flag)
-	for tx in [136.0, 146.0, 296.0, 468.0, 478.0]:
+	for tx in [136.0, 146.0, 296.0, 452.0, 495.0]:
 		_tent(Vector3(tx, gy(tx, -13.0), -13.0))
 	randomize()                      # the seed was for the scenery only: no two fights alike
 

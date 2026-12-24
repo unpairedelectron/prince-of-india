@@ -37,11 +37,12 @@ def noise(f, octaves=4):
 w = noise(4)
 f1, f2 = cells(900, .62); crease = np.clip((f2 - f1) / .20, 0, 1)
 g1, g2 = cells(110, .38); fold = np.clip((g2 - g1) / .13, 0, 1)
-h = .55 * crease ** .6 + .75 * fold ** .5 + .25 * w                      # height
+h = .55 * crease ** .6 + .22 * fold ** .5 + .35 * w                      # height
 gy = np.roll(h, 1, 0) - np.roll(h, -1, 0)                                # lit a little from above
 v = .80 + .12 * (h - h.mean()) + .55 * np.clip(gy, -.3, .3) + .16 * (w - .5) + .05 * (noise(64, 2) - .5)
 v *= .94 + .06 * crease ** .5
-v *= .80 + .20 * fold ** .6
+v *= .955 + .045 * fold ** .6
+long = noise(3, 3); lines = np.abs(np.sin((np.mgrid[0:N, 0:N][0] / N * 34 + 5.5 * long + 2.2 * w) * np.pi)); v *= .90 + .10 * lines ** .45     # skin that hangs in soft level folds
 v = np.clip(v, .12, 1)
 rgb = np.stack([v, v * .955, v * .915], -1)
 Image.fromarray((np.clip(rgb, 0, 1) * 255).astype("uint8")).save(os.path.join(out, "elephant_skin.jpg"), quality=88)

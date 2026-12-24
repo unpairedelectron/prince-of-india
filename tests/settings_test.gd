@@ -58,11 +58,20 @@ func _pad(hud: SideHud) -> void:
 	_touch(st.home, false)
 	hud.cinematic(false)
 	hud.set_riding(true)
+	var horse: Chetak = hud.hero.get_parent().chetak
+	hud.hero.mount = horse
+	horse.can_rein = false
+	hud._process(0.0)
+	check("no reins shown while the horse cannot be reined in", not st.visible)
+	horse.can_rein = true
+	hud._process(0.0)
+	check("and there they are when he can", st.visible)
 	_touch(st.home, true)
 	_drag(st.home + Vector2(st.radius, 0))
 	check("in the saddle, right does nothing", Input.get_axis("move_left", "move_right") == 0.0)
 	_drag(st.home + Vector2(-st.radius, 0))
 	check("in the saddle, left reins in", Input.get_axis("move_left", "move_right") < -0.95)
+	hud.hero.mount = null
 	_touch(st.home, false)
 	hud.set_riding(false)
 	await frames(2)

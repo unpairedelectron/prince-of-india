@@ -345,9 +345,9 @@ for k in range(-7, 8):
     q = -math.pi / 2 + k * .21; z, hw, u, d = torso(-1.62); d_ = V((math.cos(q), 0, math.sin(q))); h = bvh.ray_cast(V((0, -1.64, z)) + d_ * 2.4, -d_, 2.4)
     if h[0]: finish(ball(h[0] + d_ * .035 + V((0, -.03, -.05)), (.042, .02, .060), 8, "pendant"), METAL, flat(BRASS), skin_w)
 for sd in (1, -1):                                         # a bell on each flank
-    x = flank(-.86, 1.35) + .10; top = V((sd * x, -1.02, 1.62))
-    finish(tube("cord", [V((sd * (flank(-1.0, 2.2) + .06), -1.02, 2.3)), V((sd * (x + .02), -1.02, 1.95)), top], .014, 5), CLOTH, flat(ROPE), BD)
-    finish(tube("bell", [top, top - V((0, 0, .03)), top - V((0, 0, .12)), top - V((0, 0, .20)), top - V((0, 0, .235))], lambda t: .03 + .085 * t ** .7, 12), METAL, flat(BRASS), BD)
+    x = flank(-.86, 1.35) + .02; top = V((sd * x, -1.02, 1.12))      # below the fringe, on a cord
+    finish(tube("cord", [V((sd * (x + .02), -1.02, 1.75)), V((sd * (x + .02), -1.02, 1.40)), top], .014, 5), CLOTH, flat(ROPE), BD)
+    finish(tube("bell", [top - V((0, 0, z)) for z in (.20, .175, .10, .025, 0)], lambda t: .095 * (1 - t) ** .55 + .012, 12), METAL, flat(BRASS), BD)
 
 # ---------------------------------------------------------------- the howdah
 WOOD, WOOD2, RED = (.105, .042, .022), (.17, .075, .035), (.30, .028, .022)

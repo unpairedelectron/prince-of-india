@@ -10,9 +10,10 @@ const DIR := "res://assets/ui/posters/"
 ## Where the people lie on the picture, where the hero stands across it (0..1),
 ## and what is in the air.
 const ALL := {
-	"haldighati": {"men": Rect2(107, 167, 1493, 573), "hero": 0.40, "air": "dust"},
+	"haldighati": {"men": Rect2(171, 184, 1429, 491), "hero": 0.36, "air": "dust"},
+	"elephant": {"men": Rect2(160, 0, 1416, 670), "hero": 0.30, "air": "dust"},
 	"hills": {"men": Rect2(227, 203, 828, 463), "hero": 0.40, "air": "rain"},
-	"dewair": {"men": Rect2(20, 1, 1327, 661), "hero": 0.42, "air": "dust"},
+	"dewair": {"men": Rect2(0, 0, 1352, 599), "hero": 0.37, "air": "dust"},
 	"kumbhalgarh": {"men": Rect2(359, 205, 882, 535), "hero": 0.33, "air": "embers"},
 	"climb": {"men": Rect2(516, 193, 615, 547), "hero": 0.38, "air": "motes"},
 	"duel": {"men": Rect2(23, 58, 1574, 647), "hero": 0.34, "air": "embers"},
