@@ -19,6 +19,7 @@ func _ready() -> void:
 		["up", "up", "move_up", true], ["down", "down", "move_down", true],
 		["jump", "jump", "jump", false], ["attack", "attack", "attack", false],
 		["block", "block", "block", false], ["dodge", "dodge", "dodge", false],
+		["special", "special", "special", false], ["throw", "throw", "throw", false],
 		["context", "context", "interact", false],
 		["h_jump", "jump", "jump", false], ["gallop", "gallop", "gallop", false],
 	]:
@@ -58,6 +59,8 @@ func layout() -> void:
 		"jump": [br, Vector2(-270, -85), 58, not _mounted],
 		"block": [br, Vector2(-90, -300), 50, not _mounted],
 		"dodge": [br, Vector2(-250, -255), 46, not _mounted],
+		"special": [br, Vector2(-90, -440), 44, not _mounted],
+		"throw": [br, Vector2(-400, -230), 40, not _mounted],
 		"h_jump": [br, Vector2(-110, -130), 66, _mounted],
 		"gallop": [br, Vector2(-270, -85), 60, _mounted],
 		"context": [br, Vector2(-410, -100), 44, _context != ""],

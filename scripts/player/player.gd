@@ -12,8 +12,12 @@ signal defeated
 signal mounted_changed(is_mounted: bool, horse: Node)
 signal context_changed
 signal hurt_by(source: Node, amount: float)   ## for tuning tools: who dealt the damage
+signal veer_changed(current: float, maximum: float)
+signal ammo_changed(current: int)
+signal combo_changed(count: int)
+signal special_used(kind: String)
 
-enum State { NORMAL, CLIMB, ATTACK, HEAVY_WINDUP, HEAVY, BLOCK, DODGE, HURT, DEAD, MOUNTED, LOCKED }
+enum State { NORMAL, CLIMB, ATTACK, HEAVY_WINDUP, HEAVY, BLOCK, DODGE, HURT, DEAD, MOUNTED, LOCKED, SPECIAL, PLUNGE }
 
 @export_group("Movement")
 @export var walk_speed := 175.0
@@ -84,6 +88,23 @@ var block_cost_mult := 1.0
 var parry_refund := 0.0
 var dodge_crit := 1.0
 var _crit_window := 0.0
+# Veer (valour) meter: filled by landing blows, parries and defeats; spent on the hero's special move
+const MAX_VEER := 100.0
+var veer := 0.0
+var special_kind := "lance"
+var _special_hits := {}
+var _special_from := 0.0
+var _special_ticks := 0
+# Chakram: a thrown, returning ring blade with limited ammunition
+const MAX_CHAKRAM := 5
+var chakram_ammo := 3
+var _chakram_out: Node2D = null
+# Combo: consecutive blows without being hit; raises the Mohur multiplier
+var combo := 0
+var _combo_timer := 0.0
+# Weapon (data/armoury.gd)
+var weapon := {}
+var weapon_id := "talwar"
 
 @onready var rig: HumanRig = $Rig
 @onready var health: Health = $Health
@@ -124,6 +145,7 @@ func apply_hero(cfg: Dictionary) -> void:
 			(rig as SpriteRig).disable_sprite()
 		rig.apply_look(look)
 	var st: Dictionary = cfg.get("stats", {})
+	special_kind = st.get("special", "lance")
 	var sp: float = st.get("speed", 1.0)
 	walk_speed *= sp
 	run_speed *= sp
@@ -182,6 +204,10 @@ func _physics_process(delta: float) -> void:
 	_state_time += delta
 	_iframes = maxf(0.0, _iframes - delta)
 	_crit_window = maxf(0.0, _crit_window - delta)
+	if combo > 0:
+		_combo_timer -= delta
+		if _combo_timer <= 0.0:
+			_set_combo(0)
 	_tick_stamina(delta)
 	if _pressed("jump"):
 		_jump_buffer = jump_buffer
@@ -200,6 +226,8 @@ func _physics_process(delta: float) -> void:
 		State.DEAD: _state_simple_physics(delta, 0.0)
 		State.LOCKED: _state_simple_physics(delta, 0.0)
 		State.MOUNTED: _state_mounted(delta)
+		State.SPECIAL: _state_special(delta)
+		State.PLUNGE: _state_plunge(delta)
 
 	rig.scale.x = facing
 	hitbox.scale.x = facing
@@ -275,10 +303,21 @@ func _state_normal(delta: float) -> void:
 			if up_ok or down_ok:
 				_start_climb(l)
 				return
+	if _pressed("throw"):
+		_throw_chakram()
 	if not on_floor:
-		pass
+		if _pressed("attack") and _air_time > 0.12 and global_position.y < _ground_below() - 70.0:
+			_start_plunge()
+		elif _pressed("special"):
+			_start_special()
+	elif _pressed("special"):
+		_start_special()
 	elif _pressed("attack"):
-		_start_attack(0)
+		var ft := _finish_target()
+		if ft:
+			_start_finish(ft)
+		else:
+			_start_attack(0)
 	elif _held("block"):
 		_set_crouch(false)
 		_block_time = 0.0
@@ -457,7 +496,7 @@ func _state_attack(delta: float) -> void:
 	_state_simple_physics(delta, -1.0)
 	if u >= 0.3 and u < 0.58:
 		if not hitbox.is_active():
-			hitbox.activate({"damage": light_damage[_combo] * _strike_bonus(), "knockback": 120.0 if _combo < 2 else 260.0, "heavy": false, "stagger": 0.25 if _combo < 2 else 0.45})
+			hitbox.activate({"damage": light_damage[_combo] * _strike_bonus() * _weapon_hit(), "burn": weapon.get("burn", 0.0), "knockback": 120.0 if _combo < 2 else 260.0, "heavy": false, "stagger": 0.25 if _combo < 2 else 0.45})
 			rig.swoosh = 1.0
 			Fx.effect("slash", global_position + Vector2(facing * 46, -58), 0.75, facing < 0, (-0.3 if _combo == 1 else 0.0))
 			Audio.sfx("swing", 0.12, -3.0)
@@ -496,7 +535,7 @@ func _state_heavy(delta: float) -> void:
 	_state_simple_physics(delta, -1.0)
 	if u >= 0.25 and u < 0.5:
 		if not hitbox.is_active():
-			hitbox.activate({"damage": heavy_damage * _strike_bonus(), "knockback": 380.0, "heavy": true, "stagger": 0.8})
+			hitbox.activate({"damage": heavy_damage * _strike_bonus() * _weapon_hit(), "burn": weapon.get("burn", 0.0), "knockback": 380.0, "heavy": true, "stagger": 0.8})
 			rig.swoosh = 1.4
 			Fx.effect("slash", global_position + Vector2(facing * 50, -60), 1.05, facing < 0, 0.4)
 			Audio.sfx("heavy", 0.08, -2.0)
@@ -569,7 +608,7 @@ func _state_simple_physics(delta: float, target_vx: float) -> void:
 # ------------------------------------------------------------------ DAMAGE
 
 func is_invulnerable() -> bool:
-	return _iframes > 0.0 or state == State.DODGE or state == State.DEAD or state == State.MOUNTED or state == State.LOCKED
+	return _iframes > 0.0 or state in [State.DODGE, State.DEAD, State.MOUNTED, State.LOCKED, State.SPECIAL]
 
 
 func take_hit(info: Dictionary) -> void:
@@ -587,6 +626,7 @@ func take_hit(info: Dictionary) -> void:
 			CameraRig.shake_global(4.0)
 			if src and src.has_method("on_parried"):
 				src.on_parried()
+			add_veer(20.0)
 			if parry_refund > 0.0:
 				stamina = minf(max_stamina, stamina + parry_refund)
 				stamina_changed.emit(stamina, max_stamina)
@@ -600,6 +640,7 @@ func take_hit(info: Dictionary) -> void:
 		dmg *= 0.5  # guard broken
 	if health.damage(dmg):
 		hurt_by.emit(src, dmg)
+		_set_combo(0)
 		Audio.sfx("hurt", 0.1, -2.0)
 		Fx.spark(global_position + Vector2(0, -55), Color(1, 1, 1), 6)
 		CameraRig.shake_global(6.0)
@@ -627,6 +668,8 @@ func _on_died() -> void:
 func revive_at(pos: Vector2) -> void:
 	global_position = pos
 	velocity = Vector2.ZERO
+	rig.rotation = 0.0
+	_set_combo(0)
 	health.restore_full()
 	stamina = max_stamina
 	stamina_changed.emit(stamina, max_stamina)
@@ -764,3 +807,268 @@ func unlock() -> void:
 
 func state_name() -> String:
 	return State.keys()[state]
+
+
+# ================================================================== WEAPONS, VEER, COMBOS
+
+## Equip a weapon from data/armoury.gd: damage, reach, attack speed and blade colour.
+func apply_weapon(id: String) -> void:
+	weapon_id = id
+	weapon = Armoury.get_weapon(id)
+	var r: float = weapon.reach
+	hitbox.resize(Vector2(70.0 * r, 56.0), Vector2(13.0 + 35.0 * r, -52.0))
+	light_duration /= float(weapon.speed)
+	heavy_duration /= float(weapon.speed)
+	rig.palette = rig.palette.duplicate()
+	rig.palette["blade"] = weapon.blade
+	rig.palette["hilt"] = weapon.hilt
+	rig.blade_length *= lerpf(1.0, r, 0.6)
+
+
+## Damage multiplier of the equipped weapon for one blow (including critical hits).
+func _weapon_hit() -> float:
+	var m: float = weapon.get("damage", 1.0)
+	if weapon.get("crit", 0.0) > 0.0 and randf() < weapon.crit:
+		Fx.spark(global_position + Vector2(facing * 50, -64), Color(1, 0.9, 0.4), 12)
+		m *= 2.0
+	return m
+
+
+func coin_multiplier() -> float:
+	return float(weapon.get("coins", 1.0)) * (1.0 + minf(combo, 30) * 0.05)
+
+
+## Called by a soldier when one of our blows (or our chakram) lands on it.
+func on_hit_landed(target: Node, killed: bool) -> void:
+	add_veer(15.0 if killed else 7.0)
+	_set_combo(combo + 1)
+
+
+func add_veer(v: float) -> void:
+	var was := veer
+	veer = minf(MAX_VEER, veer + v)
+	if veer >= MAX_VEER and was < MAX_VEER:
+		Audio.sfx("parry", 0.0, -6.0)
+	veer_changed.emit(veer, MAX_VEER)
+
+
+func _set_combo(n: int) -> void:
+	combo = n
+	_combo_timer = 3.0
+	combo_changed.emit(combo)
+
+
+# ------------------------------------------------------------------ TAKEDOWN
+
+func _finish_target() -> Soldier:
+	for s in get_tree().get_nodes_in_group("imperial"):
+		if s is Soldier and s.can_be_finished():
+			var dx: float = s.global_position.x - global_position.x
+			if signf(dx) == facing and absf(dx) < 95.0 and absf(s.global_position.y - global_position.y) < 50.0:
+				return s
+	return null
+
+
+func _start_finish(s: Soldier) -> void:
+	_set_state(State.SPECIAL)
+	_special_hits = {"finish": true}
+	special_kind_active = "finish"
+	velocity.x = 0.0
+	rig.play("attack3", true)
+	s.finish(self)
+	Fx.hitstop(0.16)
+	CameraRig.shake_global(5.0)
+	Fx.effect("slash", global_position + Vector2(facing * 50, -60), 1.1, facing < 0, 0.3)
+	Audio.sfx("heavy", 0.05, 0.0)
+	add_veer(10.0)
+
+
+# ------------------------------------------------------------------ SPECIAL MOVES
+
+var special_kind_active := ""
+
+
+func _start_special() -> void:
+	if veer < MAX_VEER:
+		return
+	veer = 0.0
+	veer_changed.emit(veer, MAX_VEER)
+	_set_crouch(false)
+	special_kind_active = special_kind
+	_special_hits = {}
+	_special_from = global_position.x
+	_special_ticks = 0
+	_set_state(State.SPECIAL)
+	Fx.hitstop(0.08)
+	CameraRig.shake_global(4.0)
+	Audio.sfx("heavy", 0.0, 0.0)
+	special_used.emit(special_kind)
+	match special_kind:
+		"lance", "tiger": rig.play("heavy_windup", true)
+		"whirl": rig.play("attack2", true)
+		"quake":
+			rig.play("jump", true)
+			velocity.y = -560.0
+
+
+## Damage every imperial soldier inside a rectangle (relative to us, facing-aware).
+func _special_strike(x0: float, x1: float, dy: float, dmg: float, once := true, knock := 300.0) -> void:
+	var lo := minf(x0, x1)
+	var hi := maxf(x0, x1)
+	for s in get_tree().get_nodes_in_group("imperial"):
+		if not (s is Soldier) or s.state == Soldier.S.DEFEATED or not s.visible:
+			continue
+		var sx: float = s.global_position.x
+		if sx < lo or sx > hi or absf(s.global_position.y - global_position.y) > dy:
+			continue
+		var key: int = s.get_instance_id()
+		if once and _special_hits.has(key):
+			continue
+		_special_hits[key] = true
+		var d := signf(sx - global_position.x)
+		s.take_hit({"damage": dmg * float(weapon.get("damage", 1.0)), "heavy": true, "knockback": knock,
+			"stagger": 0.9, "dir": d if d != 0.0 else float(facing), "source": self, "burn": weapon.get("burn", 0.0)})
+
+
+func _state_special(delta: float) -> void:
+	var t := _state_time
+	match special_kind_active:
+		"finish":
+			velocity.x = move_toward(velocity.x, 0.0, ground_decel * delta)
+			_state_simple_physics(delta, -1.0)
+			if t >= 0.45:
+				_set_state(State.NORMAL)
+		"lance":
+			# Pratap's lance: a long charging thrust through everything in a line
+			if t < 0.18:
+				velocity.x = 0.0
+			elif t < 0.48:
+				velocity.x = facing * 950.0
+				rig.play("attack3")
+				rig.set_progress(0.6)
+				_special_strike(_special_from - facing * 30.0, global_position.x + facing * 90.0, 70.0, 55.0)
+				if int(t * 30.0) % 3 == 0:
+					Fx.dust(global_position, 3)
+			else:
+				velocity.x = move_toward(velocity.x, 0.0, 4000.0 * delta)
+			_state_simple_physics(delta, -1.0)
+			if t >= 0.65:
+				_set_state(State.NORMAL)
+		"tiger":
+			# Shivaji's tiger dash: vanish through the enemy line, striking all you pass
+			if t < 0.1:
+				velocity.x = 0.0
+			elif t < 0.4:
+				velocity.x = facing * 1100.0
+				rig.modulate.a = 0.35
+				_special_strike(_special_from, global_position.x + facing * 40.0, 70.0, 48.0)
+			else:
+				rig.modulate.a = 1.0
+				velocity.x = move_toward(velocity.x, 0.0, 5000.0 * delta)
+				if _special_ticks == 0:
+					_special_ticks = 1
+					rig.play("attack1", true)
+					Fx.effect("slash", global_position + Vector2(-facing * 60, -58), 1.2, facing > 0)
+			_state_simple_physics(delta, -1.0)
+			if t >= 0.6:
+				rig.modulate.a = 1.0
+				_set_state(State.NORMAL)
+		"whirl":
+			# Rani Lakshmibai's whirlwind: both blades spinning, hitting all around, five times
+			velocity.x = facing * 140.0 * absf(_axis()) if absf(_axis()) > 0.1 else 0.0
+			if absf(_axis()) > 0.1:
+				facing = 1 if _axis() > 0.0 else -1
+			rig.rotation = 0.0
+			rig.scale.x = facing if int(t * 16.0) % 2 == 0 else -facing
+			var tick := int(t / 0.2)
+			if tick > _special_ticks and tick <= 5:
+				_special_ticks = tick
+				_special_hits = {}
+				_special_strike(global_position.x - 125.0, global_position.x + 125.0, 70.0, 20.0, true, 180.0)
+				Fx.effect("slash", global_position + Vector2(0, -58), 1.3, tick % 2 == 0)
+				Audio.sfx("swing", 0.15, -2.0)
+			_state_simple_physics(delta, -1.0)
+			if t >= 1.1:
+				_set_state(State.NORMAL)
+		"quake":
+			# Lachit's Hengdang cleave: leap and strike the ground; the shockwave hits both sides
+			_apply_gravity(delta)
+			velocity.x = move_toward(velocity.x, 0.0, ground_decel * delta)
+			move_and_slide()
+			if _special_ticks == 0 and t > 0.15 and is_on_floor():
+				_special_ticks = 1
+				rig.play("heavy", true)
+				rig.set_progress(0.6)
+				_special_strike(global_position.x - 270.0, global_position.x + 270.0, 80.0, 60.0, true, 450.0)
+				CameraRig.shake_global(10.0)
+				Fx.dust(global_position + Vector2(-90, 0), 16)
+				Fx.dust(global_position + Vector2(90, 0), 16)
+				Audio.sfx("stone", 0.05, 2.0)
+			if t >= 1.2 or (_special_ticks == 1 and t > 0.55):
+				_set_state(State.NORMAL)
+	if state != State.SPECIAL:
+		rig.modulate.a = 1.0
+
+
+# ------------------------------------------------------------------ PLUNGE
+
+func _ground_below() -> float:
+	var q := PhysicsRayQueryParameters2D.create(global_position, global_position + Vector2(0, 900), 1)
+	var hit := get_world_2d().direct_space_state.intersect_ray(q)
+	return hit.position.y if not hit.is_empty() else global_position.y + 900.0
+
+
+func _start_plunge() -> void:
+	_special_ticks = 0
+	_set_state(State.PLUNGE)
+	velocity = Vector2(facing * 60.0, 300.0)
+	rig.play("heavy_windup", true)
+	Audio.sfx("swing", 0.1, -2.0)
+
+
+func _state_plunge(delta: float) -> void:
+	velocity.y = minf(velocity.y + 4200.0 * delta, 1500.0)
+	velocity.x = move_toward(velocity.x, 0.0, 300.0 * delta)
+	var was := is_on_floor()
+	move_and_slide()
+	if is_on_floor() and _special_ticks != -1:
+		_special_ticks = -1
+		_special_hits = {}
+		rig.play("heavy", true)
+		rig.set_progress(0.7)
+		_special_strike(global_position.x - 110.0, global_position.x + 110.0, 60.0, 30.0, true, 260.0)
+		CameraRig.shake_global(6.0)
+		Fx.dust(global_position, 14)
+		Audio.sfx("land", 0.05, 0.0)
+		_land_timer = 0.2
+	if _special_ticks == -1 and is_on_floor() and _state_time > 0.05:
+		if _land_timer <= 0.0 or _state_time > 1.2:
+			_special_ticks = 0
+			_set_state(State.NORMAL)
+		_land_timer -= delta
+	elif _state_time > 2.5:
+		_set_state(State.NORMAL)
+
+
+# ------------------------------------------------------------------ CHAKRAM
+
+func _throw_chakram() -> void:
+	if chakram_ammo <= 0 or (_chakram_out and is_instance_valid(_chakram_out)):
+		if chakram_ammo <= 0:
+			Audio.sfx("tired", 0.0, -8.0)
+		return
+	chakram_ammo -= 1
+	ammo_changed.emit(chakram_ammo)
+	var c := Chakram.new()
+	c.thrower = self
+	c.dir = facing
+	c.damage = 22.0 * float(weapon.get("damage", 1.0))
+	c.global_position = global_position + Vector2(facing * 30.0, -62.0)
+	get_parent().add_child(c)
+	_chakram_out = c
+	Audio.sfx("swing", 0.2, -1.0)
+
+
+func add_chakram(n: int) -> void:
+	chakram_ammo = mini(MAX_CHAKRAM, chakram_ammo + n)
+	ammo_changed.emit(chakram_ammo)

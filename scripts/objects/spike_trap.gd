@@ -50,6 +50,13 @@ func _physics_process(delta: float) -> void:
 				var d := signf(p.global_position.x - global_position.x)
 				p.take_hit({"damage": damage, "dir": d if d != 0.0 else 1.0, "knockback": 220.0, "unblockable": true, "source": self})
 				_hit_cooldown = 0.6
+		# soldiers are not immune: lure them onto the spears
+		for s in get_tree().get_nodes_in_group("soldiers"):
+			if s is Soldier and s.state != Soldier.S.DEFEATED and s.visible and absf(s.global_position.x - global_position.x) < width * 0.5 + 8.0 \
+					and absf(s.global_position.y - global_position.y) < 14.0:
+				var d2 := signf(s.global_position.x - global_position.x)
+				s.take_hit({"damage": damage * 2.0, "dir": d2 if d2 != 0.0 else 1.0, "knockback": 200.0, "heavy": true, "stagger": 0.6, "source": self})
+				_hit_cooldown = 0.6
 	queue_redraw()
 
 

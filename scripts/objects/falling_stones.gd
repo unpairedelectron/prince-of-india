@@ -69,6 +69,10 @@ func _impact(x: float) -> void:
 	for h in get_tree().get_nodes_in_group("horse"):
 		if h is Horse and h.rider and absf(h.global_position.x - pos.x) < radius + 40.0 and absf(h.global_position.y - pos.y) < 60.0:
 			h.hit_obstacle()
+	for s in get_tree().get_nodes_in_group("soldiers"):
+		if s is Soldier and s.visible and s.state != Soldier.S.DEFEATED and absf(s.global_position.x - pos.x) < radius and absf(s.global_position.y - pos.y) < 40.0:
+			var ds := signf(s.global_position.x - pos.x)
+			s.take_hit({"damage": damage * 2.0, "dir": ds if ds != 0.0 else 1.0, "knockback": 150.0, "heavy": true, "source": self})
 	for p in get_tree().get_nodes_in_group("player"):
 		if p is Player and not p.is_mounted() and absf(p.global_position.x - pos.x) < radius and absf(p.global_position.y - pos.y) < 40.0:
 			var d := signf(p.global_position.x - pos.x)

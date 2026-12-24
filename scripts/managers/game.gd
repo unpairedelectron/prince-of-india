@@ -58,7 +58,14 @@ var progress := {
 	"missions_completed": [],
 	"stars": {},
 	"hero": "pratap",
+	"coins": 0,
+	"weapon": "talwar",
+	"owned_weapons": ["talwar"],
+	"premium": [],
 }
+
+signal coins_changed(total: int, gained: int)
+var coins_this_level := 0
 
 ## Run-time (not saved) values passed between scenes.
 var pending_story: Array = []
@@ -90,6 +97,8 @@ func _setup_input() -> void:
 		"mount": [KEY_F],
 		"gallop": [KEY_SHIFT, KEY_J],
 		"pause": [KEY_ESCAPE, KEY_P],
+		"special": [KEY_I],
+		"throw": [KEY_U],
 	}
 	for action in map:
 		if not InputMap.has_action(action):
@@ -105,6 +114,8 @@ func _setup_input() -> void:
 	_add_joy("dodge", JOY_BUTTON_B)
 	_add_joy("interact", JOY_BUTTON_Y)
 	_add_joy("pause", JOY_BUTTON_START)
+	_add_joy("special", JOY_BUTTON_RIGHT_STICK)
+	_add_joy("throw", JOY_BUTTON_LEFT_STICK)
 	_add_joy("gallop", JOY_BUTTON_LEFT_SHOULDER)
 	for pair in [["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
 			["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0]]:
@@ -170,6 +181,12 @@ func load_game() -> void:
 		progress.stars = {}
 	if not _valid_hero(progress.hero):
 		progress.hero = "pratap"
+	progress.coins = int(progress.coins)
+	for k in ["owned_weapons", "premium"]:
+		if typeof(progress[k]) != TYPE_ARRAY:
+			progress[k] = []
+	if not "talwar" in progress.owned_weapons:
+		progress.owned_weapons.append("talwar")
 
 
 func has_continue() -> bool:
@@ -185,6 +202,10 @@ func reset_progress() -> void:
 		"missions_completed": [],
 		"stars": {},
 		"hero": "pratap",
+		"coins": 0,
+		"weapon": "talwar",
+		"owned_weapons": ["talwar"],
+		"premium": [],
 	}
 	save_game()
 
@@ -232,6 +253,30 @@ func is_level_unlocked(level: String) -> bool:
 		return false
 	var i := Campaigns.level_index(level)
 	return i == 0 or level in progress.missions_unlocked or Campaigns.HEROES[hero].levels[i - 1] in progress.missions_completed
+
+
+## Mohur coins: earned from defeats (x combo multiplier) and stars, spent in the Armoury.
+## Saved at checkpoints and level end, not on every coin.
+func earn_coins(n: int) -> void:
+	if n <= 0:
+		return
+	var mult := 1.0
+	var p := get_tree().get_first_node_in_group("player")
+	if p and p.has_method("coin_multiplier"):
+		mult = p.coin_multiplier()
+	var gained := int(round(n * mult))
+	progress.coins = int(progress.coins) + gained
+	coins_this_level += gained
+	coins_changed.emit(progress.coins, gained)
+
+
+func spend_coins(n: int) -> bool:
+	if int(progress.coins) < n:
+		return false
+	progress.coins = int(progress.coins) - n
+	coins_changed.emit(progress.coins, -n)
+	save_game()
+	return true
 
 
 func stars_for(level: String) -> int:

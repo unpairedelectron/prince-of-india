@@ -279,6 +279,8 @@ func _build_actors() -> void:
 	var hero := Campaigns.hero_of(mission_id)
 	if hero != "":
 		player.apply_hero(Campaigns.HEROES[hero])
+	player.apply_weapon(Game.progress.weapon if Game.progress.weapon in Game.progress.owned_weapons else "talwar")
+	Game.coins_this_level = 0
 	player.defeated.connect(_on_player_defeated)
 	player.mounted_changed.connect(_on_mounted_changed)
 	camera = CameraRig.new()
@@ -512,11 +514,17 @@ func complete_mission(extra_stats := {}) -> void:
 		"leaves": _leaves_collected(),
 		"leaves_total": leaves_total,
 		"retries": retries,
+		"coins": Game.coins_this_level,
 	}
 	stats.merge(extra_stats, true)
 	# Stars: 1 for finishing, +1 for two or fewer falls/defeats, +1 for every Chronicle Leaf.
 	var stars := 1 + (1 if retries <= 2 else 0) + (1 if _leaves_collected() >= leaves_total else 0)
 	stats["stars"] = stars
+	var bonus := 20 * stars
+	Game.progress.coins = int(Game.progress.coins) + bonus
+	Game.coins_this_level += bonus
+	stats["coins"] = Game.coins_this_level
+	Game.save_game()
 	stats["best"] = Game.record_stars(mission_id, stars)
 	stats["hero_done"] = next_mission == "" and Campaigns.hero_of(mission_id) != ""
 	ui.show_complete(stats)

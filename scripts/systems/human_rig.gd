@@ -244,6 +244,8 @@ func _draw() -> void:
 		_spear(hand_f, p.af + p.ef + p.sw)
 	elif weapon == "musket":
 		_musket(hand_f)
+	elif show_sword and weapon == "mace":
+		_mace(hand_f, p.af + p.ef + p.sw)
 
 	# torso (jama)
 	var side := Vector2(cos(p.lean), sin(p.lean))
@@ -398,6 +400,16 @@ func _headgear(tb: Vector2, hu: Vector2, hs: Vector2) -> void:
 	if plume:
 		draw_line(tb + hu * 9.0, tb - hs * 6.0 + hu * 22.0, Color("b3261e"), 4.0)
 		draw_line(tb + hu * 9.0, tb - hs * 2.0 + hu * 24.0, Color("e0b84a"), 2.0)
+
+
+func _mace(hand: Vector2, a: float) -> void:
+	var d := dir(a)
+	draw_line(hand - d * 6.0, hand + d * 40.0, Color("5a3820"), 4.0)
+	var head := hand + d * 44.0
+	draw_circle(head, 9.0, Color("6c737b"))
+	for i in 6:
+		var ang := i * TAU / 6.0
+		draw_line(head, head + Vector2(cos(ang), sin(ang)) * 13.0, Color("8a9099"), 2.5)
 
 
 func _musket(hand: Vector2) -> void:

@@ -63,6 +63,13 @@ var display_name := ""
 var _size := 1.0
 var _chain := 1
 var _enraged := false
+var _burn := 0.0            ## seconds of burning left (fire weapons)
+var _burn_tick := 0.0
+var last_hit_by_player := false
+
+## Mohur coins the player earns for each defeat, by archetype.
+const COINS := {"minion": 1, "training": 0, "sword": 3, "spear": 3, "archer": 3, "musket": 4,
+	"armoured": 6, "brute": 12, "champion": 60}
 
 @onready var rig: HumanRig = $Rig
 @onready var health: Health = $Health
@@ -107,6 +114,16 @@ func _apply_archetype() -> void:
 			max_health = 40.0; attack_damage = 15.0; telegraph_time = 1.0; recover_time = 0.9
 			preferred_range = 380.0; attack_range = 620.0; detect_range = 700.0; block_chance = 0.0
 			attack_cooldown = Vector2(2.0, 3.0); defeat_text = "Falls back"
+		"minion":
+			# Levy / camp follower: falls to a single blow, comes in crowds, slow obvious swing.
+			max_health = 1.0; attack_damage = 7.0; telegraph_time = 0.75; move_speed = 135.0
+			block_chance = 0.0; recover_time = 0.8; attack_cooldown = Vector2(1.2, 2.0)
+			_size = 0.92; defeat_text = "Flees"
+		"brute":
+			# Heavy mace-bearer: the slam cannot be blocked - dodge it. Light blows do not stagger him.
+			max_health = 190.0; attack_damage = 24.0; attack_range = 92.0; telegraph_time = 0.95
+			move_speed = 72.0; block_chance = 0.0; recover_time = 1.1; attack_cooldown = Vector2(1.6, 2.4)
+			_hitbox_reach = Vector2(104, 70); _size = 1.32; defeat_text = "Falls back"
 		"champion":
 			# Boss: fictional composite commander. Chains blows, and fights harder below half health.
 			max_health = 300.0; attack_damage = 15.0; attack_range = 86.0; telegraph_time = 0.55
@@ -129,11 +146,18 @@ func _may_attack() -> bool:
 	if archetype == "champion":
 		_last_windup = _clock()
 		return true
+	if archetype == "minion":
+		# minions are weak: up to two may swing at once, without waiting for the breather
+		var busy := 0
+		for s in get_tree().get_nodes_in_group("imperial"):
+			if s != self and s is Soldier and s.archetype == "minion" and (s.state == S.TELEGRAPH or s.state == S.ATTACK):
+				busy += 1
+		return busy < 2
 	if _clock() - _last_windup < attack_gap:
 		return false
 	var used := 0
 	for s in get_tree().get_nodes_in_group("imperial"):
-		if s != self and s is Soldier and s.target is Player and (s.state == S.TELEGRAPH or s.state == S.ATTACK \
+		if s != self and s is Soldier and s.archetype != "minion" and s.target is Player and (s.state == S.TELEGRAPH or s.state == S.ATTACK \
 				or (s.is_ranged() and s.state == S.RECOVER and s._t < 0.7)):   # shot still in the air
 			used += 1
 	if used >= attack_tokens:
@@ -202,6 +226,16 @@ func _apply_palette() -> void:
 			pl.shield = Color("4a4f57"); pl.shield_boss = Color("c9ced4")
 		"musket":
 			rig.weapon = "musket"
+		"minion":
+			rig.wooden_sword = true
+			rig.headgear = "turban"
+			pl.jama = (pl.jama as Color).lerp(Color("9a8466"), 0.55)
+			pl.turban = Color("d8ccb2")
+		"brute":
+			rig.weapon = "mace"
+			rig.has_armour = true
+			pl.armour = Color("6c5a48")
+			pl.jama = (pl.jama as Color).darkened(0.3)
 		"champion":
 			rig.has_armour = true
 			rig.has_shield = true
@@ -238,6 +272,13 @@ func _choose_art() -> void:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_cooldown = maxf(0.0, _cooldown - delta)
+	if _burn > 0.0 and state != S.DEFEATED:
+		_burn -= delta
+		_burn_tick -= delta
+		if _burn_tick <= 0.0:
+			_burn_tick = 0.5
+			health.damage(4.0)
+			last_hit_by_player = true
 	_retarget -= delta
 	if not is_instance_valid(target):
 		target = null   # e.g. an arena unit freed on respawn
@@ -318,7 +359,11 @@ func _physics_process(delta: float) -> void:
 			velocity.x = facing * lunge if u > 0.3 and u < 0.5 else move_toward(velocity.x, 0.0, 2000.0 * delta)
 			if u >= 0.3 and u < 0.55:
 				if not hitbox.is_active():
-					hitbox.activate({"damage": attack_damage, "knockback": 200.0, "heavy": archetype in ["armoured", "champion"]})
+					hitbox.activate({"damage": attack_damage, "knockback": 320.0 if archetype == "brute" else 200.0,
+						"heavy": archetype in ["armoured", "champion", "brute"], "unblockable": archetype == "brute"})
+					if archetype == "brute":
+						CameraRig.shake_global(6.0)
+						Fx.dust(global_position + Vector2(facing * 70, 0), 14)
 					rig.swoosh = 0.8
 					Fx.effect("slash", global_position + Vector2(facing * 44, -56), 0.6, facing < 0)
 			elif hitbox.is_active():
@@ -474,7 +519,15 @@ func take_hit(info: Dictionary) -> void:
 		Fx.spark(global_position + Vector2(facing * 18, -58), Color(1, 0.85, 0.5), 8)
 		velocity.x = -facing * 120.0
 		return
+	var src = info.get("source")
+	last_hit_by_player = src is Player or (src != null and src.get("thrower") is Player)
 	health.damage(info.get("damage", 10.0))
+	if info.get("burn", 0.0) > 0.0:
+		_burn = maxf(_burn, info.burn)
+	if src is Player:
+		src.on_hit_landed(self, health.is_dead())
+	elif src != null and src.get("thrower") is Player:
+		src.thrower.on_hit_landed(self, health.is_dead())
 	Audio.sfx("hit", 0.12, -1.0)
 	Fx.spark(global_position + Vector2(0, -56), Color(1, 0.95, 0.75), 10)
 	if info.get("source") is Player:
@@ -484,11 +537,29 @@ func take_hit(info: Dictionary) -> void:
 	get_tree().create_timer(0.07, false).timeout.connect(_unflash)
 	if health.is_dead():
 		return
-	var kb := float(info.get("knockback", 120.0)) * (0.5 if archetype == "armoured" else 1.0)
+	if archetype == "brute" and not info.get("heavy", false):
+		return   # poise: light blows hurt him but do not interrupt him
+	var kb := float(info.get("knockback", 120.0)) * (0.5 if archetype in ["armoured", "brute"] else 1.0)
 	velocity.x = -from_dir * kb
 	facing = from_dir
 	_stagger_time = float(info.get("stagger", 0.3)) * (0.6 if archetype == "armoured" and not info.get("heavy", false) else 1.0)
 	_go(S.STAGGER)
+
+
+## True when the player may finish this soldier with a single takedown blow.
+func can_be_finished() -> bool:
+	if state != S.STAGGER or archetype == "champion" or team != "imperial":
+		return false
+	return _stagger_time >= 0.7 or health.current <= max_health * 0.25 or archetype == "minion"
+
+
+## Takedown: non-graphic - the soldier is disarmed and yields at once.
+func finish(by: Node2D) -> void:
+	defeat_text = "Yields"
+	last_hit_by_player = true
+	facing = 1 if by.global_position.x > global_position.x else -1
+	velocity.x = -facing * 220.0
+	health.damage(health.current + 1.0)
 
 
 func on_parried() -> void:
@@ -510,9 +581,12 @@ func _on_died() -> void:
 	_go(S.DEFEATED)
 	collision_layer = 0
 	Audio.sfx("yield", 0.0, -2.0)
+	_burn = 0.0
+	if team == "imperial":
+		Game.earn_coins(COINS.get(archetype, 2))
 	defeated.emit(self)
 	var tw := create_tween()
-	tw.tween_interval(1.8)
+	tw.tween_interval(0.6 if archetype == "minion" else 1.8)
 	tw.tween_property(self, "modulate:a", 0.0, 0.8)
 	tw.tween_callback(_retire)
 
@@ -528,14 +602,25 @@ func _retire() -> void:
 
 
 func _draw() -> void:
-	if state == S.TELEGRAPH and team == "imperial":
+	if state == S.TELEGRAPH and team == "imperial" and archetype == "brute":
+		# unblockable: a ring of red and a double mark - dodge, do not block
+		var a2 := 0.6 + 0.4 * sin(_t * 30.0)
+		draw_string(ThemeDB.fallback_font, Vector2(-16, -150), "!!", HORIZONTAL_ALIGNMENT_CENTER, -1, 38, Color(1, 0.15, 0.1, a2))
+		draw_arc(Vector2(0, -70), 70.0 * _size, 0, TAU, 28, Color(1, 0.2, 0.1, 0.5 * a2), 4.0)
+	elif state == S.TELEGRAPH and team == "imperial":
 		var a := 0.6 + 0.4 * sin(_t * 30.0)
 		draw_string(ThemeDB.fallback_font, Vector2(-6, -112), "!", HORIZONTAL_ALIGNMENT_CENTER, -1, 30, Color(1, 0.3, 0.2, a))
 	elif state == S.DETECT and team == "imperial":
 		draw_string(ThemeDB.fallback_font, Vector2(-6, -112), "?", HORIZONTAL_ALIGNMENT_CENTER, -1, 24, Color(1, 0.9, 0.5))
 	elif state == S.DEFEATED and _t < 1.8:
 		draw_string(ThemeDB.fallback_font, Vector2(-40, -108), defeat_text, HORIZONTAL_ALIGNMENT_CENTER, 80, 18, Color(1, 0.95, 0.8, 1.0 - _t / 1.8))
-	if state != S.DEFEATED and health.current < max_health:
+	if _burn > 0.0:
+		for i in 3:
+			var fx := Vector2(sin(_t * 9.0 + i * 2.1) * 10.0, -40.0 - i * 18.0 - fmod(_t * 60.0 + i * 13.0, 20.0))
+			draw_circle(fx, 6.0 - i, Color(1.0, 0.55 - i * 0.12, 0.1, 0.75))
+	if state == S.STAGGER and can_be_finished() and team == "imperial":
+		draw_string(ThemeDB.fallback_font, Vector2(-30, -140), "FINISH!", HORIZONTAL_ALIGNMENT_CENTER, 60, 16, Color(1, 0.85, 0.3, 0.6 + 0.4 * sin(_t * 18.0)))
+	if state != S.DEFEATED and health.current < max_health and archetype != "minion":
 		var w := 44.0
 		draw_rect(Rect2(-w * 0.5, -124, w, 5), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(-w * 0.5, -124, w * health.current / max_health, 5), Color("d9a441") if team == "imperial" else Color("6fbf73"))

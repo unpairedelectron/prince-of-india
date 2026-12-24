@@ -85,6 +85,15 @@ func _draw() -> void:
 			for k in 3:
 				var o := -s * 0.75 + k * s * 0.65
 				draw_polyline(PackedVector2Array([Vector2(o - s * 0.3, -s * 0.6), Vector2(o + s * 0.25, 0), Vector2(o - s * 0.3, s * 0.6)]), c, 4.5)
+		"special":
+			# eight-pointed sun: the Veer special
+			for i in 8:
+				var ang := i * PI / 4.0
+				draw_line(Vector2.ZERO, Vector2(cos(ang), sin(ang)) * s * (1.0 if i % 2 == 0 else 0.6), c, 4.0)
+			draw_circle(Vector2.ZERO, s * 0.35, c)
+		"throw":
+			draw_arc(Vector2.ZERO, s * 0.75, 0, TAU, 24, c, 4.0)
+			draw_arc(Vector2.ZERO, s * 0.4, 0, TAU, 16, c, 2.5)
 		"pause":
 			draw_rect(Rect2(-s * 0.55, -s * 0.7, s * 0.4, s * 1.4), c)
 			draw_rect(Rect2(s * 0.15, -s * 0.7, s * 0.4, s * 1.4), c)

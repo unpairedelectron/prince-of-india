@@ -30,6 +30,9 @@ var _fade: ColorRect
 var _pause_panel: Control
 var _modal: Control
 var _boss_box: VBoxContainer
+var _veer: ProgressBar
+var _info: Label
+var _combo: Label
 var _boss_bar: ProgressBar
 var _boss_name: Label
 
@@ -63,6 +66,19 @@ func _ready() -> void:
 		hrow.move_child(tr0, 0)
 	tl.add_child(hrow)
 	tl.add_child(_row("STAMINA", _st))
+	_veer = UiKit.bar(Color("e8892b"), 200, 12)
+	_veer.max_value = 100.0
+	_veer.value = 0.0
+	tl.add_child(_row("VEER", _veer))
+	_info = UiKit.label("", 15, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
+	_add_shadow(_info)
+	tl.add_child(_info)
+	_combo = UiKit.label("", 34, Game.C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	_combo.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_combo.position = Vector2(-260, -150)
+	_combo.custom_minimum_size = Vector2(230, 0)
+	_add_shadow(_combo)
+	_root.add_child(_combo)
 	_horse_bar = UiKit.bar(Color("9fb4c8"), 200, 12)
 	_horse_box = _row("CHETAK", _horse_bar)
 	_horse_box.visible = false
@@ -183,6 +199,34 @@ func bind_player(p: Player) -> void:
 	_hp.max_value = p.health.max_health
 	_hp.value = p.health.current
 	_st.value = p.stamina
+	p.veer_changed.connect(func(c, m):
+		_veer.max_value = m
+		_veer.value = c
+		var fill := _veer.get_theme_stylebox("fill") as StyleBoxFlat
+		if fill:
+			fill.bg_color = Color("ffcf4a") if c >= m else Color("e8892b"))
+	p.ammo_changed.connect(func(_n): _refresh_info())
+	p.combo_changed.connect(_on_combo)
+	Game.coins_changed.connect(func(_t, _g): _refresh_info())
+	_refresh_info()
+
+
+func _refresh_info() -> void:
+	if player == null:
+		return
+	var sp := "SPECIAL READY (I)" if not Game.touch_controls_enabled() else "SPECIAL READY"
+	_info.text = "Chakram %d   Mohur %d%s" % [player.chakram_ammo, int(Game.progress.coins), ("   " + sp) if player.veer >= player.MAX_VEER else ""]
+
+
+func _on_combo(n: int) -> void:
+	_refresh_info()
+	if n < 3:
+		_combo.text = ""
+		return
+	_combo.text = "%d HITS\nx%.2f Mohur" % [n, player.coin_multiplier()]
+	_combo.scale = Vector2(1.25, 1.25)
+	_combo.pivot_offset = Vector2(230, 20)
+	create_tween().tween_property(_combo, "scale", Vector2.ONE, 0.15)
 
 
 func _on_health(c: float, mx: float) -> void:
@@ -379,6 +423,7 @@ func show_complete(stats: Dictionary) -> void:
 	v.add_child(UiKit.label("Time  %d:%02d" % [secs / 60, secs % 60], 22))
 	v.add_child(UiKit.label("Chronicle Leaves  %d / %d" % [stats.get("leaves", 0), stats.get("leaves_total", 0)], 22))
 	v.add_child(UiKit.label("Falls / defeats  %d" % stats.get("retries", 0), 22))
+	v.add_child(UiKit.label("Mohur earned  %d" % stats.get("coins", 0), 22, Game.C_GOLD))
 	v.add_child(UiKit.label("(Chronicle Leaves are fictional game collectibles.)", 15, Color(0.85, 0.8, 0.7)))
 	var b := UiKit.button("Continue", func():
 		get_tree().paused = false

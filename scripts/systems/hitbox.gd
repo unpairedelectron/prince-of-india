@@ -8,6 +8,7 @@ var owner_actor: Node2D
 var _active := false
 var _hit_list: Array = []
 var _info := {}
+var _cs: CollisionShape2D
 
 
 func setup(actor: Node2D, size: Vector2, offset: Vector2, mask: int) -> void:
@@ -22,6 +23,12 @@ func setup(actor: Node2D, size: Vector2, offset: Vector2, mask: int) -> void:
 	cs.shape = shape
 	cs.position = offset
 	add_child(cs)
+	_cs = cs
+
+
+func resize(size: Vector2, offset: Vector2) -> void:
+	(_cs.shape as RectangleShape2D).size = size
+	_cs.position = offset
 
 
 ## info keys: damage (float), knockback (float), heavy (bool), stagger (float)

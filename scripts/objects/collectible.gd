@@ -35,6 +35,10 @@ func _on_body(b: Node) -> void:
 		if p.health.current >= p.health.max_health:
 			return
 		p.health.heal(heal)
+	elif kind == "chakram":
+		if p.chakram_ammo >= p.MAX_CHAKRAM:
+			return
+		p.add_chakram(2)
 	Audio.sfx("collect" if kind == "leaf" else "supply", 0.05, -2.0)
 	Fx.pickup(global_position)
 	collected.emit(self)
@@ -48,6 +52,11 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var y := sin(_t * 2.5) * 4.0
+	if kind == "chakram":
+		draw_circle(Vector2(0, y), 20.0, Color(0.8, 0.9, 1.0, 0.15 + 0.08 * sin(_t * 4.0)))
+		draw_arc(Vector2(0, y), 12.0, 0, TAU, 24, Color("d9dde2"), 4.0)
+		draw_arc(Vector2(0, y), 7.0, 0, TAU, 16, Color("c9a14a"), 2.0)
+		return
 	if kind == "leaf":
 		draw_circle(Vector2(0, y), 20.0, Color(1, 0.8, 0.3, 0.15 + 0.08 * sin(_t * 4.0)))
 		# palm-leaf manuscript (pothi) shape
