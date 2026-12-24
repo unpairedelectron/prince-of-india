@@ -436,7 +436,7 @@ func _on_credits() -> void:
 	p.add_child(v)
 	v.add_child(UiKit.label("Credits", 32, Game.C_GOLD))
 	for line in ["Design & development: the %s team" % Campaigns.GAME_TITLE, "Engine: Godot Engine 4 (MIT licence)",
-			"Sound effects: Oculus Audio Pack 1, (c) 2015 Oculus VR, LLC, used under CC BY 4.0, edited and mixed", "More recordings (CC0): Fenodyrie, PixelsphereStudios, saturdaysoundguy, Ali_6868, cyoung510, sazanami12, Kenney, OpenGameArt", "Music: original, synthesised", "Typefaces: Rozha One and Mukta (SIL Open Font License)",
+			"Sound effects: Oculus Audio Pack 1, (c) 2015 Oculus VR, LLC, used under CC BY 4.0, edited and mixed", "More recordings (CC0): Fenodyrie, PixelsphereStudios, saturdaysoundguy, Ali_6868, cyoung510, sazanami12, Kenney, OpenGameArt", "Music: original, composed for this game; instruments from MuseScore General and FluidR3 GM (MIT licence), S. Christian Collins, Frank Wen, Michael Cowgill", "Typefaces: Rozha One and Mukta (SIL Open Font License)",
 			"3D characters: MakeHuman (CC0), built with MPFB2. Horse: Quaternius (CC0)",
 			"Map relief: Mapzen Terrain Tiles; SRTM courtesy of the U.S. Geological Survey", "Motion capture: mocap.cs.cmu.edu (CMU Graphics Lab, NSF EIA-0196217)", "Levels, traps, soldiers and bosses are fictional and labelled in-game.",
 			"Historical framing: see the Historical Codex"]:

@@ -1,6 +1,6 @@
 # Campaign: Winning Back Mewar
 
-Status: **map built in 0.4.7, allies in 0.4.8, Dewair in 0.5.0; the other chapters are not built yet** (24 December 2026). The owner's idea: beat a commander, take over his army,
+Status: **map built in 0.4.7, allies in 0.4.8, Dewair in 0.5.0, captured weapons and commanders in 0.5.1; the other chapters are not built yet** (24 December 2026). The owner's idea: beat a commander, take over his army,
 march to the next palace, and see the conquest grow on a map. The owner left the final call to the developer.
 
 ## The call
@@ -33,11 +33,19 @@ Chittor stays green on the map to the end. Pratap never won it back, and that is
 3. Done in 0.5.0: Dewair as the second full chapter, with its own fort, light and commander (below).
 4. Then the hills, Kumbhalgarh, Gogunda and Udaipur, one at a time.
 
-## How the allies work (0.4.8)
+## How the allies work (0.4.8, commanders since 0.5.1)
+The owner's word on 0.5.0: "your army does not help you in the fight". Since 0.5.1:
+- **A commander leads.** Hakim Khan Sur at Haldighati, Amar Singh at Dewair (`WarBand.command`). He walks ahead of the
+  hero and takes the first free man; the others follow him in. Four men in all, where there were five or six.
+- **More against them.** The enemy lines and the gate waves are bigger, so both sides have their hands full.
+- **They look for work.** Every half second a free man picks the nearest unengaged foot soldier. The hero always keeps the
+  one nearest to him; archers behind him, brutes and the commander are his too.
+- **He can help them.** The hero's sword cuts the men his comrades are fighting.
+- The duel is still his alone.
+- Bot runs of whole chapters: at Haldighati he took 14 and his men 7; at Dewair 34-36 and 33-35.
 - `scripts/side/warrior.gd` is a man, `clash.gd` a fight between two of them, `war_band.gd` the group. Use the same three in Dewair.
 - Every fight is a pair with real opponents: the shield is up when the blade lands. Nobody swings at the air.
 - They have no physics bodies and are not targets, so they cannot block Pratap or Chetak or take his blows.
-- When three or more men come at Pratap at once, a comrade draws one off the lane. Never the nearest, never a commander or a brute.
 - Bhil archers shoot only at men still coming, never at the one Pratap is fighting. Their arrows pass him by.
 - The duel is his alone: both sides stand and watch.
 - After Bahlol Khan falls, four of his men lay down their swords and join (GAMEPLAY - FICTIONAL).
@@ -56,13 +64,17 @@ On the road: Haldighati, then Dewair; the hills chapter is not built, so the map
 Cost, software renderer: 130-285 draw calls and 130-310k triangles, the most at the gate (Haldighati: usually 150-250 and 115-245k). **Not measured on a phone.** If the gate is slow on the S24, take men off the band or the wall first.
 Test entry points: `Dewair.start_at` = `gate`, `yard` or `duel`; the debug menu has a button for the gate. Suite: `tests/dewair_test.tscn`.
 
-## Idea from the owner: arms taken from commanders (24 December 2026, NOT built)
-Beat a commander and take up something he fought with; wear it and fight differently. Perhaps also for sale.
-Proposal, waiting for the owner's yes:
-- One piece per commander, on the ground after the duel, picked up by Pratap: Bahlol Khan's sword (harder blows), the Kiladar's shield (blocks cost less).
-- Chosen on the campaign map, beside "March out", and seen in Pratap's hand. Small gains (about 10-15%), so the duel's timing stays right; the bots re-run with each piece.
-- Every chapter can be won with what he starts with. Anything for sale must not beat what is earned.
-- What exists: `data/armoury.gd`, `armoury_panel.gd` and `store.gd` from the old 2D game (coins, six weapons, Google Play purchases). The 2.5D game uses none of it, and real purchases need a Play Console account and a Play release.
+## Arms taken from commanders (0.5.1)
+The owner's idea, approved on 24 December 2026. `data/war_prizes.gd` holds the list, `scripts/side/war_prize.gd` the piece on the ground.
+| From | Piece | What it does |
+|---|---|---|
+| Bahlol Khan | Khan's tegha, a broad sword | cuts 12% harder |
+| The Kiladar of Dewair | his gilt shield | a blocked blow costs 15% less |
+
+- It stays where he fell; walk to it and take it. It is kept from then on, and seen in Pratap's hand.
+- Chosen with "Change arms" on the campaign map. The codex lists what has been taken.
+- Every chapter can be won with what he starts with. **Nothing is for sale.** Anything sold later must not beat what is
+  earned, and needs a Play Console account and a Play release (`armoury.gd` and `store.gd` of the old 2D game are not used).
 - Label: GAMEPLAY - FICTIONAL.
 
 ## The map

@@ -47,6 +47,20 @@ https://en.wikipedia.org/wiki/Battle_of_Dewair_(1606) , https://en.wikipedia.org
 https://www.india.gov.in/explore-india/travel-and-tourism/details/victory-memorial-in-dewair-3179634927032207 ,
 https://historicindia.org/article/first-battle-of-dewair
 
+## The two commanders and the captured arms (0.5.1)
+| Claim in game | Label | Basis, and what to verify |
+|---|---|---|
+| Hakim Khan Sur led the vanguard of Mewar at Haldighati | **Record** | Secondary pages agree; he fell in the battle. His death is not shown, and he does not appear in later chapters |
+| Hakim Khan Sur walking beside Pratap into the ghati | **Fiction** | His place in this scene is ours |
+| Amar Singh led men at Dewair | **Traditional account** | Popular pages give him one wing of the army. Academic source needed |
+| Amar Singh killed the commander with a spear | **Not shown** | As above: may belong to the battle of 1606 |
+| Their faces and dress | **Interpretation** | Not copied from portraits; not likenesses |
+| Pratap takes a tegha from Bahlol Khan and a gilt shield from the Kiladar | **Fiction** | Broad-bladed tegha and hide or metal dhal are types of the period; check museum pieces before release |
+
+Pages read: https://en.wikipedia.org/wiki/Hakim_Khan_Suri , https://www.wikiwand.com/en/articles/Battle_of_Haldighati ,
+https://www.rajras.in/1582-battle-of-dewair/ , https://en.bharatpedia.org/wiki/Battle_of_Dewair_(1582) ,
+https://en.wikipedia.org/wiki/Battle_of_Dewair_(1606) , https://en.wikipedia.org/wiki/Amar_Singh_I
+
 ## Fictional content (labelled in game)
 - Training ground, straw targets, sparring partners, wall course, approach course, final "simulated encounter".
 - Chronicle Leaves (collectibles): game items, not artefacts.

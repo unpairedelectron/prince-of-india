@@ -14,4 +14,26 @@ Built by `tools/audio_pipeline/build_sfx.py` (which lists exactly what goes into
 
 The credit for the Oculus pack is shown in the game under Credits. Keep it there.
 Chosen and checked by measurement (attack, length, loudness, brightness), **not by ear**.
-Music is still original and synthesised (`tools/make_audio_campaigns.py`).
+
+## Music (0.5.1)
+The 16-second synthesised loops are gone: the owner said they gave them a headache. Five new pieces are composed and
+recorded by `tools/audio_pipeline/build_music.py`. The tunes are original. Each keeps to one raga over a tanpura drone.
+
+| Piece | Raga, speed | Where | Battle layer |
+|---|---|---|---|
+| `mewar` | Bhoopali, 60 | Menu, map, end of Dewair | - |
+| `ghati` | Madhmad Sarang, 84 | Haldighati: the ride and the ghati | `ghati_fight` |
+| `dawn` | Durga, 80 | Dewair | `dawn_fight` |
+| `duel` | Malkauns, 72 | Both commanders' duels | `duel_fight`, grows as he weakens |
+| `farewell` | Shivaranjani, 54 | After Bahlol Khan: Chetak's last ride | - |
+
+A battle layer (tabla, big drum, low strings) is exactly as long as its piece and plays silently beside it.
+`Audio.tension(k)` brings it in over 1.4 s and lets it die away over 5 s; `side_level.gd` `_score` sets k from who is fighting.
+
+Instruments: flute, sitar, harp, guitar, strings, taiko and concert drum from **MuseScore General (HQ)**, MIT licence, some
+parts CC0 or public domain (`tools/audio_pipeline/MUSESCORE_GENERAL_LICENCE.txt`; credit shown in the game, keep it there).
+The tanpura and tabla are computed by our own script. A recording session with real players would still be better.
+
+Measured, **not heard by the developer** (no speakers here): 80-112 s a piece, -21 to -23 LUFS (the old ones about
+-18 to -19), no clipping, loops without a step, 2-5 kHz turned down on the sitar and flute. **Whether it is pleasant is
+for a person to say.**

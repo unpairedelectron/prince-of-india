@@ -30,7 +30,7 @@ The table directly below describes the ORIGINAL 2D game: placeholder art and aud
 | Remaining synthesised effects: cannon, collect, dummy, gate, musket, splash, stone, supply, tired, yield | assets/audio/sfx/*.wav | Placeholder (synthesised) | Original | Recorded/licensed foley |
 | All other effects, river and wind | assets/audio/sfx/*.ogg, assets/audio/music/{river,pass_air}.ogg | Edited recordings | See AUDIO_CREDITS.md | Listening pass by a person |
 | Typefaces Rozha One, Mukta 600 | assets/ui/fonts/ | Final | SIL OFL 1.1 (licence files alongside) | - |
-| Music "gogunda_theme", "battle_theme", "ride_theme" (drone + percussion loops), "wind" | assets/audio/music/*.wav | Placeholder (synthesised) | Original | Composed score with Rajasthani instrumentation |
+| Music | assets/audio/music/*.ogg | Replaced in 0.5.1 | See AUDIO_CREDITS.md | A recording session with real players |
 
 Generator script for audio/icon: tools/make_assets.py
 
@@ -42,7 +42,7 @@ Generator script for audio/icon: tools/make_assets.py
 | Terrain styles basalt, grass, deck | `TerrainBlock` | Code-drawn |
 | Backdrops ghats, river, fortline, fleet; rain; river water | `Backdrop`, `MissionCampaign` | Code-drawn |
 | Spear trap, raft / boat / lift | `SpikeTrap`, `MovingPlatform` | Code-drawn |
-| Music: sahyadri_theme, jhansi_theme, assam_theme, night_theme, boss_theme; ambience: rain | `assets/audio/music/` | `tools/make_audio_campaigns.py` (synthesised) |
+| Ambience: rain (its music was replaced in 0.5.1) | `assets/audio/music/` | `tools/make_audio_campaigns.py` (synthesised) |
 | SFX: spike, musket, cannon | `assets/audio/sfx/` | same script |
 
 Priority order for commissioned art: (1) the three new heroes, to the same standard as a re-drawn Pratap; (2) one enemy
@@ -63,6 +63,13 @@ A MakeHuman beard pack was tried and left out: its page says CC0 but some files 
 | Fort parts: gatehouse, doors, wall, bastion, gallery, hall, chhatri, ram, gun, beacon, brazier, stores | `assets/env/fort/*.glb` | Original, modelled by our own `tools/environment_pipeline/build_fort.py`. A generic Rajput and Mughal hill post, not a reconstruction of Dewair |
 | Green hills after the rains, dawn sky, wall relief, paving | `assets/env/hills_*.webp`, `sky_dawn.jpg`, `wall_n.jpg`, `paving.jpg` | Original, rendered by `render_dewair.py` and `make_dewair.py` |
 | The Kiladar | `assets/3d/cast/kiladar.glb` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0 |
+
+## Captured arms, commanders and music (0.5.1)
+| Asset | Files | Source and licence |
+|---|---|---|
+| Khan's tegha, the Kiladar's gilt shield | in the cast models; pictures `assets/ui/arms/*.webp` | Original, modelled by our own `tailor.py` |
+| Hakim Khan Sur, Amar Singh | `assets/3d/cast/hakim.glb`, `amar.glb` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0. No portrait was copied; faces are not likenesses |
+| Five pieces of music | `assets/audio/music/*.ogg` | Original compositions; instruments MuseScore General, MIT (`AUDIO_CREDITS.md`) |
 
 ## Campaign map (0.4.7)
 | Asset | File | Source and licence |

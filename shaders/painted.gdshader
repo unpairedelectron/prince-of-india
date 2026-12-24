@@ -9,6 +9,20 @@ uniform bool vertex_tint = false;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.72, 0.42);
 uniform float rim_strength = 0.55;
 uniform float metal = 0.0;
+// Trousers and coat-tails under a skirt (marked by tailor.py: 32 is taken off
+// UV.x) are sorted this many metres further away, so that a rising knee does
+// not come through the cloth. 0 in the saddle, where the skirt is parted.
+uniform float tuck = 0.14;
+
+void vertex() {
+	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	POSITION = PROJECTION_MATRIX * v;
+	if (UV.x < -20.0) {
+		UV.x += 32.0;
+		vec4 b = PROJECTION_MATRIX * (v - vec4(0.0, 0.0, tuck, 0.0));
+		POSITION.z = b.z / b.w * POSITION.w;
+	}
+}
 
 void fragment() {
 	vec3 c = albedo.rgb * texture(albedo_tex, UV).rgb;

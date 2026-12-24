@@ -438,8 +438,14 @@ def coat_color(c, n):
     return R["robe"]
 
 
+wz, bz = hips.z + .115, knee.z - .085 + R.get("skirt", 0)                 # the skirt's waist and hem (cut below)
+UNDER = -32                                                              # painted.gdshader looks for this
+
+
 def uv_body(c):
-    return (c.x * 4.2, c.z * 4.2) if abs(c.x) < .2 else (c.y * 4.2 + c.x, c.z * 4.2)
+    u, v = (c.x * 4.2, c.z * 4.2) if abs(c.x) < .2 else (c.y * 4.2 + c.x, c.z * 4.2)
+    # what the skirt covers is marked with whole turns of the cloth's weave: the game keeps it behind the skirt
+    return (u + UNDER, v) if abs(c.x) < .35 and bz + .012 < c.z < wz - .012 else (u, v)
 
 
 me = garment.data
@@ -460,7 +466,6 @@ for s in ("Left", "Right"):                                                  # b
     parts.append(o)
 
 # ---------------------------------------------------------------- skirt of the jama: pleated, flared, bordered hem
-wz, bz = hips.z + .115, knee.z - .085 + R.get("skirt", 0)
 rows, seg = 9, 56
 vs, fs = [], []
 for i in range(rows + 1):

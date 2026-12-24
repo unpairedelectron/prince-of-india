@@ -275,6 +275,10 @@ func _seat_hips(sk: Skeleton3D) -> void:
 func _dress(riding: bool) -> void:
 	for mi in _model.find_children("*skirt_*", "MeshInstance3D", true, false):
 		(mi as Node3D).visible = ("_rideskirt" in mi.name) == riding
+	for mi in _model.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+		if m and m.shader == preload("res://shaders/painted.gdshader"):
+			m.set_shader_parameter("tuck", 0.0 if riding else 0.14)
 
 
 func dismount(at: Vector3) -> void:

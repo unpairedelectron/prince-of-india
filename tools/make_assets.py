@@ -53,24 +53,7 @@ S['gate']=lp(noise(1.2),40)*0.5+sweep(60,90,1.2)*0.2
 S['victory']=np.concatenate([tone(f,0.25 if i<3 else 1.0,0.3 if i<3 else 0.8) for i,f in enumerate([392,523,659,784])])*0.4
 S['ui']=tone(1200,0.05,0.02)*0.3
 for k,v in S.items(): save(os.path.join(sfx,k+'.wav'),v)
-# music: tanpura-like drone (Sa-Pa) + soft dholak-style pulse, 16 s loop
-d=16.0; tt=t(d); sa=146.8
-def pluck_drone(f, start_offsets):
-    out=np.zeros(len(tt))
-    for off in start_offsets:
-        i=int(off*SR); n=len(tt)-i; tl=np.arange(n)/SR
-        s=sum(np.sin(2*np.pi*f*h*tl+h)/h**1.2 for h in range(1,9))*np.exp(-tl*0.6)
-        out[i:]+=s*0.25
-    return out
-beats=np.arange(0,d,4.0)
-m=pluck_drone(sa*1.5,beats)+pluck_drone(sa*2,beats+1)+pluck_drone(sa*2,beats+2)+pluck_drone(sa,beats+3)
-for b in np.arange(0,d,0.5):
-    i=int(b*SR); n=min(int(0.3*SR),len(tt)-i); tl=np.arange(n)/SR
-    acc=1.0 if (b%2)==0 else 0.5
-    m[i:i+n]+=np.sin(2*np.pi*(90+60*np.exp(-tl*30))*tl)*np.exp(-tl*12)*0.35*acc
-# fade loop seam
-m=m/np.max(np.abs(m))*0.6
-save(os.path.join(mus,'gogunda_theme.wav'),m)
+# music: see tools/audio_pipeline/build_music.py
 w=lp(noise(12.0),60); w=w/np.max(np.abs(w))*0.4*(0.7+0.3*np.sin(np.linspace(0,4*np.pi,len(w))))
 save(os.path.join(mus,'wind.wav'),w)
 # icon
@@ -95,21 +78,4 @@ S2['splash'] = lp(noise(0.5), 5) * env(int(SR*0.5), 0.01, 0.15) * 0.6
 S2['branch'] = lp(noise(0.3), 3) * env(int(SR*0.3), 0.001, 0.08) * 0.7 + lp(noise(0.3), 30) * 0.2
 for k, v in S2.items():
     save(os.path.join(sfx, k + '.wav'), v)
-def theme(sa, d, beat_every, accent, drone_gain, perc_gain, seed_offs):
-    tt = t(d)
-    def drone(f, offs):
-        out = np.zeros(len(tt))
-        for off in offs:
-            i = int(off * SR); n = len(tt) - i; tl = np.arange(n) / SR
-            out[i:] += sum(np.sin(2*np.pi*f*h*tl + h) / h**1.2 for h in range(1, 9)) * np.exp(-tl * 0.6) * 0.25
-        return out
-    beats = np.arange(0, d, 4.0)
-    m = (drone(sa*1.5, beats) + drone(sa*2, beats+1) + drone(sa*2, beats+2) + drone(sa, beats+3)) * drone_gain
-    for b in np.arange(0, d, beat_every):
-        i = int(b * SR); n = min(int(0.3*SR), len(tt) - i); tl = np.arange(n) / SR
-        acc = 1.0 if (round(b / beat_every) % accent) == 0 else 0.55
-        m[i:i+n] += np.sin(2*np.pi*(80 + 70*np.exp(-tl*30))*tl) * np.exp(-tl*12) * perc_gain * acc
-    return m / np.max(np.abs(m)) * 0.6
-save(os.path.join(mus, 'battle_theme.wav'), theme(138.6, 16.0, 0.25, 4, 0.8, 0.45, 1))
-save(os.path.join(mus, 'ride_theme.wav'), theme(130.8, 16.0, 0.5, 3, 1.0, 0.25, 2))
 print('m2 assets ok')
