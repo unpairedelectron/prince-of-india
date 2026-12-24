@@ -377,7 +377,7 @@ func _the_ghat() -> void:
 	for p in [["pots", 58.2, 2.4, -3.2], ["pots", 77.0, TOP, -3.6], ["line", 63.6, 2.4, -8.6], ["cot", 86.4, TOP, -3.4], ["pots", 88.0, TOP, -3.0]]:
 		kit.put(p[0], Vector3(p[1], p[2], p[3]), randf_range(-0.3, 0.3))
 	for t in [[56.2, -13.4, 1.6, 0.9], [66.0, -14.0, 3.4, 1.0], [47.6, -14.5, -0.6, 0.8]]:
-		_put("tree%d" % (randi() % 4), t[0], t[1], t[2], Vector3.ONE * t[3])
+		_put("neem%d" % (randi() % 2), t[0], t[1], t[2], Vector3.ONE * t[3])
 
 
 func _the_roofs() -> void:
@@ -404,7 +404,7 @@ func _the_roofs() -> void:
 			["pots", 147.4, LOW, -4.0], ["cot", 137.0, LOW, -4.2], ["cot", 159.4, 9.0, -4.0], ["line", 164.4, 9.0, -4.2], ["pots", 168.6, 9.0, -4.0], ["pots", 175.2, 9.4, -4.1], ["line", 179.6, 9.4, -4.2], ["pots", 191.6, 9.0, -4.0]]:
 		kit.put(p[0], Vector3(p[1], p[2], p[3]), randf_range(-0.25, 0.25))
 	for t in [[111.9, -7.4, 1.05], [124.4, -7.0, 0.95], [171.6, -7.6, 1.0], [184.0, -7.2, 0.95]]:       # neem trees in the lanes between
-		_put("tree%d" % (randi() % 4), t[0], t[1], 4.6, Vector3.ONE * t[2])
+		_put("neem%d" % (randi() % 2), t[0], t[1], 4.6, Vector3.ONE * t[2])
 	kit.put("frame", Vector3(AWNING.x, LOW, AWNING.y))
 	_awning = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -464,8 +464,8 @@ func _the_court() -> void:
 	add_child(w)
 	kit.put("pots", Vector3(206.6, LOW, -3.6))
 	kit.put("cot", Vector3(210.4, LOW, -4.4), 0.2)
-	_put("tree1", 204.2, -5.4, LOW, Vector3.ONE * 0.8)
-	_put("tree3", 231.4, -4.9, LOW, Vector3.ONE * 0.75)
+	_put("neem1", 204.2, -5.4, LOW, Vector3.ONE * 0.8)
+	_put("neem0", 231.4, -4.9, LOW, Vector3.ONE * 0.75)
 	for x in [213.4, 220.8]:
 		_fire(Vector3(x, LOW, -4.9), 0.7)
 	_flags.append(banner(Vector3(213.0, LOW, -5.6), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58)))

@@ -136,6 +136,8 @@ func build() -> void:
 	_the_camp()
 	_the_village()
 	scenery.flush()
+	for b in [[917.0, -5.0, true, true], [920.6, -6.2, false, false], [941.0, -5.4, true, false]]:      # peace: they have come back to the house
+		Peafowl.by(self, Vector3(b[0], ground_y(_line(b[0]), b[0], b[1]), b[1]), b[2], b[3])
 	_front.flush()
 	kit.flush()
 	randomize()
@@ -345,7 +347,7 @@ func _country() -> void:
 				continue
 			var px := x + randf_range(-3, 3) * k
 			if not _built(px, z):
-				_put("teak%d" % (randi() % 3) if randf() < 0.6 else "tree%d" % (randi() % 4), px, z, Vector3.ONE * randf_range(0.85, 1.25))
+				_put("teak%d" % (randi() % 3) if randf() < 0.6 else "dhok%d" % (randi() % 3), px, z, Vector3.ONE * randf_range(0.85, 1.25))
 		if randf() < 0.3:
 			var z := randf_range(-9.0, -4.8)
 			if not _built(x + 2.0, z):
@@ -1263,10 +1265,10 @@ func _the_village() -> void:
 	while x < 1036.0:
 		for z in [randf_range(-26.0, -21.0), randf_range(-52.0, -40.0)]:
 			if absf(x - HILL.x) > 24.0 or z < -48.0:
-				_put("tree%d" % (randi() % 4), x + randf_range(-2, 2), z, Vector3.ONE * randf_range(0.9, 1.3))
+				_put("dhok%d" % (randi() % 3), x + randf_range(-2, 2), z, Vector3.ONE * randf_range(0.9, 1.3))
 		x += randf_range(8.0, 13.0)
 	for t in [[888.0, -5.6], [918.0, -13.0], [944.0, -6.4], [970.0, -7.6], [997.0, -6.6]]:
-		_put("tree%d" % (randi() % 4), t[0], t[1], Vector3.ONE * randf_range(1.0, 1.25))
+		_put("neem%d" % (randi() % 2), t[0], t[1], Vector3.ONE * randf_range(1.0, 1.25))
 	for i in 34:
 		_put("shrub%d" % (i % 2), HILL.x + randf_range(-26, 26), HILL.y + randf_range(8.0, 15.0), Vector3.ONE * randf_range(0.7, 1.3))
 

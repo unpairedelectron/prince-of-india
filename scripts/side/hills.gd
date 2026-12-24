@@ -74,6 +74,7 @@ func build() -> void:
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.62, -0.78, -0.42))
 	ground_tint = Color(0.70, 0.70, 0.62)
 	meadow = 1.0
+	near_shade = 0.34
 	Scenery.moss = Color("56702f")
 	scenery.leaf_tint = Color(0.55, 0.84, 0.46)
 	scenery.grass_tint = Color(0.50, 0.84, 0.42)
@@ -424,6 +425,9 @@ func _made_things() -> void:
 	kit.put("sacks", Vector3(ARENA.y + 1.5, y(ARENA.x), -2.4), -0.4, Vector3.ONE * 0.9)
 	kit.put("stores", Vector3(ARENA.y + 5.0, y(ARENA.x), -3.4), 0.1)
 	scenery.flush()
+	# it is the season: a cock dances for his hens in the rain
+	for b in [[8.4, -3.5, true, true], [11.6, -4.6, false, false], [5.6, -6.2, false, false], [61.5, -5.8, true, false], [63.6, -6.8, false, false]]:
+		Peafowl.by(self, Vector3(b[0], ground_y(profile, b[0], b[1]), b[1]), b[2], b[3])
 	kit.flush()
 	var x := -30.0
 	while x < 380.0:

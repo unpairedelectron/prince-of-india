@@ -1,5 +1,5 @@
 """Plants of the dry Aravallis for the fighting plane, one GLB each: dhok trees
-(3), a dhok bush, and clumps of thor, the candelabra spurge (3), crags of tilted rock (3), and what a battle
+(3), a dhok bush, neem trees (2), and clumps of thor, the candelabra spurge (3), crags of tilted rock (3), and what a battle
 leaves lying: a broken ox cart, planted spears, shields, war drums. Leaves are
 cards from the atlas that build_props.py draws (foliage.png).
 
@@ -49,7 +49,7 @@ def tube(V, F, UV, C, pts, rads, n, shade, cap=True):
     if cap: F.append(tuple(k0 + (len(pts) - 1) * n + j for j in range(n)))
 
 
-def dhok(name, seed, h, cards, stems):
+def dhok(name, seed, h, cards, stems, wide=.47, droop=.20):
     r = random.Random(seed); V, F, UV, C = [], [], [], []; tips = []
     for s in range(stems):
         a = s / max(1, stems) * 6.28 + r.uniform(-.5, .5); lean = r.uniform(.10, .26); p = Vector((math.cos(a) * .06, math.sin(a) * .06, -.25)) * h * .25; pts, rads = [], []
@@ -60,9 +60,9 @@ def dhok(name, seed, h, cards, stems):
             q = pts[3 + b]; ba = a + (b - 1) * 1.5 + r.uniform(-.4, .4); bl = h * r.uniform(.22, .36); bp = [q + Vector((math.cos(ba) * bl * t, math.sin(ba) * bl * t, bl * (.62 * t - .55 * t * t))) for t in (0, .33, .66, 1)]
             tube(V, F, UV, C, bp, [h * .011, h * .009, h * .006, h * .003], 5, lambda q, t: .50); tips.append(bp[-1])
     trunk = obj("trunk", V, F, C, "bark", UV)
-    cen = sum(tips, Vector()) / len(tips); W = h * .47; masses = [(cen + Vector((0, 0, h * .14)), h * .24)]
+    cen = sum(tips, Vector()) / len(tips); W = h * wide; masses = [(cen + Vector((0, 0, h * .14)), h * .24)]
     for k in range(13):
-        a = k * 2.4 + r.uniform(-.3, .3); q = r.uniform(.45, 1.0); masses.append((cen + Vector((math.cos(a) * W * q, math.sin(a) * W * q, h * (.26 * (1 - q * q) - .20 * q + r.uniform(-.05, .05)))), h * r.uniform(.12, .17)))
+        a = k * 2.4 + r.uniform(-.3, .3); q = r.uniform(.45, 1.0); masses.append((cen + Vector((math.cos(a) * W * q, math.sin(a) * W * q, h * (.26 * (1 - q * q) - droop * q + r.uniform(-.05, .05)))), h * r.uniform(.12, .17)))
     V, F, UV, N, C = [], [], [], [], []; low = min((m[0].z - m[1]) for m in masses); high = max((m[0].z + m[1]) for m in masses)
     for i in range(cards):
         c, R = masses[i % len(masses)]; u = Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(.15, 1))).normalized() * R * r.random() ** .35; p = c + u; s = h * r.uniform(.085, .135)
@@ -74,6 +74,7 @@ def dhok(name, seed, h, cards, stems):
 
 for i in range(3): dhok("dhok%d" % i, 70 + i, (4.4, 3.7, 5.0)[i], (150, 130, 170)[i], (3, 2, 4)[i])
 dhok("dhok3", 88, 1.9, 70, 3)
+for i in range(2): dhok("neem%d" % i, 120 + i, (5.6, 4.9)[i], 170, 1 + i, .36, .02)     # the shade tree of towns and roads: a clear stem, a round crown
 
 for i in range(3):
     r = random.Random(30 + i); V, F, UV, C = [], [], [], []; h = (1.7, 2.3, 1.3)[i]; W = h * .55
@@ -178,3 +179,34 @@ h, w = Part(), Part()                                      # a pair of war drums
 for at, rot in (((0, 0, 0), (0, 0, 0)), ((.86, .18, .22), (1.25, .2, .5))):
     h.lathe([(.05, .0), (.20, .03), (.31, .15), (.36, .32), (.37, .47)], at, rot, 18, lambda k: .52); w.lathe([(.38, .455), (.385, .50), (.36, .515), (.05, .505), (.001, .505)], at, rot, 18, lambda k: (.5, .6, .8, 1.0, 1.0)[k])
 export([h.done("iron"), w.done("hide")], "wreck3")
+
+
+# ------------------------------------------------- a fort under attack
+f, t_ = Part(), Part()                                     # a long cloth hung from the battlements, with its border
+def sheet(P_, x0, x1, z0, z1, y, n=12, m=14, c=.75):
+    k = len(P_.V)
+    for j in range(m):
+        for i in range(n):
+            x = x0 + (x1 - x0) * i / (n - 1); z = z0 + (z1 - z0) * j / (m - 1); q = (-z) / 4.4; fold = math.sin(x * 6.5 + .6 * math.sin(z * 1.3)); P_.V.append(Vector((x, y - .02 - .07 * q * (fold + 1), z))); P_.UV.append((x * .5, z * .5)); P_.C.append(c * (.80 + .20 * fold * (.3 + .7 * q)) * (1 - .12 * q))
+    P_.F += [(k + j * n + i, k + (j + 1) * n + i, k + (j + 1) * n + i + 1, k + j * n + i + 1) for j in range(m - 1) for i in range(n - 1)]
+sheet(f, -.72, .72, 0, -4.2, 0); 
+for a, b, c, d in ((-.88, -.72, 0, -4.2), (.72, .88, 0, -4.2), (-.88, .88, -4.2, -4.42)): sheet(t_, a, b, c, d, 0, 12 if b - a > 1 else 3, 3 if d < c - 4.1 - .2 or c < -4 else 14)
+import itertools
+k = len(t_.V)                                              # a sun disc in the field
+for j in range(20): a = j / 20 * 6.2832; t_.V.append(Vector((.34 * math.cos(a), -.20, -1.55 + .34 * math.sin(a)))); t_.UV.append((0, 0)); t_.C.append(.78)
+t_.F.append(tuple(k + j for j in range(20)))
+w = Part(); w.rod((-1.0, -.03, .02), (1.0, -.03, .02), .035, c=.5)
+export([f.done("field"), t_.done("trim"), w.done("wood")], "drape0")
+
+w, i_ = Part(), Part()                                     # a mantlet: the wall of planks that men push before them
+for k in range(7): w.box((-.90 + k * .30, 0, .93 + .05 * (k % 2)), (.28, .07, 1.75 - .12 * (k in (2, 5))), (-.16, 0, .01 * (k % 3 - 1)), .74 - .06 * (k % 3))
+for z in (.45, 1.35): w.rod((-1.08, .09 - .16 * (z - .93), z), (1.08, .09 - .16 * (z - .93), z), .05, c=.55)
+for x in (-.75, .75): w.rod((x, .05, 1.40), (x, 1.05, .02), .045, c=.55)
+for x, z in ((-.45, 1.2), (.2, .8), (.62, 1.42)): w.rod((x, -.12, z), (x + .06, -.62, z + .22), .011, c=.6); i_.rod((x + .06, -.60, z + .21), (x + .065, -.72, z + .26), .035, .030, 4, .9)
+export([w.done("wood"), i_.done("iron")], "mantlet0")
+
+w = Part()                                                 # a scaling ladder, thrown down and broken
+for y in (-.24, .24): w.rod((-1.9, y, .06), (.75, y, .10), .038, c=.6); w.rod((.85, y + .1, .07), (2.0, y + .42, .05), .036, c=.6)
+for k in range(8): x = -1.7 + k * .42; w.rod((x, -.27, .09), (x, .27, .09 + .10 * (k == 3)), .024, c=.72)
+for x in (1.1, 1.6): w.rod((x, -.02 + (x - .85) * .28, .08), (x, .46 + (x - .85) * .28, .08), .024, c=.72)
+export([w.done("wood")], "ladder9")

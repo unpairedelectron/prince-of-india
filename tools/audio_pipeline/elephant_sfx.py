@@ -1,4 +1,4 @@
-"""The elephant's voice and tread, made from nothing: python3 elephant_sfx.py outdir
+"""The elephant's voice and tread, and the peacock's call, made from nothing: python3 elephant_sfx.py outdir
 A trumpet is lips buzzing into a long tube: a rough pulse train through the tube's
 resonances, with breath in it. Kept dark above 4 kHz, so that it does not hurt."""
 import sys, os, subprocess, tempfile, wave
@@ -44,3 +44,11 @@ for k in range(3):
     x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 9) + .8 * np.sin(2 * np.pi * np.cumsum(f * 2.03) / SR) * np.exp(-t * 17)
     x += .55 * low(rng.standard_normal(n), 420) * np.exp(-t * 20) + .16 * high(low(rng.standard_normal(n), 2600), 700) * (np.exp(-t * 12) - np.exp(-t * 60))
     save("elephant_step_%d" % (k + 1), x * np.minimum(1, t / .004), .85)
+def peacock(take, seed, up=1.0):                             # "may-AW": far off among the trees
+    rng = np.random.default_rng(seed); out = np.zeros(0)
+    for k, (secs, amp) in enumerate(((.62, 1.0), (.50, .7))):
+        n = int(secs * SR); f = ramp([(0, 520 * up), (.10, 690 * up), (.24, 1010 * up), (secs * .7, 930 * up), (secs, 560 * up)], n); ph = np.cumsum(f * (1 + .006 * np.sin(2 * np.pi * 31 * np.arange(n) / SR))) / SR
+        x = sum(np.sin(2 * np.pi * j * ph) / j ** 1.1 for j in range(1, 6)); y = reson(x, 1000, 2.0, 1) + reson(x, 2100, 3.5, .4) + .12 * high(low(rng.standard_normal(n), 3500), 900)
+        out = np.concatenate([out, amp * y * ramp([(0, 0), (.06, .5), (.22, 1), (secs * .75, .7), (secs, 0)], n), np.zeros(int(.16 * SR))])
+    save("peacock_%d" % take, air(low(out, 2900), rng, 1.3, .55), .5)
+peacock(1, 41); peacock(2, 42, .93)

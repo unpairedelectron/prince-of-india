@@ -52,7 +52,8 @@ static func material(kind: String, tint := Color.WHITE) -> ShaderMaterial:
 				tint *= Color(0.62, 0.74, 0.36)
 				m.set_shader_parameter("dust", Color("6d7a35"))
 			elif kind.begins_with("wreck_"):   # what a battle leaves lying: wood, iron, hide, cloth
-				tint *= {"wreck_wood": Color(0.62, 0.50, 0.42), "wreck_iron": Color(0.42, 0.43, 0.46), "wreck_hide": Color(0.50, 0.30, 0.22), "wreck_cloth": Color(0.95, 0.20, 0.13)}[kind]
+				tint *= {"wreck_wood": Color(0.92, 0.75, 0.60), "wreck_iron": Color(0.72, 0.74, 0.80), "wreck_hide": Color(0.88, 0.50, 0.34), "wreck_cloth": Color(1.5, 0.30, 0.18),
+					"wreck_field": Color(0.42, 0.80, 0.52), "wreck_trim": Color(1.75, 1.45, 0.86)}[kind]
 				m.set_shader_parameter("dust", tint * Color(1.0, 0.86, 0.66))
 			elif kind == "thor":               # candelabra spurge: grey-green flesh
 				tint *= Color(1.05, 1.30, 0.72)
@@ -79,9 +80,9 @@ static func _load(prop: String) -> Array:
 		elif prop.begins_with("teak") or prop.begins_with("bamboo"):
 			var teak := prop.begins_with("teak")
 			kind = ("leaf" if teak else "cane") if String(mi.name).contains("leaves") else ("bark" if teak else "culm")
-		elif prop.begins_with("dhok"):
+		elif prop.begins_with("dhok") or prop.begins_with("neem"):
 			kind = "foliage" if String(mi.name).contains("leaves") else "bark"
-		elif prop.begins_with("wreck"):
+		elif prop.begins_with("wreck") or prop.begins_with("drape") or prop.begins_with("mantlet") or prop.begins_with("ladder9"):
 			kind = "wreck_" + String(mi.name).get_slice("_", 0)
 		elif prop.begins_with("crag"):
 			kind = "cliff"

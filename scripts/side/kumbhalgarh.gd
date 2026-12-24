@@ -97,6 +97,7 @@ func build() -> void:
 	sky.set_shader_parameter("tex2", preload("res://assets/env/sky_dawn.jpg"))
 	ground_tint = Color(0.64, 0.71, 0.82)
 	meadow = 0.7
+	near_shade = 0.40
 	scenery.leaf_tint = Color(0.36, 0.52, 0.46)
 	scenery.grass_tint = Color(0.38, 0.52, 0.46)
 	scenery.rock_tint = Color(0.60, 0.66, 0.78)
@@ -312,7 +313,7 @@ func _under_the_wall() -> void:
 		if randf() < 0.75 and not near_ladder:
 			_put("rock%d" % (randi() % 6), x, randf_range(-9.0 if x < 20.0 else -6.0, -3.6), Vector3(randf_range(0.8, 1.5), randf_range(0.5, 1.1), 1.0) * randf_range(0.7, 1.5), 0.15)
 		if randf() < 0.42 and not near_ladder and absf(x - 24.0) > 4.0:
-			_put("tree%d" % (randi() % 4), x + 1.5, randf_range(-5.6, -4.4), Vector3.ONE * randf_range(0.62, 0.86))
+			_put("dhok%d" % (randi() % 4), x + 1.5, randf_range(-5.8, -4.8), Vector3.ONE * randf_range(0.62, 0.9))
 		_put("rock%d" % (randi() % 6), x, randf_range(3.0, 4.2), Vector3(randf_range(0.4, 0.8), randf_range(0.2, 0.35), 0.5), 0.1)
 		x += randf_range(3.0, 7.0)
 	for i in 420:
@@ -473,7 +474,7 @@ func _hill_road() -> void:
 	while x < 456.0:
 		_put("rock%d" % (randi() % 6), x, randf_range(-7.5, -3.8), Vector3(randf_range(0.8, 1.5), randf_range(0.5, 1.0), 1.0) * randf_range(0.6, 1.4), 0.15)
 		if randf() < 0.5:
-			_put("tree%d" % (randi() % 4), x + 1.0, randf_range(-11.0, -6.0), Vector3.ONE * randf_range(0.7, 1.0))
+			_put("dhok%d" % (randi() % 3), x + 1.0, randf_range(-11.0, -6.0), Vector3.ONE * randf_range(0.7, 1.0))
 		_put("rock%d" % (randi() % 6), x, randf_range(3.0, 4.2), Vector3(randf_range(0.4, 0.8), randf_range(0.2, 0.35), 0.5), 0.1)
 		x += randf_range(3.5, 7.0)
 	for i in 260:

@@ -44,6 +44,7 @@ var _doors: Array = []
 var _inner_walls: Array = []
 var _walls: Array = []
 var _flags: Array[ShaderMaterial] = []
+var _front: Scenery              ## what stands between us and them
 var _strips: Array = []          ## [material, colour at dawn, colour by day]
 var _mists: Array = []
 var _beacon_fire: Array = []
@@ -60,6 +61,7 @@ func build() -> void:
 	sun.look_at_from_position(Vector3.ZERO, Vector3(-0.72, -0.46, -0.55))
 	ground_tint = Color(0.90, 0.92, 0.86)
 	meadow = 0.85
+	near_shade = 0.42
 	scenery.leaf_tint = Color(0.62, 0.92, 0.50)
 	scenery.grass_tint = Color(0.60, 0.92, 0.48)
 	scenery.rock_tint = Color(0.86, 0.87, 0.84)
@@ -232,12 +234,24 @@ func _country() -> void:
 	_strip(preload("res://assets/env/hills_far.webp"), 200, -30, -610, 1900, 0.36, 0.55, false, -50, Color("93a9c4"), Color("dcd2c2"), 0.4)
 	for i in 4:
 		_strip(preload("res://assets/env/hills_b.webp") if i % 2 == 0 else preload("res://assets/env/hills_a.webp"), -120 + i * 396.0, -9.0, -190, 400, 0.24, 0.5, i % 3 == 1, -40, Color("8fa5be"), Color("d9cbb4"), 0.32)
-	for i in 3:
-		_strip(preload("res://assets/env/hills_a.webp") if i % 2 == 0 else preload("res://assets/env/hills_b.webp"), -60 + i * 198.0, [5.0, 0.0, -2.5][i], -76, 200, 0.08, 0.32, i == 1, -30, Color("8ba0b5"), Color("d5c3a4"), 0.24)
+	for i in 4:                                        # steep hills on both sides of the pass
+		_strip(preload("res://assets/env/ghati_a.webp") if i % 2 == 0 else preload("res://assets/env/ghati_b.webp"), -60 + i * 166.0, [4.0, 1.0, -2.0, -2.5][i], -68.0 - (i % 2) * 5.0, 200, 0.40, 0.55, i == 1, -30, Color("8ba0b5"), Color("d5c3a4"), 0.4)
+	_front = Scenery.new()
+	add_child(_front)
+	_front.leaf_tint = Color(0.12, 0.17, 0.15)
+	_front.wood_tint = Color(0.12, 0.16, 0.14)
+	_front.grass_tint = Color(0.18, 0.24, 0.17)
+	_front.rock_tint = Color(0.13, 0.14, 0.15)
+	_front.thor_tint = Color(0.09, 0.11, 0.10)
+	var moss := Scenery.moss
+	Scenery.moss = Color("6c7048")
 	var x := -44.0
 	while x < 290.0:                                   # rock shoulders of the pass
 		var h := randf_range(1.8, 4.2)
 		var z := randf_range(-26, -13)
+		if randf() < 0.55 and x < FORT.x - 12.0:
+			var cs := randf_range(0.55, 1.05)
+			scenery.add("crag%d" % (randi() % 3), Vector3(x, ground_y(profile, x, z) - 0.6, z), Vector3(cs, cs * randf_range(0.8, 1.15), cs), randf_range(-0.4, 0.4))
 		for k in randi_range(1, 3):
 			_put("rock%d" % (randi() % 6), x + randf_range(-3, 3), z + randf_range(-2, 2), Vector3(randf_range(0.9, 1.6), randf_range(0.6, 1.0), randf_range(0.8, 1.2)) * h * (1.0 if k == 1 else 0.5), h * 0.12)
 		x += randf_range(7.0, 16.0)
@@ -245,9 +259,14 @@ func _country() -> void:
 	while x < 186.0:                                   # woods: thick on the hill, thinning to the valley
 		var thick := 1.0 - smoothstep(110.0, 180.0, x)
 		if randf() < 0.45 + 0.55 * thick:
-			_put("tree%d" % (randi() % 4), x, randf_range(-11, -5.6), Vector3(1.0, randf_range(1.0, 1.3), 1.0) * randf_range(0.95, 1.35))
-		for k in int(round(thick * randf_range(1.5, 4.0))):
-			_put("tree%d" % (randi() % 4), x + randf_range(-6, 6), randf_range(-40, -12), Vector3(1.0, randf_range(1.0, 1.3), 1.0) * randf_range(1.0, 1.7))
+			if randf() < 0.62:
+				_put("dhok%d" % (randi() % 3), x, randf_range(-11, -5.6), Vector3.ONE * randf_range(0.85, 1.2))
+			else:
+				_put("teak%d" % (randi() % 3), x, randf_range(-11, -6.4), Vector3.ONE * randf_range(0.72, 0.95))
+		if randf() < 0.6:
+			_put(["dhok3", "thor0", "thor1", "shrub0", "thor2"].pick_random(), x + randf_range(3, 8), randf_range(-8, -4.4), Vector3.ONE * randf_range(0.7, 1.05))
+		for k in int(round(thick * randf_range(1.0, 2.8))):
+			_put("dhok%d" % (randi() % 3) if randf() < 0.55 else "teak%d" % (randi() % 3), x + randf_range(-6, 6), randf_range(-40, -12), Vector3.ONE * randf_range(0.9, 1.3))
 		x += lerpf(18.0, 8.0, thick) * randf_range(0.7, 1.3)
 	for i in 1500:
 		var gx := randf_range(-44, 290)
@@ -261,13 +280,32 @@ func _country() -> void:
 		_put("rock%d" % (randi() % 6), x, randf_range(3.0, 4.2), Vector3(randf_range(0.4, 0.8), randf_range(0.2, 0.35), 0.5), 0.1)
 		_put("grass%d" % (randi() % 4), x + randf_range(-1, 1), randf_range(3.2, 4.6), Vector3.ONE * randf_range(0.7, 1.05))
 		x += randf_range(4.0, 11.0)
-	for t in [[198.5, -7.3], [219.0, -7.5], [253.5, -7.4], [269.0, -7.2]]:      # thorn trees left standing under the wall
-		scenery.add("tree%d" % (randi() % 4), Vector3(t[0], -0.05, t[1]), Vector3.ONE * randf_range(0.72, 0.86), randf() * TAU)
+	for t in [[199.0, -7.3, "dhok1", 0.62], [205.5, -7.6, "thor2", 0.8], [217.0, -7.5, "dhok3", 0.9], [223.6, -7.7, "thor0", 0.7], [249.0, -7.6, "thor2", 0.9], [255.0, -7.4, "dhok0", 0.6], [268.0, -7.4, "dhok3", 1.0], [278.0, -7.5, "thor1", 0.7]]:
+		scenery.add(t[2], Vector3(t[0], -0.05, t[1]), Vector3.ONE * t[3], randf() * TAU)      # what has grown under the wall
+	# the wall is dressed with long cloths, and what the last attack left lies at its foot
+	for dx in [-30.5, -18.3, 18.3, 30.5]:
+		scenery.add("drape0", Vector3(GATE_X + dx, WALK - 0.75, GATE_Z + 0.34), Vector3.ONE, 0.0)
+	for w in [["ladder9", 209.0, -6.6, 0.25], ["mantlet0", 192.5, -5.6, 0.5], ["wreck2", 202.0, -4.6, 0.3], ["mantlet0", 221.5, -6.0, -0.3], ["wreck1", 214.0, -6.8, 0.4], ["wreck0", 262.0, -6.4, 2.9], ["ladder9", 273.0, -6.9, 3.0],
+			["wreck2", 250.0, -5.2, 1.4], ["wreck1", 283.0, -6.2, -0.4], ["wreck1", 63.0, -5.0, 0.2], ["wreck2", 98.0, -3.4, 0.6], ["wreck0", 139.0, -6.6, 0.2], ["wreck3", 114.0, -4.4, 0.3], ["mantlet0", 168.0, -5.0, 0.4]]:
+		scenery.add(w[0], Vector3(w[1], ground_y(profile, w[1], w[2]) + 0.02, w[2]), Vector3.ONE, w[3])
+	x = -40.0
+	while x < 176.0:                                   # dark shapes along the foot of the picture
+		var what: String = ["fern0", "fern2", "grass0", "grass2", "rock1", "rock4", "grass3", "grass1", "thor2", "shrub1"].pick_random()
+		var fz := randf_range(5.6, 6.3)
+		var fs := randf_range(0.45, 0.65) if what.begins_with("thor") or what.begins_with("shrub") else randf_range(0.6, 0.9)
+		_front.add(what, Vector3(x, ground_y(profile, x, fz) - 0.15, fz), Vector3.ONE * fs, randf() * TAU)
+		x += randf_range(2.6, 7.5)
 	for step in [45.5, 119.5]:                         # the two rock steps on the way down
 		for k in 5:
 			scenery.add("rock%d" % (randi() % 6), Vector3(step + randf_range(-1.6, 1.6), y(step) - 0.6, -2.4 - k * 1.5), Vector3.ONE * randf_range(1.2, 2.0), randf() * TAU)
 		scenery.add("rock%d" % (randi() % 6), Vector3(step, y(step) - 0.9, 2.7), Vector3(1.3, 0.8, 0.9), randf() * TAU)
 	scenery.flush()
+	for b in [[8.0, -4.6, true], [10.6, -5.6, false], [24.5, -5.0, true]]:
+		Peafowl.by(self, Vector3(b[0], ground_y(profile, b[0], b[1]), b[1]), b[2])
+	_front.flush()
+	Scenery.moss = moss
+	Kites.over(self, Vector3(70, 26, -50), 4, 1.7, Color("4a4f58"))
+	Kites.over(self, Vector3(236, 19, -36), 5, 1.7, Color("5a4c44"))
 	# the beacon, on its hearth beside the road
 	kit.put("beacon", Vector3(BEACON_X, ground_y(profile, BEACON_X, -2.7) - 0.1, -2.7))
 	kit.flush()

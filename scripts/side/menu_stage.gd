@@ -13,6 +13,8 @@ var _t := 0.0
 func _ready() -> void:
 	Hero3D.lane = 0.0
 	Engine.time_scale = 1.0
+	ground_tint = Color(0.98, 0.93, 0.62)
+	near_shade = 0.3
 	build_environment()
 	ground(_profile)
 	_dress()
@@ -53,10 +55,12 @@ func _set_prop(prop: String, x: float, z: float, s: Vector3) -> void:
 func _dress() -> void:
 	seed(1540)
 	scenery.strip(preload("res://assets/env/far.webp"), 40, -26, -610, 1780, 0.34, 0.62, false, -50, Color("e9b98f"), 0.42)
-	scenery.strip(preload("res://assets/env/mid.webp"), 30, -7, -190, 1180, 0.17, 0.5, false, -40, Color("dfa87b"), 0.34)
+	scenery.strip(preload("res://assets/env/ghati_mid.webp"), 60, -9, -190, 760, 0.30, 0.6, false, -40, Color("e6b384"), 0.5)
 	for i in 2:
-		scenery.strip(preload("res://assets/env/near_a.webp") if i == 0 else preload("res://assets/env/near_b.webp"), -60 + i * 198.0, -2.2, -74, 200, 0.05, 0.26, i == 1, -30, Color("d79c6c"), 0.3)
-	for p in [["tree1", -9.0, -9.0, 1.15], ["tree3", 11.5, -12.0, 1.2], ["tree0", -18.0, -22.0, 1.4], ["tree2", 19.0, -26.0, 1.3], ["tree1", 4.0, -34.0, 1.3]]:
+		scenery.strip(preload("res://assets/env/ghati_a.webp") if i == 0 else preload("res://assets/env/ghati_b.webp"), -78 + i * 150.0, -2.2, -74, 200, 0.10, 0.36, i == 1, -30, Color("e2b27c"), 0.36)
+	scenery.leaf_tint = Color(0.92, 0.96, 0.62)
+	for p in [["crag0", 14.5, -15.0, 0.8], ["crag2", -17.0, -21.0, 0.9], ["dhok1", -9.0, -9.0, 0.95], ["dhok0", 11.5, -10.0, 1.0], ["dhok2", -18.0, -22.0, 1.2], ["dhok0", 21.0, -26.0, 1.2], ["dhok2", 4.0, -34.0, 1.2],
+			["thor1", 6.6, -5.4, 0.8], ["thor0", -7.4, -4.6, 0.8], ["thor2", 9.4, -3.8, 0.9], ["wreck1", 5.2, -6.4, 1.0]]:
 		_set_prop(p[0], p[1], p[2], Vector3.ONE * p[3])
 	for p in [["rock2", -6.5, -5.0, 1.3], ["rock4", 7.5, -6.5, 1.9], ["rock1", 13.0, -9.0, 2.6], ["rock0", -14.0, -14.0, 2.8], ["rock3", 3.4, 2.6, 0.45], ["rock5", -4.2, 2.9, 0.6]]:
 		_set_prop(p[0], p[1], p[2], Vector3(p[3] * 1.2, p[3] * 0.8, p[3]))
@@ -67,6 +71,8 @@ func _dress() -> void:
 			var s := randf_range(0.55, 1.05)
 			_set_prop("grass%d" % (randi() % 4), x, z, Vector3.ONE * s)
 	scenery.flush()
+	Peafowl.by(self, Vector3(5.0, ground_y(_profile, 5.0, -4.4), -4.4)).shy = 0.0
+	Peafowl.by(self, Vector3(-3.9, ground_y(_profile, -3.9, -5.0), -5.0), false).shy = 0.0
 	for b in [[-4.5, -19.0], [3.4, -15.0]]:
 		banner(Vector3(b[0], ground_y(_profile, b[0], b[1]), b[1]), Color("8e1c12"), 5.0)
 	randomize()
