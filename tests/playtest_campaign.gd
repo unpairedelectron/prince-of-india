@@ -190,6 +190,10 @@ func _step() -> void:
 		press("move_up")
 		return
 	release("move_up")
+	var dd := _dodge_threat()
+	if dd != 0:
+		await _do_dodge(dd)
+		return
 	var td := _threat()
 	if td != 0:
 		p.facing = td
@@ -317,6 +321,27 @@ func _physics_process(_d: float) -> void:
 			_answer.erase(key)
 
 
+## A brute winding up an (unblockable) slam close by that this player answers:
+## the direction to dodge (away from him), else 0.
+func _dodge_threat() -> int:
+	if skill.heal or not p.is_on_floor() or p.stamina < p.cost_dodge:
+		return 0
+	for r in get_tree().get_nodes_in_group("imperial"):
+		if r is Soldier and r.archetype == "brute" and r.state == Soldier.S.TELEGRAPH and _answer.get(r.get_instance_id(), false):
+			var dx: float = r.global_position.x - p.global_position.x
+			if absf(dx) < 190.0 and absf(r.global_position.y - p.global_position.y) < 120.0 and r._t >= maxf(skill.react, r.telegraph_time - 0.35):
+				return -1 if dx > 0 else 1
+	return 0
+
+
+func _do_dodge(d: int) -> void:
+	release("block")
+	press("move_right" if d > 0 else "move_left")
+	release("move_left" if d > 0 else "move_right")
+	await tap("dodge", 0.05)
+	release("move_left"); release("move_right")
+
+
 ## Direction to raise the shield (+1 / -1), or 0 if nothing answered is coming.
 func _threat() -> int:
 	if skill.heal or not p.is_on_floor():
@@ -328,7 +353,10 @@ func _threat() -> int:
 			if absf(dx) < (700.0 if r.is_ranged() else 200.0) and absf(r.global_position.y - p.global_position.y) < 160.0:
 				return 1 if dx > 0 else -1
 	for a in mission.get_children():
-		if a is Area2D and a.get("shooter") is Soldier and a.get("team") == "imperial" and is_instance_valid(a.shooter):
+		if not (is_instance_valid(a) and a is Area2D and a.get("team") == "imperial"):
+			continue
+		var sh = a.get("shooter")
+		if is_instance_valid(sh) and sh is Soldier:
 			var adx: float = px - a.global_position.x
 			if absf(adx) < 450.0 and signf(a.velocity.x) == signf(adx) and _answer.get(a.shooter.get_instance_id(), false):
 				return -1 if adx > 0 else 1
@@ -342,6 +370,10 @@ func fight_step(s: Soldier) -> void:
 		await super.fight_step(s)
 		return
 	var dx := s.global_position.x - p.global_position.x
+	var dd := _dodge_threat()
+	if dd != 0:
+		await _do_dodge(dd)
+		return
 	var td := _threat()
 	if td != 0:
 		p.facing = td
@@ -359,9 +391,9 @@ func fight_step(s: Soldier) -> void:
 		if p.state == Player.State.NORMAL and p.is_on_floor():
 			if s.archetype in ["armoured", "champion"] and p.stamina > 40:
 				press("attack")
-				for i in 54:   # charge a heavy blow, but break off to block a threat
+				for i in 54:   # charge a heavy blow, but break off to block or dodge a threat
 					await get_tree().physics_frame
-					if _threat() != 0:
+					if _threat() != 0 or _dodge_threat() != 0:
 						break
 				release("attack")
 			else:

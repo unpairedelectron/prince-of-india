@@ -121,8 +121,8 @@ func _apply_archetype() -> void:
 			_size = 0.92; defeat_text = "Flees"
 		"brute":
 			# Heavy mace-bearer: the slam cannot be blocked - dodge it. Light blows do not stagger him.
-			max_health = 190.0; attack_damage = 24.0; attack_range = 92.0; telegraph_time = 0.95
-			move_speed = 72.0; block_chance = 0.0; recover_time = 1.1; attack_cooldown = Vector2(1.6, 2.4)
+			max_health = 170.0; attack_damage = 20.0; attack_range = 92.0; telegraph_time = 1.0
+			move_speed = 72.0; block_chance = 0.0; recover_time = 1.4; attack_cooldown = Vector2(1.8, 2.6)
 			_hitbox_reach = Vector2(104, 70); _size = 1.32; defeat_text = "Falls back"
 		"champion":
 			# Boss: fictional composite commander. Chains blows, and fights harder below half health.
