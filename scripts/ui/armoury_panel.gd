@@ -11,6 +11,7 @@ var _note: Label
 
 
 func _ready() -> void:
+	Store.ensure_started()
 	theme = UiKit.theme()
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	custom_minimum_size = Vector2(1060, 600)

@@ -28,7 +28,15 @@ var _pending := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if Engine.has_singleton("GodotGooglePlayBilling"):
+
+
+## Google Play Billing starts only when the Armoury opens (not at launch), so a
+## problem in the billing service can never stop the game from starting.
+func ensure_started() -> void:
+	if _billing or not Engine.has_singleton("GodotGooglePlayBilling"):
+		return
+	CrashGuard.crumb("billing: init")
+	if true:
 		_billing = Engine.get_singleton("GodotGooglePlayBilling")
 		_billing.initPlugin()
 		_connect_signal("connected", _on_connected)
@@ -38,6 +46,7 @@ func _ready() -> void:
 		_connect_signal("on_purchase_updated", _on_purchase_updated)
 		_connect_signal("query_purchases_response", _on_query_purchases)
 		_billing.startConnection()
+		CrashGuard.crumb("billing: connecting")
 
 
 func _connect_signal(sig: String, cb: Callable) -> void:
@@ -47,7 +56,7 @@ func _connect_signal(sig: String, cb: Callable) -> void:
 
 ## "play" (real store), "test" (debug grant) or "none".
 func mode() -> String:
-	if _billing:
+	if _billing or Engine.has_singleton("GodotGooglePlayBilling"):
 		return "play"
 	return "test" if OS.is_debug_build() else "none"
 
@@ -105,7 +114,9 @@ func _grant(product_id: String) -> void:
 
 func _on_connected() -> void:
 	_connected = true
-	_billing.queryProductDetails(PRODUCTS, "inapp")
+	CrashGuard.crumb("billing: connected")
+	# the Java side takes a String[]: pass a PackedStringArray, never a plain Array
+	_billing.queryProductDetails(PackedStringArray(PRODUCTS), "inapp")
 	_billing.queryPurchases("inapp")
 
 

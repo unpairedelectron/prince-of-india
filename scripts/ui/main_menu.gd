@@ -68,6 +68,10 @@ func _ready() -> void:
 	note.position = Vector2(20, -34)
 	add_child(note)
 	Audio.play_music("gogunda_theme")
+	if CrashGuard.previous_crashed and not CrashGuard.has_meta("told"):
+		CrashGuard.set_meta("told", true)
+		_greeted = true
+		_crash_notice.call_deferred()
 	# first visit today: show the daily reward straight away
 	if not _greeted and Meta._ensure().claimed_login != Meta.today() and not OS.has_environment("AJEYA_NO_GREET"):
 		_greeted = true
@@ -248,6 +252,25 @@ func _on_levels(h: String) -> void:
 
 
 # ------------------------------------------------------------- other panels
+
+func _crash_notice() -> void:
+	var p := PanelContainer.new()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	v.add_child(UiKit.label("Sorry - the game closed unexpectedly last time", 26, Game.C_GOLD))
+	v.add_child(UiKit.label("Visual effects are now on Low (safe mode). If it happens again, please tap\n\"Copy crash report\" and paste it to the developer - it says where it went wrong.", 18))
+	var note := UiKit.label("", 16, Game.C_SAFFRON)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(UiKit.button("Copy crash report", func():
+		DisplayServer.clipboard_set(CrashGuard.report())
+		note.text = "Copied. Paste it into a message to the developer.", 320))
+	row.add_child(UiKit.button("Continue", _close_overlay, 220))
+	v.add_child(row)
+	v.add_child(note)
+	_modal(p)
+
 
 func _on_daily() -> void:
 	var d := DailyPanel.new()

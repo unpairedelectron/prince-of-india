@@ -80,7 +80,11 @@ func _ready() -> void:
 	for id in Campaigns.LEVELS:
 		MISSIONS[id] = Campaigns.scene_of(id)
 	_setup_input()
+	if OS.has_feature("mobile"):
+		settings.effects = "low"      # phones start on Low; High is a choice in Settings
 	load_game()
+	if CrashGuard.safe_mode():
+		settings.effects = "low"
 
 
 # ---------------------------------------------------------------- input map
