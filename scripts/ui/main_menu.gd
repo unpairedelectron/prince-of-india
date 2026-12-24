@@ -98,7 +98,7 @@ func _ready() -> void:
 	# One game: the 2.5D campaign. (The old 2D levels, the daily rewards and the
 	# armoury belong to the earlier game and change nothing here, so they are not
 	# offered; their code stays until it is removed.)
-	_continue_btn = UiKit.button("Play", _play_haldighati, 330)
+	_continue_btn = UiKit.button("Play", func(): Game.goto(Game.SCENE_MAP), 330)
 	_menu.add_child(_continue_btn)
 	_menu.add_child(UiKit.button("Chapters", _on_chapters, 330))
 	_menu.add_child(UiKit.button("Historical Codex", _on_gallery, 330))
@@ -125,6 +125,9 @@ func _ready() -> void:
 	if OS.has_feature("web") and not CrashGuard.has_meta("web_started"):
 		CrashGuard.set_meta("web_started", true)
 		var asked := OS.get_cmdline_user_args()
+		if asked.has("map"):
+			Game.goto.call_deferred(Game.SCENE_MAP)
+			return
 		if asked.has("duel") or asked.has("chapter"):
 			Haldighati.start_at = "duel" if asked.has("duel") else ""
 			_play_haldighati.call_deferred()
@@ -420,7 +423,7 @@ func _on_credits() -> void:
 	for line in ["Design & development: the %s team" % Campaigns.GAME_TITLE, "Engine: Godot Engine 4 (MIT licence)",
 			"Sound effects: Oculus Audio Pack 1, (c) 2015 Oculus VR, LLC, used under CC BY 4.0, edited and mixed", "More recordings (CC0): Fenodyrie, PixelsphereStudios, saturdaysoundguy, Ali_6868, cyoung510, sazanami12, Kenney, OpenGameArt", "Music: original, synthesised", "Typefaces: Rozha One and Mukta (SIL Open Font License)",
 			"3D characters: MakeHuman (CC0), built with MPFB2. Horse: Quaternius (CC0)",
-			"Motion capture: mocap.cs.cmu.edu (CMU Graphics Lab, NSF EIA-0196217)", "Levels, traps, soldiers and bosses are fictional and labelled in-game.",
+			"Map relief: Mapzen Terrain Tiles; SRTM courtesy of the U.S. Geological Survey", "Motion capture: mocap.cs.cmu.edu (CMU Graphics Lab, NSF EIA-0196217)", "Levels, traps, soldiers and bosses are fictional and labelled in-game.",
 			"Historical framing: see the Historical Codex"]:
 		v.add_child(UiKit.label(line, 18))
 	v.add_child(UiKit.button("Close", _close_overlay))

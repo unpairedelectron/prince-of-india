@@ -304,8 +304,10 @@ func end_card(t: String, body: String) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 20)
+	var on := UiKit.button("March on", func(): Game.goto(Game.SCENE_MAP))
+	row.add_child(on)
 	row.add_child(UiKit.button("Play again", func(): get_tree().reload_current_scene()))
-	row.add_child(UiKit.button("Main menu", func(): Game.goto(Game.SCENE_MENU)))
+	on.grab_focus.call_deferred()
 	v.add_child(row)
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)

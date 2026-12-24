@@ -451,6 +451,7 @@ func complete(caption: String, body: String) -> void:
 		var won: Dictionary = Game.progress.get("side_done", {})
 		won[level_id] = true
 		Game.progress["side_done"] = won
+		CampaignMap.just_won = level_id
 		Game.save_game()
 		Meta.add_stat("level")
 		Meta.gain_xp(300)

@@ -1,6 +1,6 @@
 # Campaign: Winning Back Mewar
 
-Status: **decided, not built yet** (24 December 2026). The owner's idea: beat a commander, take over his army,
+Status: **map built in 0.4.7; allies and the later chapters are not built yet** (24 December 2026). The owner's idea: beat a commander, take over his army,
 march to the next palace, and see the conquest grow on a map. The owner left the final call to the developer.
 
 ## The call
@@ -8,7 +8,7 @@ Yes to all of it, with one change: the places are real ones Pratap won back, and
 Mughal commanders holding them, not invented kings. It is the same game loop, and it matches the history.
 
 ## The loop
-1. **Map of Mewar.** Red banners are held by the enemy, saffron ones are yours. The next place glows. Tap it to march.
+1. **Map of Mewar.** Green banners are Mughal, red ones with the gold sun are yours (as in the levels). The next place glows. Tap it to march.
 2. **March.** A short ride with Chetak's successor or on foot, with your men beside you.
 3. **Battle.** Your army fights the garrison; you break its line.
 4. **Duel** with the commander at the gate.
@@ -25,13 +25,18 @@ Mughal commanders holding them, not invented kings. It is the same game loop, an
 | 5 | Gogunda and Udaipur | Two gates, last commander | Mewar's own banner | Same |
 | 6 | Chavand | Epilogue, no fight | The new capital | Record |
 
-Chittor stays red on the map to the end. Pratap never won it back, and that is a strong last picture.
+Chittor stays green on the map to the end. Pratap never won it back, and that is a strong last picture.
 
 ## Order of work
-1. Map screen, with only finished places open (no buttons that lead nowhere).
+1. Done in 0.4.7: map screen, with only finished places open (no buttons that lead nowhere).
 2. Allies who fight beside you, first in the Haldighati chapter.
 3. Dewair as the second full chapter, with its own fort, light and commander.
 4. Then the hills, Kumbhalgarh, Gogunda and Udaipur, one at a time.
+
+## The map
+The land is painted from real elevation data by `tools/map/paint_mewar.py`; places sit at their real
+coordinates (the hills stop is only a general area). The coloured ground around a place shows who holds it in the
+game. It is not a record of historical borders.
 
 ## Rules
 - Story cards keep the labels HISTORICAL RECORD, TRADITIONAL ACCOUNT, GAMEPLAY - FICTIONAL.

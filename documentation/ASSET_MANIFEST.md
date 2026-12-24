@@ -56,3 +56,8 @@ sheet per faction with side-on attack frames; (3) a tileset and two backgrounds 
 | Hair strands, saddle cloth | `*_hair.png`, `chetak_caparison.jpg` | Original, drawn by `hair_tex.py` and `caparison.py` |
 
 A MakeHuman beard pack was tried and left out: its page says CC0 but some files inside say AGPL3.
+
+## Campaign map (0.4.7)
+| Asset | File | Source and licence |
+|---|---|---|
+| Map of Mewar | `assets/map/mewar.jpg` | Painted by our own `tools/map/paint_mewar.py` from Mapzen Terrain Tiles (AWS Open Data). Credit required and given in the game: Mapzen; SRTM courtesy of the U.S. Geological Survey. Terms: https://github.com/tilezen/joerd/blob/master/docs/attribution.md |
