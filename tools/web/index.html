@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AJEYA: Haldighati</title>
+<meta name="claude:search" content="A playable browser build of AJEYA: Legends Who Never Bowed, a side-view 2.5D sword-fighting action game. Ride a white warhorse across a dusty battlefield, jump stakes, cut down soldiers and fight a duel with shield, dodge and sword. Plays with touch buttons or a keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rozha+One&family=Mukta:wght@400;600&display=swap');
+:root{color-scheme:dark;--ink:#fbeeda;--red:#a3211b;--night:#1a1430}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:17px/1.5 Mukta,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0;touch-action:none}
+#cover{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(#1a143000 25%,#1a1430e6 78%),url(poster.jpg) center/cover var(--night)}
+#cover[hidden],[hidden]{display:none!important}
+main{padding:20px clamp(20px,5vw,64px) 28px;display:grid;gap:14px 48px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
+h1{font:400 clamp(40px,8vw,72px)/1 'Rozha One',Georgia,serif;margin:0;text-shadow:0 2px 12px #000a}
+p{margin:6px 0 0;max-width:46ch}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0;font-size:15px}
+dt{font-weight:600}dd{margin:0}
+button{font:600 18px Mukta,system-ui,sans-serif;color:#fff;background:var(--red);border:0;border-radius:4px;min-height:52px;padding:0 34px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#bar{height:8px;background:#fff3;border-radius:4px;overflow:hidden;margin-top:14px}
+#bar i{display:block;height:100%;width:0;background:var(--ink)}
+#go{margin-top:14px;display:flex;flex-wrap:wrap;gap:12px}#go button+button{background:#fbeeda;color:#1a1430}
+#full{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);min-height:44px;padding:0 16px;font-size:14px;background:#1a1430b0}
+#turn{position:fixed;inset:auto 0 0;padding:14px 20px;background:var(--night);text-align:center;display:none}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}}
+@media(orientation:portrait) and (pointer:coarse){#turn{display:block}#cover{padding-bottom:54px}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0">This browser cannot show the game.</canvas>
+<button id="full" hidden>Full screen</button>
+<div id="cover">
+<main>
+  <section>
+    <h1>AJEYA</h1>
+    <p>Haldighati, test build 0.4.2. Fight the duel, or ride the whole chapter with Chetak.</p>
+    <div id="load"><div id="bar" role="progressbar" aria-label="Loading"><i></i></div><p id="msg" aria-live="polite">Loading the game…</p></div>
+    <div id="go" hidden><button value="duel">Fight the duel</button><button value="chapter">Ride the chapter</button></div>
+  </section>
+  <dl id="keys">
+    <dt>A / D</dt><dd>move; A backs Chetak up</dd>
+    <dt>J</dt><dd>sword; hold for a heavy blow</dd>
+    <dt>K</dt><dd>shield</dd>
+    <dt>L</dt><dd>dodge</dd>
+    <dt>Space</dt><dd>jump</dd>
+    <dt>E</dt><dd>get down, call Chetak, ride</dd>
+    <dt>P</dt><dd>pause</dd>
+  </dl>
+</main>
+</div>
+<div id="turn">Turn your phone sideways to play.</div>
+<script src="ajeya.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const touch = matchMedia('(pointer: coarse)').matches;
+if (touch) $('keys').hidden = true;
+const fail = e => { console.error(e); $('cover').hidden = false; $('load').hidden = false; $('go').hidden = true;
+  $('msg').textContent = 'The game could not start: ' + (e && e.message || e); };
+
+// The engine and the game data come in pieces; the engine asks for two whole files.
+const whole = {};
+const realFetch = window.fetch.bind(window);
+window.fetch = (what, opt) => {
+  const name = String(what && what.url || what).split('?')[0].split('/').pop();
+  if (!whole[name]) return realFetch(what, opt);
+  const r = new Response(whole[name], {headers: {'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream'}});
+  delete whole[name];
+  return Promise.resolve(r);
+};
+
+async function piece(file, size, tick) {
+  for (let tries = 0; ; tries++) {
+    let got = 0;
+    try {
+      const r = await realFetch(file);
+      if (!r.ok) throw new Error(file + ' answered ' + r.status);
+      const out = new Uint8Array(size), rd = r.body.getReader();
+      for (;;) { const {done, value} = await rd.read(); if (done) break; out.set(value, got); got += value.length; tick(value.length); }
+      if (got !== size) throw new Error(file + ' arrived incomplete');
+      return out;
+    } catch (e) { tick(-got); if (tries >= 2) throw e; }
+  }
+}
+
+async function load() {
+  const parts = await (await realFetch('parts.json')).json();
+  const total = Object.values(parts).flat().reduce((s, p) => s + p[1], 0);
+  let have = 0;
+  const tick = n => { have += n; $('bar').firstChild.style.width = 100 * have / total + '%';
+    $('msg').textContent = 'Loading ' + Math.round(have / 1e6) + ' of ' + Math.round(total / 1e6) + ' MB'; };
+  const get = async name => new Blob(await Promise.all(parts[name].map(p => piece(p[0], p[1], tick))));
+  const [wasm, pck] = await Promise.all([get('ajeya.wasm'), get('ajeya.pck')]);
+  whole['ajeya.wasm'] = await new Response(wasm.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  whole['ajeya.pck'] = pck;
+  $('load').hidden = true; $('go').hidden = false; $('go').firstChild.focus();
+}
+
+$('go').onclick = async ev => {
+  const mode = ev.target.value; if (!mode) return;
+  $('go').hidden = true; $('load').hidden = false; $('msg').textContent = 'Starting…';
+  if (touch && document.documentElement.requestFullscreen) {
+    try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (e) { /* not allowed here; the button remains */ }
+  }
+  try {
+    const miss = Engine.getMissingFeatures({threads: false});
+    if (miss.length) throw new Error('this browser lacks ' + miss.join(', '));
+    const engine = new Engine({canvas: $('canvas'), executable: 'ajeya', mainPack: 'ajeya.pck', canvasResizePolicy: 2, focusCanvas: true, args: ['--', mode]});
+    await engine.startGame();
+    $('cover').hidden = true; $('canvas').focus(); edge();
+  } catch (e) { fail(e); }
+};
+const edge = () => { $('full').hidden = !$('cover').hidden || !!document.fullscreenElement || !document.fullscreenEnabled; };
+document.addEventListener('fullscreenchange', edge);
+$('full').onclick = () => document.documentElement.requestFullscreen().then(() => $('canvas').focus()).catch(() => { $('full').hidden = true; });
+load().catch(fail);
+}
+</script>
+</body>
+</html>

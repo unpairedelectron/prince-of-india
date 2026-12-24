@@ -108,7 +108,7 @@ func _ready() -> void:
 	_menu.add_child(UiKit.button("Settings", _on_settings))
 	_menu.add_child(UiKit.button("Historical Gallery", _on_gallery))
 	_menu.add_child(UiKit.button("Credits", _on_credits))
-	if OS.is_debug_build():                 # test builds only: straight to the duel
+	if OS.is_debug_build() or OS.has_feature("web"):   # test builds only: straight to the duel
 		_menu.add_child(UiKit.button("TEST: Duel", func():
 			Haldighati.start_at = "duel"
 			_play_haldighati()))
@@ -117,6 +117,14 @@ func _ready() -> void:
 	note.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	note.position = Vector2(20, -34)
 	add_child(note)
+	# the web page asks for a mode up front: go there without the menu, once
+	if OS.has_feature("web") and not CrashGuard.has_meta("web_started"):
+		CrashGuard.set_meta("web_started", true)
+		var asked := OS.get_cmdline_user_args()
+		if asked.has("duel") or asked.has("chapter"):
+			Haldighati.start_at = "duel" if asked.has("duel") else ""
+			_play_haldighati.call_deferred()
+			return
 	Audio.play_music("gogunda_theme")
 	if CrashGuard.previous_crashed and not CrashGuard.has_meta("told"):
 		CrashGuard.set_meta("told", true)

@@ -28,7 +28,8 @@ var _music_loops := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_t0 = Time.get_ticks_msec()
-	previous_crashed = FileAccess.file_exists(LOCK)
+	# a browser tab is simply closed: no goodbye, so a leftover lock means nothing there
+	previous_crashed = FileAccess.file_exists(LOCK) and not OS.has_feature("web")
 	if FileAccess.file_exists(CRUMBS):
 		previous_crumbs = FileAccess.get_file_as_string(CRUMBS)
 	_lock(true)
