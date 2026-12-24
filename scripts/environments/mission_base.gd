@@ -528,4 +528,5 @@ func complete_mission(extra_stats := {}) -> void:
 	stats["best"] = Game.record_stars(mission_id, stars)
 	stats["hero_done"] = next_mission == "" and Campaigns.hero_for(mission_id) != ""
 	stats["finale"] = Campaigns.LEVELS.get(mission_id, {}).get("any_hero", false)
+	Meta.on_level_complete(mission_id, stars, stats.hero_done)
 	ui.show_complete(stats)

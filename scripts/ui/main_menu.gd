@@ -21,6 +21,7 @@ const GALLERY := [
 var _menu: VBoxContainer
 var _continue_btn: Button
 var _overlay: Control
+static var _greeted := false
 
 
 func _ready() -> void:
@@ -50,6 +51,10 @@ func _ready() -> void:
 	_continue_btn.disabled = not Game.has_continue()
 	_menu.add_child(_continue_btn)
 	_menu.add_child(UiKit.button("Play", _on_heroes))
+	Meta.check_in()
+	var n := Meta.unclaimed_count()
+	_menu.add_child(UiKit.button("Daily Rewards" + ("  (%d)" % n if n > 0 else ""), _on_daily))
+	_menu.add_child(UiKit.button("Endless & Daily Raid", _on_endless))
 	_menu.add_child(UiKit.button("Armoury", _on_armoury))
 	_menu.add_child(UiKit.button("3D Preview", func():
 		Audio.stop_all_loops()
@@ -63,6 +68,10 @@ func _ready() -> void:
 	note.position = Vector2(20, -34)
 	add_child(note)
 	Audio.play_music("gogunda_theme")
+	# first visit today: show the daily reward straight away
+	if not _greeted and Meta._ensure().claimed_login != Meta.today() and not OS.has_environment("AJEYA_NO_GREET"):
+		_greeted = true
+		_on_daily.call_deferred()
 
 
 func _modal(content: Control) -> void:
@@ -239,6 +248,41 @@ func _on_levels(h: String) -> void:
 
 
 # ------------------------------------------------------------- other panels
+
+func _on_daily() -> void:
+	var d := DailyPanel.new()
+	d.closed.connect(func():
+		_close_overlay()
+		Game.goto(Game.SCENE_MENU))   # refresh the badge
+	_modal(d)
+
+
+func _on_endless() -> void:
+	var p := PanelContainer.new()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 12)
+	p.add_child(v)
+	v.add_child(UiKit.label("ENDLESS VALOUR", 32, Game.C_GOLD))
+	v.add_child(UiKit.label("Room after room, each harder than the last. How far can you go?   Best: room %d" % Meta._ensure().best_endless, 18))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	for h in Campaigns.HERO_ORDER:
+		var b := UiKit.button(Campaigns.HEROES[h].name.split(" ")[-1], func():
+			Game.progress.hero = h
+			Audio.stop_all_loops()
+			Endless.start("endless"), 220)
+		b.disabled = not Game.is_hero_unlocked(h)
+		row.add_child(b)
+	v.add_child(row)
+	v.add_child(UiKit.label("DAILY RAID  -  " + Endless.raid_title(), 28, Game.C_GOLD))
+	v.add_child(UiKit.label(Endless.raid_description(), 18))
+	v.add_child(UiKit.label("Same raid for everyone today. Today's best: %d" % (Meta._ensure().best_raid if Meta._ensure().raid_date == Meta.today() else 0), 16, Color(0.85, 0.8, 0.7)))
+	v.add_child(UiKit.button("Start today's raid", func():
+		Audio.stop_all_loops()
+		Endless.start("raid"), 400))
+	v.add_child(UiKit.button("Back", _close_overlay))
+	_modal(p)
+
 
 func _on_armoury() -> void:
 	var a := ArmouryPanel.new()

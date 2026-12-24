@@ -842,7 +842,7 @@ static func hero_of(level_id: String) -> String:
 
 ## The hero who plays a level: its owner, or (for the Gauntlet) the selected hero.
 static func hero_for(level_id: String) -> String:
-	if LEVELS.get(level_id, {}).get("any_hero", false):
+	if LEVELS.get(level_id, {}).get("any_hero", false) or level_id in ["endless", "raid"]:
 		var g := Engine.get_main_loop() as SceneTree
 		var game = g.root.get_node_or_null("Game") if g else null
 		var h: String = game.progress.get("hero", "pratap") if game else "pratap"

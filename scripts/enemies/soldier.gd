@@ -66,6 +66,7 @@ var _enraged := false
 var _burn := 0.0            ## seconds of burning left (fire weapons)
 var _burn_tick := 0.0
 var last_hit_by_player := false
+var last_hit_by_trap := false
 
 ## Mohur coins the player earns for each defeat, by archetype.
 const COINS := {"minion": 1, "training": 0, "sword": 3, "spear": 3, "archer": 3, "musket": 4,
@@ -168,9 +169,9 @@ func _may_attack() -> bool:
 
 ## Difficulty scaling (MissionBase.tier) and the player's difficulty setting.
 ## Later levels hit harder and attack sooner, but wind-ups never get too short to read.
-func apply_tier(t: float, scale_health := true) -> void:
+func apply_tier(t: float, scale_health := true, with_difficulty := true) -> void:
 	var k := maxf(0.0, t - 1.0)
-	var d := Game.difficulty()
+	var d: Dictionary = Game.difficulty() if with_difficulty else {"damage": 1.0, "windup": 1.0, "foe_health": 1.0}
 	attack_damage *= (1.0 + 0.06 * k) * d.damage
 	telegraph_time *= maxf(0.75, 1.0 - 0.035 * k) * d.windup
 	recover_time *= maxf(0.75, 1.0 - 0.035 * k)
@@ -521,6 +522,7 @@ func take_hit(info: Dictionary) -> void:
 		return
 	var src = info.get("source")
 	last_hit_by_player = src is Player or (src != null and src.get("thrower") is Player)
+	last_hit_by_trap = src is SpikeTrap or src is PendulumBlade or src is FireJet or src is DartTrap or src is BoulderChase or src is FallingStones
 	health.damage(info.get("damage", 10.0))
 	if info.get("burn", 0.0) > 0.0:
 		_burn = maxf(_burn, info.burn)
@@ -586,6 +588,7 @@ func _on_died() -> void:
 	_burn = 0.0
 	if team == "imperial":
 		Game.earn_coins(COINS.get(archetype, 2))
+		Meta.on_defeat(archetype, last_hit_by_player, last_hit_by_trap)
 	defeated.emit(self)
 	var tw := create_tween()
 	tw.tween_interval(0.6 if archetype == "minion" else 1.8)

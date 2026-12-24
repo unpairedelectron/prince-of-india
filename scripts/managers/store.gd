@@ -97,6 +97,7 @@ func _grant(product_id: String) -> void:
 	for w in ids:
 		if not w in Game.progress.owned_weapons:
 			Game.progress.owned_weapons.append(w)
+	Meta.on_weapons_changed()
 	Game.save_game()
 
 

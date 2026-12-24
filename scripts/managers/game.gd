@@ -62,6 +62,7 @@ var progress := {
 	"weapon": "talwar",
 	"owned_weapons": ["talwar"],
 	"premium": [],
+	"meta": {},
 }
 
 signal coins_changed(total: int, gained: int)
@@ -206,6 +207,7 @@ func reset_progress() -> void:
 		"weapon": "talwar",
 		"owned_weapons": ["talwar"],
 		"premium": [],
+		"meta": {},
 	}
 	save_game()
 
@@ -278,6 +280,7 @@ func earn_coins(n: int) -> void:
 	progress.coins = int(progress.coins) + gained
 	coins_this_level += gained
 	coins_changed.emit(progress.coins, gained)
+	Meta.add_stat("mohur", gained)
 
 
 func spend_coins(n: int) -> bool:

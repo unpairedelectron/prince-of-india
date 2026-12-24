@@ -105,6 +105,8 @@ var _combo_timer := 0.0
 # Weapon (data/armoury.gd)
 var weapon := {}
 var weapon_id := "talwar"
+var veer_mult := 1.0          ## mastery bonus
+var damage_taken_mult := 1.0  ## Daily Raid twists
 
 @onready var rig: HumanRig = $Rig
 @onready var health: Health = $Health
@@ -164,6 +166,15 @@ func apply_hero(cfg: Dictionary) -> void:
 	if st.has("health"):
 		health.max_health = st.health
 		health.restore_full()
+	# hero mastery (Meta): small permanent bonuses earned by playing
+	for h in Campaigns.HERO_ORDER:
+		if Campaigns.HEROES[h] == cfg:
+			var mb: Dictionary = Meta.mastery_bonus(h)
+			health.max_health *= mb.health
+			health.restore_full()
+			heavy_damage *= mb.damage
+			light_damage = light_damage.map(func(d): return d * mb.damage)
+			veer_mult = mb.veer
 
 
 ## Damage multiplier for the strike being launched; consumes the post-dodge bonus.
@@ -616,7 +627,7 @@ func take_hit(info: Dictionary) -> void:
 		return
 	var src: Node2D = info.get("source")
 	var from_dir := -int(info.get("dir", 1.0))  # direction from me to attacker
-	var dmg: float = info.get("damage", 10.0)
+	var dmg: float = float(info.get("damage", 10.0)) * damage_taken_mult
 	if state == State.BLOCK and from_dir == facing and not info.get("unblockable", false):
 		if _block_time <= parry_window:
 			# timed parry: no damage, attacker staggered
@@ -627,6 +638,7 @@ func take_hit(info: Dictionary) -> void:
 			if src and src.has_method("on_parried"):
 				src.on_parried()
 			add_veer(20.0)
+			Meta.add_stat("parry")
 			if parry_refund > 0.0:
 				stamina = minf(max_stamina, stamina + parry_refund)
 				stamina_changed.emit(stamina, max_stamina)
@@ -846,7 +858,7 @@ func on_hit_landed(target: Node, killed: bool) -> void:
 
 func add_veer(v: float) -> void:
 	var was := veer
-	veer = minf(MAX_VEER, veer + v)
+	veer = minf(MAX_VEER, veer + v * veer_mult)
 	if veer >= MAX_VEER and was < MAX_VEER:
 		Audio.sfx("parry", 0.0, -6.0)
 	veer_changed.emit(veer, MAX_VEER)
@@ -856,6 +868,8 @@ func _set_combo(n: int) -> void:
 	combo = n
 	_combo_timer = 3.0
 	combo_changed.emit(combo)
+	if n > 0:
+		Meta.on_combo(n)
 
 
 # ------------------------------------------------------------------ TAKEDOWN
@@ -876,6 +890,7 @@ func _start_finish(s: Soldier) -> void:
 	velocity.x = 0.0
 	rig.play("attack3", true)
 	s.finish(self)
+	Meta.add_stat("takedown")
 	Fx.hitstop(0.16)
 	CameraRig.shake_global(5.0)
 	Fx.effect("slash", global_position + Vector2(facing * 50, -60), 1.1, facing < 0, 0.3)
@@ -903,6 +918,7 @@ func _start_special() -> void:
 	CameraRig.shake_global(4.0)
 	Audio.sfx("heavy", 0.0, 0.0)
 	special_used.emit(special_kind)
+	Meta.add_stat("special")
 	match special_kind:
 		"lance", "tiger": rig.play("heavy_windup", true)
 		"whirl": rig.play("attack2", true)
@@ -1037,6 +1053,8 @@ func _state_plunge(delta: float) -> void:
 		rig.play("heavy", true)
 		rig.set_progress(0.7)
 		_special_strike(global_position.x - 110.0, global_position.x + 110.0, 60.0, 30.0, true, 260.0)
+		if not _special_hits.is_empty():
+			Meta.add_stat("plunge")
 		CameraRig.shake_global(6.0)
 		Fx.dust(global_position, 14)
 		Audio.sfx("land", 0.05, 0.0)

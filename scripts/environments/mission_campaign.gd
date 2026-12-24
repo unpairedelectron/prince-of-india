@@ -20,9 +20,12 @@ var _ending := false
 
 func _init() -> void:
 	mission_id = Game.progress.current_mission
-	if not Campaigns.LEVELS.has(mission_id) or Campaigns.LEVELS[mission_id].get("kind", "") == "scene":
-		mission_id = "shivaji_1"
-	level = Campaigns.LEVELS[mission_id]
+	if mission_id in ["endless", "raid"] and not Endless.level.is_empty():
+		level = Endless.level
+	else:
+		if not Campaigns.LEVELS.has(mission_id) or Campaigns.LEVELS[mission_id].get("kind", "") == "scene":
+			mission_id = "shivaji_1"
+		level = Campaigns.LEVELS[mission_id]
 	hero_id = Campaigns.hero_for(mission_id)
 	theme = Campaigns.THEMES[level.theme]
 	tier = float(level.get("tier", 1)) + 0.15 * Campaigns.HERO_ORDER.find(hero_id)
@@ -38,7 +41,7 @@ func _init() -> void:
 	horse_home = built.horse_home
 	start_objective = level.get("objective", "")
 	outro_story = level.get("outro", [])
-	faction = Campaigns.faction_of(mission_id)
+	faction = Campaigns.faction_of(mission_id) if Campaigns.LEVELS.has(mission_id) else Campaigns.FACTIONS.get(level.get("faction", ""), {})
 
 
 func _layout_map() -> Dictionary:

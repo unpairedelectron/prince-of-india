@@ -256,6 +256,9 @@ func _die(info: Dictionary) -> void:
 	velocity.x = d.x * 3.0
 	velocity.z = d.z * 3.0
 	defeated.emit(self)
+	var by_hero: bool = info.get("source") is Hero3D
+	Game.earn_coins({"minion": 1, "soldier": 3, "brute": 12, "captain": 60}.get(archetype, 2))
+	Meta.on_defeat({"soldier": "sword", "captain": "champion"}.get(archetype, archetype), by_hero, info.get("source") is Trap3D)
 	var tw := create_tween()
 	tw.tween_interval(3.5)
 	tw.tween_callback(func(): visible = false; process_mode = Node.PROCESS_MODE_DISABLED)

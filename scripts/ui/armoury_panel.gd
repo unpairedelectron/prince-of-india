@@ -115,6 +115,7 @@ func _row(id: String) -> Control:
 		b = UiKit.button("Unlock  -  %d Mohur" % w.price, func():
 			if Game.spend_coins(w.price):
 				Game.progress.owned_weapons.append(id)
+				Meta.on_weapons_changed()
 				Game.progress.weapon = id
 				Game.save_game()
 				Audio.sfx("victory", 0.0, -6.0)

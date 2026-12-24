@@ -149,6 +149,9 @@ func _ready() -> void:
 
 	touch = TouchControls.new()
 	add_child(touch)
+	Meta.quest_completed.connect(_on_quest_completed)
+	Meta.achievement_unlocked.connect(_on_achievement)
+	Meta.mastery_level_up.connect(_on_mastery)
 
 	_fade = ColorRect.new()
 	_fade.color = Color(0.06, 0.04, 0.03, 1.0)
@@ -269,6 +272,55 @@ func set_objective(text: String) -> void:
 	var tw := create_tween()
 	_objective_label.modulate = Color(1.6, 1.4, 0.8)
 	tw.tween_property(_objective_label, "modulate", Color.WHITE, 0.8)
+
+
+func _on_quest_completed(q: Dictionary) -> void:
+	_banner("QUEST COMPLETE", Meta.quest_info(q)[0])
+
+
+func _on_achievement(_id: String, t: String) -> void:
+	_banner("ACHIEVEMENT", t)
+
+
+func _on_mastery(h: String, l: int) -> void:
+	_banner("MASTERY LEVEL %d" % l, Campaigns.HEROES[h].name)
+
+
+## Slide-in banner for quests, achievements and mastery (queued, non-blocking).
+var _banners: Array = []
+var _banner_busy := false
+
+
+func _banner(title: String, text: String) -> void:
+	_banners.append([title, text])
+	if not _banner_busy:
+		_next_banner()
+
+
+func _next_banner() -> void:
+	if _banners.is_empty():
+		_banner_busy = false
+		return
+	_banner_busy = true
+	var b: Array = _banners.pop_front()
+	var p := PanelContainer.new()
+	var v := VBoxContainer.new()
+	p.add_child(v)
+	v.add_child(UiKit.label(b[0], 16, Game.C_SAFFRON))
+	v.add_child(UiKit.label(b[1], 22, Game.C_GOLD))
+	p.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	p.position = Vector2(20, -40)
+	p.custom_minimum_size = Vector2(380, 0)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(p)
+	Audio.sfx("collect", 0.0, -4.0)
+	var tw := create_tween()
+	tw.tween_property(p, "position:x", -400.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.2)
+	tw.tween_property(p, "position:x", 20.0, 0.3)
+	tw.tween_callback(func():
+		p.queue_free()
+		_next_banner())
 
 
 func show_boss(boss_name: String, health: Health) -> void:
@@ -404,6 +456,29 @@ func show_complete(stats: Dictionary) -> void:
 		head = "AJEYA - UNCONQUERED"
 	elif stats.get("hero_done", false):
 		head = "LEGEND COMPLETE"
+	if stats.has("run"):
+		var r: Dictionary = stats.run
+		head = "ALL ROOMS CLEARED" if r.cleared else "RUN OVER"
+		v.add_child(UiKit.label(head, 36, Game.C_GOLD))
+		v.add_child(UiKit.label(stats.get("title", ""), 22))
+		v.add_child(UiKit.label("Room reached  %d" % r.room, 24))
+		v.add_child(UiKit.label("Enemies defeated  %d      Best combo  %d" % [r.defeats, r.combo], 20))
+		v.add_child(UiKit.label("SCORE  %d" % r.score, 34, Game.C_GOLD))
+		if r.best != "":
+			v.add_child(UiKit.label(r.best, 24, Game.C_SAFFRON))
+		v.add_child(UiKit.label("Mohur earned  %d" % stats.get("coins", 0), 20, Game.C_GOLD))
+		var again := UiKit.button("Try again", func():
+			get_tree().paused = false
+			Audio.stop_all_loops()
+			Endless.start(Endless.mode), 300)
+		v.add_child(again)
+		v.add_child(UiKit.button("Main menu", func():
+			get_tree().paused = false
+			Audio.stop_all_loops()
+			Game.goto(Game.SCENE_MENU), 300))
+		_modal = _make_modal(panel)
+		again.grab_focus()
+		return
 	v.add_child(UiKit.label(head, 36, Game.C_GOLD))
 	v.add_child(UiKit.label(stats.get("title", ""), 24))
 	var stars: int = stats.get("stars", 0)

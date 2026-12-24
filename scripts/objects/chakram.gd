@@ -54,6 +54,7 @@ func _on_body(b: Node) -> void:
 	if b is Soldier and (b as Soldier).team == "imperial" and not _hit.has(b.get_instance_id()):
 		_hit[b.get_instance_id()] = true
 		var d := signf(b.global_position.x - global_position.x)
+		Meta.add_stat("chakram_hit")
 		b.take_hit({"damage": damage, "knockback": 140.0, "stagger": 0.35, "dir": d if d != 0.0 else float(dir), "source": self})
 		Fx.spark(global_position, Color(1, 0.9, 0.6), 8)
 
