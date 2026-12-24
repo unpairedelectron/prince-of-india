@@ -1,5 +1,19 @@
 # Test results
 
+## 0.5.1: captured arms, commanders, new music (24 Dec 2026)
+Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music.
+| Check | Result |
+|---|---|
+| `prizes_test` / `allies_test` / `dewair_test` / `music_test` | 26/26, 30/30, 28/28, 27/27 |
+| `map_test` / `physics3d` / `combat_test` / `settings_test` / `meta_test` / `smoke` | 14/14, 13/13, 28/28, 24/24, 20/20, clean |
+| Haldighati, whole chapter | practised bot finished with 1 defeat; Pratap felled 14, his men 7 |
+| Dewair, whole chapter | practised bot 0-1 defeats, clumsy bot 4; Pratap felled 34-36, his men 33-35 |
+| Bahlol Khan's duel, 4 seeds each | patient 20 s, 0 defeats; practised 30-75 s, 0-2; clumsy 114-129 s, 4 (before he tired: 2 of 4 ran out of 150 s) |
+| Arrows, both chapters | 125 watched: none hung in the air, all gone within about 5 s of landing |
+| Cost, software renderer | Dewair court up to 336k triangles and 221 draw calls; Haldighati ghati up to 229k and 227 |
+| Music | 80-112 s a piece, -21 to -23 LUFS, no clipping, no step where it loops, layers of equal length |
+
+
 ## 0.5.0: Dewair (24 Dec 2026)
 Godot 4.5.2, Linux, no phone and no GPU. Bots do not show how it feels to a person.
 | Check | Result |

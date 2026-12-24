@@ -42,6 +42,7 @@ The owner's word on 0.5.0: "your army does not help you in the fight". Since 0.5
   one nearest to him; archers behind him, brutes and the commander are his too.
 - **He can help them.** The hero's sword cuts the men his comrades are fighting.
 - The duel is still his alone.
+- Since 0.5.1 Bahlol Khan tires as the Kiladar does: from the third fall on he hits a little softer and slower.
 - Bot runs of whole chapters: at Haldighati he took 14 and his men 7; at Dewair 34-36 and 33-35.
 - `scripts/side/warrior.gd` is a man, `clash.gd` a fight between two of them, `war_band.gd` the group. Use the same three in Dewair.
 - Every fight is a pair with real opponents: the shield is up when the blade lands. Nobody swings at the air.

@@ -89,7 +89,7 @@ func _ready() -> void:
 	_prompt.position = Vector2(-300, -215)
 	_prompt.custom_minimum_size = Vector2(600, 0)
 	_prompt.add_theme_constant_override("outline_size", 10)
-	_prompt.add_theme_color_override("font_outline_color", Color(0.5, 0.1, 0.0, 0.9))
+	_prompt.add_theme_color_override("font_outline_color", Color(0.17, 0.05, 0.02, 0.95))
 	_root.add_child(_prompt)
 	# cinematic bars and captions
 	for top in [true, false]:
@@ -381,4 +381,4 @@ func _process(delta: float) -> void:
 		if not _boss.alive():
 			_boss_box.visible = false
 	if _prompt.text != "":
-		_prompt.modulate.a = 0.6 + 0.4 * sin(Time.get_ticks_msec() * 0.012)
+		_prompt.modulate.a = 0.86 + 0.14 * sin(Time.get_ticks_msec() * 0.012)

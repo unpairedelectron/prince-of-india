@@ -700,8 +700,11 @@ func _ending() -> void:
 func on_respawn() -> void:
 	band.regroup(cp_pos.x)
 	if _phase == "boss" and is_instance_valid(boss):
-		boss.rally(0.2 if _falls < 3 else 0.0)   # after three falls he no longer recovers
+		boss.rally(0.2 if _falls < 2 else 0.0)   # after two falls he no longer recovers,
 		_falls += 1
+		if _falls > 2:                           # and from the third on he tires too
+			boss.damage = maxf(7.5, boss.damage * 0.88)
+			boss.telegraph = minf(0.8, boss.telegraph * 1.08)
 	if _phase == "escape" or _phase == "leap":
 		_leapt = false
 		_leap_queued = false
