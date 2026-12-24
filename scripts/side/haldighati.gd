@@ -913,10 +913,15 @@ func _debug_skip(to: String) -> void:
 		boss.take_hit({"damage": 9999.0, "dir": Vector3(1, 0, 0)})
 
 
+func deed_done() -> bool:
+	return hero.guards_broken > 0
+
+
 func start() -> void:
 	Audio.play_ambience("pass_air")
 	var skip := start_at if start_at != "" else OS.get_environment("SIDE_START")
 	start_at = ""
+	whole = skip == ""
 	if skip != "":
 		chetak = Chetak.new()
 		add_child(chetak)

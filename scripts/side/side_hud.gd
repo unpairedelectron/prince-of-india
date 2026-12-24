@@ -392,7 +392,7 @@ func _move_caption() -> void:
 		_cap_tw.tween_callback(func(): _place_caption(); _show_caption(0.25, left - 0.4))
 
 
-func end_card(t: String, body: String) -> void:
+func end_card(t: String, body: String, suns: Array = []) -> void:
 	cinematic(true)
 	var p := PanelContainer.new()
 	p.theme = UiKit.theme()
@@ -404,6 +404,8 @@ func end_card(t: String, body: String) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(640, 0)
 	v.add_child(l)
+	if not suns.is_empty():
+		v.add_child(SunRow.new(suns, 25.0, 204.0, true))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 20)

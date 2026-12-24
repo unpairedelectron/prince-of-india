@@ -877,6 +877,10 @@ func _surrender() -> void:
 	await wait(1.6)
 
 
+func deed_done() -> bool:
+	return hero.parries >= 8
+
+
 # ------------------------------------------------------------------ running it
 
 func start() -> void:
@@ -885,6 +889,7 @@ func start() -> void:
 	cam.lead = 2.2
 	var skip := start_at if start_at != "" else OS.get_environment("SIDE_START")
 	start_at = ""
+	whole = skip == ""
 	if skip != "":
 		_skip_to(skip)
 		return

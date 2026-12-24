@@ -37,6 +37,8 @@ var _parry_k := 1.0            ## a better shield: more time to turn a blow
 var hidden := false             ## in tall grass: watchers see him only from close by
 var _push_t := 0.0
 var veer := 0.0
+var parries := 0                 ## blows turned aside at the last moment
+var guards_broken := 0           ## commanders whose guard gave way
 var cam_yaw := 0.0              ## set by the camera rig every frame
 var input_enabled := true
 var touch_move := Vector2.ZERO  ## from the on-screen joystick
@@ -907,6 +909,7 @@ func take_hit(info: Dictionary) -> String:
 			velocity.z = -from_dir.normalized().z * 2.5
 			veer = minf(MAX_VEER, veer + 20.0)
 			veer_changed.emit(veer, MAX_VEER)
+			parries += 1
 			return "parried"
 		_use_stamina(14.0 * _block_k * float(info.get("weight", 1.0)))
 		if stamina > 0.0:

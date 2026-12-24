@@ -68,7 +68,7 @@ func _ready() -> void:
 	add_child(_title)
 	_panel = PanelContainer.new()
 	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 10)
+	_box.add_theme_constant_override("separation", 7)
 	_panel.add_child(_box)
 	add_child(_panel)
 	_back = UiKit.button("Main menu", func(): Game.goto(Game.SCENE_MENU), 200)
@@ -94,8 +94,8 @@ func _standing() -> String:
 	if n == 0:
 		return "The Rana has bowed to no one. Ride out."
 	if MewarCampaign.finished():
-		return "Mewar is his again, all but Chittor."
-	return "Your banner flies at %d of %d places" % [n, MewarCampaign.STOPS.size()]
+		return "Mewar is his again, all but Chittor.  %d of %d suns" % [MewarCampaign.suns_in_all(), MewarCampaign.STOPS.size() * 3]
+	return "Your banner flies at %d of %d places.  %d of %d suns" % [n, MewarCampaign.STOPS.size(), MewarCampaign.suns_in_all(), MewarCampaign.STOPS.size() * 3]
 
 
 ## Where a longitude and latitude fall on the screen.
@@ -144,6 +144,8 @@ func choose(i: int) -> void:
 	if is_won and s.has("army"):
 		_box.add_child(_para(s.army, 18, Game.C_SAFFRON))
 	_box.add_child(_para(s.tag + ("\nMen coming over to Pratap: GAMEPLAY - FICTIONAL" if is_won and s.has("army") else ""), 14, Color(Game.C_GOLD, 0.85)))
+	if s.has("deed"):
+		_box.add_child(_suns(s))
 	var go: Button = null
 	if s.has("prize") and not WarPrizes.owned(s.prize):
 		_box.add_child(_prize(s.prize, is_won))
@@ -178,6 +180,25 @@ func choose(i: int) -> void:
 	else:
 		_pins[i].grab_focus.call_deferred()
 	_place_panel.call_deferred()
+
+
+## The suns it has brought, and in a line what the others are for.
+func _suns(s: Dictionary) -> Control:
+	var got := MewarCampaign.suns(s.id)
+	var words := MewarCampaign.sun_words(s)
+	var row := HBoxContainer.new()
+	row.name = "Suns"
+	row.add_theme_constant_override("separation", 1)
+	var open: Array[String] = []
+	for k in 3:
+		row.add_child(SunRow.Medal.new(11.0, got[k]))
+		if not got[k] and k > 0:
+			open.append(words[k])
+	var l := _para("All three suns are his" if open.is_empty() else "Still open:  " + ".  ".join(open), 16, Color("f3e3c0"))
+	l.custom_minimum_size.x -= 88.0
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(l)
+	return row
 
 
 ## What is to be won there.
@@ -384,6 +405,11 @@ class _Marks extends Control:
 		var q := p + (Vector2(-w - 27, 9) if s.get("side", 1) < 0 else Vector2(27, 9))
 		draw_string_outline(f, q, s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 9, Color(INK, 0.85))
 		draw_string(f, q, s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("fff4d8") if on or is_next or mine else Color("ead9b8"))
+
+		if mine and s.has("deed"):
+			var got := MewarCampaign.suns(s.id)
+			for k in 3:
+				HudBar.sun(self, q + Vector2(9 + k * 21, 17), 9.0, Color("ffcf5e") if got[k] else Color(0.25, 0.17, 0.16, 0.65))
 
 	## The same banners that fly in the pass: red with a gold sun, or green.
 	func _banner(p: Vector2, mewar: bool, height: float, seed_: int) -> void:

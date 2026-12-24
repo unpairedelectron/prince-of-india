@@ -774,6 +774,8 @@ func add_posture(v: float) -> bool:
 	if posture < POSTURE_MAX:
 		return false
 	broken = true
+	if hero:
+		hero.guards_broken += 1
 	_chain = []
 	_stagger = 2.6
 	_go(S.STAGGER)

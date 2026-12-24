@@ -24,6 +24,8 @@ var subtitle := ""
 var hero_id := "pratap"
 var sun: DirectionalLight3D
 var env: Environment
+var fell := 0                    ## how often the hero was struck down
+var whole := true                ## played from its beginning, not from a test shortcut
 
 
 func _ready() -> void:
@@ -491,6 +493,7 @@ func tick(_delta: float) -> void:
 func _on_hero_died() -> void:
 	if _done:
 		return
+	fell += 1
 	on_death()
 
 
@@ -598,8 +601,33 @@ func complete(caption: String, body: String) -> void:
 		return
 	_done = true
 	won()
-	hud.end_card(caption, body)
+	hud.end_card(caption, body, _suns() if level_id != "" else [])
 	finished.emit(true)
+
+
+## The deed that earns the third sun (MewarCampaign says it in words).
+func deed_done() -> bool:
+	return false
+
+
+## Three suns for a chapter: it is won, he never fell, the deed is done. Earned
+## once, they stay earned. Returns [[words, earned now or before, new], ...].
+func _suns() -> Array:
+	var s: Dictionary = MewarCampaign.stop_of(level_id)
+	if not s.has("deed"):
+		return []
+	var had: Array = (Game.progress.get("suns", {}) as Dictionary).get(level_id, [false, false, false])
+	var now := [true, whole and fell == 0, whole and deed_done()]
+	var out := []
+	var kept := []
+	for i in 3:
+		kept.append(had[i] or now[i])
+		out.append([MewarCampaign.sun_words(s)[i], kept[i], kept[i] and not had[i]])
+	var all: Dictionary = Game.progress.get("suns", {})
+	all[level_id] = kept
+	Game.progress["suns"] = all
+	Game.save_game()
+	return out
 
 
 ## The chapter counts from here on, even if he puts the phone away during what

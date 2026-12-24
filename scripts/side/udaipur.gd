@@ -1335,6 +1335,10 @@ func _light_the_lamps() -> void:
 	await wait(6.4)
 
 
+func deed_done() -> bool:
+	return overboard >= 4
+
+
 # ------------------------------------------------------------------ running it
 
 func start() -> void:
@@ -1344,6 +1348,7 @@ func start() -> void:
 	cam.lead = 2.0
 	var skip := start_at if start_at != "" else OS.get_environment("SIDE_START")
 	start_at = ""
+	whole = skip == ""
 	if skip != "":
 		_skip_to(skip)
 		return

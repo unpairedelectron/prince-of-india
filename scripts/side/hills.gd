@@ -1114,6 +1114,10 @@ func _to_the_camp() -> void:
 	camp.open()
 
 
+func deed_done() -> bool:
+	return seen == 0
+
+
 # ------------------------------------------------------------------ running it
 
 func start() -> void:
@@ -1122,6 +1126,7 @@ func start() -> void:
 	cam.lead = 2.2
 	var skip := start_at if start_at != "" else OS.get_environment("SIDE_START")
 	start_at = ""
+	whole = skip == ""
 	if skip != "":
 		_skip_to(skip)
 		return

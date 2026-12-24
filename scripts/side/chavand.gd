@@ -1388,6 +1388,10 @@ func _the_end() -> void:
 	complete("HE NEVER BOWED", "Jagannath Kachhwaha's campaign of 1584-85 did not take him, and no great army came after it while he lived. Chavand was his capital until he died there in January 1597. Chittor was never won back.\n\nThe ride, the fight at the pass, the camp, its commander and the duel are invented.")
 
 
+func deed_done() -> bool:
+	return burnt == 0
+
+
 # ------------------------------------------------------------------ running it
 
 func start() -> void:
@@ -1396,6 +1400,7 @@ func start() -> void:
 	cam.lead = 5.0
 	var skip := start_at if start_at != "" else OS.get_environment("SIDE_START")
 	start_at = ""
+	whole = skip == ""
 	if skip != "":
 		_skip_to(skip)
 		return

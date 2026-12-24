@@ -11,7 +11,7 @@ const LAT := Vector2(25.80, 23.70)
 ## holder: whose banner flies before you win it ("mughal", or "" for nobody's).
 const STOPS := [
 	{"id": "haldighati", "line": "Ride with Chetak against an empire", "name": "Haldighati", "at": Vector2(73.698, 24.892), "holder": "mughal", "when": "18 June 1576",
-		"scene": "res://scenes/side/haldighati.tscn", "go": "Ride out", "prize": "khan_tegha", "tag": "HISTORICAL RECORD  (the duel, the elephant, the umbrella: TRADITIONAL ACCOUNT)",
+		"scene": "res://scenes/side/haldighati.tscn", "go": "Ride out", "prize": "khan_tegha", "deed": "Break a commander's guard", "tag": "HISTORICAL RECORD  (the duel, the elephant, the umbrella: TRADITIONAL ACCOUNT)",
 		"text": "Akbar's army under Man Singh waits at the pass. Ride with Chetak, break the line, face Bahlol Khan, then Man Singh on his war elephant, and stand under the royal umbrella when they close in.",
 		"won": "The imperial army held the field that day, but it never held the Rana. He got away to the hills, and men gathered to his banner.",
 		"army": "With you now: Mewar's swordsmen, Bhil archers, and men who served Bahlol Khan.",
@@ -22,7 +22,7 @@ const STOPS := [
 		]},
 	{"id": "hills", "line": "The raid in the rains", "name": "The Aravalli Hills", "at": Vector2(73.27, 24.60), "holder": "", "when": "After Haldighati", "side": -1,
 		"scene": "res://scenes/side/hills.tscn", "prize": "salar_shamshir", "go": "Go up into the hills", "again": "Raid again",
-		"tag": "GAMEPLAY - FICTIONAL  (the hunger at Gogunda, and the Bhils: HISTORICAL RECORD)",
+		"deed": "Take the high path unseen", "tag": "GAMEPLAY - FICTIONAL  (the hunger at Gogunda, and the Bhils: HISTORICAL RECORD)",
 		"text": "The army at Gogunda waits for grain that must come by the hill roads. Go with Rana Punja's Bhils, strike the column, and vanish.",
 		"won": "The army at Gogunda was short of grain, and went back that autumn. The hills stayed with the Rana.",
 		"army": "With you now: Mewar's swordsmen, and Rana Punja's Bhil archers.",
@@ -33,7 +33,7 @@ const STOPS := [
 		]},
 	{"id": "dewair", "line": "Break the gate, take the pass", "name": "Dewair", "at": Vector2(73.804, 25.416), "holder": "mughal", "when": "1582",
 		"scene": "res://scenes/side/dewair.tscn", "prize": "kiladar_dhal", "go": "March out", "again": "March again",
-		"tag": "HISTORICAL RECORD  (the fort's look, its commander and the duel: GAMEPLAY - FICTIONAL)",
+		"deed": "Turn aside eight blows at the last moment", "tag": "HISTORICAL RECORD  (the fort's look, its commander and the duel: GAMEPLAY - FICTIONAL)",
 		"text": "Six years on, Mewar comes down from the hills. Lead your men to the Mughal post in the pass, break its gate, and face the commander.",
 		"won": "The post at Dewair fell in 1582. Other posts in Mewar were given up after it.",
 		"army": "With you now: Mewar's swordsmen, Bhil archers, a ram and its crew, and the men of the garrison.",
@@ -44,7 +44,7 @@ const STOPS := [
 		]},
 	{"id": "kumbhalgarh", "line": "Over the great wall by night", "name": "Kumbhalgarh", "at": Vector2(73.580, 25.149), "holder": "mughal", "when": "After Dewair", "side": -1,
 		"scene": "res://scenes/side/kumbhalgarh.tscn", "prize": "khan_gurz", "go": "Climb the wall", "again": "Climb again",
-		"tag": "HISTORICAL RECORD  (the climb, the guns, the commander's look and the duel: GAMEPLAY - FICTIONAL)",
+		"deed": "Take the wall and wake nobody", "tag": "HISTORICAL RECORD  (the climb, the guns, the commander's look and the duel: GAMEPLAY - FICTIONAL)",
 		"text": "The great fort of Mewar, traditionally linked with Pratap's birth. The Mughals took it in 1578. Go over the wall by night, open the gate, and take it back.",
 		"won": "Mewar had its great fort again. Writers differ on the year, and on whether there was a fight at all.",
 		"army": "With you now: Mewar's swordsmen under Amar Singh, Bhil archers, Bhamashah's men, and the guns of the fort.",
@@ -55,7 +55,7 @@ const STOPS := [
 		]},
 	{"id": "udaipur", "line": "Across the lake to his father's city", "name": "Udaipur", "at": Vector2(73.680, 24.580), "holder": "mughal", "when": "After Dewair",
 		"scene": "res://scenes/side/udaipur.tscn", "prize": "faujdar_dhal", "go": "Cross the lake", "again": "Cross again",
-		"tag": "HISTORICAL RECORD  (the crossing, the roofs, the commander and the duel: GAMEPLAY - FICTIONAL)",
+		"deed": "Throw four men into the lake", "tag": "HISTORICAL RECORD  (the crossing, the roofs, the commander and the duel: GAMEPLAY - FICTIONAL)",
 		"text": "Gogunda, where Pratap was made Maharana in 1572, is his again. One garrison still sits in Udaipur, his father's city. The way in is across the lake.",
 		"won": "Mewar held Gogunda and Udaipur again. When, and how, the writers do not agree.",
 		"army": "With you now: Mewar's swordsmen under Amar Singh, Bhil archers, and the boatmen of the lake.",
@@ -66,7 +66,7 @@ const STOPS := [
 		]},
 	{"id": "chavand", "line": "The last capital", "name": "Chavand", "at": Vector2(73.810, 24.188), "holder": "", "when": "December 1584",
 		"scene": "res://scenes/side/chavand.tscn", "prize": "sardar_tabar", "go": "Ride by night", "again": "Ride again",
-		"tag": "HISTORICAL RECORD  (the ride, the pass and the duel: FICTIONAL)",
+		"deed": "Let no fire reach the gate", "tag": "HISTORICAL RECORD  (the ride, the pass and the duel: FICTIONAL)",
 		"text": "Akbar has sent Jagannath Kachhwaha to take Pratap at last. Light the beacons, bring the villages in, and hold the pass.",
 		"won": "The army that came for him went home without him. Chavand was his capital until he died there in January 1597.",
 		"army": "With you to the end: Amar Singh, the Bhil archers, and all who have marched here from Haldighati.",
@@ -95,6 +95,29 @@ static func index_of(id: String) -> int:
 		if STOPS[i].id == id:
 			return i
 	return -1
+
+
+static func stop_of(id: String) -> Dictionary:
+	var i := index_of(id)
+	return STOPS[i] if i >= 0 else {}
+
+
+## The suns a chapter has brought so far: won, never fell, the deed.
+static func suns(id: String) -> Array:
+	var had: Array = (Game.progress.get("suns", {}) as Dictionary).get(id, [false, false, false])
+	return [won(id), bool(had[1]), bool(had[2])]
+
+
+static func sun_words(s: Dictionary) -> Array:
+	return ["The chapter is won", "He never fell", s.deed]
+
+
+static func suns_in_all() -> int:
+	var n := 0
+	for s in STOPS:
+		for one in suns(s.id):
+			n += int(one)
+	return n
 
 
 static func won(id: String) -> bool:
