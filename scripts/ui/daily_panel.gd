@@ -108,7 +108,9 @@ func _daily() -> void:
 		bar.value = q.progress
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(bar)
-		h.add_child(UiKit.label("%d/%d" % [q.progress, info[2]], 16, Color("f3e3c0")))
+		var cnt := UiKit.label("%d/%d" % [q.progress, info[2]], 16, Color("f3e3c0"))
+		cnt.custom_minimum_size.x = 80
+		h.add_child(cnt)
 		var b: Button
 		if q.claimed:
 			b = UiKit.button("Claimed", func(): pass, 200)
