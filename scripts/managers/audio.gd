@@ -5,6 +5,8 @@ extends Node
 const SFX_DIR := "res://assets/audio/sfx/"
 const MUSIC_DIR := "res://assets/audio/music/"
 const POOL_SIZE := 10
+## Sounds not recorded yet: played with the nearest one we have.
+const STAND_IN := {"swing_heavy": "swing", "guard_break": "parry", "warn": "stone"}
 
 var _pool: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -41,7 +43,7 @@ func _load(path: String) -> AudioStream:
 
 
 func sfx(sound_name: String, pitch_jitter := 0.08, volume_db := 0.0) -> void:
-	var s := _load(SFX_DIR + sound_name + ".wav")
+	var s := _load(SFX_DIR + String(STAND_IN.get(sound_name, sound_name)) + ".wav")
 	if s == null:
 		return
 	var p := _pool[_next]

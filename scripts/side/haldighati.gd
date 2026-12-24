@@ -13,6 +13,9 @@ const DISMOUNT_X := 300.0
 const ARENA := Vector2(400.0, 452.0)
 const STREAM := Vector2(612.0, 622.0)
 
+## Debug builds and tests can start at "duel" or "escape".
+static var start_at := ""
+
 var profile := PackedVector2Array()
 var chetak: Chetak
 var boss: Foe3D
@@ -289,6 +292,9 @@ func _boss_start() -> void:
 		w.position = Vector3(wx, 6, 0)
 		add_child(w)
 		_walls.append(w)
+	# the 398 m checkpoint is outside the wall that has just closed
+	checkpoint(ARENA.x + 4.0, 0.0)
+	cp_pos = checkpoints[checkpoints.size() - 1]
 	cam.bounds = Vector2(ARENA.x + 6.0, ARENA.y - 6.0)
 	hud.show_boss(boss)
 	hud.caption("BAHLOL KHAN", "Mughal commander. Watch his blade; parry and strike back.", 1.6)
@@ -445,14 +451,15 @@ func on_respawn() -> void:
 
 # ------------------------------------------------------------------ intro
 
-## Test shortcut (SIDE_START=boss|escape): skip ahead to a later act.
+## Test shortcut (start_at, or SIDE_START=duel|escape): skip ahead to a later act.
 func _debug_skip(to: String) -> void:
 	for t in _triggers:
-		if t[0] < ARENA.x + 7.0:
+		if t[0] < ARENA.x + (7.0 if to == "escape" else 5.0):
 			t[2] = true
+	_pending.clear()                 # the ride's foes would otherwise spawn behind the arena wall
 	await wait(0.5)
 	chetak.target_speed = 0.0
-	chetak.dismount(Vector3(ARENA.x + 8.0, 0.3, 0))
+	chetak.dismount(Vector3(ARENA.x + 3.0, 0.3, 0))
 	chetak.global_position = Vector3(ARENA.x - 30.0, 0.4, 0)
 	hud.set_riding(false)
 	cinematic(false)
@@ -466,13 +473,15 @@ func _debug_skip(to: String) -> void:
 
 
 func start() -> void:
-	if OS.get_environment("SIDE_START") != "":
+	var skip := start_at if start_at != "" else OS.get_environment("SIDE_START")
+	start_at = ""
+	if skip != "":
 		chetak = Chetak.new()
 		add_child(chetak)
 		chetak.global_position = Vector3(-6, 0.4, 0)
 		chetak.mount(hero)
 		hud.set_riding(true)
-		_debug_skip(OS.get_environment("SIDE_START"))
+		_debug_skip(skip)
 		return
 	chetak = Chetak.new()
 	add_child(chetak)

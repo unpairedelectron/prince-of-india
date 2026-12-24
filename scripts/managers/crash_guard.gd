@@ -13,11 +13,16 @@ extends Node
 const LOCK := "user://session.lock"
 const CRUMBS := "user://breadcrumbs.txt"
 const KEEP := 120
+const REPORT_LINES := 90
 
 var previous_crashed := false
 var previous_crumbs := ""
 var _lines: PackedStringArray = []
 var _t0 := 0
+var _file: FileAccess
+var _worst_ms := 0.0
+var _music_pos := 0.0
+var _music_loops := 0
 
 
 func _ready() -> void:
@@ -27,18 +32,47 @@ func _ready() -> void:
 	if FileAccess.file_exists(CRUMBS):
 		previous_crumbs = FileAccess.get_file_as_string(CRUMBS)
 	_lock(true)
-	crumb("start %s %s | %s | %s | %dx%d" % [ProjectSettings.get_setting("application/config/version", "?"),
+	_file = FileAccess.open(CRUMBS, FileAccess.WRITE)
+	crumb("start %s %s | %s | %s | %dx%d" % [ProjectSettings.get_setting("application/config/version", "?") + (" DEBUG" if OS.is_debug_build() else ""),
 		OS.get_name(), OS.get_model_name(), RenderingServer.get_video_adapter_name(),
 		DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y])
 	if previous_crashed:
 		crumb("previous session crashed -> safe mode")
 	get_tree().node_added.connect(_on_node_added)
 	OS.add_logger(_ErrorLog.new(self))
+	crumb("engine %s, audio %s %d Hz, refresh %.0f Hz" % [Engine.get_version_info().string, AudioServer.get_driver_name(), AudioServer.get_mix_rate(), DisplayServer.screen_get_refresh_rate()])
 	var hb := Timer.new()
-	hb.wait_time = 5.0
+	hb.wait_time = 1.0 if OS.is_debug_build() else 5.0
 	hb.autostart = true
-	hb.timeout.connect(func(): crumb("alive fps %d, nodes %d, vram %d MB" % [Engine.get_frames_per_second(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576]))
+	hb.ignore_time_scale = true
+	hb.timeout.connect(_heartbeat)
 	add_child(hb)
+
+
+func _process(_delta: float) -> void:
+	_worst_ms = maxf(_worst_ms, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	# a looping track jumping back to its start is worth a line of its own: 0.4.0 died there
+	var m: AudioStreamPlayer = Audio._music
+	if m and m.playing:
+		var pos := m.get_playback_position()
+		if pos < _music_pos - 1.0:
+			_music_loops += 1
+			crumb("music looped (%d)" % _music_loops)
+		_music_pos = pos
+
+
+## What the engine is doing, once a second in debug builds (5 s in release).
+func _heartbeat() -> void:
+	var line := "alive fps %d, worst cpu %.0f ms, draws %d, tris %dk, nodes %d, vram %d MB" % [Engine.get_frames_per_second(), _worst_ms,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576]
+	_worst_ms = 0.0
+	var hero := get_tree().get_first_node_in_group("hero3d") as Node3D
+	if hero:
+		line += ", x %.0f, foes %d" % [hero.global_position.x, get_tree().get_nodes_in_group("foe3d").size()]
+	if _music_pos > 0.0:
+		line += ", music %.1f" % _music_pos
+	crumb(line)
 
 
 func _on_node_added(n: Node) -> void:
@@ -55,10 +89,9 @@ func crumb(msg: String) -> void:
 	_lines.append(line)
 	if _lines.size() > KEEP:
 		_lines = _lines.slice(_lines.size() - KEEP)
-	var f := FileAccess.open(CRUMBS, FileAccess.WRITE)
-	if f:
-		f.store_string("\n".join(_lines) + "\n")
-		f.flush()
+	if _file:
+		_file.store_line(line)
+		_file.flush()
 	print("[crumb] ", line)
 
 
@@ -88,7 +121,7 @@ func report() -> String:
 	s += "device: %s / %s / %s\n" % [OS.get_name(), OS.get_model_name(), RenderingServer.get_video_adapter_name()]
 	s += "version: %s\n\n-- last session --\n" % ProjectSettings.get_setting("application/config/version", "?")
 	var lines := previous_crumbs.split("\n")
-	s += "\n".join(lines.slice(maxi(0, lines.size() - 40)))
+	s += "\n".join(lines.slice(maxi(0, lines.size() - REPORT_LINES)))
 	for f in ["exit_info.txt", "java_crash.txt"]:
 		if FileAccess.file_exists("user://" + f):
 			s += "\n-- %s --\n%s" % [f.get_basename(), FileAccess.get_file_as_string("user://" + f).left(7000)]

@@ -108,6 +108,10 @@ func _ready() -> void:
 	_menu.add_child(UiKit.button("Settings", _on_settings))
 	_menu.add_child(UiKit.button("Historical Gallery", _on_gallery))
 	_menu.add_child(UiKit.button("Credits", _on_credits))
+	if OS.is_debug_build():                 # test builds only: straight to the duel
+		_menu.add_child(UiKit.button("TEST: Duel", func():
+			Haldighati.start_at = "duel"
+			_play_haldighati()))
 	(_menu.get_child(0) as Button).grab_focus()
 	var note := UiKit.label("Development build - placeholder art & audio", 14, Color(0.9, 0.85, 0.75, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
 	note.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
