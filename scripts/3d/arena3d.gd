@@ -1,7 +1,8 @@
 class_name Arena3D
 extends Fort3D
 ## 3D Arena: wave survival in the fort courtyard with the realistic characters.
-## Wave n mixes one-hit minions, soldiers and brutes; a captain every fifth wave.
+## Wave n mixes one-hit minions, soldiers, brutes, archers (from wave 2) and
+## musketeers (from wave 4); a captain every fifth wave.
 ## The run ends at the first defeat. Rewards Mohur and mastery XP; best wave is
 ## kept in Meta ("best_arena3d") and feeds the "endless_room" quests.
 
@@ -45,6 +46,10 @@ func _next_wave() -> void:
 		_add("soldier", i); i += 1
 	for k in n_bru:
 		_add("brute", i); i += 1
+	for k in (1 + wave / 3 if wave >= 2 else 0):
+		_add("archer", i); i += 1
+	for k in (wave / 4 if wave >= 4 else 0):
+		_add("musket", i); i += 1
 	if wave % 5 == 0:
 		var cap := _add("captain", i)
 		cap.display_name = "Captain of Wave %d" % wave

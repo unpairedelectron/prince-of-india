@@ -41,6 +41,10 @@ var _regen := 0.0
 var _model: Node3D
 var _anim: AnimationPlayer
 var _held_attack := 0.0
+var _blade := {}
+var _trail: SwordTrail3D
+var chakram_ready := true
+var _was_air := false
 
 
 func _ready() -> void:
@@ -63,6 +67,11 @@ func _ready() -> void:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	_play("idle")
+	_blade = Combat3D.blade_of(_model)
+	if not _blade.is_empty():
+		_trail = SwordTrail3D.new()
+		_trail.color = Color(1.0, 0.85, 0.55)
+		add_child(_trail)
 
 
 func _play(a: String, blend := 0.15, speed := 1.0) -> void:
@@ -111,6 +120,17 @@ func _physics_process(delta: float) -> void:
 		S.DEAD: _brake(delta, 12.0)
 		S.SPECIAL: _st_special(delta)
 	move_and_slide()
+	if _was_air and is_on_floor() and velocity.y <= 0.0:
+		Combat3D.dust(global_position + Vector3(0, 0.05, 0), 0.8)
+		Audio.sfx("land", 0.1, -8.0)
+	_was_air = not is_on_floor()
+	if _trail:
+		var on := state in [S.ATTACK, S.HEAVY, S.SPECIAL]
+		if on:
+			var pts: Array = Combat3D.blade_world(_blade)
+			_trail.push(pts[0], pts[1])
+		else:
+			_trail.fade()
 
 
 func _go(s: S) -> void:
@@ -155,6 +175,9 @@ func _st_move(delta: float) -> void:
 	if _pressed("jump") and is_on_floor():
 		velocity.y = JUMP
 		_play("jump", 0.1)
+		Audio.sfx("jump", 0.1, -8.0)
+	if _pressed("throw") and chakram_ready and stamina >= 15.0:
+		throw_chakram()
 	if _held("attack"):
 		_held_attack += delta
 	if _pressed("attack"):
@@ -194,6 +217,7 @@ func _start_attack(i: int) -> void:
 	_go(S.ATTACK)
 	_play(ATTACKS[i], 0.08, 1.35)
 	_snap_to_nearest_foe()
+	Audio.sfx("swing", 0.12, -6.0)
 
 
 func _snap_to_nearest_foe() -> void:
@@ -223,6 +247,7 @@ func _st_attack(delta: float) -> void:
 			_use_stamina(20.0)
 			_go(S.HEAVY)
 			_play("heavy", 0.1, 1.2)
+			Audio.sfx("swing", 0.05, -3.0)
 		else:
 			_go(S.MOVE)
 
@@ -239,7 +264,17 @@ func _strike(reach: float, cone_deg: float, dmg: float, heavy: bool) -> void:
 			continue
 		if rad_to_deg(forward().angle_to(d.normalized())) > cone_deg:
 			continue
-		f.take_hit({"damage": dmg, "heavy": heavy, "dir": d.normalized(), "source": self})
+		var res: String = f.take_hit({"damage": dmg, "heavy": heavy, "dir": d.normalized(), "source": self})
+		var at: Vector3 = f.global_position + Vector3(0, 1.25, 0) - d.normalized() * 0.25
+		if res == "guarded":
+			# steel meets steel: sparks, a clang, and our blade is thrown back
+			Combat3D.sparks(at, -d.normalized(), 26, true)
+			Audio.sfx("parry", 0.08, -2.0)
+			velocity.x = -d.normalized().x * 3.0
+			velocity.z = -d.normalized().z * 3.0
+		else:
+			Combat3D.impact(at, -d.normalized())
+			Audio.sfx("heavy" if heavy else "hit", 0.1, -3.0)
 		any = true
 	if any:
 		veer = minf(MAX_VEER, veer + 6.0)
@@ -284,6 +319,8 @@ func _st_block(delta: float) -> void:
 
 func _start_dodge(dir: Vector3) -> void:
 	_use_stamina(20.0)
+	Audio.sfx("dodge", 0.1, -6.0)
+	Combat3D.dust(global_position + Vector3(0, 0.05, 0), 0.6)
 	_go(S.DODGE)
 	_iframes = 0.4
 	velocity.x = dir.normalized().x * 7.5
@@ -324,25 +361,40 @@ func _st_special(delta: float) -> void:
 		_go(S.MOVE)
 
 
-func take_hit(info: Dictionary) -> void:
+## Returns what happened: "ignored", "parried", "blocked" or "hit".
+func take_hit(info: Dictionary) -> String:
 	if state == S.DEAD or _iframes > 0.0 or state == S.SPECIAL or state == S.DODGE:
-		return
+		return "ignored"
 	var src: Node3D = info.get("source")
 	var blocked := false
-	if state == S.BLOCK and src and not info.get("unblockable", false):
-		var to_src := (src.global_position - global_position).normalized()
-		if forward().dot(to_src) > 0.3:
+	var from_dir: Vector3 = -info.get("dir", -forward())
+	if src and is_instance_valid(src) and not info.has("projectile"):
+		from_dir = src.global_position - global_position
+	from_dir.y = 0
+	if state == S.BLOCK and not info.get("unblockable", false):
+		if forward().dot(from_dir.normalized()) > 0.3:
 			blocked = true
+	var at := global_position + Vector3(0, 1.3, 0) + from_dir.normalized() * 0.45
 	if blocked:
 		if _block_t < 0.2:
-			if src.has_method("on_parried"):
+			# parry: the blades meet, sparks fly, both fighters are thrown apart
+			if src and is_instance_valid(src) and src.has_method("on_parried") and not info.has("projectile"):
 				src.on_parried()
+			Combat3D.sparks(at, from_dir.normalized(), 30, true)
+			Audio.sfx("parry", 0.06, 0.0)
+			velocity.x = -from_dir.normalized().x * 2.5
+			velocity.z = -from_dir.normalized().z * 2.5
 			veer = minf(MAX_VEER, veer + 20.0)
 			veer_changed.emit(veer, MAX_VEER)
-			return
+			return "parried"
 		_use_stamina(14.0)
 		if stamina > 0.0:
-			return
+			Combat3D.sparks(at, from_dir.normalized(), 12)
+			Audio.sfx("block", 0.08, -3.0)
+			velocity.x = -from_dir.normalized().x * 1.5
+			velocity.z = -from_dir.normalized().z * 1.5
+			return "blocked"
+	Audio.sfx("hurt", 0.1, -3.0)
 	hp = maxf(0.0, hp - float(info.get("damage", 10.0)))
 	health_changed.emit(hp, MAX_HP)
 	_iframes = 0.6
@@ -350,12 +402,34 @@ func take_hit(info: Dictionary) -> void:
 		_go(S.DEAD)
 		_play("death", 0.1)
 		get_tree().create_timer(2.5).timeout.connect(func(): died.emit())
-		return
+		return "hit"
 	_go(S.HURT)
 	var d: Vector3 = info.get("dir", -forward())
 	velocity.x = d.x * 4.0
 	velocity.z = d.z * 4.0
 	_play("dodge", 0.05, 2.0)
+	return "hit"
+
+
+## Throw the chakram: it flies flat ahead (at the nearest foe if one is close),
+## cuts everything it passes once, and curves back to the hand.
+func throw_chakram() -> void:
+	chakram_ready = false
+	_use_stamina(15.0)
+	var aim := forward()
+	var f := _nearest_foe(16.0)
+	if f:
+		aim = (f.global_position - global_position)
+		aim.y = 0
+		aim = aim.normalized()
+		rotation.y = atan2(-aim.x, -aim.z)
+	Projectile3D.fire(get_parent(), "chakram", global_position + Vector3(0, 1.2, 0) + aim * 0.6, aim * 20.0, 22.0, self)
+	Audio.sfx("swing", 0.05, -2.0)
+	get_tree().create_timer(3.0, false).timeout.connect(func(): chakram_ready = true)
+
+
+func catch_chakram() -> void:
+	chakram_ready = true
 
 
 func revive(at: Vector3) -> void:

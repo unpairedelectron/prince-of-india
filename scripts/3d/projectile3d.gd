@@ -1,0 +1,255 @@
+class_name Projectile3D
+extends Node3D
+## A physical projectile: arrow, musket ball or the hero's chakram.
+## Moves under gravity and drag; each step sweeps a ray from the previous
+## position to the next, so even a fast musket ball cannot tunnel through a
+## body. Arrows turn to face their flight path, stick into walls, ground and
+## foes, and glance off a raised shield (a parry knocks them aside). Musket
+## balls kick up dust. The chakram flies flat, cuts every foe it passes once
+## and curves back to its thrower.
+
+const WORLD := 1
+const HERO := 2
+const FOES := 4
+
+var kind := "arrow"            ## arrow | ball | chakram
+var vel := Vector3.ZERO
+var gravity := 9.8
+var drag := 0.0
+var damage := 10.0
+var shooter: Node3D
+var life := 6.0
+var _done := false
+var _hit: Array = []           ## chakram: foes already cut
+var _back := false
+var _t := 0.0
+var _mesh: Node3D
+
+
+static func fire(parent: Node, k: String, from: Vector3, v: Vector3, dmg: float, by: Node3D) -> Projectile3D:
+	var p := Projectile3D.new()
+	p.kind = k
+	p.vel = v
+	p.damage = dmg
+	p.shooter = by
+	match k:
+		"ball": p.gravity = 2.0; p.drag = 0.0; p.life = 1.5
+		"chakram": p.gravity = 0.0; p.life = 2.4
+		_: p.gravity = 9.8; p.drag = 0.02
+	parent.add_child(p)
+	p.global_position = from
+	return p
+
+
+func _ready() -> void:
+	match kind:
+		"arrow": _mesh = _arrow_mesh()
+		"ball": _mesh = _ball_mesh()
+		"chakram": _mesh = _chakram_mesh()
+	add_child(_mesh)
+	_orient()
+
+
+func _mat(c: Color, metal := 0.0, rough := 0.6, emit := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.metallic = metal
+	m.roughness = rough
+	if emit > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = emit
+	return m
+
+
+func _arrow_mesh() -> Node3D:
+	var n := Node3D.new()
+	var shaft := MeshInstance3D.new()
+	var cy := CylinderMesh.new()
+	cy.top_radius = 0.008
+	cy.bottom_radius = 0.008
+	cy.height = 0.8
+	shaft.mesh = cy
+	shaft.material_override = _mat(Color(0.55, 0.42, 0.25))
+	shaft.rotation.x = PI / 2
+	n.add_child(shaft)
+	var head := MeshInstance3D.new()
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.0
+	cone.bottom_radius = 0.022
+	cone.height = 0.08
+	head.mesh = cone
+	head.material_override = _mat(Color(0.6, 0.6, 0.62), 0.9, 0.3)
+	head.rotation.x = -PI / 2
+	head.position.z = -0.44
+	n.add_child(head)
+	for i in 3:
+		var f := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = Vector3(0.002, 0.04, 0.12)
+		f.mesh = bx
+		f.material_override = _mat(Color(0.9, 0.88, 0.8))
+		f.position.z = 0.34
+		f.rotation.z = i * TAU / 3.0
+		f.position += Vector3(0, 0.02, 0).rotated(Vector3.FORWARD, i * TAU / 3.0)
+		n.add_child(f)
+	return n
+
+
+func _ball_mesh() -> Node3D:
+	var m := MeshInstance3D.new()
+	var s := SphereMesh.new()
+	s.radius = 0.02
+	s.height = 0.04
+	m.mesh = s
+	m.material_override = _mat(Color(1.0, 0.8, 0.5), 0.0, 1.0, 3.0)   # a hot streak so it can be seen
+	m.scale = Vector3(1, 1, 6)
+	return m
+
+
+func _chakram_mesh() -> Node3D:
+	var m := MeshInstance3D.new()
+	var t := TorusMesh.new()
+	t.inner_radius = 0.13
+	t.outer_radius = 0.18
+	m.mesh = t
+	m.material_override = _mat(Color(0.85, 0.75, 0.45), 1.0, 0.2, 0.4)
+	return m
+
+
+func _orient() -> void:
+	if kind == "chakram" or vel.length() < 0.01:
+		return
+	var up := Vector3.UP if absf(vel.normalized().dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
+	look_at(global_position + vel, up)
+
+
+func _physics_process(delta: float) -> void:
+	if _done:
+		return
+	_t += delta
+	life -= delta
+	if life <= 0.0:
+		queue_free()
+		return
+	if kind == "chakram":
+		_chakram_steer(delta)
+		_mesh.rotate_y(28.0 * delta)
+	vel.y -= gravity * delta
+	vel *= 1.0 - drag * delta
+	var from := global_position
+	var to := from + vel * delta
+	var q := PhysicsRayQueryParameters3D.create(from, to, WORLD | HERO | FOES)
+	var ex: Array[RID] = []
+	if is_instance_valid(shooter) and shooter is CollisionObject3D:
+		ex.append((shooter as CollisionObject3D).get_rid())
+	for f in _hit:
+		if is_instance_valid(f):
+			ex.append(f.get_rid())
+	q.exclude = ex
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	if r.is_empty():
+		global_position = to
+		_orient()
+		return
+	_on_contact(r)
+
+
+func _on_contact(r: Dictionary) -> void:
+	var c: Object = r.collider
+	var pos: Vector3 = r.position
+	var dir := vel.normalized()
+	if has_meta("spent"):
+		if c is Hero3D or c is Foe3D:
+			global_position = pos + dir * 0.4   # tumble past bodies
+		else:
+			Combat3D.dust(pos, 0.25)
+			_stop_in(null, pos)
+		return
+	if c is Hero3D:
+		var res: String = c.take_hit({"damage": damage, "dir": Vector3(dir.x, 0, dir.z).normalized(), "source": shooter,
+			"projectile": kind, "unblockable": kind == "ball"})
+		if res in ["parried", "blocked"]:
+			_glance(pos, r.normal, res == "parried")
+			return
+		if res == "hit":
+			Combat3D.impact(pos, -dir)
+		_stop_in(c, pos)
+		return
+	if c is Foe3D:
+		if not c.alive():
+			global_position = pos + dir * 0.05
+			return
+		c.take_hit({"damage": damage, "heavy": kind != "arrow", "dir": Vector3(dir.x, 0, dir.z).normalized(),
+			"source": shooter if kind != "chakram" else shooter, "projectile": kind})
+		Combat3D.impact(pos, -dir)
+		Audio.sfx("hit", 0.1, -6.0)
+		if kind == "chakram":
+			_hit.append(c)
+			global_position = pos + dir * 0.05
+			return
+		_stop_in(c, pos)
+		return
+	# world: stone, earth, wood
+	if kind == "chakram":
+		_back = true
+		vel = vel.bounce(r.normal) * 0.7
+		Combat3D.sparks(pos, r.normal, 10)
+		Audio.sfx("block", 0.1, -6.0)
+		return
+	if kind == "ball":
+		Combat3D.dust(pos, 0.6)
+		Combat3D.sparks(pos, r.normal, 6)
+		queue_free()
+		return
+	Combat3D.dust(pos, 0.35)
+	Audio.sfx("spike", 0.2, -12.0)
+	_stop_in(null, pos)
+
+
+## Arrow lodges where it struck (and rides along with a foe it hit).
+func _stop_in(body: Node, pos: Vector3) -> void:
+	if kind != "arrow":
+		queue_free()
+		return
+	_done = true
+	global_position = pos + vel.normalized() * 0.12
+	if body and body is Node3D and not body is Hero3D:
+		var keep := global_transform
+		get_parent().remove_child(self)
+		body.add_child(self)
+		global_transform = keep
+	elif body is Hero3D:
+		queue_free()
+		return
+	get_tree().create_timer(8.0, false).timeout.connect(queue_free)
+
+
+## Knocked aside by a shield: tumbles away and falls.
+func _glance(pos: Vector3, normal: Vector3, parried: bool) -> void:
+	Combat3D.sparks(pos, normal, 14 if parried else 8, parried)
+	var side := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
+	vel = (normal * 4.0 + side * 3.0 + Vector3.UP * (5.0 if parried else 2.5))
+	gravity = 9.8
+	drag = 0.4
+	life = 2.0
+	shooter = null
+	set_meta("spent", true)
+	global_position = pos + normal * 0.2
+	set_physics_process(true)
+	# a spent arrow no longer hurts anyone
+	damage = 0.0
+
+
+func _chakram_steer(delta: float) -> void:
+	if not _back and _t > 0.55:
+		_back = true
+	if _back and is_instance_valid(shooter):
+		var home := shooter.global_position + Vector3(0, 1.2, 0)
+		var to := home - global_position
+		if to.length() < 0.8:
+			if shooter.has_method("catch_chakram"):
+				shooter.catch_chakram()
+			queue_free()
+			return
+		vel = vel.lerp(to.normalized() * 18.0, minf(1.0, 6.0 * delta))

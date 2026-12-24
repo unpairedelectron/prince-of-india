@@ -1,0 +1,173 @@
+class_name Combat3D
+extends RefCounted
+## Shared 3D combat effects and helpers: sparks, dust, musket smoke, muzzle
+## flash, blade geometry from the character models, ballistic aiming.
+
+static var _spark_mat: StandardMaterial3D
+static var _smoke_mat: StandardMaterial3D
+
+
+static func _world() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.current_scene if tree and tree.current_scene else (tree.root if tree else null)
+
+
+static func _mat_spark() -> StandardMaterial3D:
+	if _spark_mat == null:
+		_spark_mat = StandardMaterial3D.new()
+		_spark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_spark_mat.vertex_color_use_as_albedo = true
+		_spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return _spark_mat
+
+
+static func _mat_smoke() -> StandardMaterial3D:
+	if _smoke_mat == null:
+		_smoke_mat = StandardMaterial3D.new()
+		_smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_smoke_mat.vertex_color_use_as_albedo = true
+		_smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		_smoke_mat.albedo_texture = t
+	return _smoke_mat
+
+
+static func _burst(pos: Vector3, amount: int, life: float, mesh_size: float, mat: Material, color: Gradient,
+		vel: Vector2, dir := Vector3.UP, spread := 180.0, gravity := Vector3(0, -9.8, 0), damping := 0.0) -> CPUParticles3D:
+	var w := _world()
+	if w == null:
+		return null
+	var p := CPUParticles3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(mesh_size, mesh_size)
+	q.material = mat
+	p.mesh = q
+	p.amount = amount
+	p.lifetime = life
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.direction = dir
+	p.spread = spread
+	p.initial_velocity_min = vel.x
+	p.initial_velocity_max = vel.y
+	p.gravity = gravity
+	p.damping_min = damping
+	p.damping_max = damping
+	p.color_ramp = color
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	w.add_child(p)
+	p.global_position = pos
+	p.emitting = true
+	w.get_tree().create_timer(life + 0.3, false).timeout.connect(p.queue_free)
+	return p
+
+
+static func _ramp(a: Color, b: Color) -> Gradient:
+	var g := Gradient.new()
+	g.set_color(0, a)
+	g.set_color(1, b)
+	return g
+
+
+## Steel on steel: bright sparks thrown along `dir`.
+static func sparks(pos: Vector3, dir := Vector3.UP, amount := 22, strong := false) -> void:
+	_burst(pos, amount, 0.35 if not strong else 0.5, 0.035 if not strong else 0.05, _mat_spark(),
+		_ramp(Color(1.0, 0.95, 0.7, 1), Color(1.0, 0.45, 0.1, 0)), Vector2(3.0, 7.5 if not strong else 10.0), dir, 70.0)
+	flash(pos, Color(1.0, 0.8, 0.45), 0.6 if strong else 0.35, 2.5)
+
+
+## A blade biting cloth and flesh: dark-red dust (no gore), plus a small puff.
+static func impact(pos: Vector3, dir: Vector3) -> void:
+	_burst(pos, 10, 0.4, 0.06, _mat_spark(), _ramp(Color(0.55, 0.08, 0.05, 0.9), Color(0.3, 0.05, 0.03, 0)),
+		Vector2(1.5, 3.5), dir, 50.0)
+	dust(pos, 0.5)
+
+
+## Ground dust (footfalls, landings, arrows hitting earth).
+static func dust(pos: Vector3, size := 1.0) -> void:
+	_burst(pos, int(8 * size) + 4, 0.8, 0.25 * size, _mat_smoke(), _ramp(Color(0.78, 0.68, 0.52, 0.55), Color(0.78, 0.68, 0.52, 0)),
+		Vector2(0.4, 1.4 * size), Vector3.UP, 80.0, Vector3(0, 0.3, 0), 1.5)
+
+
+## Black-powder smoke cloud that drifts and lingers.
+static func smoke(pos: Vector3, dir: Vector3) -> void:
+	_burst(pos, 26, 2.6, 0.55, _mat_smoke(), _ramp(Color(0.86, 0.85, 0.82, 0.75), Color(0.7, 0.7, 0.7, 0)),
+		Vector2(1.0, 4.5), dir, 22.0, Vector3(0.25, 0.35, 0), 2.6)
+
+
+## Short-lived light flash (muzzle, clash).
+static func flash(pos: Vector3, color: Color, energy: float, rng: float, time := 0.08) -> void:
+	var w := _world()
+	if w == null:
+		return
+	var l := OmniLight3D.new()
+	l.light_color = color
+	l.light_energy = energy * 4.0
+	l.omni_range = rng
+	w.add_child(l)
+	l.global_position = pos
+	var tw := l.create_tween()
+	tw.tween_property(l, "light_energy", 0.0, time)
+	tw.tween_callback(l.queue_free)
+
+
+## Where the sword sits in a model: the bone it is skinned to and the hilt and
+## tip in that bone's space. {} if the model has no weapon mesh.
+static func blade_of(model: Node) -> Dictionary:
+	var sk: Skeleton3D = model.find_child("Skeleton3D", true, false)
+	if sk == null:
+		return {}
+	var mi: MeshInstance3D = null
+	for c in sk.get_children():
+		if c is MeshInstance3D and String(c.name).contains("_weapon_"):
+			mi = c
+	if mi == null or mi.mesh == null:
+		return {}
+	var bone := sk.find_bone(String(mi.name).get_slice("_weapon_", 1))
+	if bone < 0:
+		return {}
+	var rest := sk.get_bone_global_rest(bone)
+	var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var far := rest.origin
+	var best := 0.0
+	for v in verts:
+		var d := v.distance_to(rest.origin)
+		if d > best:
+			best = d
+			far = v
+	var inv := rest.affine_inverse()
+	var tip := inv * far
+	return {"skeleton": sk, "bone": bone, "tip": tip, "hilt": tip * 0.18, "mesh": mi}
+
+
+static func blade_world(b: Dictionary) -> Array:
+	var sk: Skeleton3D = b.skeleton
+	var t := sk.global_transform * sk.get_bone_global_pose(b.bone)
+	return [t * b.hilt, t * b.tip]
+
+
+## Launch velocity for a projectile at `speed` from `from` to `to` under `g`
+## (low arc). Falls back to a 40-degree lob when out of range.
+static func ballistic(from: Vector3, to: Vector3, speed: float, g: float) -> Vector3:
+	var d := to - from
+	var flat := Vector3(d.x, 0, d.z)
+	var x := flat.length()
+	if x < 0.01:
+		return Vector3.UP * speed
+	var y := d.y
+	var v2 := speed * speed
+	var disc := v2 * v2 - g * (g * x * x + 2.0 * y * v2)
+	var ang := deg_to_rad(40.0)
+	if disc >= 0.0:
+		ang = atan((v2 - sqrt(disc)) / (g * x))
+	return flat.normalized() * cos(ang) * speed + Vector3.UP * sin(ang) * speed

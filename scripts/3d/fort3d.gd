@@ -282,6 +282,9 @@ func _spawn_foes() -> void:
 		_foe("minion", p)
 	_foe("soldier", Vector3(-2, 0.1, -22))
 	_foe("soldier", Vector3(4, 0.1, -24))
+	_foe("archer", Vector3(-6, 0.1, -28))        # covers the courtyard from the gate
+	_foe("archer", Vector3(-1.5, 4.1, -91))      # shoots down the ramp
+	_foe("musket", Vector3(2.5, 4.1, -118))      # holds the rampart
 	_foe("soldier", Vector3(0, 0.1, -69))
 	_foe("brute", Vector3(0, 4.1, -104))
 	_foe("soldier", Vector3(-2, 4.1, -112))
@@ -289,6 +292,7 @@ func _spawn_foes() -> void:
 	boss = _foe("captain", Vector3(0, 4.1, -142), "Captain of the Fort")
 	for p in [Vector3(-6, 4.1, -136), Vector3(6, 4.1, -136)]:
 		_foe("minion", p)
+	_foe("archer", Vector3(-11, 4.1, -150))
 	boss.defeated.connect(func(_f): _victory())
 
 
