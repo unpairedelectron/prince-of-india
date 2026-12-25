@@ -228,11 +228,34 @@ func _ready() -> void:
 				Haldighati.start_at = part if part != "chapter" else ""
 				_play_haldighati.call_deferred()
 				return
+	if not Extras.ready():
+		_offer_the_rest(edge.right)
 	Audio.play_music("mewar")
 	if CrashGuard.previous_crashed and not CrashGuard.has_meta("told"):
 		CrashGuard.set_meta("told", true)
 		_greeted = true
 		_crash_notice.call_deferred()
+
+
+## In the corner, as long as chapters 2 to 6 are not on the device.
+func _offer_the_rest(edge: float) -> void:
+	if not Extras.asked and Extras.state == Extras.WAITING and not CrashGuard.previous_crashed:
+		Game.goto.call_deferred(Extras.SCENE)
+	var more := UiKit.button("", func():
+		Extras.then = ""
+		Game.goto(Extras.SCENE), 0)
+	more.add_theme_font_size_override("font_size", 18)
+	more.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	more.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	more.offset_right = -20.0 - edge
+	more.offset_top = 20.0
+	add_child(more)
+	var tell := func():
+		if is_instance_valid(more):
+			more.visible = not Extras.ready()
+			more.text = "Downloading chapters 2 to 6" if Extras.state == Extras.LOADING else "Get chapters 2 to 6  (%s)" % Extras.mb(Extras.total() - Extras.done())
+	tell.call()
+	Extras.changed.connect(tell)
 
 
 ## A new Rana begins the story; one on the way opens the map, where he left off.

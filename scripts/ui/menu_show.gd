@@ -9,7 +9,7 @@ const HOLD := 8.0
 const FADE := 1.5
 ## Which picture, and the stop that it belongs to.
 const SLIDES := [["", ""], ["elephant", "haldighati"], ["hills", "hills"], ["gift", "hills"], ["dewair", "dewair"], ["ring", "haldighati"], ["kumbhalgarh", "kumbhalgarh"], ["udaipur", "udaipur"], ["chavand", "chavand"],
-	["haldighati", "haldighati"], ["climb", "kumbhalgarh"], ["duel", "kumbhalgarh"], ["faujdar", "udaipur"], ["joust", "chavand"]]
+	["haldighati", "haldighati"], ["ride", "dewair"], ["climb", "kumbhalgarh"], ["duel", "kumbhalgarh"], ["faujdar", "udaipur"], ["joust", "chavand"]]
 
 var at := 0
 var left := 48.0                 ## space kept free at the left edge (camera hole)
@@ -72,9 +72,17 @@ func _process(delta: float) -> void:
 	_caption.position = Vector2(left, size.y - 158.0)
 	_hold -= delta
 	if _hold <= 0.0:
-		var next := (at + 1) % SLIDES.size()
+		var next := _after(at)
 		if SLIDES[next][0] == "" or Poster.fetched(SLIDES[next][0]):
 			turn(next)
+
+
+## The next picture that is on this device.
+func _after(k: int) -> int:
+	k = (k + 1) % SLIDES.size()
+	while not Poster.here(SLIDES[k][0]):
+		k = (k + 1) % SLIDES.size()
+	return k
 
 
 func turn(k: int) -> void:
@@ -102,7 +110,7 @@ func turn(k: int) -> void:
 			var tw := old.create_tween()
 			tw.tween_property(old, "modulate:a", 0.0, FADE)
 			tw.tween_callback(old.queue_free)
-	Poster.fetch(SLIDES[(k + 1) % SLIDES.size()][0] if k + 1 < SLIDES.size() else SLIDES[1][0])
+	Poster.fetch(SLIDES[_after(k) if _after(k) > 0 else 1][0])
 	var tc := _caption.create_tween()
 	tc.tween_property(_caption, "modulate:a", 0.0, 0.4)
 	tc.tween_callback(_words)

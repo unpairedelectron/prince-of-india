@@ -18,9 +18,9 @@ dest_files=["res://.godot/imported/lachit_shoes03_diffuse.png-8714b8b63651ed0c96
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

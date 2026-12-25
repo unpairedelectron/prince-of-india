@@ -96,8 +96,8 @@ func build() -> void:
 	level_id = "chavand"
 	hero_id = "pratap"
 	captain_model = "harawal"
-	build_environment(Color("26395e"), preload("res://assets/env/sky_night.jpg"))
-	sky.set_shader_parameter("tex2", preload("res://assets/env/sky_dawn.jpg"))
+	build_environment(Color("26395e"), load("res://assets/env/sky_night.jpg"))
+	sky.set_shader_parameter("tex2", load("res://assets/env/sky_dawn.jpg"))
 	ground_tint = Color(0.62, 0.68, 0.76)
 	meadow = 0.8
 	scenery.leaf_tint = Color(0.37, 0.52, 0.45)
@@ -237,8 +237,8 @@ func _years_after() -> void:
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.72, -0.52, -0.46))
 	sun.light_color = Color("ffe2b0")
 	sun.light_energy = 1.6
-	sky.set_shader_parameter("tex2", preload("res://assets/env/sky_lake.jpg"))
-	sky.set_shader_parameter("tex", preload("res://assets/env/sky_dusk.jpg"))
+	sky.set_shader_parameter("tex2", load("res://assets/env/sky_lake.jpg"))
+	sky.set_shader_parameter("tex", load("res://assets/env/sky_dusk.jpg"))
 	sky.set_shader_parameter("turn", 1.0)
 	sky.set_shader_parameter("tint", Color.WHITE)
 	FortKit.material().set_shader_parameter("tint", Color.WHITE)
@@ -327,16 +327,16 @@ func _built(x: float, z: float) -> bool:
 
 
 func _country() -> void:
-	_strip(preload("res://assets/env/nal_far.webp"), 330, -44, -610, 2100, 0.46, 0.62, false, -50, 0.42)
+	_strip(load("res://assets/env/nal_far.webp"), 330, -44, -610, 2100, 0.46, 0.62, false, -50, 0.42)
 	for i in 5:
-		_strip(preload("res://assets/env/nal_b.webp") if i % 2 == 0 else preload("res://assets/env/nal_a.webp"), -120 + i * 320.0, -14.0, -170, 336, 0.50, 0.55, i % 3 == 1, -40, 0.34)
+		_strip(load("res://assets/env/nal_b.webp") if i % 2 == 0 else load("res://assets/env/nal_a.webp"), -120 + i * 320.0, -14.0, -170, 336, 0.50, 0.55, i % 3 == 1, -40, 0.34)
 	for i in 5:
-		_strip(preload("res://assets/env/nal_a.webp") if i % 2 == 0 else preload("res://assets/env/nal_b.webp"), -44 + i * 172.0, [1.0, 1.5, 0.0, -5.0, -7.0][i], -66, 176, 0.30, 0.46, i % 2 == 1, -30, 0.26)
+		_strip(load("res://assets/env/nal_a.webp") if i % 2 == 0 else load("res://assets/env/nal_b.webp"), -44 + i * 172.0, [1.0, 1.5, 0.0, -5.0, -7.0][i], -66, 176, 0.30, 0.46, i % 2 == 1, -30, 0.26)
 	_later = true                    # the chapter's end lies in a wide valley
-	_strip(preload("res://assets/env/nal_b.webp"), 950, -14.0, -170, 420, 0.42, 0.50, false, -38, 0.34)
-	_strip(preload("res://assets/env/hills_far.webp"), 950, -30, -590, 1500, 0.42, 0.50, false, -50, 0.4)
-	_strip(preload("res://assets/env/hills_a.webp"), 850, -9.0, -230, 330, 0.34, 0.40, false, -40, 0.3)
-	_strip(preload("res://assets/env/hills_b.webp"), 1090, -9.0, -230, 330, 0.34, 0.40, true, -39, 0.3)
+	_strip(load("res://assets/env/nal_b.webp"), 950, -14.0, -170, 420, 0.42, 0.50, false, -38, 0.34)
+	_strip(load("res://assets/env/hills_far.webp"), 950, -30, -590, 1500, 0.42, 0.50, false, -50, 0.4)
+	_strip(load("res://assets/env/hills_a.webp"), 850, -9.0, -230, 330, 0.34, 0.40, false, -40, 0.3)
+	_strip(load("res://assets/env/hills_b.webp"), 1090, -9.0, -230, 330, 0.34, 0.40, true, -39, 0.3)
 	_later = false
 	var x := -52.0
 	while x < 700.0:

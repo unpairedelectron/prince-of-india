@@ -316,7 +316,7 @@ static func land(d: Dewair) -> void:
 	var put := func(prop: String, x: float, z: float, s: Vector3, sink: float) -> void:
 		d._put(prop, x, z, s, sink)
 	for i in 3:
-		d._strip(preload("res://assets/env/ghati_a.webp") if i % 2 == 0 else preload("res://assets/env/ghati_b.webp"), 640.0 + i * 190.0, [-3.0, -1.0, -3.5][i], -92.0 - (i % 2) * 6.0, 230, 0.40, 0.55, i == 1, -30, Color("8ba0b5"), Color("d5c3a4"), 0.4)
+		d._strip(load("res://assets/env/ghati_a.webp") if i % 2 == 0 else load("res://assets/env/ghati_b.webp"), 640.0 + i * 190.0, [-3.0, -1.0, -3.5][i], -92.0 - (i % 2) * 6.0, 230, 0.40, 0.55, i == 1, -30, Color("8ba0b5"), Color("d5c3a4"), 0.4)
 	var x := ROAD.x
 	while x < ROAD.y + 24.0:                 # trees in twos and threes, open between
 		var open := absf(x - VILLAGE) < 16.0

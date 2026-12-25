@@ -86,8 +86,8 @@ func build() -> void:
 	FortKit.material().set_shader_parameter("sat", 0.26)           # the pale stone of the ghats, not red sandstone
 	hero_id = "pratap"
 	captain_model = "faujdar"
-	build_environment(Color("efd3a8"), preload("res://assets/env/sky_lake.jpg"))
-	sky.set_shader_parameter("tex2", preload("res://assets/env/sky_eve.jpg"))
+	build_environment(Color("efd3a8"), load("res://assets/env/sky_lake.jpg"))
+	sky.set_shader_parameter("tex2", load("res://assets/env/sky_eve.jpg"))
 	scenery.leaf_tint = Color(0.80, 0.86, 0.62)
 	for f: Vector2 in FIRM:
 		var seg := PackedVector2Array([Vector2(f.x, _road(f.x))])
@@ -241,8 +241,8 @@ func _strip(tex: Texture2D, x: float, sy: float, z: float, w: float, haze: float
 
 
 func _the_lake() -> void:
-	var town := preload("res://assets/env/udai_city.webp")
-	var far := preload("res://assets/env/udai_far.webp")
+	var town: Texture2D = load("res://assets/env/udai_city.webp")
+	var far: Texture2D = load("res://assets/env/udai_far.webp")
 	for i in 3:
 		var m := _strip(far, -470 + i * 742.0, -3.0, -430, 800, 0.44, 0.40, i == 1, -50, Color("e9d3ad"), Color("dd9a80"), Color("5a4a7c"), 0.55)
 		m.set_shader_parameter("ends", 0.05)

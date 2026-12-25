@@ -58,7 +58,7 @@ func build() -> void:
 	level_id = "dewair"
 	hero_id = "pratap"
 	captain_model = "kiladar"
-	build_environment(Color("8ea2b6"), preload("res://assets/env/sky_dawn.jpg"))
+	build_environment(Color("8ea2b6"), load("res://assets/env/sky_dawn.jpg"))
 	# the sun comes up ahead of him, on the right
 	sun.look_at_from_position(Vector3.ZERO, Vector3(-0.72, -0.46, -0.55))
 	ground_tint = Color(0.90, 0.92, 0.86)
@@ -173,7 +173,7 @@ func _yard() -> void:
 	pm.subdivide_depth = 7
 	mi.mesh = pm
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = preload("res://assets/env/paving.jpg")
+	m.albedo_texture = load("res://assets/env/paving.jpg")
 	m.albedo_color = Color(0.60, 0.55, 0.50)
 	m.uv1_scale = Vector3(pm.size.x / 5.2, 24.0 / 5.2, 1)
 	m.roughness = 1.0
@@ -236,11 +236,11 @@ func _put(prop: String, x: float, z: float, s: Vector3, sink := 0.05) -> void:
 
 func _country() -> void:
 	seed(1582)
-	_strip(preload("res://assets/env/hills_far.webp"), 200, -30, -610, 1900, 0.36, 0.55, false, -50, Color("93a9c4"), Color("dcd2c2"), 0.4)
+	_strip(load("res://assets/env/hills_far.webp"), 200, -30, -610, 1900, 0.36, 0.55, false, -50, Color("93a9c4"), Color("dcd2c2"), 0.4)
 	for i in 4:
-		_strip(preload("res://assets/env/hills_b.webp") if i % 2 == 0 else preload("res://assets/env/hills_a.webp"), -120 + i * 396.0, -9.0, -190, 400, 0.24, 0.5, i % 3 == 1, -40, Color("8fa5be"), Color("d9cbb4"), 0.32)
+		_strip(load("res://assets/env/hills_b.webp") if i % 2 == 0 else load("res://assets/env/hills_a.webp"), -120 + i * 396.0, -9.0, -190, 400, 0.24, 0.5, i % 3 == 1, -40, Color("8fa5be"), Color("d9cbb4"), 0.32)
 	for i in 4:                                        # steep hills on both sides of the pass
-		_strip(preload("res://assets/env/ghati_a.webp") if i % 2 == 0 else preload("res://assets/env/ghati_b.webp"), -60 + i * 166.0, [4.0, 1.0, -2.0, -2.5][i], -68.0 - (i % 2) * 5.0, 200, 0.40, 0.55, i == 1, -30, Color("8ba0b5"), Color("d5c3a4"), 0.4)
+		_strip(load("res://assets/env/ghati_a.webp") if i % 2 == 0 else load("res://assets/env/ghati_b.webp"), -60 + i * 166.0, [4.0, 1.0, -2.0, -2.5][i], -68.0 - (i % 2) * 5.0, 200, 0.40, 0.55, i == 1, -30, Color("8ba0b5"), Color("d5c3a4"), 0.4)
 	_front = Scenery.new()
 	add_child(_front)
 	_front.leaf_tint = Color(0.12, 0.17, 0.15)

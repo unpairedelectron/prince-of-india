@@ -18,9 +18,9 @@ dest_files=["res://.godot/imported/bahlol_eyebrow005.png-a9858e7a1638b4467af5ba7
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

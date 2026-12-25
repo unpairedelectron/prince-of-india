@@ -93,8 +93,8 @@ func build() -> void:
 	level_id = "kumbhalgarh"
 	hero_id = "pratap"
 	captain_model = "abdulla"
-	build_environment(Color("2b426c"), preload("res://assets/env/sky_night.jpg"))
-	sky.set_shader_parameter("tex2", preload("res://assets/env/sky_dawn.jpg"))
+	build_environment(Color("2b426c"), load("res://assets/env/sky_night.jpg"))
+	sky.set_shader_parameter("tex2", load("res://assets/env/sky_dawn.jpg"))
 	ground_tint = Color(0.64, 0.71, 0.82)
 	meadow = 0.7
 	near_shade = 0.40
@@ -266,9 +266,9 @@ func _strip(tex: Texture2D, x: float, sy: float, z: float, w: float, haze: float
 func _far_country() -> void:
 	_land = Node3D.new()
 	add_child(_land)
-	var far := preload("res://assets/env/kumbh_far.webp")
-	var ridge := preload("res://assets/env/kumbh_wall.webp")
-	var cloud := preload("res://assets/env/clouds.webp")
+	var far: Texture2D = load("res://assets/env/kumbh_far.webp")
+	var ridge: Texture2D = load("res://assets/env/kumbh_wall.webp")
+	var cloud: Texture2D = load("res://assets/env/clouds.webp")
 	_strip(far, 240, -104, -610, 1900, 0.52, 0.55, false, -50, Color("4a69a0"), Color("e9c3a6"), Color(0.42, 0.56, 0.95), Color(1.15, 1.0, 0.92), 0.5)
 	var c := _strip(cloud, 240, -186, -470, 1560, 0.30, 0.0, false, -46, Color("4a648f"), Color("f0cdb2"), Color(0.42, 0.52, 0.74), Color(1.18, 1.02, 0.92))
 	c.set_shader_parameter("slide", 0.0004)
@@ -395,7 +395,7 @@ func _paving(xs: Vector2, half: float, at_y: float, z := 0.0) -> MeshInstance3D:
 	pm.subdivide_depth = 6
 	mi.mesh = pm
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = preload("res://assets/env/paving.jpg")
+	m.albedo_texture = load("res://assets/env/paving.jpg")
 	m.albedo_color = Color(0.62, 0.57, 0.53)
 	m.uv1_scale = Vector3(pm.size.x / 5.2, half * 2.0 / 5.2, 1)
 	m.roughness = 1.0

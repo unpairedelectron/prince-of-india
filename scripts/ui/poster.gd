@@ -16,6 +16,7 @@ const ALL := {
 	"gift": {"men": Rect2(16, 216, 1069, 371), "hero": 0.25, "air": "embers"},
 	"hills": {"men": Rect2(227, 203, 828, 463), "hero": 0.40, "air": "rain"},
 	"dewair": {"men": Rect2(0, 0, 1352, 599), "hero": 0.37, "air": "dust"},
+	"ride": {"men": Rect2(0, 59, 882, 650), "hero": 0.33, "air": "dust"},
 	"kumbhalgarh": {"men": Rect2(359, 205, 882, 535), "hero": 0.33, "air": "embers"},
 	"climb": {"men": Rect2(516, 193, 615, 547), "hero": 0.38, "air": "motes"},
 	"duel": {"men": Rect2(23, 58, 1574, 647), "hero": 0.34, "air": "embers"},
@@ -39,7 +40,13 @@ static func files(which: String) -> PackedStringArray:
 
 
 ## Ask for the picture ahead of time, so that it is there when its turn comes.
+static func here(which: String) -> bool:
+	return which == "" or ResourceLoader.exists(files(which)[0])
+
+
 static func fetch(which: String) -> void:
+	if not here(which):
+		return
 	for f in files(which):
 		if not ResourceLoader.has_cached(f):
 			ResourceLoader.load_threaded_request(f)

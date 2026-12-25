@@ -83,7 +83,7 @@ func _ready() -> void:
 		var gz: float = [randf_range(-8.5, -5.6), randf_range(2.4, 4.8)].pick_random()
 		_put("grass%d" % (randi() % 4), gx, gz, Vector3.ONE * randf_range(0.6, 1.0))
 	_wood.flush()
-	lv._strip(preload("res://assets/env/nal_b.webp"), 628, -3.0, -66, 176, 0.30, 0.46, false, -30, Color("879a9c"), Color("c4cdb0"), 0.26)
+	lv._strip(load("res://assets/env/nal_b.webp"), 628, -3.0, -66, 176, 0.30, 0.46, false, -30, Color("879a9c"), Color("c4cdb0"), 0.26)
 	_things()
 	_lantern = OmniLight3D.new()
 	_lantern.light_color = Color(1.0, 0.58, 0.26)
@@ -184,7 +184,7 @@ func _night() -> void:
 	lv.sun.look_at_from_position(Vector3.ZERO, Vector3(0.66, -0.64, -0.16))
 	lv.sun.light_color = Color("b0c9f8")
 	lv.sun.light_energy = 1.1
-	lv.sky.set_shader_parameter("tex", preload("res://assets/env/sky_night.jpg"))
+	lv.sky.set_shader_parameter("tex", load("res://assets/env/sky_night.jpg"))
 	lv.sky.set_shader_parameter("tint", Color(0.86, 0.92, 1.0))
 	for s in lv._strips:
 		(s[0] as ShaderMaterial).set_shader_parameter("haze", Color("2c4470"))

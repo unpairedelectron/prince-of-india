@@ -382,6 +382,9 @@ func show_story(pages: Array, next_scene: String) -> void:
 
 func goto(path: String) -> void:
 	get_tree().paused = false
+	if Extras.lacks(path):
+		Extras.then = path
+		path = Extras.SCENE
 	if not ResourceLoader.exists(path):
 		push_error("Missing scene: " + path)
 		path = SCENE_MENU

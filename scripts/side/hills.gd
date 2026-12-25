@@ -73,7 +73,7 @@ func build() -> void:
 	level_id = "hills"
 	hero_id = "pratap"
 	captain_model = "salar"
-	build_environment(Color("93a5a6"), preload("res://assets/env/sky_rain.jpg"))
+	build_environment(Color("93a5a6"), load("res://assets/env/sky_rain.jpg"))
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.62, -0.78, -0.42))
 	ground_tint = Color(0.70, 0.70, 0.62)
 	meadow = 1.0
@@ -230,11 +230,11 @@ func _covered(x: float) -> bool:
 
 func _country() -> void:
 	seed(1577)
-	_strip(preload("res://assets/env/nal_far.webp"), 220, -44, -610, 1900, 0.46, 0.62, false, -50, Color("93a5ab"), Color("d3d8c8"), 0.42)
+	_strip(load("res://assets/env/nal_far.webp"), 220, -44, -610, 1900, 0.46, 0.62, false, -50, Color("93a5ab"), Color("d3d8c8"), 0.42)
 	for i in 4:
-		_strip(preload("res://assets/env/nal_b.webp") if i % 2 == 0 else preload("res://assets/env/nal_a.webp"), -120 + i * 330.0, -14.0, -170, 336, 0.50, 0.55, i % 3 == 1, -40, Color("8ea1a6"), Color("cdd4bf"), 0.34)
+		_strip(load("res://assets/env/nal_b.webp") if i % 2 == 0 else load("res://assets/env/nal_a.webp"), -120 + i * 330.0, -14.0, -170, 336, 0.50, 0.55, i % 3 == 1, -40, Color("8ea1a6"), Color("cdd4bf"), 0.34)
 	for i in 4:
-		_strip(preload("res://assets/env/nal_a.webp") if i % 2 == 0 else preload("res://assets/env/nal_b.webp"), -44 + i * 172.0, [4.0, -1.5, -4.0, -3.5][i], -66, 176, 0.30, 0.46, i == 1, -30, Color("879a9c"), Color("c4cdb0"), 0.26)
+		_strip(load("res://assets/env/nal_a.webp") if i % 2 == 0 else load("res://assets/env/nal_b.webp"), -44 + i * 172.0, [4.0, -1.5, -4.0, -3.5][i], -66, 176, 0.30, 0.46, i == 1, -30, Color("879a9c"), Color("c4cdb0"), 0.26)
 	# the wood: teak standing back from the path, bamboo in clumps, all of it over fern
 	var x := -44.0
 	while x < 470.0:
@@ -342,8 +342,8 @@ func _falls_and_gorge() -> void:
 				var s := randf_range(1.7, 2.6)
 				var foot: float = height_at(profile, side - into * 1.5) - 1.7 - tier * 2.4
 				var zz := z + randf_range(-0.8, 0.8)
-				if tier == 0 and zz > -4.0 and zz < 4.0:
-					foot -= 1.0
+				if tier == 0 and zz > -4.0:          # (nothing between us and the bridge)
+					foot -= 1.0 if zz < 2.0 else 2.2
 				scenery.add("rock%d" % (randi() % 6), Vector3(side + into * randf_range(-0.5, 0.35), foot, zz), Vector3(s * 0.8, s, s), randf() * TAU)
 			z += 3.4
 	for z in [-14.0, -20.0, -27.0, -36.0]:             # woods on both lips of it
@@ -430,6 +430,18 @@ func _made_things() -> void:
 	kit.put("sacks", Vector3(ARENA.x - 3.5, y(ARENA.x), -2.7), 0.2)      # what the captain got across
 	kit.put("sacks", Vector3(ARENA.y + 1.5, y(ARENA.x), -2.4), -0.4, Vector3.ONE * 0.9)
 	kit.put("stores", Vector3(ARENA.y + 5.0, y(ARENA.x), -3.4), 0.1)
+	# last, so that nothing above is laid out differently: what covers the broken edges of the land
+	for e in [EDGE, 131.6, 137.0]:
+		var ez := -19.0
+		while ez < 5.4:
+			ez += randf_range(0.45, 1.3)
+			if absf(ez) < 1.7:
+				continue
+			var what: String = ["grass0", "grass1", "grass2", "grass3", "fern0", "fern1", "fern2", "rock1", "rock4", "shrub1"].pick_random() if ez < 0.0 else ["grass0", "grass2", "fern1", "rock4"].pick_random()
+			_put(what, e + randf_range(-0.5, 0.35), ez, Vector3.ONE * randf_range(0.5, 1.0) * (1.0 if ez < 0.0 else 0.7), 0.12)
+	for t in [["dhok1", 402.4, -13.5, 1.0], ["shrub0", 401.6, -9.6, 1.1], ["dhok0", 405.2, -17.5, 1.2], ["dhok2", 401.8, -24.0, 1.3], ["shrub1", 404.0, -11.0, 1.2], ["fern1", 401.4, -8.2, 1.2],
+			["rock3", 401.6, -16.0, 2.2], ["rock2", 402.0, -20.0, 2.6], ["rock3", 400.9, -25.0, 3.2], ["rock0", 401.2, -29.5, 3.6], ["shrub0", 400.9, -22.5, 1.8], ["shrub1", 400.7, -27.0, 2.2], ["dhok0", 402.6, -32.0, 1.6]]:
+		scenery.add(t[0], Vector3(t[1], ground_y(profile, maxf(t[1], BRIDGE.y + 0.2), t[2]) - 0.25, t[2]), Vector3.ONE * float(t[3]), t[1] * 7.0)
 	scenery.flush()
 	# it is the season: a cock dances for his hens in the rain
 	for b in [[8.4, -3.5, true, true], [11.6, -4.6, false, false], [5.6, -6.2, false, false], [61.5, -5.8, true, false], [63.6, -6.8, false, false]]:

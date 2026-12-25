@@ -1,5 +1,14 @@
 # Test results
 
+
+## 0.12.0 (code 22), 25 Dec 2026: a small package, the later chapters by download
+All on Linux, headless or software rendering. **Not run on a phone yet; the download has only been tested against a local server.**
+- APK 73.9 MB (0.11.0: 226.8 MB). Artwork stored as lossy WebP (quality .92, normal maps .95), engine library compressed, 198 files moved to 5 parts (35.2 MB).
+- `extras_test`, run on the exported slim pack: download, waiting chapter opens by itself, all five chapters open, next start needs no network. Missing file, damaged file, connection cut half way, no server: stops with the reason, keeps only checked parts, second try completes. This test found that the menu opened instead of the waiting chapter (fixed).
+- On the slim pack without any download: ring_test open 7, rounds 8, fall 6, jhala 9; elephant_test come 11, shield 9, fall 6; stand_test 19/19; no missing file. `smoke` opens every chapter, so there it stops at the download screen.
+- With all files: dewair 29, map 32/32, combat 28/28, physics3d 26/26 (its screenshots fail headless), music 34, settings 13/13, smoke bad=0, pursuit no failures; hills watch 9, road 13, run 10, duel 7, camp 14; Kumbhalgarh climb 16, gate 7, duel 16; Udaipur lake 12, boats 10, duel 14; Chavand ride 9, camp 4, duel 6. The other parts of those suites were not run again.
+- Dewair with the ride, whole chapter: skilled bot 266 s, no defeat; masher 371 s, 4 defeats; newcomer 562 s, 6 falls.
+
 ## 0.11.0 (25 Dec 2026)
 Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music or the new sounds.
 | Check | Result |

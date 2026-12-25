@@ -1,0 +1,31 @@
+{
+ "url": "https://github.com/unpairedelectron/prince-of-india/releases/download/extras/",
+ "probe": "res://assets/env/udai_far.webp",
+ "parts": [
+  {
+   "file": "ajeya-0-bbfd639008.pck",
+   "size": 8009768,
+   "sha256": "bbfd6390088190e55e6fecbfd83cdef0af8a28e5215e2aee7a1a1e9fc7198ce0"
+  },
+  {
+   "file": "ajeya-1-7dd0f905d1.pck",
+   "size": 8011396,
+   "sha256": "7dd0f905d1b05d911e4b2b1282aa4baf4e6df52693bfde46a28d895a9f950b93"
+  },
+  {
+   "file": "ajeya-2-94ca59301d.pck",
+   "size": 8015944,
+   "sha256": "94ca59301dafb8b6d514cf16441ca28630455331679eb8f2c783713997f6bc17"
+  },
+  {
+   "file": "ajeya-3-e3c400496e.pck",
+   "size": 8077672,
+   "sha256": "e3c400496e0c4bb197c57ddb271fb947e47597437dc7dfb5ec66c0b217722cb2"
+  },
+  {
+   "file": "ajeya-4-f664f8d99b.pck",
+   "size": 3066788,
+   "sha256": "f664f8d99b9aba5e86fc32e3305cfa5415c3e9d40951ed23cb0dcac9f0b138ac"
+  }
+ ]
+}

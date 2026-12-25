@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/udai_far.webp-b278a259545ebfd2311fdd628cca215
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
