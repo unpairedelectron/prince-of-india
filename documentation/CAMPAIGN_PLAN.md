@@ -48,6 +48,9 @@ Everything here is earned by playing. Nothing is for sale.
 | **Duel** on the map | Meet a beaten commander again at once, against the clock. The best time is kept | `duel_again.gd` |
 | **Ring** on the map | After Haldighati is won: stand in the ring for as long as you can. The best round is kept | `long_stand.gd` |
 | **War cry** | Courage fills in the fight. The cry throws back those near him and puts heart into his men | `hero3d.gd` `_war_cry` |
+| **The charge** (0.17.0) | Same button, stick towards the enemy: he runs through everyone in the way and stands behind them | `hero3d.gd` `_rush` |
+| **The shield of the sun** (0.17.0) | Same button, stick away from the enemy (or BLOCK held): the next two blows within 7 s are thrown back, the great ones too | `hero3d.gd` `_raise_ward` |
+| **Commanders' tricks** (0.17.0) | Two for each commander, the officers of the endless ring use those of the commander they look like, at no fixed time; each shows itself and has an answer: charge, sand, slip, knife, feint, stance, quake, gather | `boss_tricks.gd` |
 
 ## Spearmen (0.11.0)
 From Dewair on, some men keep a point between them and Pratap. A heavy cut or a parry breaks the shaft; then he draws a sword

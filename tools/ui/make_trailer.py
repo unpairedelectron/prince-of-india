@@ -11,10 +11,10 @@ FONT = ROOT + "assets/ui/fonts/rozha_one.woff2"
 BEAT, SR, FPS = 2 / 3, 48000, 60            # the game's duel music, 72 beats a minute, played at 90
 # what, from second, beats, caption
 CUT = [("cin", 0.3, 6, ""),
-       ("h_ride", 0.2, 4, "Haldighati"), ("cin", 5.0, 4, ""), ("h_duel", 0.7, 6, "Haldighati"),
+       ("h_ride", 1.8, 4, "Haldighati"), ("cin", 5.0, 4, ""), ("h_duel", 0.7, 6, "Haldighati"),
        ("cin", 8.5, 4, ""), ("h_rear", 1.9, 4, "Haldighati"),
        ("h_raft", 1.1, 2, "The Aravalli hills"), ("h_cry", 0.1, 4, "Dewair"),
-       ("k_climb", 0.3, 2, "Kumbhalgarh"), ("h_kele", 1.5, 4, "Kumbhalgarh"), ("k_kd", 2.05, 4, "Kumbhalgarh"),
+       ("k_climb", 0.3, 2, "Kumbhalgarh"), ("h_kele", 1.5, 4, "Kumbhalgarh"), ("k_kd", 0.3, 4, "Kumbhalgarh"),
        ("h_chase", 0.9, 4, "Udaipur"), ("k_ud", 1.3, 4, "Udaipur"),
        ("h_rocks", 2.2, 2, "Chavand"), ("k_joust", 2.1, 2, "Chavand"),
        ("h_leap", 0.1, 4, "Chetak's leap"), ("cin", 14.1, 8.8, "END")]

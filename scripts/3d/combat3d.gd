@@ -266,6 +266,23 @@ static func blade_world(b: Dictionary) -> Array:
 
 ## Launch velocity for a projectile at `speed` from `from` to `to` under `g`
 ## (low arc). Falls back to a 40-degree lob when out of range.
+## How far body `b` could go that way (up to `far`) before a wall or an edge.
+static func clear_run(b: CharacterBody3D, dx: float, far: float) -> float:
+	var space := b.get_world_3d().direct_space_state
+	var at := 0.0
+	while at < far:
+		var on := minf(far, at + 0.5)
+		var x := b.global_position + Vector3(dx * at, 0.8, 0)
+		var wall := PhysicsRayQueryParameters3D.create(x, b.global_position + Vector3(dx * (on + 0.35), 0.8, 0), 1)
+		if not space.intersect_ray(wall).is_empty():
+			return at
+		var foot := b.global_position + Vector3(dx * on, 0.8, 0)
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(foot, foot + Vector3(0, -1.9, 0), 1)).is_empty():
+			return at
+		at = on
+	return far
+
+
 static func ballistic(from: Vector3, to: Vector3, speed: float, g: float) -> Vector3:
 	var d := to - from
 	var flat := Vector3(d.x, 0, d.z)

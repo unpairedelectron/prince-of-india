@@ -299,13 +299,59 @@ func bind(h: Hero3D) -> void:
 	h.veer_changed.connect(func(c, m):
 		_veer.max_value = m
 		_veer.value = c
-		if c >= m and not _told and not Game.progress.get("cried", false):
-			_told = true
-			toast("Courage is full.  %s:  give the war cry" % ("Touch the sun" if Game.touch_controls_enabled() else "Press I"), 4.5))
+		if c >= m and not _told:
+			_told = _teach_power())
 	h.cried.connect(func(): Game.progress["cried"] = true)
+	h.power_used.connect(func(which: String):
+		var known: Dictionary = Game.progress.get("powers", {})
+		known[which] = true
+		Game.progress["powers"] = known
+		_told = false)
+	h.blinded.connect(_dust_in_eyes)
 	_hp.max_value = h.MAX_HP
 	_hp.value = h.hp
 	_st.value = h.stamina
+
+
+## Courage is full: names the first of the three powers he has not used yet.
+func _teach_power() -> bool:
+	var known: Dictionary = Game.progress.get("powers", {})
+	var sun := "touch the sun" if Game.touch_controls_enabled() else "press I"
+	if not known.get("cry", Game.progress.get("cried", false)):
+		toast("Courage is full.  %s:  give the war cry" % (sun[0].to_upper() + sun.substr(1)), 4.5)
+	elif not known.get("rush", false):
+		toast("Courage is full.  Hold TOWARDS him and %s:  the charge" % sun, 4.5)
+	elif not known.get("ward", false):
+		toast("Courage is full.  Hold AWAY from him and %s:  the shield of the sun" % sun, 4.5)
+	return true
+
+
+var _veil: TextureRect
+
+## Sand in his eyes: thick at the edges, thin where he looks, and it clears.
+func _dust_in_eyes(seconds: float) -> void:
+	if _veil == null:
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(0.62, 0.47, 0.28, 0.24), Color(0.55, 0.41, 0.24, 0.62), Color(0.42, 0.30, 0.17, 0.92)])
+		g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.75)
+		tex.width = 128
+		tex.height = 64
+		_veil = TextureRect.new()
+		_veil.texture = tex
+		_veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(_veil)
+		_root.move_child(_veil, 0)            # beneath the buttons and the words
+	_veil.modulate.a = 1.0
+	var tw := _veil.create_tween()
+	tw.tween_interval(seconds * 0.45)
+	tw.tween_property(_veil, "modulate:a", 0.0, seconds * 0.55)
 
 
 func objective(t: String) -> void:

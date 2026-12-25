@@ -5,7 +5,9 @@ extends CharacterBody3D
 ## Controls: move (WASD / left stick / touch joystick, camera-relative), run when
 ## pushed far, jump, dodge (i-frames), block (hold; a block just before a hit
 ## lands is a parry), light combo (attack1 > attack2 > attack3), heavy (hold
-## attack), special (Veer meter: Tiger Dash), takedown on staggered foes.
+## attack), takedown on staggered foes. On the lane a full heart is worth one of
+## three powers, on the one button: the war cry; with the stick towards the
+## enemy, the charge; with the stick away from him, the shield of the sun.
 
 signal health_changed(current: float, maximum: float)
 signal stamina_changed(current: float, maximum: float)
@@ -223,6 +225,7 @@ func _physics_process(delta: float) -> void:
 	_iframes = maxf(0.0, _iframes - delta)
 	_regen -= delta
 	_read_buffer(delta)
+	_tend_ward(delta)
 	if _regen <= 0.0 and stamina < MAX_ST and state != S.BLOCK:
 		stamina = minf(MAX_ST, stamina + 35.0 * delta)
 		stamina_changed.emit(stamina, MAX_ST)
@@ -449,7 +452,7 @@ func _st_move(delta: float) -> void:
 		else:
 			_start_attack(0)
 	elif _pressed("special") and veer >= MAX_VEER and (is_on_floor() or is_nan(lane)):
-		_start_special()
+		_start_special(dir.x)
 	elif _held("block") and is_on_floor():
 		_block_t = 0.0
 		_go(S.BLOCK)
@@ -772,6 +775,10 @@ func _st_block(delta: float) -> void:
 	var f := _nearest_foe(4.0)
 	if f:
 		_face(f.global_position - global_position, delta)
+	if _pressed("special") and veer >= MAX_VEER and mount == null and _swordsman and not is_nan(lane):
+		_spend("ward")
+		_raise_ward()
+		return
 	if _block_t > 0.12 and _buffered("attack"):
 		_start_attack(0)                       # the riposte
 	elif mount == null and stamina >= 20.0 and _buffered("dodge"):
@@ -812,12 +819,34 @@ func _st_dodge(delta: float) -> void:
 		_go(S.MOVE)
 
 
-func _start_special() -> void:
+signal power_used(which: String)     ## cry | rush | ward
+
+
+func _spend(which: String) -> void:
 	veer = 0.0
 	veer_changed.emit(veer, MAX_VEER)
+	power_used.emit(which)
+
+
+## Which of the three it is, the stick says; without an enemy near, the cry.
+func _choose_power(stick: float) -> String:
+	var f := _nearest_foe(8.0)
+	if f == null or absf(stick) < 0.3:
+		return "cry"
+	return "rush" if stick * (f.global_position.x - global_position.x) > 0.0 else "ward"
+
+
+func _start_special(stick := 0.0) -> void:
 	if _swordsman and not is_nan(lane):
-		_war_cry()
+		var which := _choose_power(stick)
+		_spend(which)
+		match which:
+			"rush": _rush()
+			"ward": _raise_ward()
+			_: _war_cry()
 		return
+	veer = 0.0
+	veer_changed.emit(veer, MAX_VEER)
 	_go(S.SPECIAL)
 	_iframes = 0.6
 	_play(_clip("cleave", "attack3"), 0.05, 1.4 if _swordsman else 1.8)
@@ -857,6 +886,138 @@ func _call_out() -> void:
 	cried.emit()
 
 
+## The charge: through everybody in his way, one cut for each, and he stands
+## behind them. It ends at a wall, at an edge, or after RUSH_FAR metres.
+const RUSH := {"clip": "slash", "from": 0.07, "len": 0.75, "hit": 0.16, "cancel": 0.5, "dmg": 30.0, "reach": 2.2, "heavy": true, "step": 0.0}
+const RUSH_FAR := 5.4
+const RUSH_V := 17.0
+var _rush_left := 0.0
+
+
+func _rush() -> void:
+	var f := _nearest_foe(8.0)
+	var dx := signf(f.global_position.x - global_position.x) if f else signf(forward().x)
+	var want := maxf(RUSH_FAR, absf(f.global_position.x - global_position.x) + 1.9 if f else 0.0)
+	_go(S.SPECIAL)
+	_cut = RUSH
+	_iframes = 0.8
+	_rush_left = Combat3D.clear_run(self, dx, minf(want, 8.5))
+	rotation.y = atan2(-dx, 0.0)
+	stamina = MAX_ST
+	stamina_changed.emit(stamina, MAX_ST)
+	_act("slash", 0.04, 0.16 / 0.34)
+	Audio.sfx("swing_heavy", 0.05, 1.0, 1.15)
+	Audio.sfx("nagara", 0.05, -8.0, 1.2)
+	Combat3D.dust(global_position + Vector3(0, 0.05, 0), 1.4)
+	Combat3D.flash(_blade_now()[1], Color(1.0, 0.82, 0.45), 1.6, 0.0, 0.25)
+
+
+func _st_rush(delta: float) -> void:
+	if _rush_left > 0.0:
+		var dx := signf(forward().x)
+		var on := minf(RUSH_V * delta, _rush_left)
+		_rush_left -= on
+		velocity.x = dx * on / delta
+		if is_on_wall():
+			_rush_left = 0.0
+		if fmod(_t, 0.06) < delta:
+			Combat3D.dust(global_position + Vector3(0, 0.05, 0), 0.7)
+		for f in get_tree().get_nodes_in_group("foe3d"):
+			if f.alive() and f not in _struck and absf(f.global_position.x - global_position.x) < 1.3 and absf(f.global_position.y - global_position.y) < 1.4:
+				_struck.append(f)
+				_cut_in_passing(f, dx)
+		if _rush_left <= 0.0:
+			_t = 0.0
+			_act("cleave", 0.06, 1.0, 0.36)            # the blade follows through as he stops
+		return
+	_brake(delta, 60.0)
+	if _t > 0.36:
+		_struck.clear()
+		_go(S.MOVE)
+
+
+func _cut_in_passing(f: Foe3D, dx: float) -> void:
+	var at: Vector3 = f.global_position + Vector3(-dx * 0.2, 1.2, 0.15)
+	f.take_hit({"damage": RUSH.dmg * _cut_k, "heavy": true, "dir": Vector3(dx, 0, 0), "source": self, "shake": 1.5, "power": true})
+	f.flash_hit()
+	Combat3D.cut_mark(at, Vector3(dx, 0.25, 0), 1.7)
+	Combat3D.impact(at, Vector3(dx, 0, 0))
+	Audio.sfx("hit", 0.12, 1.0)
+	Combat3D.hitstop(0.05)
+	Combat3D.rumble(6.0, 40)
+	struck.emit(1.0)
+
+
+## The shield of the sun: for a while the next blows are thrown back at the man
+## who struck them, the great ones too, from whichever side they come.
+const WARD_BLOWS := 2
+const WARD_TIME := 7.0
+var ward := 0                    ## blows it will still turn
+var _ward_t := 0.0
+var _halo: Sprite3D
+
+
+func _raise_ward() -> void:
+	ward = WARD_BLOWS
+	_ward_t = WARD_TIME
+	stamina = MAX_ST
+	stamina_changed.emit(stamina, MAX_ST)
+	_snap_to_nearest_foe()
+	_block_t = 1.0
+	_go(S.BLOCK)
+	_act("block", 0.05)
+	Audio.sfx("parry", 0.0, 0.0, 0.7)
+	Audio.sfx("nagara", 0.05, -9.0)
+	Combat3D.flash(global_position + Vector3(0, 1.3, 0.2), Color(1.0, 0.8, 0.4), 2.4, 0.0, 0.45)
+	Combat3D.rumble(3.0, 40)
+	if _halo == null:
+		_halo = Sprite3D.new()
+		_halo.texture = halo_picture()
+		_halo.pixel_size = 2.3 / 128.0
+		_halo.shaded = false
+		_halo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_halo.position = Vector3(0, 1.0, 0)
+		add_child(_halo)
+
+
+func _tend_ward(delta: float) -> void:
+	if _halo == null:
+		return
+	_ward_t -= delta
+	if _ward_t <= 0.0 or state == S.DEAD or mount:
+		ward = 0
+	var want := (0.32 + 0.26 * ward + 0.08 * sin(_ward_t * 7.0)) * (1.0 if _ward_t > 1.5 else 0.5 + 0.5 * absf(sin(_ward_t * 9.0))) if ward > 0 else 0.0
+	_halo.modulate.a = move_toward(_halo.modulate.a, want, 5.0 * delta)
+	_halo.visible = _halo.modulate.a > 0.01
+
+
+## A thin ring of light with the sun's rays, drawn once.
+static var _ring: ImageTexture
+
+static func halo_picture() -> ImageTexture:
+	if _ring == null:
+		var img := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+		for y in 128:
+			for x in 128:
+				var p := Vector2(x - 63.5, y - 63.5)
+				var r := p.length() / 63.5
+				var ray := 0.5 + 0.5 * cos(p.angle() * 24.0)
+				var a := exp(-pow((r - 0.8) / 0.035, 2.0)) * 0.95
+				a += clampf(1.0 - absf(r - 0.89) / 0.09, 0.0, 1.0) * pow(ray, 3.0) * 0.7
+				a += clampf(r, 0.0, 0.8) * 0.13 * (1.0 if r < 0.8 else 0.0)
+				img.set_pixel(x, y, Color(1.0, 0.80 + 0.1 * ray, 0.42, clampf(a, 0.0, 1.0)))
+		_ring = ImageTexture.create_from_image(img)
+	return _ring
+
+
+## Dust in his eyes: the HUD draws a veil for this long.
+signal blinded(seconds: float)
+
+func blind(seconds: float) -> void:
+	blinded.emit(seconds)
+	Audio.sfx("hurt", 0.1, -8.0)
+
+
 func _st_cry(delta: float) -> void:
 	if _t >= CRY_UP and _t < CRY_FALL:
 		_anim.speed_scale = 0.0
@@ -871,6 +1032,9 @@ func _st_cry(delta: float) -> void:
 func _st_special(delta: float) -> void:
 	if _cut == CRY:
 		_st_cry(delta)
+		return
+	if _cut == RUSH:
+		_st_rush(delta)
 		return
 	# Tiger Dash: vanish through the enemy line, striking everything passed
 	if _t < 0.32:
@@ -903,8 +1067,13 @@ func take_hit(info: Dictionary) -> String:
 		if info.get("overhead", false) or forward().dot(from_dir.normalized()) > 0.3:
 			blocked = true
 	var at := global_position + Vector3(0, 1.3, 0) + from_dir.normalized() * 0.45
+	var warded := ward > 0 and mount == null
+	if warded:                               # the shield of the sun turns it, whatever it is
+		ward -= 1
+		blocked = true
+		Combat3D.flash(at, Color(1.0, 0.8, 0.4), 2.0, 0.0, 0.3)
 	if blocked:
-		if _block_t < PARRY * _parry_k:
+		if warded or (state == S.BLOCK and _block_t < PARRY * _parry_k):
 			# parry: the blades meet, sparks fly, both fighters are thrown apart
 			if src and is_instance_valid(src) and src.has_method("on_parried") and not info.has("projectile"):
 				src.on_parried()
@@ -913,7 +1082,7 @@ func take_hit(info: Dictionary) -> String:
 			Combat3D.hitstop(0.12)
 			Combat3D.rumble(5.0, 45)
 			struck.emit(1.5)
-			if _swordsman:
+			if _swordsman and state in [S.BLOCK, S.MOVE]:
 				_act("block", 0.02, 1.0, 0.05)
 			velocity.x = -from_dir.normalized().x * 2.5
 			velocity.z = -from_dir.normalized().z * 2.5
@@ -990,5 +1159,6 @@ func revive(at: Vector3) -> void:
 	health_changed.emit(hp, MAX_HP)
 	stamina_changed.emit(stamina, MAX_ST)
 	_iframes = 1.5
+	ward = 0
 	_go(S.MOVE)
 	_play("idle", 0.0)

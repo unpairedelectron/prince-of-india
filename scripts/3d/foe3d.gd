@@ -32,7 +32,7 @@ signal held_fast
 ## A man on watch has seen the hero.
 signal spotted(foe: Foe3D)
 
-enum S { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, STAGGER, DEAD, GUARD }
+enum S { IDLE, CHASE, TELEGRAPH, ATTACK, RECOVER, STAGGER, DEAD, GUARD, TRICK }
 
 ## clip, wind-up reached (then held), blade at full speed, end, damage factor, unblockable
 const CUTS := {
@@ -116,6 +116,7 @@ var _back := 1.6             ## then back over his shoulder for this long
 var _eye: Sprite3D
 var weight := 1.0            ## captain: what catching his blow costs, times this (a mace)
 var sticks := 0.0            ## and if his great blow finds only air, he is held fast for this long
+var tricks: BossTricks       ## captain: what nobody expects of him
 var quiet := false           ## 2.5D: no name label over the head (the HUD shows it)
 
 
@@ -345,6 +346,8 @@ func _ranged_chase(to: Vector3, dist: float, delta: float) -> void:
 
 
 func _keep_apart(delta: float) -> void:
+	if state == S.TRICK:                     # he goes where he likes, past the hero too
+		return
 	# his comrades: never two men in one spot; the one further from the hero waits behind
 	for f in get_tree().get_nodes_in_group("foe3d"):
 		if f == self or not f.alive() or absf(f._side - _side) > 0.5:
@@ -438,6 +441,8 @@ func _physics_process(delta: float) -> void:
 				state = S.IDLE
 			elif ranged:
 				_ranged_chase(to, dist, delta)
+			elif tricks and not broken and tricks.due(dist):
+				pass
 			elif lance:
 				_spear_chase(to, dist, delta)
 			elif hold_off > 0.0:
@@ -568,6 +573,8 @@ func _physics_process(delta: float) -> void:
 					posture = 0.0
 					posture_changed.emit(posture)
 				state = S.CHASE
+		S.TRICK:
+			tricks.step(delta, to, dist)
 		S.GUARD:
 			_brake(delta, 14.0)
 			_face(to, delta)
@@ -668,7 +675,7 @@ func _wind_up(cut: String, quick := false) -> void:
 	cut = cut.trim_suffix("~")
 	_cut = cut
 	_glinted = false
-	_tele = telegraph * (0.55 if quick else 1.0) * (1.25 if CUTS[cut][4] else 1.0) * (1.75 if held else 1.0)
+	_tele = telegraph * (0.55 if quick else 1.0) * (1.25 if CUTS[cut][4] else 1.0) * (1.75 if held else 1.0) * (0.78 if tricks and tricks.fury > 0.0 else 1.0)
 	_go(S.TELEGRAPH)
 	if lance:
 		_play("guard")
@@ -746,6 +753,8 @@ func _tip() -> Vector3:
 
 func _go(s: S) -> void:
 	state = s
+	if tricks and s != S.TRICK:
+		tricks.stop()
 	if has_meta("held"):
 		remove_meta("held")
 		_model.position.x = 0.0
@@ -1003,7 +1012,14 @@ func take_hit(info: Dictionary) -> String:
 		_die(info)
 		return "killed"
 	var heavy: bool = info.get("heavy", false)
+	var power: bool = info.has("power")    # one of the Rana's own: nothing he has learnt helps against it
 	var by_blade: bool = info.get("source") is Hero3D and not info.has("projectile") and (info.source as Hero3D).mount == null
+	if tricks and by_blade and state == S.TRICK and tricks.baited(info):
+		return "guarded"
+	if power:
+		by_blade = false
+		if lance:
+			snap_spear(info.get("dir", Vector3.ZERO))
 	var ready := state in [S.CHASE, S.IDLE, S.GUARD] or (archetype == "captain" and state == S.RECOVER and not _open)
 	var boss := archetype == "captain"
 	if boss and by_blade and _seen >= 2 and not broken:
@@ -1026,7 +1042,7 @@ func take_hit(info: Dictionary) -> String:
 		return "guarded"                   # he has had enough: turns the cut aside and swings through
 	if boss and _taken >= 4 and not broken and state == S.STAGGER:
 		ready = true                       # enough: he gets his shield up again
-	if boss and hold_off > 0.0:            # nothing gets past the shield while he waits
+	if boss and hold_off > 0.0 and not power:            # nothing gets past the shield while he waits
 		_go(S.GUARD)
 		_answer = 0.3
 		_act("block", 0.03, 1.0, 0.04)
@@ -1086,7 +1102,7 @@ func take_hit(info: Dictionary) -> String:
 			return "hit"
 		if add_posture((16.0 if heavy else 6.0) * float(info.get("shake", 1.0))):
 			return "hit"
-		if state in [S.TELEGRAPH, S.ATTACK] and _unblockable():
+		if (state in [S.TELEGRAPH, S.ATTACK] and _unblockable() and not power) or (state == S.TRICK and tricks.steady() and not power):
 			return "absorbed"
 		_taken += 2 if heavy else 1
 		_pressure = 0

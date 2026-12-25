@@ -470,6 +470,7 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 		f.hp = 42.0
 		f.max_hp = 42.0
 	if arch == "captain":
+		_give_tricks(f)
 		f.reach = 2.1
 	if arch == "spear" and not _spear_told:
 		f.levels_spear.connect(func():
@@ -487,6 +488,21 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 	if bearer:
 		WarStandard.give(f, self)
 	return f
+
+
+## What this commander does that nobody expects, and the words for it the first
+## time it catches the hero.
+func _give_tricks(f: Foe3D) -> void:
+	var own: Array = BossTricks.OF.get(captain_model, [])
+	if own.is_empty():
+		return
+	BossTricks.give(f, own).caught.connect(func(kind: String):
+		var told: Array = Game.progress.get("tricks_told", [])
+		if kind in told:
+			return
+		told.append(kind)
+		Game.progress["tricks_told"] = told
+		hud.toast(BossTricks.SAID[kind], 3.4))
 
 
 var standards := 0               ## of theirs, brought down

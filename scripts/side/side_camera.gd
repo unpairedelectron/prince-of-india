@@ -15,6 +15,7 @@ var focus: Node3D                    ## the opponent: the camera frames both men
 var _kick := 0.0
 var _extra := 0.0
 var bounds := Vector2(-INF, INF)     ## camera x limits for the level
+var _give := Vector2.ZERO             ## how far beyond them it is, for his sake
 var _close := 0.0                    ## 0..1: how far it has gone in for a close look
 var _hold := 0.0
 var _close_x := 0.0
@@ -54,7 +55,13 @@ func _process(delta: float) -> void:
 	if focus and is_instance_valid(focus):
 		want_x = (target.global_position.x + focus.global_position.x) * 0.5
 	_x = lerpf(_x, want_x, minf(1.0, 3.0 * delta))
-	_x = clampf(_x, bounds.x, bounds.y)
+	# after a rush he may be at the edge of the picture: catch up with him quickly
+	var half := (distance + _extra) * tan(deg_to_rad(fov * 0.5)) * get_viewport().get_visible_rect().size.aspect() * 0.62
+	var tx := target.global_position.x
+	_x = lerpf(_x, clampf(_x, tx - half, tx + half), minf(1.0, 14.0 * delta))
+	# the ends of a place give way before he is out of the picture
+	_give = _give.lerp(Vector2(maxf(0.0, bounds.x - tx - half), maxf(0.0, tx - half - bounds.y)), minf(1.0, 10.0 * delta))
+	_x = clampf(_x, bounds.x - _give.x, bounds.y + _give.y)
 	# pull back a little when a crowd is near
 	var near := 0
 	for f in get_tree().get_nodes_in_group("foe3d"):

@@ -12,7 +12,7 @@ const WORLD := 1
 const HERO := 2
 const FOES := 4
 
-var kind := "arrow"            ## arrow | ball | chakram
+var kind := "arrow"            ## arrow | knife | ball | chakram
 var vel := Vector3.ZERO
 var gravity := 9.8
 var drag := 0.0
@@ -46,6 +46,7 @@ static func fire(parent: Node, k: String, from: Vector3, v: Vector3, dmg: float,
 func _ready() -> void:
 	match kind:
 		"arrow": _mesh = arrow_model()
+		"knife": _mesh = _knife_mesh()
 		"ball": _mesh = _ball_mesh()
 		"chakram": _mesh = _chakram_mesh()
 	add_child(_mesh)
@@ -104,6 +105,21 @@ static func arrow_model() -> Node3D:
 	m.mesh = _arrow
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
+
+
+## A katar's plain cousin: a short blade with a dark grip, point first.
+func _knife_mesh() -> Node3D:
+	var n := Node3D.new()
+	for part in [[Vector3(0.045, 0.012, 0.24), -0.13, Color(0.8, 0.8, 0.82), 0.9], [Vector3(0.03, 0.03, 0.12), 0.05, Color(0.25, 0.14, 0.08), 0.0]]:
+		var m := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = part[0]
+		m.mesh = b
+		m.position.z = part[1]
+		m.material_override = _mat(part[2], part[3], 0.3, 0.25 if part[3] > 0.0 else 0.0)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.add_child(m)
+	return n
 
 
 func _ball_mesh() -> Node3D:
