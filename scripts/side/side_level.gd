@@ -376,6 +376,9 @@ var captain_model := "bahlol"
 
 func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 	var f := Foe3D.new()
+	var bearer := arch == "alam"             # a soldier with the standard on his back
+	if bearer:
+		arch = "soldier"
 	f.archetype = arch
 	f.display_name = name
 	f.model_path = "res://assets/3d/cast/%s.glb" % (captain_model if arch == "captain" else CAST.get(arch, "sipahi"))
@@ -404,7 +407,35 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 			(mi as MeshInstance3D).lod_bias = 0.6 if arch == "brute" else 0.42
 			if not String(mi.name).contains("cloth"):          # the coat throws the shadow
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if bearer:
+		WarStandard.give(f, self)
 	return f
+
+
+var standards := 0               ## of theirs, brought down
+var _standard_told := false
+
+
+## Seen for the first time in a chapter: what the flag means.
+func _watch_standard(hx: float) -> void:
+	if _standard_told or hero.mount != null:
+		return
+	for f: Foe3D in get_tree().get_nodes_in_group("foe3d"):
+		if f.has_meta("standard") and f.alive() and absf(f.global_position.x - hx) < 9.0:
+			_standard_told = true
+			hud.toast("THEIR STANDARD! Fell its bearer, and they waver.", 3.4)
+			return
+
+
+func standard_down() -> void:
+	standards += 1
+	hud.toast("THEIR STANDARD IS DOWN!", 2.2)
+	hero.veer = minf(Hero3D.MAX_VEER, hero.veer + 30.0)
+	hero.veer_changed.emit(hero.veer, Hero3D.MAX_VEER)
+	Audio.sfx("nagara", 0.0, -8.0)
+	var b: Variant = get("band")
+	if is_instance_valid(b) and b.has_method("charge"):
+		b.charge(5.0)
 
 
 ## A foe that is only created when the hero gets near: a phone should never
@@ -475,6 +506,7 @@ func _process(delta: float) -> void:
 		_on_hero_died()
 	_spawn_near(hx)
 	_fetch(hx, delta)
+	_watch_standard(hx)
 	_score(hx, delta)
 	if sky and cam:
 		# horizon at the picture's foot; stays centred behind the camera's view

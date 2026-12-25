@@ -16,7 +16,7 @@ const MOST := 7                  ## no more than this on him and his men at once
 const ROUNDS := [
 	[[0.0, "minion", 1], [0.3, "minion", 1], [0.7, "minion", -1], [0.3, "minion", 1], [0.5, "soldier", 1], [0.4, "minion", -1], [0.6, "minion", 1], [0.4, "minion", -1]],
 	[[0.0, "minion", -1], [0.2, "minion", 1], [0.3, "soldier", -1], [0.4, "minion", 1], [0.3, "minion", 1], [0.5, "minion", -1], [0.4, "soldier", 1], [0.3, "minion", 1], [0.4, "minion", -1], [0.3, "soldier", 1]],
-	[[0.0, "soldier", 1], [0.3, "minion", 1], [0.2, "minion", -1], [0.4, "soldier", -1], [0.6, "brute", 1], [0.5, "minion", -1], [0.3, "minion", -1], [0.5, "soldier", 1], [0.3, "minion", 1], [0.4, "minion", 1], [0.3, "soldier", -1], [0.3, "minion", 1]],
+	[[0.0, "alam", 1], [0.3, "minion", 1], [0.2, "minion", -1], [0.4, "soldier", -1], [0.6, "brute", 1], [0.5, "minion", -1], [0.3, "minion", -1], [0.5, "soldier", 1], [0.3, "minion", 1], [0.4, "minion", 1], [0.3, "soldier", -1], [0.3, "minion", 1]],
 ]
 
 var lv: Haldighati

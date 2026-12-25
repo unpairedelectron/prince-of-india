@@ -532,7 +532,7 @@ func _people() -> void:
 func _fights() -> void:
 	# the ghat
 	for p in [[60.0, "minion"], [61.6, "minion"], [63.0, "soldier"], [64.2, "minion"], [70.6, "minion"], [74.0, "minion"], [75.4, "spear"], [77.0, "minion"],
-			[78.8, "archer"], [80.4, "minion"], [82.0, "brute"], [83.6, "minion"], [85.0, "soldier"]]:
+			[78.8, "archer"], [80.4, "minion"], [82.0, "brute"], [83.6, "minion"], [85.0, "alam"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	# the roofs
 	for p in [[104.0, "minion"], [106.0, "minion"], [108.0, "spear"], [117.0, "minion"], [119.6, "soldier"], [121.4, "archer"], [129.4, "minion"],

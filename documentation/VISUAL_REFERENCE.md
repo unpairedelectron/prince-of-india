@@ -54,7 +54,7 @@ The "Today" notes marked 0.4.6 are the developer's own view; the owner has not a
 |---|---|---|
 | Depth | Five layers: dark foreground, path, middle, hazy hills, fort | Foreground and haze missing |
 | Light | Low sun behind the hero, bright rim, cool shadows | Flat and even; everything the same tan |
-| Place | Narrow rocky pass with yellowish soil, Aravalli scrub | **Fails**: an open plain with umbrella-shaped African-looking trees |
+| Place | Narrow rocky pass with yellowish soil, Aravalli scrub | 0.10.0: steep hills on both sides, yellow ground, dhok trees and thor (cactus-like spurge); judged from stills only |
 | Fort | Weathered hill fort on a crag, softened by haze | Sharp, clean, sits on the plain |
 | Focus | Fighters are the strongest contrast on screen | They blend into the ground |
 

@@ -47,12 +47,16 @@ func _open() -> void:
 static func men_for(k: int, rng: RandomNumberGenerator) -> Array:
 	var out := []
 	var gap := maxf(0.15, 0.45 - 0.025 * k)
+	var flagged := false                                    # every third round one of them brings a standard
 	if k % 5 == 4:
 		out.append([0.2, "captain", 1])
 	for i in mini(6 + 2 * k, 24):
 		var who := "soldier" if rng.randf() < minf(0.18 + 0.05 * k, 0.55) else "minion"
 		if who == "soldier" and k >= 3 and rng.randf() < 0.3:
 			who = "spear"
+		elif who == "soldier" and k % 3 == 2 and not flagged:
+			who = "alam"
+			flagged = true
 		out.append([gap * rng.randf_range(0.6, 1.4), who, 1 if rng.randf() < 0.55 else -1])
 	for b in (0 if k < 2 else mini(1 + (k - 2) / 3, 3)):
 		out.insert(rng.randi_range(2, out.size()), [0.4, "brute", 1 if rng.randf() < 0.5 else -1])

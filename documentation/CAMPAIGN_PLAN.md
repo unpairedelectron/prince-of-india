@@ -36,6 +36,33 @@ Chittor stays green on the map to the end. Pratap never won it back, and that is
 6. Done in 0.8.0: Udaipur (below). Gogunda is told on the map, not played.
 7. Done in 0.9.0: Chavand, the last chapter (below), with an ending page. The campaign is complete.
 8. Done in 0.9.0: chapters run in order. Before each one a page tells where the story stands; the end card leads to the map, and the map to the next place. Any open place can still be picked from the map or the chapter list. The menu shows a moving picture of each chapter.
+9. Done in 0.10.0: Haldighati rebuilt, with Man Singh's elephant.
+10. Done in 0.11.0: the last stand and Jhala Man; the hidden camp and Bhamashah's gift; suns, robes, spearmen, duels again (below).
+
+## What makes a player come back (0.11.0)
+Everything here is earned by playing. Nothing is for sale.
+| What | How it works | Where |
+|---|---|---|
+| **Three suns a chapter** | One for finishing, two for a deed named beforehand. Shown on the map, 18 in all | `side_level.gd` `_suns` |
+| **Robes** | Blue from the start; saffron at 5 suns, peacock 9, pomegranate 13, night and sun 18. Looks only, no strength | `data/robes.gd` |
+| **Duel** on the map | Meet a beaten commander again at once, against the clock. The best time is kept | `duel_again.gd` |
+| **Ring** on the map | After Haldighati is won: stand in the ring for as long as you can. The best round is kept | `long_stand.gd` |
+| **War cry** | Courage fills in the fight. The cry throws back those near him and puts heart into his men | `hero3d.gd` `_war_cry` |
+
+## Spearmen (0.11.0)
+From Dewair on, some men keep a point between them and Pratap. A heavy cut or a parry breaks the shaft; then he draws a sword
+and is a soldier like the others. The first one in a chapter is explained in one line.
+
+## Their standard (0.11.0)
+Now and then one of them carries a tall green standard on his back (Hills, Dewair twice, Kumbhalgarh, Udaipur, Chavand, the ring).
+While it flies the men within nine metres guard one cut more. When he falls it comes down with him, those near waver, Pratap's
+courage rises and his men press on. `war_standard.gd`. Label: GAMEPLAY - FICTIONAL; the cloth is no record of a historical flag.
+
+## Nobody may get stuck (0.11.0)
+`tests/newcomer_test` plays every chapter with a player who only walks and taps ATTACK, and with one who presses every button at
+random. Both must reach the end. The helps they led to: Chetak takes the stakes and the leap at the elephant himself after two
+refusals; Pratap jumps a gap himself after two falls at it; forward counts as up on a ladder; after two lost duels a
+commander's guard tires; and whoever pushes on without getting further is found by the next man.
 
 ## Kumbhalgarh (0.7.0)
 One night, from the cloud in the valley to sunrise on the palace terrace. Each part asks for something the earlier chapters did not.
