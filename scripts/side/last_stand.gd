@@ -8,8 +8,9 @@ extends Node
 
 signal over
 
-const HALF := 9.0                ## how far he may go from the middle
-const FROM := 15.5               ## they come from here, out of the picture
+const HALF := 8.5                ## how far he may go from the middle
+const FROM := 17.5               ## they come from here, out of the picture
+const VIEW := 7.5                ## the camera goes this far with him: never under the buttons
 const MOST := 7                  ## no more than this on him and his men at once
 ## [seconds after the one before, who, side]
 const ROUNDS := [
@@ -89,7 +90,7 @@ func _open() -> void:
 	hero.rotation.y = -PI * 0.5
 	lv.checkpoints.append(Vector3(mid, lv.y(mid) + 0.2, 0))
 	lv.cp_pos = lv.checkpoints[lv.checkpoints.size() - 1]
-	lv.cam.bounds = Vector2(mid - 4.5, mid + 4.5)
+	lv.cam.bounds = Vector2(mid - VIEW, mid + VIEW)
 	lv.cinematic(false)
 	hero.hp = hero.MAX_HP
 	hero.health_changed.emit(hero.hp, hero.MAX_HP)
@@ -107,40 +108,14 @@ func _foes() -> Array:
 
 
 func _round(k: int) -> void:
-	_token += 1
-	var me := _token
 	n = k
 	var men: Array = ROUNDS[k].duplicate()
 	for i in mini(falls, 3):                    # each fall, fewer come
 		if men.size() > 3:
 			men.remove_at(1)
-	var i_man := 0
-	for m in men:
-		i_man += 1
-		if k > 0 and i_man == [0, 5, 3][k]:      # the archers do not care whom they hit
-			volleys += 1
-			lv._arrow_volley([0, 7, 9][k], 2.2, 17.0)
-		await lv.wait(m[0] + 0.25)
-		while me == _token and (hero.state == Hero3D.S.DEAD or _foes().size() >= MOST):
-			await get_tree().physics_frame
-		if me != _token:
-			return
-		var x: float = mid + FROM * m[2]
-		var f := lv.foe(m[1], x, lv.y(x), -float(m[2]))
-		f.state = Foe3D.S.CHASE
-		f._cool = 0.25                          # they do not wait to be cut down
-		f.speed *= 1.15
-		sent += 1
-		if m[2] < 0:
-			sent_left += 1
-			if sent_left == 1:
-				lv.hud.toast("Behind you!", 1.4)
-	while me == _token and (not _foes().is_empty() or lv.band.in_fight() > 0 or hero.state == Hero3D.S.DEAD):
-		if _foes().is_empty():
-			lv.band.settle()
-		await get_tree().physics_frame
-	if me != _token:
+	if not await _fight(men, [0, 5, 3][k], [0, 7, 9][k]):
 		return
+	var me := _token
 	if k + 1 < ROUNDS.size():
 		Audio.sfx("nagara", 0.0, -7.0)
 		lv.hud.toast(["The drums again. More of them.", "They will not stop coming."][k], 2.4)
@@ -151,6 +126,45 @@ func _round(k: int) -> void:
 			_round(k + 1)
 	else:
 		_umbrella()
+
+
+## They come, one after the other, until nobody is left. False: it was broken off.
+## Before man number `archers_at` a volley of `arrows` comes down.
+func _fight(men: Array, archers_at: int, arrows: int) -> bool:
+	_token += 1
+	var me := _token
+	var i_man := 0
+	for m in men:
+		i_man += 1
+		if arrows > 0 and i_man == archers_at:   # the archers do not care whom they hit
+			volleys += 1
+			lv._arrow_volley(arrows, 2.2, 17.0)
+		await lv.wait(m[0] + 0.25)
+		while me == _token and (hero.state == Hero3D.S.DEAD or _foes().size() >= MOST):
+			await get_tree().physics_frame
+		if me != _token:
+			return false
+		var x: float = mid + FROM * m[2]
+		var f := lv.foe(m[1], x, lv.y(x), -float(m[2]))
+		f.state = Foe3D.S.CHASE
+		f._cool = 0.25                          # they do not wait to be cut down
+		f.speed *= 1.15
+		_came(f)
+		sent += 1
+		if m[2] < 0:
+			sent_left += 1
+			if sent_left == 1:
+				lv.hud.toast("Behind you!", 1.4)
+	while me == _token and (not _foes().is_empty() or lv.band.in_fight() > 0 or hero.state == Hero3D.S.DEAD):
+		if _foes().is_empty():
+			lv.band.settle()
+		await get_tree().physics_frame
+	return me == _token
+
+
+## Override: this man has just come.
+func _came(_f: Foe3D) -> void:
+	pass
 
 
 func _physics_process(_d: float) -> void:

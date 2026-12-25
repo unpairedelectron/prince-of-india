@@ -913,6 +913,31 @@ func _debug_skip(to: String) -> void:
 		boss.take_hit({"damage": 9999.0, "dir": Vector3(1, 0, 0)})
 
 
+## From the map, once the chapter is won: the ring for as long as he can stand.
+func _long_stand() -> void:
+	for t in _triggers:
+		t[2] = true
+	_pending.clear()
+	boss.queue_free()
+	boss = null
+	chetak = Chetak.new()
+	add_child(chetak)
+	chetak.global_position = Vector3(LongStand.X - 27.0, y(LongStand.X - 27.0) + 0.3, 0)
+	hero.global_position = Vector3(LongStand.X, y(LongStand.X) + 0.2, 0)
+	hero.rotation.y = -PI * 0.5
+	hud.set_riding(false)
+	_muster(LongStand.X)
+	_phase = "ring"
+	ring = LongStand.open_at(self, chetak)
+
+
+func on_death() -> void:
+	if ring is LongStand:
+		(ring as LongStand).ended()
+	else:
+		super()
+
+
 func deed_done() -> bool:
 	return hero.guards_broken > 0
 
@@ -922,6 +947,9 @@ func start() -> void:
 	var skip := start_at if start_at != "" else OS.get_environment("SIDE_START")
 	start_at = ""
 	whole = skip == ""
+	if skip == "stand":
+		_long_stand()
+		return
 	if skip != "":
 		chetak = Chetak.new()
 		add_child(chetak)

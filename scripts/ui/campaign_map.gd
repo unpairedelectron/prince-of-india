@@ -170,7 +170,21 @@ func choose(i: int) -> void:
 			else:
 				Chronicle.open(s.id), 0)
 		ride.name = "Ride"
-		_box.add_child(ride)
+		if is_won and s.id == "haldighati":        # the ring again, for as long as he can stand
+			var two := HBoxContainer.new()
+			two.add_theme_constant_override("separation", 8)
+			var had := LongStand.best()
+			var stand := UiKit.button("The ring" if had.is_empty() else "The ring:  %d" % had.men, func():
+				Audio.stop_all_loops()
+				Haldighati.start_at = "stand"
+				Game.goto(s.scene), 0)
+			stand.name = "Stand"
+			for b in [ride, stand]:
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				two.add_child(b)
+			_box.add_child(two)
+		else:
+			_box.add_child(ride)
 		if go == null:
 			go = ride
 	elif s.id != "chittor":
@@ -287,6 +301,7 @@ func _para(t: String, px: int, c: Color) -> Label:
 	var l := UiKit.label(t, px, c, HORIZONTAL_ALIGNMENT_LEFT)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size.x = PANEL_W - 46
+	l.add_theme_constant_override("line_spacing", -7)
 	return l
 
 

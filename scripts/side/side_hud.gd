@@ -408,7 +408,7 @@ func _move_caption() -> void:
 		_cap_tw.tween_callback(func(): _place_caption(); _show_caption(0.25, left - 0.4))
 
 
-func end_card(t: String, body: String, suns: Array = []) -> void:
+func end_card(t: String, body: String, suns: Array = [], on_word := "", again := Callable()) -> void:
 	cinematic(true)
 	var p := PanelContainer.new()
 	p.theme = UiKit.theme()
@@ -425,14 +425,14 @@ func end_card(t: String, body: String, suns: Array = []) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 20)
-	var on := UiKit.button("March on" if last_page == "" else "The last page", func():
+	var on := UiKit.button(on_word if on_word != "" else ("March on" if last_page == "" else "The last page"), func():
 		if last_page != "":
 			Audio.stop_all_loops()
 			Chronicle.open(last_page)
 		else:
 			Game.goto(Game.SCENE_MAP))
 	row.add_child(on)
-	row.add_child(UiKit.button("Play again", func(): get_tree().reload_current_scene()))
+	row.add_child(UiKit.button("Play again" if on_word == "" else "Stand again", again if again.is_valid() else func(): get_tree().reload_current_scene()))
 	on.grab_focus.call_deferred()
 	v.add_child(row)
 	var c := CenterContainer.new()
