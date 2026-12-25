@@ -25,6 +25,8 @@ var hero_id := "pratap"
 var sun: DirectionalLight3D
 var env: Environment
 var _spear_told := false
+var _won_before := false
+var new_robes: Array = []        ## what the suns of this chapter have opened
 var fell := 0                    ## how often the hero was struck down
 var whole := true                ## played from its beginning, not from a test shortcut
 
@@ -639,6 +641,7 @@ func _suns() -> Array:
 	var s: Dictionary = MewarCampaign.stop_of(level_id)
 	if not s.has("deed"):
 		return []
+	var before := MewarCampaign.suns_in_all() - (0 if _won_before else 1)      # won() has counted this one already
 	var had: Array = (Game.progress.get("suns", {}) as Dictionary).get(level_id, [false, false, false])
 	var now := [true, whole and fell == 0, whole and deed_done()]
 	var out := []
@@ -650,6 +653,7 @@ func _suns() -> Array:
 	all[level_id] = kept
 	Game.progress["suns"] = all
 	Game.save_game()
+	new_robes = Robes.opened(before, MewarCampaign.suns_in_all())
 	return out
 
 
@@ -660,6 +664,7 @@ func won() -> void:
 		return
 	_won = true
 	var done: Dictionary = Game.progress.get("side_done", {})
+	_won_before = done.has(level_id)
 	done[level_id] = true
 	Game.progress["side_done"] = done
 	CampaignMap.just_won = level_id

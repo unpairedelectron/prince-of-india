@@ -97,6 +97,8 @@ func _ready() -> void:
 	_model = sc.instantiate()
 	_model.rotation.y = PI    # MakeHuman faces +Z after glTF export; Godot forward is -Z
 	add_child(_model)
+	if model_path.ends_with("cast/pratap.glb"):
+		Robes.dress(_model)
 	_dress(false)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	_swordsman = _anim.has_animation("cleave")

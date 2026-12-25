@@ -422,6 +422,9 @@ func end_card(t: String, body: String, suns: Array = [], on_word := "", again :=
 	v.add_child(l)
 	if not suns.is_empty():
 		v.add_child(SunRow.new(suns, 25.0, 204.0, true))
+		var robes: Array = get_parent().get("new_robes") if get_parent().get("new_robes") else []
+		if not robes.is_empty():
+			v.add_child(_new_robe(robes[-1]))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 20)
@@ -441,6 +444,35 @@ func end_card(t: String, body: String, suns: Array = [], on_word := "", again :=
 	c.modulate.a = 0.0
 	_root.add_child(c)
 	create_tween().tween_property(c, "modulate:a", 1.0, 1.0)
+
+
+## The suns have opened a new robe: worn at a touch.
+func _new_robe(id: String) -> Button:
+	var b := UiKit.button("", func(): Robes.wear(id), 0)
+	b.name = "NewRobe"
+	b.custom_minimum_size = Vector2(430, 84)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 8
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pic := TextureRect.new()
+	pic.texture = Robes.picture(id)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.custom_minimum_size = Vector2(76, 76)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(pic)
+	var l := UiKit.label("A new robe:  %s\nPut it on" % Robes.ROBES[id].name, 19, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	b.add_child(row)
+	b.pressed.connect(func():
+		Audio.sfx("mount", 0.05, -10.0)
+		l.text = "%s\nWorn from the next march on" % Robes.ROBES[id].name)
+	return b
 
 
 func _pause() -> void:

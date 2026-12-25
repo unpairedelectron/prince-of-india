@@ -42,6 +42,7 @@ const GALLERY := [
 	["Kunwar Amar Singh", "TRADITIONAL ACCOUNT", "Pratap's eldest son, Maharana after him from 1597. Several accounts give him one wing of the army at Dewair in 1582; we have not found this in a scholarly source yet. His look and what he does in the game are invented."],
 	["Bahlol Khan's men", "GAMEPLAY - FICTIONAL", "In this game some of Bahlol Khan's men lay down their swords and join Pratap. No record of that is known to us. The soldiers who march with him here are invented."],
 	["Arms taken in battle", "GAMEPLAY - FICTIONAL", "The tegha, a broad curved sword, the shamshir, a slender one, the gurz, a flanged mace, the tabar, an axe on a long shaft, and the dhal, a round shield, are real kinds of arms. The ones that Pratap takes from his beaten opponents in this game, and what they do for him, are invented."],
+	["Pratap's robes", "GAMEPLAY - FICTIONAL", "The colours he can wear here are invented. Kesariya, saffron, is remembered in Rajasthan as the colour warriors put on for a fight they did not expect to survive: TRADITIONAL ACCOUNT."],
 	["About this game", "GAMEPLAY - FICTIONAL", "Level layouts, traps, ordinary soldiers and the way every duel is fought are invented. These were wars between kingdoms and empires, with people of many communities on every side; no opponent in the game stands for a faith or a people."],
 ]
 

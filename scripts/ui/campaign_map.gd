@@ -230,7 +230,8 @@ func _prize(id: String, is_won: bool) -> Control:
 
 func _picture(id: String, px: int) -> TextureRect:
 	var r := TextureRect.new()
-	r.texture = WarPrizes.picture(id)
+	if id != "":
+		r.texture = WarPrizes.picture(id)
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	r.custom_minimum_size = Vector2(px, px)
@@ -250,7 +251,7 @@ func _carrying() -> Button:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_picture(WarPrizes.carried("sword"), 64))
 	row.add_child(_picture(WarPrizes.carried("shield"), 64))
-	row.add_child(UiKit.label("Change arms", 20, Color("f3e3c0")))
+	row.add_child(UiKit.label("Arms and robe" if Robes.open("kesariya") else "Change arms", 20, Color("f3e3c0")))
 	b.add_child(row)
 	return b
 
@@ -259,17 +260,76 @@ func _carrying() -> Button:
 func _arms() -> void:
 	_clear()
 	_box.add_child(UiKit.label("Pratap's arms", 34, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
-	for slot in ["sword", "shield"]:
-		for id in WarPrizes.in_slot(slot):
-			_box.add_child(_arm_button(id))
+	var all := WarPrizes.in_slot("sword") + WarPrizes.in_slot("shield")
+	for id in all:
+		_box.add_child(_arm_button(id, 68 if all.size() < 7 else 54))      # all eight must fit the screen
 	_box.add_child(UiKit.label("Arms taken in battle: GAMEPLAY - FICTIONAL", 14, Color(Game.C_GOLD, 0.85), HORIZONTAL_ALIGNMENT_LEFT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var robe := UiKit.button("His robe", _robes, 0)
+	robe.name = "Robe"
+	var done := UiKit.button("Done", func(): choose(chosen), 0)
+	for b in [robe, done]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+	_box.add_child(row)
+	done.grab_focus.call_deferred()
+	_place_panel.call_deferred()
+
+
+## His robes: the suns open them.
+func _robes() -> void:
+	_clear()
+	_box.add_child(UiKit.label("Pratap's robes", 34, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
+	for id in Robes.ROBES:
+		_box.add_child(_robe_button(id))
+	_box.add_child(UiKit.label("The colours: GAMEPLAY - FICTIONAL", 14, Color(Game.C_GOLD, 0.85), HORIZONTAL_ALIGNMENT_LEFT))
 	var done := UiKit.button("Done", func(): choose(chosen), 0)
 	_box.add_child(done)
 	done.grab_focus.call_deferred()
 	_place_panel.call_deferred()
 
 
-func _arm_button(id: String) -> Button:
+func _robe_button(id: String) -> Button:
+	var r: Dictionary = Robes.ROBES[id]
+	var is_open := Robes.open(id)
+	var on := Robes.worn() == id
+	var b := UiKit.button("", func():
+		Robes.wear(id)
+		Audio.sfx("mount", 0.05, -12.0)
+		_robes(), 0)
+	b.name = "Robe_" + id
+	b.disabled = not is_open
+	b.custom_minimum_size.y = 88
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 8
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pic := _picture("", 80)
+	pic.texture = Robes.picture(id)
+	if not is_open:
+		pic.modulate = Color(0.42, 0.40, 0.42)
+	row.add_child(pic)
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", -5)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(UiKit.label(r.name + ("   (worn)" if on else ""), 21, Color("fff0cc") if on else Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
+	words.add_child(UiKit.label(r.line, 14, Color(0.9, 0.85, 0.75, 0.9), HORIZONTAL_ALIGNMENT_LEFT))
+	if not is_open:
+		var need := HBoxContainer.new()
+		need.add_theme_constant_override("separation", 4)
+		need.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		need.add_child(SunRow.Medal.new(9.0, false))
+		need.add_child(UiKit.label("%d suns.  You have %d" % [r.suns, MewarCampaign.suns_in_all()], 15, Color(Game.C_GOLD, 0.95), HORIZONTAL_ALIGNMENT_LEFT))
+		words.add_child(need)
+	row.add_child(words)
+	b.add_child(row)
+	return b
+
+
+func _arm_button(id: String, high := 68) -> Button:
 	var a: Dictionary = WarPrizes.ARMS[id]
 	var on := WarPrizes.carried(a.slot) == id
 	var b := UiKit.button("", func():
@@ -277,13 +337,13 @@ func _arm_button(id: String) -> Button:
 		Audio.sfx("block" if a.slot == "shield" else "swing", 0.05, -10.0)
 		_arms(), 0)
 	b.name = "Arm_" + id
-	b.custom_minimum_size.y = 68
+	b.custom_minimum_size.y = high
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 10
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_picture(id, 60))
+	row.add_child(_picture(id, high - 8))
 	var words := VBoxContainer.new()
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_theme_constant_override("separation", -5)
