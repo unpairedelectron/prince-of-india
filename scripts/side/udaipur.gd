@@ -529,13 +529,13 @@ func _people() -> void:
 
 func _fights() -> void:
 	# the ghat
-	for p in [[60.0, "minion"], [61.6, "minion"], [63.0, "soldier"], [64.2, "minion"], [70.6, "minion"], [74.0, "minion"], [75.4, "soldier"], [77.0, "minion"],
+	for p in [[60.0, "minion"], [61.6, "minion"], [63.0, "soldier"], [64.2, "minion"], [70.6, "minion"], [74.0, "minion"], [75.4, "spear"], [77.0, "minion"],
 			[78.8, "archer"], [80.4, "minion"], [82.0, "brute"], [83.6, "minion"], [85.0, "soldier"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	# the roofs
-	for p in [[104.0, "minion"], [106.0, "minion"], [108.0, "soldier"], [117.0, "minion"], [119.6, "soldier"], [121.4, "archer"], [129.4, "minion"],
+	for p in [[104.0, "minion"], [106.0, "minion"], [108.0, "spear"], [117.0, "minion"], [119.6, "soldier"], [121.4, "archer"], [129.4, "minion"],
 			[138.8, "minion"], [140.6, "minion"], [142.4, "soldier"], [144.0, "minion"],
-			[160.4, "minion"], [162.6, "soldier"], [164.4, "minion"], [168.0, "archer"], [177.0, "minion"], [179.6, "brute"], [181.4, "minion"], [190.2, "archer"], [188.4, "soldier"]]:
+			[160.4, "minion"], [162.6, "spear"], [164.4, "minion"], [168.0, "archer"], [177.0, "minion"], [179.6, "brute"], [181.4, "minion"], [190.2, "archer"], [188.4, "soldier"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	trigger(50.0, func():
 		band.narrow = Vector2(INF, INF)
@@ -1120,7 +1120,7 @@ func _enter_court() -> void:
 	checkpoints.append(cp_pos)
 	hud.caption("THE PALACE COURT", "Hold them until the gate gives.", 1.4)
 	hud.objective("Hold the court.")
-	for p in [[214.0, "minion"], [216.0, "minion"], [218.0, "soldier"], [221.0, "minion"], [224.0, "soldier"]]:
+	for p in [[214.0, "minion"], [216.0, "minion"], [218.0, "soldier"], [221.0, "minion"], [224.0, "spear"]]:
 		foe_later(p[1], p[0], LOW)
 	await _until(5.0)
 	var t := 0.0

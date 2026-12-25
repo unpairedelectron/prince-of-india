@@ -978,7 +978,7 @@ func _palisade_bows(delta: float) -> void:
 	var best: Foe3D = null
 	for f: Foe3D in _foes():
 		var d := absf(f.global_position.x - hx)
-		if f.archetype in ["minion", "soldier", "archer"] and (d > 3.0 or not is_nan(f.errand)) and (best == null or not is_nan(f.errand)):
+		if f.archetype in ["minion", "soldier", "spear", "archer"] and (d > 3.0 or not is_nan(f.errand)) and (best == null or not is_nan(f.errand)):
 			best = f
 	if best == null:
 		return
@@ -1012,9 +1012,9 @@ func _the_camp() -> void:
 		kit.put("rack", Vector3(636.0 + s * 8.6, ground_y(road, 636.0, -5.6), -5.6), 0.6)
 		kit.put("tent", Vector3(636.0 + s * 12.0, ground_y(road, 636.0 + s * 12.0, -9.6), -9.6), 0.1 * s)
 	for p in [[531.0, "minion"], [534.0, "minion"], [537.0, "minion"], [540.0, "soldier"], [544.0, "minion"],
-			[555.0, "minion"], [557.0, "minion"], [559.0, "soldier"], [561.0, "minion"], [563.0, "minion"], [568.0, "archer"],
+			[555.0, "minion"], [557.0, "minion"], [559.0, "spear"], [561.0, "minion"], [563.0, "minion"], [568.0, "archer"],
 			[577.0, "minion"], [579.0, "minion"], [581.0, "soldier"], [583.0, "minion"], [586.0, "brute"], [590.0, "minion"],
-			[598.0, "minion"], [600.0, "minion"], [602.0, "soldier"], [604.0, "minion"], [606.0, "archer"], [608.0, "minion"]]:
+			[598.0, "minion"], [600.0, "minion"], [602.0, "spear"], [604.0, "minion"], [606.0, "archer"], [608.0, "minion"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	checkpoint(512.0, y(512.0))
 	checkpoint(549.0, y(549.0))

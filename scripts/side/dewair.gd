@@ -426,8 +426,8 @@ func _answer() -> void:
 
 func _road() -> void:
 	for p in [[21.0, "minion"], [23.0, "minion"], [25.0, "minion"], [38.0, "minion"], [40.0, "soldier"], [42.0, "minion"],
-			[53.0, "minion"], [55.0, "minion"], [57.0, "soldier"], [59.0, "minion"], [64.0, "archer"], [90.0, "minion"], [92.0, "minion"],
-			[124.0, "minion"], [126.0, "soldier"], [128.0, "minion"], [130.0, "minion"], [140.0, "archer"], [142.0, "minion"],
+			[53.0, "minion"], [55.0, "minion"], [57.0, "spear"], [59.0, "minion"], [64.0, "archer"], [90.0, "minion"], [92.0, "minion"],
+			[124.0, "minion"], [126.0, "spear"], [128.0, "minion"], [130.0, "minion"], [140.0, "archer"], [142.0, "minion"],
 			[153.0, "minion"], [155.0, "soldier"], [157.0, "minion"], [159.0, "minion"], [162.0, "minion"], [164.0, "minion"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	trigger(8.0, func(): hud.objective("Down to the pass. The pickets must not raise the alarm."))
@@ -518,7 +518,7 @@ func _beacon_lit() -> void:
 # ------------------------------------------------------------------ act 2: the gate
 
 func _gate() -> void:
-	for p in [[189.0, "minion"], [191.0, "minion"], [193.0, "minion"], [204.0, "minion"], [206.0, "soldier"], [208.0, "minion"], [210.0, "minion"],
+	for p in [[189.0, "minion"], [191.0, "minion"], [193.0, "minion"], [204.0, "minion"], [206.0, "spear"], [208.0, "minion"], [210.0, "minion"],
 			[219.0, "minion"], [221.0, "soldier"], [223.0, "minion"], [225.0, "minion"]]:
 		foe_later(p[1], p[0], 0.0)
 	trigger(150.0, func(): ram = Ram.build(self, Vector2(RAM_X, -4.4)))
@@ -712,7 +712,7 @@ func _walk_in() -> void:
 # ------------------------------------------------------------------ act 3: the courtyard
 
 func _court() -> void:
-	for p in [[317.0, "minion"], [319.0, "minion"], [321.0, "soldier"], [323.0, "minion"], [325.0, "minion"], [332.0, "minion"], [334.0, "archer"],
+	for p in [[317.0, "minion"], [319.0, "minion"], [321.0, "spear"], [323.0, "minion"], [325.0, "minion"], [332.0, "minion"], [334.0, "archer"],
 			[336.0, "soldier"], [337.5, "minion"], [339.0, "minion"], [345.0, "brute"], [347.0, "minion"], [349.0, "minion"], [351.0, "minion"]]:
 		foe_later(p[1], p[0], 0.0)
 	trigger(338.0, func(): hud.objective("A brute: he cannot be blocked. DODGE his blows, then strike."))

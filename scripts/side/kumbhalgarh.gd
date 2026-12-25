@@ -542,15 +542,15 @@ func _fights() -> void:
 		foe_later(p[1], p[0], y(p[0]))
 	# the wall
 	for p in [[131.0, "minion"], [133.0, "minion"], [147.0, "minion"], [149.0, "soldier"], [151.0, "minion"], [153.0, "minion"], [164.0, "archer"],
-			[181.0, "minion"], [183.0, "soldier"], [185.0, "minion"], [203.0, "minion"], [205.0, "minion"], [207.0, "soldier"], [209.0, "minion"],
-			[229.0, "minion"], [231.0, "minion"], [234.0, "brute"], [237.0, "minion"], [246.0, "archer"], [251.0, "minion"], [253.0, "soldier"], [255.0, "minion"]]:
+			[181.0, "minion"], [183.0, "soldier"], [185.0, "minion"], [203.0, "minion"], [205.0, "minion"], [207.0, "spear"], [209.0, "minion"],
+			[229.0, "minion"], [231.0, "minion"], [234.0, "brute"], [237.0, "minion"], [246.0, "archer"], [251.0, "minion"], [253.0, "spear"], [255.0, "minion"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	# the yard
-	for p in [[341.0, "minion"], [343.0, "minion"], [346.0, "soldier"], [349.0, "minion"], [351.0, "minion"], [357.0, "soldier"], [359.0, "minion"], [364.0, "archer"]]:
+	for p in [[341.0, "minion"], [343.0, "minion"], [346.0, "soldier"], [349.0, "minion"], [351.0, "minion"], [357.0, "spear"], [359.0, "minion"], [364.0, "archer"]]:
 		foe_later(p[1], p[0], YARD_Y)
 	# up the road, and at the guns
-	for p in [[392.0, "minion"], [394.0, "soldier"], [396.0, "minion"], [406.0, "minion"], [408.0, "minion"], [418.0, "minion"], [420.0, "soldier"], [422.0, "minion"],
-			[431.0, "minion"], [433.0, "minion"], [440.0, "soldier"], [442.0, "minion"], [450.0, "minion"], [452.0, "minion"], [454.0, "brute"], [456.0, "minion"], [458.0, "soldier"]]:
+	for p in [[392.0, "minion"], [394.0, "soldier"], [396.0, "minion"], [406.0, "minion"], [408.0, "minion"], [418.0, "minion"], [420.0, "spear"], [422.0, "minion"],
+			[431.0, "minion"], [433.0, "minion"], [440.0, "spear"], [442.0, "minion"], [450.0, "minion"], [452.0, "minion"], [454.0, "brute"], [456.0, "minion"], [458.0, "soldier"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	trigger(2.0, func(): hud.objective("Along the foot of the wall. Two men are on watch: reach them while they look away."))
 	trigger(29.0, func(): hud.objective("Clear the ground below the low stretch of the wall."))

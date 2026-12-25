@@ -19,6 +19,8 @@ signal defeated(foe: Foe3D)
 
 signal posture_changed(value: float)
 signal guard_broken
+## A spearman has come close for the first time.
+signal levels_spear
 ## The captain has seen the same string before and turns it aside.
 signal read_him
 ## A man with something better to do than fight has done it.
@@ -37,6 +39,7 @@ const CUTS := {
 	"slash": [0.16, 0.24, 0.72, 1.0, false],
 	"backcut": [0.13, 0.22, 0.72, 0.9, false],
 	"cleave": [0.34, 0.43, 1.0, 1.5, true],
+	"thrust": [0.0, 0.13, 0.42, 1.0, false],      ## with the spear
 }
 const POSTURE_MAX := 100.0
 
@@ -46,7 +49,7 @@ const BESIDE := 0.75
 ## Two swordsmen never stand closer than this: a blade needs room to land.
 const SPACE := 1.45
 ## Light cuts caught on the shield before one gets through.
-const GUARDS := {"minion": 1, "soldier": 2, "captain": 3}
+const GUARDS := {"minion": 1, "soldier": 2, "spear": 1, "captain": 3}
 
 var archetype := "soldier"
 var model_path := "res://assets/3d/characters/soldier.glb"
@@ -92,6 +95,8 @@ var _aim_line: MeshInstance3D
 var _aim_dir := Vector3.FORWARD
 var _prop: Node3D
 var _hold: BowHold                ## an archer's hands on his bow
+var lance: SpearHold              ## a spearman's on his spear, until it is cut through
+var _levelled := false
 var shots := 0
 var strings: Array = []      ## captain: his own strings, [first half, second half]; "~" = holds the blade back
 var hold_off := 0.0          ## stands away from the hero for this long, shield up
@@ -123,6 +128,7 @@ func _ready() -> void:
 		"soldier": hp = 55.0; damage = 12.0
 		"brute": hp = 170.0; damage = 20.0; speed = 1.8; telegraph = 1.0; reach = 2.0
 		"captain": hp = 380.0; damage = 15.0; speed = 2.8; telegraph = 0.55; reach = 1.9
+		"spear": hp = 44.0; damage = 11.0; speed = 2.7; telegraph = 0.8; reach = 2.6
 		"archer": hp = 40.0; damage = 10.0; speed = 2.4; telegraph = 0.9; ranged = true; _band = Vector2(6.0, 13.0)
 		"musket": hp = 50.0; damage = 24.0; speed = 2.0; telegraph = 1.3; ranged = true; _band = Vector2(8.0, 16.0)
 	telegraph *= float(Game.difficulty().windup)
@@ -144,6 +150,12 @@ func _ready() -> void:
 	_swordsman = _anim.has_animation("cleave")
 	if ranged:
 		_arm_ranged()
+	if archetype == "spear":
+		lance = SpearHold.give(_model)
+		if lance:
+			var side_arm := Combat3D.blade_of(_model)
+			if not side_arm.is_empty():
+				(side_arm.mesh as MeshInstance3D).visible = false
 	for a in ["idle", "walk", "run", "guard", "jog", "sprint"]:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
@@ -426,6 +438,8 @@ func _physics_process(delta: float) -> void:
 				state = S.IDLE
 			elif ranged:
 				_ranged_chase(to, dist, delta)
+			elif lance:
+				_spear_chase(to, dist, delta)
 			elif hold_off > 0.0:
 				_face(to, delta)
 				if dist < 5.0 and not test_move(global_transform, Vector3(-signf(to.x) * 0.4, 0, 0)):
@@ -461,7 +475,7 @@ func _physics_process(delta: float) -> void:
 			if not locked:
 				_face(to, delta)
 			var pulse := 0.6 + 0.4 * sin(_t * 30.0)
-			if _swordsman and not (ranged and not has_meta("melee")) and _anim.current_animation_position >= CUTS[_cut][0]:
+			if _swordsman and lance == null and not (ranged and not has_meta("melee")) and _anim.current_animation_position >= CUTS[_cut][0]:
 				_anim.pause()                      # the blade hangs in the air
 			if not _glinted and _t > _tele - 0.26:
 				_glinted = true
@@ -489,7 +503,10 @@ func _physics_process(delta: float) -> void:
 			elif _t >= _tele:
 				_go(S.ATTACK)
 				_taken = 0
-				if _swordsman:
+				if lance:
+					lance.thrust()
+					_play("guard")
+				elif _swordsman:
 					_act(_cut, 0.0, 1.0, CUTS[_cut][0])
 				else:
 					_act("attack1", 0.05, 1.3, 0.25)
@@ -519,6 +536,9 @@ func _physics_process(delta: float) -> void:
 					Audio.sfx("heavy", 0.05, -3.0)
 					Combat3D.rumble(5.0)
 			if state == S.ATTACK and _t > (c[2] - c[0] if _swordsman else 0.55):
+				if lance:
+					lance.guard()
+					set_meta("reload", 0.85)           # the shaft is long: it takes him a while to be behind it again
 				if not _chain.is_empty() and dist < reach + 1.6 and hero.state != Hero3D.S.DEAD:
 					_wind_up(_chain.pop_front(), true)
 				else:
@@ -569,7 +589,7 @@ func _physics_process(delta: float) -> void:
 	if archetype == "captain" and state not in [S.STAGGER, S.DEAD] and posture > 0.0:
 		posture = maxf(0.0, posture - 3.0 * delta)
 		posture_changed.emit(posture)
-	if _swordsman and not ranged:
+	if _swordsman and not ranged and lance == null:
 		_show_trail()
 	if state not in [S.STAGGER, S.DEAD] and ((global_position.x < ground.x and velocity.x < 0.0) or (global_position.x > ground.y and velocity.x > 0.0)):
 		velocity.x = 0.0
@@ -650,7 +670,10 @@ func _wind_up(cut: String, quick := false) -> void:
 	_glinted = false
 	_tele = telegraph * (0.55 if quick else 1.0) * (1.25 if CUTS[cut][4] else 1.0) * (1.75 if held else 1.0)
 	_go(S.TELEGRAPH)
-	if _swordsman:
+	if lance:
+		_play("guard")
+		lance.draw_back(_tele * 0.7)
+	elif _swordsman:
 		_act(cut, 0.12 if quick else 0.18, CUTS[cut][0] / (_tele * 0.7))
 	else:
 		_act("attack1", 0.1, 0.35)
@@ -698,6 +721,8 @@ func _choose_attack() -> void:
 			_chain = (table[_pattern % table.size()] as Array).duplicate()
 			_pattern += 1
 			_wind_up(_chain.pop_front())
+		"spear":
+			_wind_up("thrust")
 		_:
 			if archetype == "soldier" and randf() < 0.35:
 				_chain = ["backcut"]
@@ -712,6 +737,8 @@ func _act(a: String, blend := 0.08, speed := 1.0, from := 0.0) -> void:
 
 
 func _tip() -> Vector3:
+	if lance:
+		return lance.tip()
 	if _blade.is_empty():
 		return global_position + Vector3(0, 2.0, 0)
 	return Combat3D.blade_world(_blade)[1]
@@ -791,7 +818,7 @@ func add_posture(v: float) -> bool:
 
 ## His blade is falling, or about to: a cut of ours will meet it.
 func is_cutting() -> bool:
-	if ranged or archetype == "brute" or _unblockable():
+	if ranged or lance or archetype == "brute" or _unblockable():
 		return false
 	return (state == S.TELEGRAPH and _t > _tele - 0.1) or (state == S.ATTACK and not _hit_done)
 
@@ -894,7 +921,54 @@ func _drop_prop(d: Vector3) -> void:
 	get_tree().create_timer(6.0, false).timeout.connect(_prop.queue_free)
 
 
+## He keeps the point between them: comes no nearer than it reaches, and gives
+## ground to a man who gets past it.
+func _spear_chase(to: Vector3, dist: float, delta: float) -> void:
+	_face(to, delta)
+	if not _levelled and dist < 5.5:
+		_levelled = true
+		levels_spear.emit()
+	if hold_off > 0.0 or dist < 1.95:
+		velocity.x = -signf(to.x) * 1.7
+		if test_move(global_transform, Vector3(-signf(to.x) * 0.3, 0, 0)):
+			velocity.x = 0.0
+		_play("walk" if absf(velocity.x) > 0.5 else "guard")
+		_cool = maxf(_cool, 0.15)
+	elif dist > reach - 0.1:
+		var sp := speed if dist > 3.6 else speed * 0.55
+		velocity.x = signf(to.x) * sp
+		_play("jog" if sp > 2.5 else "walk", clampf(sp / (3.2 if sp > 2.5 else 1.5), 0.6, 1.3))
+	else:
+		_brake(delta)
+		_play("guard")
+		if _cool <= 0.0 and _may_attack():
+			_choose_attack()
+
+
+## The shaft is cut through. He throws it down and draws his sword.
+func snap_spear(dir: Vector3) -> void:
+	if lance == null:
+		return
+	var at := lance.spear.global_position
+	Combat3D.splinters(at, dir)
+	Audio.sfx("branch", 0.06, 1.0)
+	lance.let_go(get_parent(), global_position.y, dir, true)
+	lance = null
+	_draw_sword()
+
+
+func _draw_sword() -> void:
+	archetype = "soldier"
+	reach = 1.7
+	telegraph = 0.65 * float(Game.difficulty().windup)
+	var b := Combat3D.blade_of(_model)
+	if not b.is_empty():
+		(b.mesh as MeshInstance3D).visible = true
+
+
 func on_parried() -> void:
+	if lance:
+		snap_spear((global_position - hero.global_position).normalized() if hero else Vector3.UP)
 	_chain = []
 	_seen = 0
 	if hero:
@@ -953,6 +1027,10 @@ func take_hit(info: Dictionary) -> String:
 		_answer = 0.3
 		_act("block", 0.03, 1.0, 0.04)
 		return "guarded"
+	if lance and by_blade and heavy:
+		snap_spear(info.get("dir", Vector3.ZERO))
+	elif lance and by_blade and state in [S.TELEGRAPH, S.ATTACK]:
+		return "guarded"                   # the shaft is in the way, and the point is still coming
 	if by_blade and not heavy and ready and (boss or _pressure < _guards()):
 		_pressure += 1
 		_pressure_t = 2.2
@@ -1049,7 +1127,7 @@ func _die(info: Dictionary) -> void:
 	var d: Vector3 = info.get("dir", Vector3.ZERO)
 	velocity.x = d.x * 3.0
 	velocity.z = d.z * 3.0
-	if info.get("heavy", false) and archetype in ["minion", "archer", "musket", "soldier"]:
+	if info.get("heavy", false) and archetype in ["minion", "archer", "musket", "soldier", "spear"]:
 		# a heavy blow throws a light body off its feet
 		var k := 6.5 if archetype == "minion" else 4.5
 		velocity.x = d.x * k
@@ -1059,6 +1137,9 @@ func _die(info: Dictionary) -> void:
 			_act("death", 0.05, 1.5)
 	if _prop:
 		_drop_prop(d)
+	if lance:
+		lance.let_go(get_parent(), global_position.y, d)
+		lance = null
 	Audio.sfx("fall", 0.05, -2.0)
 	defeated.emit(self)
 	if quiet:                      # 2.5D chapters: no coins, no counters

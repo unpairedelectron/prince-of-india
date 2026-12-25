@@ -24,6 +24,7 @@ var subtitle := ""
 var hero_id := "pratap"
 var sun: DirectionalLight3D
 var env: Environment
+var _spear_told := false
 var fell := 0                    ## how often the hero was struck down
 var whole := true                ## played from its beginning, not from a test shortcut
 
@@ -352,7 +353,7 @@ func banner(p: Vector3, color: Color, h := 4.5, emblem := Color(1, 0.85, 0.4)) -
 
 # ------------------------------------------------------------------ actors
 
-const CAST := {"minion": "paidal", "archer": "paidal", "musket": "paidal", "soldier": "sipahi", "brute": "sipahi", "captain": "bahlol"}
+const CAST := {"spear": "paidal", "minion": "paidal", "archer": "paidal", "musket": "paidal", "soldier": "sipahi", "brute": "sipahi", "captain": "bahlol"}
 
 
 var captain_model := "bahlol"
@@ -375,6 +376,11 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 		f.max_hp = 42.0
 	if arch == "captain":
 		f.reach = 2.1
+	if arch == "spear" and not _spear_told:
+		f.levels_spear.connect(func():
+			if not _spear_told and f.alive():
+				_spear_told = true
+				hud.toast("A spear outreaches the sword.  HOLD ATTACK: cut the shaft.", 3.2))
 	PaintedLook.apply(f._model)
 	for mi in f._model.find_children("*_rideskirt*", "MeshInstance3D", true, false):
 		(mi as Node3D).visible = false
