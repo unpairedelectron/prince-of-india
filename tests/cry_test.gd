@@ -99,5 +99,29 @@ func _ready() -> void:
 	await frames(14)
 	h.global_position.x = one.global_position.x - 1.4
 	check("a man who wavers can be finished with one blow", one.can_be_finished())
+
+	# what decides a duel is seen from close by
+	await clear()
+	var lord := foe("captain", 1.7)
+	await frames(3)
+	lv.hud.show_boss(lord)
+	var broke := h.guards_broken
+	lord.add_posture(60.0)
+	await frames(2)
+	check("his guard is shown wearing down (%.0f)" % lv.hud._guard.value, lv.hud._guard.value > 50.0 and h.guards_broken == broke)
+	lord.add_posture(200.0)
+	await frames(12)
+	check("when it breaks the camera goes in and the hero is credited", h.guards_broken == broke + 1 and lv.cam._close > 0.2)
+	for i in 200:
+		await get_tree().process_frame
+	check("and comes out again", lv.cam._close == 0.0 and Engine.time_scale == 1.0)
+	lord.take_hit({"damage": 9999.0, "source": h, "dir": Vector3.RIGHT})
+	for i in 40:
+		await get_tree().process_frame
+	check("the last blow: close, and nothing over the picture (%.2f)" % lv.hud._vitals.modulate.a, lv.cam._close > 0.9 and lv.hud._vitals.modulate.a < 0.1)
+	var wait_until := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < wait_until and lv.hud._vitals.modulate.a < 1.0:
+		await get_tree().process_frame
+	check("then everything is back (%.2f)" % lv.hud._vitals.modulate.a, lv.hud._vitals.modulate.a > 0.99 and lv.hud._pads.modulate.a > 0.99 if lv.hud._pads else lv.hud._vitals.modulate.a > 0.99)
 	print("RESULT %d/%d passed" % [passed, total])
 	get_tree().quit()

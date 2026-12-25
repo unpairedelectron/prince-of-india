@@ -18,6 +18,7 @@ extends CharacterBody3D
 signal defeated(foe: Foe3D)
 
 signal posture_changed(value: float)
+signal guard_broken
 ## The captain has seen the same string before and turns it aside.
 signal read_him
 ## A man with something better to do than fight has done it.
@@ -776,6 +777,7 @@ func add_posture(v: float) -> bool:
 	broken = true
 	if hero:
 		hero.guards_broken += 1
+	guard_broken.emit()
 	_chain = []
 	_stagger = 2.6
 	_go(S.STAGGER)

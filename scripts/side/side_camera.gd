@@ -15,6 +15,10 @@ var focus: Node3D                    ## the opponent: the camera frames both men
 var _kick := 0.0
 var _extra := 0.0
 var bounds := Vector2(-INF, INF)     ## camera x limits for the level
+var _close := 0.0                    ## 0..1: how far it has gone in for a close look
+var _hold := 0.0
+var _close_x := 0.0
+var _close_d := 5.0
 
 
 func _ready() -> void:
@@ -24,6 +28,13 @@ func _ready() -> void:
 	add_to_group("shake_camera")
 	if target:
 		_x = target.global_position.x
+
+
+## Goes in close to `x` on the lane for some (real) seconds, then back out.
+func close_in(x: float, seconds: float, d := 5.0) -> void:
+	_close_x = x
+	_close_d = d
+	_hold = seconds
 
 
 func shake(amount: float) -> void:
@@ -57,5 +68,14 @@ func _process(delta: float) -> void:
 	if _shake > 0.0:
 		pos += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.02
 		_shake = maxf(0.0, _shake - 40.0 * delta)
+	var aim := Vector3(_x, target.global_position.y + look_up, target.global_position.z)
+	var real := minf(delta / maxf(Engine.time_scale, 0.05), 0.05)          # it does not slow down with the fight
+	_hold -= real
+	_close = move_toward(_close, 1.0 if _hold > 0.0 else 0.0, real / (0.26 if _hold > 0.0 else 1.1))
+	if _close > 0.0:
+		var k := smoothstep(0.0, 1.0, _close)
+		var foot := target.global_position.y
+		pos = pos.lerp(Vector3(_close_x, foot + 1.45, target.global_position.z + _close_d), k)
+		aim = aim.lerp(Vector3(_close_x, foot + 0.98, target.global_position.z), k)
 	global_position = pos
-	look_at(Vector3(_x, target.global_position.y + look_up, target.global_position.z), Vector3.UP)
+	look_at(aim, Vector3.UP)

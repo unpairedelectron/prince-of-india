@@ -319,7 +319,23 @@ func prompt(t: String) -> void:
 	_prompt.text = t
 
 
+## Nothing over the picture for some (real) seconds.
+func clear_view(seconds: float) -> void:
+	var tw := create_tween().set_ignore_time_scale(true)
+	var over: Array = [_vitals, _boss_box, _pause_btn] + ([_pads] if _pads else [])
+	tw.set_parallel(true)
+	for c in over:
+		tw.tween_property(c, "modulate:a", 0.0, 0.15)
+	tw.chain().tween_interval(seconds)
+	for c in over:
+		tw.chain().tween_property(c, "modulate:a", 1.0, 0.4) if c == over[0] else tw.tween_property(c, "modulate:a", 1.0, 0.4)
+
+
+signal boss_shown(f: Foe3D)
+
+
 func show_boss(f: Foe3D) -> void:
+	boss_shown.emit(f)
 	_boss = f
 	_boss_label.text = f.display_name
 	_boss_bar.max_value = f.max_hp

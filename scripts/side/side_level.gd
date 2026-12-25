@@ -32,6 +32,7 @@ func _ready() -> void:
 	Hero3D.lane = 0.0
 	Engine.time_scale = 1.0
 	hud = SideHud.new()
+	hud.boss_shown.connect(_watch_duel)
 	add_child(hud)
 	build()
 	if env == null:
@@ -585,6 +586,22 @@ func _step_to(x: float) -> void:
 		hero._play("walk", 0.2, 1.3)
 		await get_tree().physics_frame
 	hero.rotation.y = -PI * 0.5 * side
+
+
+## What decides a duel is seen from close by: the guard that breaks, the last blow.
+func _watch_duel(f: Foe3D) -> void:
+	if f.has_meta("filmed"):
+		return
+	f.set_meta("filmed", true)
+	f.guard_broken.connect(func():
+		if hero.state == Hero3D.S.DEAD:
+			return
+		slowmo(0.4, 0.4)
+		cam.close_in((hero.global_position.x + f.global_position.x) * 0.5, 0.6, 5.4)
+		hud.toast("His guard is broken!", 1.5))
+	f.defeated.connect(func(_f):
+		cam.close_in(lerpf(hero.global_position.x, f.global_position.x, 0.55), 1.75, 4.0)
+		hud.clear_view(1.9))
 
 
 func slowmo(scale: float, real_seconds: float) -> void:
