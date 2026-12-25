@@ -56,7 +56,7 @@ and is a soldier like the others. The first one in a chapter is explained in one
 ## Their standard (0.11.0)
 Now and then one of them carries a tall green standard on his back (Hills, Dewair twice, Kumbhalgarh, Udaipur, Chavand, the ring).
 While it flies the men within nine metres guard one cut more. When he falls it comes down with him, those near waver, Pratap's
-courage rises and his men press on. `war_standard.gd`. Label: GAMEPLAY - FICTIONAL; the cloth is no record of a historical flag.
+courage rises and his men press on. `war_standard.gd`. Label: GAMEPLAY - FICTIONAL; the tall standard on his back is invented; what the cloth itself rests on is in `HISTORICAL_REFERENCES.md`, "The two standards".
 
 ## Dewair, act 4: the ride (0.12.0)
 GAMEPLAY - FICTIONAL. While the garrison lays down its swords, three men ride for the next post. Pratap takes the bay he still

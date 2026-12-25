@@ -28,6 +28,9 @@ The table directly below describes the ORIGINAL 2D game: placeholder art and aud
 | UI theme, touch icons | ui_kit.gd, touch_button.gd | Placeholder | Original | Designed UI kit |
 | App icon, themed icon, wide store picture | assets/ui/store/ | Final (0.15.1) | Made with Kling AI on the owner's paid plan; themed icon original | See documentation/store/realistic_art.md |
 | Haldighati: ground, rock, hills, sky, plants, crags; Chetak's coat; Pratap's breastplate | assets/env/photo/, tools/character_pipeline/src/cuirass.png | Trial (0.16.0) | Made with Kling AI on the owner's paid plan, cut and packed by tools/environment_pipeline/make_photo.py | See documentation/store/realistic_art.md |
+| Chapters 2 to 6: forest, ridges, walls, plaster, paving, city of Udaipur, falls, skies | assets/env/photo2/ | In the game (0.17.0) | Made with Kling AI on the owner's paid plan, cut and packed by tools/environment_pipeline/make_photo2.py | See documentation/store/realistic_art.md |
+| Standards of Mewar and of the Mughal army | assets/env/photo/flags.webp, flag_thread.webp | In the game (0.17.0) | Original, drawn by tools/environment_pipeline/make_flags.py | See HISTORICAL_REFERENCES.md, "The two standards" |
+| Menu and chapter pictures | assets/ui/posters/ | Retaken for 0.17.0 | Taken from the game itself, tools/ui/make_posters.py | - |
 | Remaining synthesised effects: cannon, collect, dummy, gate, musket, splash, stone, supply, tired, yield | assets/audio/sfx/*.wav | Placeholder (synthesised) | Original | Recorded/licensed foley |
 | All other effects, river and wind | assets/audio/sfx/*.ogg, assets/audio/music/{river,pass_air}.ogg | Edited recordings | See AUDIO_CREDITS.md | Listening pass by a person |
 | Typefaces Rozha One, Mukta 600 | assets/ui/fonts/ | Final | SIL OFL 1.1 (licence files alongside) | - |

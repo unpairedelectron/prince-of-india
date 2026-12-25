@@ -45,3 +45,18 @@ Asked for each time: "ultra realistic photograph", Aravalli hills of Rajasthan, 
 | hide | short coat of a dappled blue-grey horse, straight on, flat light |
 
 The sun on the breastplate and the blue-grey dapples follow the later Mewar tradition and are our choice, not a record.
+
+## Real-looking land in the other chapters (0.17.0)
+Sixteen pictures, the same model and price (32 credits in all). `tools/environment_pipeline/make_photo2.py RAW OUT` packs them into `assets/env/photo2/`.
+
+| Picture | Prompt in short |
+|---|---|
+| trees, plants, rocks | cut-out sheets on pure blue, seen from the side: monsoon trees with mango, bamboo and creepers; ferns, reeds, bushes; mossy rocks |
+| hillsg, wood | forested Aravalli range under pure blue; the edge of a dense monsoon forest |
+| falls | wall of wet dark rock with one waterfall (the water moves in the game) |
+| earth, turf, wall, paving, plaster | seamless surfaces in flat light: damp forest path; wild grass; dressed sandstone in level courses; worn slabs; old polished lime plaster |
+| sky_rain, sky_dawn, sky_night | monsoon cloud; early morning; moonlit night |
+| city, kumbh | a white lake-side town as Udaipur might have looked; a forested ridge with a long wall and round bastions |
+
+The town and the fort ridge are pictures of a kind of place, not records of Udaipur or Kumbhalgarh in the 1580s. The flags are not made with Kling;
+they are drawn by `tools/environment_pipeline/make_flags.py`.

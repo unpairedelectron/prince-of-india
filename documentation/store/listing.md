@@ -36,7 +36,7 @@ or a people.
 
 FAIR
 Free. No ads, nothing to buy, no account. The first chapter plays at once; the other five are
-downloaded once inside the game (about 35 MB) and then need no connection.
+downloaded once inside the game (about 37 MB) and then need no connection.
 
 **Category:** Action. **Tags:** Action, Fighting, Single player, Offline, Stylised.
 **Contact email:** (YOU: a support address)

@@ -154,7 +154,22 @@ https://en.wikipedia.org/wiki/Battle_of_Dewair_(1606) , https://en.wikipedia.org
 - Mission 2: all soldiers (imperial and allied), the chokepoint "waves", the rear guard and the arrow-volley pattern are invented gameplay.
 - Mission 3: the route, obstacles and their order are invented; only the stream crossing echoes the tradition.
 - Haldighati chapter: the swordsmen and Bhil archers who climb with Pratap, their clothes and colours, and their fights are invented. So are Bahlol Khan's men laying down their swords and joining him.
-- Saffron pennants are generic decoration, not reconstructions of a specific historical flag.
+- The plain saffron pennant on the temple at Chavand is generic decoration.
+
+## The two standards (0.17.0)
+No flag of either army at Haldighati is known to survive. What each cloth rests on:
+
+| Part | How sure | From |
+|---|---|---|
+| Mewar: a golden sun on a crimson field | **Written source, but later**: James Tod, early 19th century, gives this as the banner of Mewar. Not a witness of 1576 | Tod, *Annals and Antiquities of Rajasthan*: https://www.gutenberg.org/files/57374/ |
+| Mewar: the sun has a face with a moustache | **Later tradition**: the known emblem of the house | - |
+| Mewar: number of rays, gold hem, proportions | **Our drawing** | - |
+| Mughal: a shining sun on a long triangular flag | **Modern study of Akbar's emblems** | Robin Thomas, *Illuminating an Empire*, MA thesis, METU: https://open.metu.edu.tr/bitstream/handle/11511/92153/RobinThomas_MAThesis.pdf |
+| Mughal: green cloth | **Not attested for Akbar's time.** Taken from later Mughal paintings, so that the two sides are told apart at a glance | - |
+| Mughal: gold hem, proportions | **Our drawing** | - |
+
+The lion with the sun is left out: what we found describes it from Jahangir's reign on. The sun here is an emblem of rule on both sides, not of a faith.
+Both texts were read as search extracts, not as whole books; check the pages (and the Ain-i-Akbari on the royal standards) before release.
 
 ## Still to verify
 - Replace secondary/encyclopedic citations for Haldighati numbers with an academic source (e.g. Satish Chandra, Medieval India).
