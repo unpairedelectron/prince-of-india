@@ -2,7 +2,7 @@
 
 
 ## 0.12.0 (code 22), 25 Dec 2026: a small package, the later chapters by download
-All on Linux, headless or software rendering. **Not run on a phone yet.** The download passed against a local server and, later the same day, against the public GitHub release `extras` (all five parts intact, all chapters open).
+All on Linux, headless or software rendering. **On the owner's Samsung S24 Ultra (owner's report, 25 Dec):** the download finished in about 10 seconds, the game ran well, the music is calm enough, the ride at Dewair is fun. No other phone tried yet. The download passed against a local server and, later the same day, against the public GitHub release `extras` (all five parts intact, all chapters open).
 - APK 73.9 MB (0.11.0: 226.8 MB). Artwork stored as lossy WebP (quality .92, normal maps .95), engine library compressed, 198 files moved to 5 parts (35.2 MB).
 - `extras_test`, run on the exported slim pack: download, waiting chapter opens by itself, all five chapters open, next start needs no network. Missing file, damaged file, connection cut half way, no server: stops with the reason, keeps only checked parts, second try completes. This test found that the menu opened instead of the waiting chapter (fixed).
 - On the slim pack without any download: ring_test open 7, rounds 8, fall 6, jhala 9; elephant_test come 11, shield 9, fall 6; stand_test 19/19; no missing file. `smoke` opens every chapter, so there it stops at the download screen.
