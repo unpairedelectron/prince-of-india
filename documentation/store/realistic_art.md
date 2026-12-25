@@ -1,22 +1,26 @@
 # Realistic store art (Kling AI), 25 Dec 2026
-Made with the owner's free Kling credits (60 of 66). **Drafts:** they carry Kling's marks and reviews of the free plan say it gives no
-commercial rights. Not in the game, not in this public repo. Do not crop or paint the marks out; make clean ones on a paid plan.
-None of it shows gameplay: the store screenshots stay real pictures of the game.
+Made on the owner's paid Kling plan (Standard), downloaded in Kling's own version without marks. Check the plan's page for its commercial
+terms before publishing: that site could not be opened from here. **None of it shows gameplay**; the store screenshots stay real pictures
+of the game, and a store video must be mostly real play.
 
 | Piece | Model | Settings | Credits |
 |---|---|---|---|
-| Hero picture (banner) | kling-image-v4_0, text to image | 16:9, 2k | 4 |
-| Poster | kling-image-v4_0, image to image from the hero picture | 2:3, 2k | 4 |
-| Icon | kling-image-v4_0, image to image from the hero picture | 1:1, 2k | 4 |
-| Video, one shot | kling-video-v4_0_flash, text to video | 16:9, 720p, 8 s, with sound | 48 |
+| Look of the hero (reference) | kling-image-v4_0, text to image | 16:9, 2k | 2 |
+| Wide picture | kling-image-v4_0, image to image, two rounds | 16:9, 2k | 4 |
+| Poster | the same, two rounds | 2:3, 2k | 4 |
+| Icon | the same, one round | 1:1, 2k | 2 |
+| Last frame of the video | the same | 16:9, 2k | 2 |
+| Video, one shot, with sound | kling-video-v4_5_preview, from the reference to the last frame | 16:9, 20 s: 480p draft, then 1080p | 80 + 300 |
 
-kling-video-v4_0 was refused at 8 s with 54 credits left. Titles are added by `tools/ui/title_on_art.py` (`banner` or `poster`, source, result).
+Titles: `tools/ui/title_on_art.py` (`banner` or `poster`). Icons for phone and store: `tools/ui/make_icons_from_art.py`.
 
-**The hero, in every prompt:** Rajput king in his mid thirties, weathered brown skin, thick upswept black moustache, saffron-orange turban with
-a gold plume, worn steel breastplate over chainmail, deep indigo tunic and trousers with gold embroidery, dark red cloak, curved steel sword; pale grey
-Marwari stallion with inward-curving ear tips, red and gold saddle cloth, tasselled bridle. No text, no logo, no blood.
-**Hero picture:** the horse rears, low three-quarter angle, right half of the frame; left third open: dust, soldiers, plain torn banners, yellow cliffs; sunrise behind.
-**Poster:** gallops straight at the camera, sword low, war elephant with red howdah and riders behind, storm sky, top quarter empty for the title.
-**Icon:** close-up of face and turban, blade diagonal beside the face, golden sun disc behind the head, crimson to black.
-**Video:** one unbroken shot: low beside the hooves, up the neck to the rider, round in front of him, the elephant out of the dust, the horse rears before it.
-To mend next time: in the video the trousers are orange, in the pictures indigo; use the hero picture (clean) as a reference.
+**The hero, in every prompt.** No portrait from his lifetime is known; this follows the later Mewar tradition (mail, long spear, great moustache).
+The turban's shape and the sun on the breastplate are our choice for a clear emblem, not a record of what he wore.
+Tall, lean, long face, strong aquiline nose, large eyes, sharp upswept pointed moustache, clean chin, red tilak, gold earrings, pearls; wound saffron
+and gold turban with jewelled sarpech and short dark plume; chain-mail, steel breastplate with the golden sun face, steel arm guards; saffron sash with two
+swords; long indigo battle coat; great steel-tipped spear. Chetak: blue-grey Marwari stallion, dark mane, red and gold trappings. Saffron-red sun
+banner. No text, no logo, no blood.
+
+**Video:** one unbroken shot. Gallop towards the camera, spear swung forward, through a line of foot soldiers, the elephant with the red howdah out
+of the dust, Chetak rears before it, the elephant turns away, the camera comes round to his face.
+An invented scene in the spirit of Haldighati: label it GAMEPLAY - FICTIONAL wherever the game itself shows it.

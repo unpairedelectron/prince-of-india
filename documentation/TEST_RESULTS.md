@@ -1,6 +1,10 @@
 # Test results
 
 
+## 0.15.1 (code 26), 25 Dec 2026: new icon and wide picture
+Only pictures and version changed. Debug package built (74.9 MB), all scripts parse, store 28/28, settings 26/26; the icons inside the
+package were looked at. Themed icons showed the engine's robot; they now show a sun with a spear. Not tried on a phone; other suites not run again.
+
 ## 0.15.0 (code 25), 25 Dec 2026: ready for the store's rules
 All on Linux, headless or software rendering. Not tried on any phone yet. Back, the pause on leaving the game and the automatic picture depend on the phone and are the things to try.
 - Built for Android 16 (API 36), filed as a game, no billing permission; read back from the built package. The store bundle builds unsigned (94.9 MB, two processor types), and signing it by hand with a test key works. Never uploaded to Google Play.

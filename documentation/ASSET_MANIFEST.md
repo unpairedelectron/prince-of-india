@@ -26,7 +26,7 @@ The table directly below describes the ORIGINAL 2D game: placeholder art and aud
 | Set dressing (arcades, torches, stable, racks, signs) | gogunda_decor.gd | Placeholder | Original | Painted props |
 | Objects (lamp checkpoints, ladders, gates, hurdles, leaves) | scripts/objects/*.gd | Placeholder | Original | Painted props |
 | UI theme, touch icons | ui_kit.gd, touch_button.gd | Placeholder | Original | Designed UI kit |
-| App icon | assets/ui/icon.png | Placeholder | Original (script-generated) | Designed icon |
+| App icon, themed icon, wide store picture | assets/ui/store/ | Final (0.15.1) | Made with Kling AI on the owner's paid plan; themed icon original | See documentation/store/realistic_art.md |
 | Remaining synthesised effects: cannon, collect, dummy, gate, musket, splash, stone, supply, tired, yield | assets/audio/sfx/*.wav | Placeholder (synthesised) | Original | Recorded/licensed foley |
 | All other effects, river and wind | assets/audio/sfx/*.ogg, assets/audio/music/{river,pass_air}.ogg | Edited recordings | See AUDIO_CREDITS.md | Listening pass by a person |
 | Typefaces Rozha One, Mukta 600 | assets/ui/fonts/ | Final | SIL OFL 1.1 (licence files alongside) | - |

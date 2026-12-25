@@ -42,4 +42,5 @@ downloaded once inside the game (about 35 MB) and then need no connection.
 **Contact email:** (YOU: a support address)
 
 **Pictures:** icon `assets/ui/store/icon_512.png`, wide picture `assets/ui/store/feature_graphic_1024x500.png`,
-eight phone screenshots `documentation/store/screens/`. All are taken from the game.
+eight phone screenshots `documentation/store/screens/`. The screenshots are taken from the game; icon and wide picture are
+cinematic art made with Kling AI (`documentation/store/realistic_art.md`).
