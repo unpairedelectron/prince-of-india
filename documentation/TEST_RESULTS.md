@@ -1,5 +1,48 @@
 # Test results
 
+## 0.11.0 (25 Dec 2026)
+Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music or the new sounds.
+| Check | Result |
+|---|---|
+| New suites: `stand_test`, `spear_test`, `robes_test`, `duel_again_test`, `suns_test`, `cry_test`, `standard_test` | 19/19, 13/13, 24/24, 27/27, 19/19, 20/20, 11/11 |
+| Haldighati: ring (open 7, rounds 8, fall 6, Jhala Man 9), elephant (come 11, shield 9, brow 15, after 14) | all passed; shield last run before the final fixes |
+| `hills_test` (watch 9, road 13, run 10, duel 7, camp 14) | all passed; camp last run before the standard-bearers |
+| `kumbhalgarh_test` (climb 16, wall 7, gate 7, guns 8, duel 16), `udaipur_test` (lake 12, boats 10, ghat 5, roofs 11, court 5, duel 14) | all passed |
+| `chavand_test` (ride 9, log 4, rope 8, waves 5, camp 4, duel 6) | all passed; torch 7, joust 8, after 8 were last run earlier in 0.11.0 |
+| `dewair_test` / `allies_test` / `map_test` / `music_test` / `combat_test` | 28, 30, 32, 34, 28, none failed |
+| `prizes_test` / `settings_test` / `bow_test` / `meta_test` | 32, 26, 12, 20, none failed; last run earlier in 0.11.0 |
+| `physics3d` / `smoke` | 13/13 (four pictures could not be saved: no screen), clean |
+| `stakes_test`: never jumps, jumps, reins in, on foot | all four pass |
+| `newcomer_test`: walks right and taps ATTACK, nothing else | reaches the end of all six chapters, 5-8 min, 4-7 lost duels |
+| The same, pressing every button at random; and once more, able to fall anywhere | reaches the end of all six, both times |
+| Whole chapters, practised bot, defeats | Haldighati 234 s, 0; hills 218 s, 0; Dewair 225 s, 0; Kumbhalgarh 272 s, 2; Udaipur 269 s, 1; Chavand 314 s, 0 |
+| Whole chapters, clumsy bot, defeats | Haldighati 320 s, 4; Dewair 336 s, 5. Before the standard-bearers: hills 294 s, 3; Kumbhalgarh 390 s, 7; Udaipur 341 s, 4; Chavand 416 s, 5 |
+| Endless ring | practised and clumsy bots: 4-7 rounds, 24-56 men, 99-227 s |
+| Best time a frame, software renderer, only for comparing | Haldighati x 60 166 ms, x 150 138 ms; the crowd in the distance costs nothing that could be measured (163-169 without, 166-176 with) |
+
+Found by testing and fixed:
+- **Dewair could not be finished by anyone who let the alarm be raised**: an extra soldier waited out of sight and the fight at the gate never ended. In every build since 0.5.0.
+- Haldighati: holding the stick forward cut Chetak's run-up short, so he refused the stakes for ever.
+- Kumbhalgarh: the hint at the ladder was overwritten and did not come back. Udaipur: whoever did not find JUMP fell between the boats for ever.
+- The page of captured arms ran off the screen once all six were won (0.10.0).
+- A cut with nobody near rooted Pratap to the spot and cut a jump short.
+- Hints could lie under the buttons or half off the screen while a chapter's title was leaving.
+
+## 0.10.0 (24-25 Dec 2026)
+| Check | Result |
+|---|---|
+| `chavand_test` / `hills_test` / `kumbhalgarh_test` / `udaipur_test` / `dewair_test` | 59, 39, 54, 57, 28, none failed |
+| Elephant (come 11, shield 9, brow 15, after 12, fall 6) | none failed |
+| `music_test` / `bow_test` / `combat_test` / `allies_test` / `meta_test` / `settings_test` / `map_test` / `prizes_test` | 34, 12, 28, 30, 20, 26, 32, 32, none failed |
+| `physics3d` / `smoke` / `stakes_test` | 13/13, clean, passed |
+| Whole chapters, practised bot, defeats | hills 200 s, 0; Kumbhalgarh 285 s, 2; Udaipur 268 s, 1; Chavand 343 s, 0; Haldighati 157 s, 0; Dewair 257 s, 1 |
+| Whole chapters, clumsy bot, defeats | hills 301 s, 5; Kumbhalgarh 381 s, 6; Udaipur 344 s, 3; Haldighati 271 s, 4; Dewair 302 s, 4 |
+| Best time a frame, software renderer | hills 182, 206, 155 ms (were 204, 238, 189); Haldighati 157; Dewair 153; Kumbhalgarh 156, 73; Udaipur 87, 73; Chavand 130, 121 |
+| Package | version code 20, target 35, arm64-v8a, v2 signature verified |
+| Browser, phone-sized window, 41 s | no script errors |
+
+0.9.0 (Chavand, menu with moving pictures, campaign in order) was replaced by 0.10.0 the same night. Its numbers were not kept separately.
+
 ## 0.8.0: Udaipur (24-25 Dec 2026)
 Godot 4.5.2, Linux, no phone, no GPU, no speakers. Bots do not show how it feels, and nobody here has heard the music.
 | Check | Result |

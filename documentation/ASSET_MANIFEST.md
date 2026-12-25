@@ -120,7 +120,8 @@ A MakeHuman beard pack was tried and left out: its page says CC0 but some files 
 | Man Singh's elephant: body, war dress, howdah, skeleton, six movements | `assets/3d/elephant/` | Original, made by our own `tools/character_pipeline/build_elephant.py` and `elephant_tex.py`. Not a likeness of a recorded animal |
 | Trumpet, tread, peacock's call, kettledrums, war cry (drums, conch, men answering) | `assets/audio/sfx/{trumpet,elephant_step,peacock,nagara,war_cry}_*.ogg` | Original, computed by `tools/audio_pipeline/elephant_sfx.py`; no recording used |
 | Jhala Man | `assets/3d/cast/jhala.glb` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0. Not a likeness: no portrait is known to us |
-| Spears | drawn in code: `scripts/side/bhala.gd`, `scripts/3d/spear_hold.gd` | Original |
+| Men fighting in the distance | `assets/env/crowd.webp`, `shaders/crowd.gdshader` | Original: pictures of our own cast, taken by `tools/crowd/crowd_atlas.gd` |
+| Spears, standard | drawn in code: `scripts/side/war_standard.gd`, `scripts/side/bhala.gd`, `scripts/3d/spear_hold.gd` | Original |
 
 ## The hidden camp and the robes (0.11.0)
 | Asset | Files | Source and licence |

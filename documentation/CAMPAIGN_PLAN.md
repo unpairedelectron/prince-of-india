@@ -58,6 +58,10 @@ Now and then one of them carries a tall green standard on his back (Hills, Dewai
 While it flies the men within nine metres guard one cut more. When he falls it comes down with him, those near waver, Pratap's
 courage rises and his men press on. `war_standard.gd`. Label: GAMEPLAY - FICTIONAL; the cloth is no record of a historical flag.
 
+## The battle beyond the lane (0.11.0)
+At Haldighati men fight in pairs all over the middle distance. They are pictures of our own models (`tools/crowd`, `crowd.gd`),
+one drawing call for each stretch of the field. The twelve men who only stood on guard there are gone.
+
 ## Nobody may get stuck (0.11.0)
 `tests/newcomer_test` plays every chapter with a player who only walks and taps ATTACK, and with one who presses every button at
 random. Both must reach the end. The helps they led to: Chetak takes the stakes and the leap at the elephant himself after two
