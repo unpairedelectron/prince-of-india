@@ -85,7 +85,7 @@ func _ready() -> void:
 	for bx in [656.0, 676.0, 700.0, 728.0, 752.0, 777.0, 800.0]:
 		lv._fire(Vector3(bx, side(lv, bx, -3.7), -3.7))
 	for bx in [668.0, 716.0, 764.0, 810.0]:
-		lv._flags.append(lv.banner(Vector3(bx, side(lv, bx, -5.0), -5.0), Color("22402c"), 5.6, Color(0.86, 0.78, 0.58)))
+		lv._flags.append(lv.banner(Vector3(bx, side(lv, bx, -5.0), -5.0), SideLevel.MUGHAL, 5.6))
 	x = FROM
 	while x < TO:
 		_put("rock%d" % (randi() % 6), x, randf_range(-9.5, -5.2), Vector3(randf_range(0.8, 1.6), randf_range(0.6, 1.2), 1.0) * randf_range(0.7, 1.6), 0.15)

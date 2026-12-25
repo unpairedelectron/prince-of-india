@@ -7,6 +7,8 @@ render_mode diffuse_lambert, specular_disabled, cull_disabled;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D lime_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform float photo = 0.0;       // photographed wall and plaster in place of the painted ones
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float sat = 0.72;        // by moonlight stone has little colour
 varying float high;
@@ -24,12 +26,16 @@ void fragment() {
 	vec3 bump = vec3(0.5, 0.5, 1.0);
 	if (stone > 0.01) {
 		vec3 t = texture(tex, UV).rgb;
-		t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, sat);   // sandstone, not mustard
-		t *= t * 2.1 + 0.75;                                   // the joints read from a distance
+		t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, sat * (1.0 - 0.35 * photo));   // sandstone, not mustard
+		t *= mix(t * 2.1 + 0.75, (t * 1.1 + 1.45) * vec3(0.93, 1.0, 1.02), photo);                 // the joints read from a distance
 		c *= mix(vec3(1.0), t, stone);
 		bump = texture(nrm, UV).rgb;
 	} else if (wood > 0.01) {
 		c *= mix(1.0, 0.55 + 1.3 * texture(tex, UV * vec2(2.3, 0.11)).g, wood);
+	} else if (lime > 0.01 && photo > 0.5) {
+		vec3 p = texture(lime_tex, UV * 0.42).rgb;
+		float big = texture(lime_tex, UV.yx * 0.071).g, run = texture(tex, UV * vec2(0.55, 0.05)).g;
+		c *= mix(vec3(1.0), pow(p / vec3(0.49, 0.43, 0.40), vec3(1.8)) * (0.72 + 0.62 * big) * (0.90 + 0.30 * run) * vec3(0.54, 0.525, 0.505), lime);
 	} else if (lime > 0.01) {             // years of rain and new coats of white
 		float old = texture(tex, UV * 0.16).g, run = texture(tex, UV * vec2(0.55, 0.05)).g;
 		c *= mix(1.0, 0.80 + 0.34 * old + 0.24 * (run - 0.4), lime);

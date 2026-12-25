@@ -13,6 +13,39 @@ static var _mats := {}
 static var moss := Color("4f6a2c")
 static var photo := false      ## stone from a photograph (set while a level is being built)
 
+## Photographs that stand for a modelled plant: [picture, metres high, how often]; "w/" = the wet forest's own sheet.
+const FOREST := {
+	"teak": [["w/dhau0", 12.5, 5], ["w/mango0", 9.5, 2], ["w/creeper0", 8.0, 1]],
+	"bamboo": [["w/bamboo0", 7.8, 1]],
+	"dhok": [["w/palash0", 4.6, 3], ["w/mango0", 5.4, 2], ["w/bush1", 2.4, 2], ["w/creeper0", 4.6, 1]],
+	"dhok3": [["w/bush1", 1.6, 4], ["w/bush0", 1.3, 1]],
+	"shrub": [["w/bush1", 1.5, 5], ["w/bush0", 1.3, 1], ["w/reed0", 1.7, 1], ["w/fern0", 1.2, 2]],
+	"thor": [["w/bush0", 1.5, 2], ["w/bush1", 1.5, 2]],
+	"fern": [["w/fern0", 0.80, 5], ["w/weed0", 0.55, 2]],
+	"grass": [["w/grass0", 0.95, 4], ["w/grass1", 0.50, 4], ["w/grass2", 0.90, 1], ["w/reed0", 1.25, 1]],
+	"grasstall": [["w/grass0", 1.05, 6], ["w/grass2", 1.15, 1], ["w/reed0", 1.15, 2]],
+	"crag": [["w/crag0", 5.6, 3], ["w/crag1", 6.4, 1]],
+}
+## After the rains, on the dry side of the hills: green and straw together.
+const AUTUMN := {
+	"teak": [["w/dhau0", 11.0, 3], ["w/mango0", 9.0, 3], ["dhok0", 7.0, 2]],
+	"bamboo": [["w/bamboo0", 7.6, 1]],
+	"dhok": [["dhok0", 4.8, 3], ["dhok1", 4.4, 3], ["w/palash0", 4.4, 2], ["bush0", 2.6, 2], ["w/bush1", 2.2, 1]],
+	"dhok3": [["bush0", 1.7, 2], ["bush1", 1.6, 2], ["w/bush1", 1.6, 2], ["bush2", 1.3, 1]],
+	"neem": [["w/mango0", 5.6, 3], ["w/palash0", 5.0, 1]],
+	"shrub": [["w/bush1", 1.5, 2], ["bush1", 1.6, 2], ["w/bush0", 1.4, 1]],
+	"thor": [["thor0", 2.0, 3], ["thor1", 1.5, 2]],
+	"fern": [["w/weed0", 0.55, 2], ["w/fern0", 0.70, 1], ["w/grass0", 0.80, 1]],
+	"grass": [["grass1", 0.62, 3], ["w/grass0", 0.80, 3], ["w/grass1", 0.45, 3], ["grass2", 0.55, 2], ["w/grass2", 0.85, 1], ["reed0", 1.10, 1]],
+	"crag": [["crag0", 7.4, 3], ["w/crag0", 5.4, 1], ["crag1", 7.0, 1]],
+}
+static var grows := {}         ## FOREST or AUTUMN while such a level is played; else plants are models
+static var card_tint := Color.WHITE
+static var _lit: Array[ShaderMaterial] = []
+
+var shade := 0.0               ## above 0: the photographs stay this dark (shapes at the foot of the picture)
+var _cards := {}               ## sheet -> PhotoCards
+var _rng := RandomNumberGenerator.new()
 var leaf_tint := Color.WHITE   ## seasons: greener after the rains
 var grass_tint := Color.WHITE
 var wood_tint := Color.WHITE   ## the wet forest: teak, bamboo, fern, creeper
@@ -156,7 +189,43 @@ static func _without_strays(mesh: Mesh) -> Mesh:
 	return out
 
 
+static func reset() -> void:
+	photo = false
+	grows = {}
+	card_tint = Color.WHITE
+	_lit.clear()
+
+
+## The light on the photographs, from the hour of the day.
+static func light(c: Color) -> void:
+	card_tint = c
+	for m in _lit:
+		m.set_shader_parameter("tint", c)
+
+
+func _card(prop: String, p: Vector3, size: float) -> bool:
+	var key := prop if grows.has(prop) else prop.trim_suffix(prop.right(1))
+	if not grows.has(key):
+		return false
+	var n := _rng.randi() % int(grows[key].reduce(func(k, o): return k + o[2], 0))
+	for o in grows[key]:
+		n -= o[2]
+		if n < 0:
+			var wet := String(o[0]).begins_with("w/")
+			if not _cards.has(wet):
+				_cards[wet] = PhotoCards.new()
+				_cards[wet].rng = _rng
+				if wet:
+					_cards[wet].atlas = "res://assets/env/photo2/forest"
+				add_child(_cards[wet])
+			_cards[wet].add(String(o[0]).trim_prefix("w/"), p, o[1] * size, _rng.randf_range(0.84, 1.08) * (1.0 - 0.10 * smoothstep(-8.0, -30.0, p.z)))
+			break
+	return true
+
+
 func add(prop: String, p: Vector3, s := Vector3.ONE, yaw := 0.0, tilt := 0.0) -> void:
+	if not grows.is_empty() and _card(prop, p, s.y):
+		return
 	var t := Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, tilt) * Basis.from_scale(s), p)
 	if prop.begins_with("rock") and p.z < 0.0 and p.y > -3.0:
 		# nothing solid-looking may reach into the lane the fighters use
@@ -187,6 +256,33 @@ func flush() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if part[2] in ["grass", "fern", "leaf", "cane"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			add_child(mi)
 	_queue.clear()
+	for c: PhotoCards in _cards.values():
+		c.tint = Color(shade, shade, shade) if shade > 0.0 else card_tint
+		c.flush()
+		if shade <= 0.0:
+			_lit.append(c.mat)
+
+
+## A range of hills or a stand of trees: a strip whose ends run down into the ground.
+func rise(tex: Texture2D, x: float, y: float, z: float, width: float, haze: float, mist: float, flip: bool, order: int, col: Color, mist_h := 0.35, slope := 0.30) -> MeshInstance3D:
+	var s := strip(tex, x, y, z, width, haze, mist, flip, order, col, mist_h)
+	(s.material_override as ShaderMaterial).set_shader_parameter("slope", slope)
+	return s
+
+
+## A row of strips from x to `to`, each turned round beside the last so that they
+## join, with their feet on `foot(x)`.
+func row(tex: Texture2D, x: float, to: float, z: float, width: float, foot: Callable, haze: float, mist: float, order: int, col: Color, mist_h := 0.35) -> Array:
+	var out := []
+	while x < to:
+		var a: float = foot.call(x)
+		var b: float = foot.call(x + width)
+		var s := strip(tex, x + width * 0.5, a, z, width, haze, mist, out.size() % 2 == 1, order, col, mist_h)
+		(s.material_override as ShaderMaterial).set_shader_parameter("tilt", Vector2(0.0, b - a))
+		s.extra_cull_margin = absf(b - a) + 1.0
+		out.append(s)
+		x += width
+	return out
 
 
 ## A backdrop strip: `width` metres across, centred on (x, z), its foot at y.

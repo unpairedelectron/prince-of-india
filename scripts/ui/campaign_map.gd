@@ -431,6 +431,7 @@ func _notification(what: int) -> void:
 
 ## Roads, banners and names, drawn over the land.
 class _Marks extends Control:
+	const THREAD := preload("res://assets/env/photo/flag_thread.webp")
 	const INK := Color(0.17, 0.07, 0.09)
 	var map: CampaignMap
 	var _t := 0.0
@@ -507,27 +508,20 @@ class _Marks extends Control:
 		draw_line(p + Vector2(2, 0), top + Vector2(2, 1), Color(INK, 0.5), 4.0)
 		draw_line(p, top, Color("5a3a22"), 3.0, true)
 		draw_circle(top, 3.0, Game.C_GOLD)
-		var c := Color("c0301c") if mewar else Color("2f5a40")
-		var hem := Color("e9a93a") if mewar else Color("d8cfa0")
+		var c := Color("b8261a") if mewar else Color("2f5a40")
 		var o := p + Vector2(1, -58.0 * height + (1.0 - height) * -4.0 + 3.0)
-		var wide := 44.0
-		var tall := 26.0
+		var wide := 46.0 if mewar else 58.0
+		var tall := 28.0
 		const N := 9
-		var up_ := PackedVector2Array()
-		for k in N + 1:
-			var f := k / float(N)
-			up_.append(o + Vector2(f * wide, sin(_t * 4.2 - f * 5.0 + seed_) * 3.6 * f + f * 1.5))
-		for k in N:
-			var slope := (up_[k + 1].y - up_[k].y) * 0.09
-			var a := up_[k]
-			var b := up_[k + 1]
-			var d := Vector2(0, tall)
-			draw_colored_polygon(PackedVector2Array([a, b, b + d, a + d]), c.lightened(clampf(-slope, 0.0, 0.35)).darkened(clampf(slope, 0.0, 0.35)))
-			draw_colored_polygon(PackedVector2Array([a + d * 0.86, b + d * 0.86, b + d, a + d]), hem)
-		var mid := (up_[4] + up_[5]) * 0.5 + Vector2(-3, tall * 0.43)
-		if mewar:
-			for r in 12:
-				draw_line(mid, mid + Vector2.from_angle(r * TAU / 12.0) * 8.4, Color("f0b84a"), 2.0, true)
-			draw_circle(mid, 5.2, Color("f6c65c"))
-		else:
-			draw_arc(mid, 5.6, 0, TAU, 24, Color("d8cfa0"), 2.4, true)
+		for k in N:                      # the cloth, and over it the gold: the same picture that flies in the chapters
+			var pts := PackedVector2Array()
+			var uvs := PackedVector2Array()
+			for q in [[k, 0.0], [k + 1, 0.0], [k + 1, 1.0], [k, 1.0]]:
+				var f: float = q[0] / float(N)
+				var narrow := 1.0 if mewar else 1.0 - 0.94 * f
+				var v: float = 0.5 + (q[1] - 0.5) * narrow
+				pts.append(o + Vector2(f * wide, v * tall + sin(_t * 4.2 - f * 5.0 + seed_) * 3.6 * f + f * 1.5))
+				uvs.append(Vector2((f + (0.0 if mewar else 1.0)) * 0.5, v))
+			var slope := cos(_t * 4.2 - k / float(N) * 5.0 + seed_) * 0.16
+			draw_colored_polygon(pts, c.lightened(maxf(slope, 0.0)).darkened(maxf(-slope, 0.0)))
+			draw_colored_polygon(pts, Color("ffd275"), uvs, THREAD)

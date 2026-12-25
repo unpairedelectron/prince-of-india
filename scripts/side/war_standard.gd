@@ -20,7 +20,7 @@ var _cloth: MeshInstance3D
 var _lean := 0.0
 
 
-static func give(f: Foe3D, level: Node3D, color := Color("22402c")) -> WarStandard:
+static func give(f: Foe3D, level: Node3D, color := SideLevel.MUGHAL) -> WarStandard:
 	var s := WarStandard.new()
 	s.name = "WarStandard"
 	s.man = f
@@ -66,11 +66,7 @@ func _make(color: Color) -> void:
 	pm.subdivide_width = 10
 	pm.subdivide_depth = 4
 	pm.orientation = PlaneMesh.FACE_Z
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/flag.gdshader")
-	sm.set_shader_parameter("color", color)
-	sm.set_shader_parameter("emblem", Color(0.86, 0.78, 0.58))
-	sm.set_shader_parameter("phase", randf() * 10.0)
+	var sm := SideLevel.standard(color, pm.size)
 	_cloth = _part(pm, sm, Vector3(0.57, POLE - 0.38, 0))
 	_follow(1.0)
 

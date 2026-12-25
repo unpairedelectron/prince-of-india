@@ -75,9 +75,12 @@ func build() -> void:
 	level_id = "hills"
 	hero_id = "pratap"
 	captain_model = "salar"
-	build_environment(Color("93a5a6"), load("res://assets/env/sky_rain.jpg"))
+	photographed(Scenery.FOREST, "res://assets/env/photo2/earth")
+	build_environment(Color("93a5a6"), load("res://assets/env/photo2/sky_rain.jpg"))
+	sky.set_shader_parameter("tex2", load("res://assets/env/photo2/sky_dawn.jpg"))
+	sky.set_shader_parameter("span", 0.46)
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.62, -0.78, -0.42))
-	ground_tint = Color(0.70, 0.70, 0.62)
+	ground_tint = Color(1.55, 1.50, 1.40)
 	meadow = 1.0
 	near_shade = 0.34
 	Scenery.moss = Color("56702f")
@@ -100,7 +103,7 @@ func build() -> void:
 	ground(profile)
 	ground_mat.set_shader_parameter("wet", 1.0)
 	ground_mat.set_shader_parameter("face_gain", 2.1)
-	ground_mat.set_shader_parameter("turf", Color(0.22, 0.34, 0.10))
+	ground_mat.set_shader_parameter("turf", Color(0.92, 1.0, 0.86))
 	kit = FortKit.new()
 	add_child(kit)
 	_country()
@@ -164,6 +167,8 @@ func ground_at(x: float, z: float) -> float:
 ## 0 = the heart of the rain, 1 = sun on the falls.
 func _daylight(k: float) -> void:
 	_day = k
+	Scenery.light(Color(0.84, 0.92, 0.95).lerp(Color(1.18, 1.10, 0.92), smoothstep(0.2, 1.0, k)))
+	sky.set_shader_parameter("turn", smoothstep(0.45, 1.0, k) * 0.8)
 	var haze := Color("879a9d").lerp(Color("d9dcc2"), smoothstep(0.35, 1.0, k))
 	env.background_color = haze
 	env.fog_light_color = haze
@@ -172,7 +177,7 @@ func _daylight(k: float) -> void:
 	env.ambient_light_energy = lerpf(1.02, 0.86, k)
 	sun.light_color = Color("d6e2e4").lerp(Color("ffe3b0"), smoothstep(0.2, 1.0, k))
 	sun.light_energy = lerpf(0.80, 1.50, smoothstep(0.1, 1.0, k))
-	sky.set_shader_parameter("tint", Color(0.66, 0.74, 0.78).lerp(Color(1.05, 1.02, 0.94), k))
+	sky.set_shader_parameter("tint", Color(1.05, 1.12, 1.14).lerp(Color(1.05, 1.02, 0.94), k))
 	for s in _strips:
 		(s[0] as ShaderMaterial).set_shader_parameter("haze", (s[1] as Color).lerp(s[2], k))
 		(s[0] as ShaderMaterial).set_shader_parameter("gain", lerpf(0.80, 1.18, k))
@@ -209,9 +214,15 @@ func _weather() -> void:
 
 # ------------------------------------------------------------------ the country
 
-func _strip(tex: Texture2D, x: float, sy: float, z: float, w: float, haze: float, mist: float, flip: bool, order: int, wet: Color, dry: Color, mh := 0.3) -> void:
-	var s := scenery.strip(tex, x, sy, z, w, haze, mist, flip, order, wet, mh)
+func _strip(tex: Texture2D, x: float, sy: float, z: float, w: float, haze: float, mist: float, flip: bool, order: int, wet: Color, dry: Color, mh := 0.3, slope := 0.30) -> void:
+	var s := scenery.rise(tex, x, sy, z, w, haze, mist, flip, order, wet, mh, slope)
 	_strips.append([s.material_override, wet, dry])
+
+
+## The edge of the great wood, one long line of it.
+func _wood_edge(from: float, to: float, foot: Callable) -> void:
+	for s in scenery.row(load("res://assets/env/photo2/wood.webp"), from, to, -64.0, 84.0, foot, 0.42, 0.46, -30, Color("879a9c"), 0.30):
+		_strips.append([s.material_override, Color("879a9c"), Color("c4cdb0")])
 
 
 func _open(x: float) -> bool:
@@ -239,11 +250,12 @@ func _covered(x: float) -> bool:
 
 func _country() -> void:
 	seed(1577)
-	_strip(load("res://assets/env/nal_far.webp"), 220, -44, -610, 1900, 0.46, 0.62, false, -50, Color("93a5ab"), Color("d3d8c8"), 0.42)
-	for i in 4:
-		_strip(load("res://assets/env/nal_b.webp") if i % 2 == 0 else load("res://assets/env/nal_a.webp"), -120 + i * 330.0, -14.0, -170, 336, 0.50, 0.55, i % 3 == 1, -40, Color("8ea1a6"), Color("cdd4bf"), 0.34)
-	for i in 4:
-		_strip(load("res://assets/env/nal_a.webp") if i % 2 == 0 else load("res://assets/env/nal_b.webp"), -44 + i * 172.0, [4.0, -1.5, -4.0, -3.5][i], -66, 176, 0.30, 0.46, i == 1, -30, Color("879a9c"), Color("c4cdb0"), 0.26)
+	var range := load("res://assets/env/photo2/hills_wet.webp")
+	for i in 6:
+		_strip(range, -330 + i * 400.0, -62, -520, 540, 0.62, 0.50, i % 2 == 1, -50 - i % 2, Color("93a5ab"), Color("d3d8c8"), 0.42)
+	for i in 5:
+		_strip(range, -120 + i * 190.0, [-20.0, -32.0, -36.0, -34.0, -34.0][i], -190, 260, 0.52, 0.45, i % 2 == 0, -40 - i % 2, Color("8ea1a6"), Color("cdd4bf"), 0.34)
+	_wood_edge(-110.0, 700.0, func(x: float): return height_at(profile, clampf(x, -44.0, 460.0)) - 4.0)
 	# the wood: teak standing back from the path, bamboo in clumps, all of it over fern
 	var x := -44.0
 	while x < 470.0:
@@ -286,7 +298,7 @@ func _country() -> void:
 		while gx < c.y:
 			for gz in [-1.35, -0.75, 0.62, 1.15]:
 				var s := randf_range(1.05, 1.35)
-				_put("grass%d" % (randi() % 4), gx + randf_range(-0.2, 0.2), gz + randf_range(-0.2, 0.2), Vector3(s, s * randf_range(1.35, 1.7) * (0.82 if gz > 0.0 else 1.0), s))
+				_put("grasstall", gx + randf_range(-0.3, 0.3), gz + randf_range(-0.25, 0.25), Vector3(s, s * randf_range(1.35, 1.7) * (0.82 if gz > 0.0 else 1.0), s))
 			gx += 0.42
 	x = -40.0
 	while x < 382.0:                                   # wet rock: shoulders on the hill, walls along the road and the ravine
@@ -301,7 +313,11 @@ func _country() -> void:
 		var z := randf_range(-13.5, -11.0)
 		scenery.add("cliff%d" % i, Vector3(x + w * 0.5, ground_y(profile, minf(x + w * 0.5, 378.0), -8.0) - 1.2, z), Vector3(1, randf_range(0.8, 1.05), 1), randf_range(-0.16, 0.16))
 		for k in 3:
-			scenery.add("creeper%d" % (randi() % 2), Vector3(x + randf_range(2.0, w - 2.0), y(x) + randf_range(4.6, 7.2), z + 1.5), Vector3.ONE * randf_range(0.9, 1.4), randf_range(-0.3, 0.3))
+			var at := Vector3(x + randf_range(2.0, w - 2.0), y(x) + randf_range(4.6, 7.2), z + 1.5)
+			var big := randf_range(0.9, 1.4)
+			var turn := randf_range(-0.3, 0.3)
+			if at.x < 372.0:                              # the last wall ends at the gorge
+				scenery.add("creeper%d" % (k % 2), at, Vector3.ONE * big, turn)
 		x += w * randf_range(0.78, 0.98)
 	for e in [128.0, 133.0, 138.0]:                    # the ledges down to the road
 		for k in 5:
@@ -362,19 +378,30 @@ func _falls_and_gorge() -> void:
 		_water(Vector3((g.x + g.y) * 0.5, y(g.x + 0.3) + 0.16, 0.8), Vector2(g.y - g.x, 15.0), Color(0.16, 0.24, 0.22), Color(0.62, 0.70, 0.70))
 	# the falls
 	var base := y(FALLS_X) - 0.35
-	scenery.add("fallscliff", Vector3(FALLS_X, base, -12.5), Vector3.ONE * 0.76)
-	scenery.add("cliff0", Vector3(FALLS_X - 23.0, base - 0.6, -13.5), Vector3(1.0, 1.05, 1.0), 0.35)
-	scenery.add("cliff1", Vector3(FALLS_X + 23.5, base - 0.6, -13.0), Vector3(1.0, 0.85, 1.0), -0.35)
-	var falls := (load("res://assets/env/hills/fallswater.glb") as PackedScene).instantiate() as Node3D
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/falls.gdshader")
-	m.set_shader_parameter("noise", FortKit.noise())
-	for mi in falls.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = m
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	falls.position = Vector3(FALLS_X, base, -12.4)
-	falls.scale = Vector3.ONE * 0.76
-	add_child(falls)
+	var cliff: Texture2D = load("res://assets/env/photo2/falls.webp")
+	var wide := 56.0
+	var tall := wide * cliff.get_height() / cliff.get_width()
+	# the wall with the falls, and on the right the same rock carried on, turned round
+	for part in [[FALLS_X, wide, Vector2(0.0, 1.0), 0.05], [FALLS_X + wide * 0.68, wide * 0.36, Vector2(1.0, 0.64), 0.0]]:
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(part[1], tall)
+		mi.mesh = q
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://shaders/falls_photo.gdshader")
+		m.set_shader_parameter("tex", cliff)
+		m.set_shader_parameter("noise", FortKit.noise())
+		m.set_shader_parameter("part", part[2])
+		m.set_shader_parameter("slope", part[3])
+		m.set_shader_parameter("haze_amount", 0.08)
+		m.render_priority = -20
+		mi.material_override = m
+		mi.position = Vector3(part[0], base - tall * 0.115 + tall * 0.5, -13.4)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_strips.append([m, Color("879a9c"), Color("c4cdb0")])
+	for t in [[-30.0, -12.8, "teak0", 1.0], [-26.6, -12.9, "crag0", 1.5], [-25.0, -12.6, "crag0", 1.1], [-27.0, -12.2, "dhok0", 1.2], [-22.5, -12.2, "shrub0", 1.6], [-19.0, -11.6, "fern0", 1.8], [31.0, -11.0, "teak1", 0.95], [36.0, -11.5, "bamboo0", 1.0]]:
+		scenery.add(t[2], Vector3(FALLS_X + t[0], base, t[1]), Vector3.ONE * t[3])
 	_water(Vector3(FALLS_X, y(FALLS_X) - 0.10, -8.6), Vector2(33.0, 10.4), Color(0.13, 0.22, 0.21), Color(0.62, 0.70, 0.70))
 	for i in 46:                                       # stones round the pool
 		var a := randf() * TAU
@@ -387,10 +414,6 @@ func _falls_and_gorge() -> void:
 		var fx := FALLS_X + randf_range(-20.0, 20.0)
 		if absf(fx - FALLS_X) > 3.4:
 			scenery.add("fern%d" % (randi() % 3), Vector3(fx, y(FALLS_X) - 0.1, randf_range(-3.9, -3.2) if i % 2 else randf_range(-13.0, -11.6)), Vector3.ONE * randf_range(0.7, 1.3), randf() * TAU)
-	for i in 9:
-		var fx := FALLS_X - 17.0 + i * 4.2 + randf_range(-1, 1)
-		if absf(fx - FALLS_X) > 3.8:
-			scenery.add("creeper%d" % (i % 2), Vector3(fx, base + randf_range(5.0, 8.5), -10.6), Vector3.ONE * randf_range(1.0, 1.6), 0.0)
 	for k in 3:                                        # spray
 		var card := FortKit.mist(Vector2(13.0 - k * 2.0, 3.6))
 		card.position = Vector3(FALLS_X + (k - 1) * 3.0, y(FALLS_X) - 0.3, -10.4 + k * 0.9)

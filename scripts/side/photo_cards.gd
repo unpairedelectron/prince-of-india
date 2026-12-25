@@ -6,21 +6,22 @@ extends Node3D
 ## shares one picture: a stretch of land is two draw calls, however much grows on it.
 
 const CHUNK := 48.0
-const LOW := ["grass0", "grass1", "grass2", "weed0"]      ## too small to throw a shadow worth its cost
+const LOW := ["grass0", "grass1", "grass2", "weed0", "fern0"]      ## too small to throw a shadow worth its cost
 
-static var _at := {}
-static var _size := 1.0
+static var _at := {}              ## atlas -> what is where on it
 static var _quad: ArrayMesh
 
+var atlas := "res://assets/env/photo/cards"      ## its picture (.webp) and list (.json)
 var tint := Color.WHITE
+var mat: ShaderMaterial
+var rng := RandomNumberGenerator.new()
 var _queue := {}
 
 
-static func _read() -> void:
-	if _at.is_empty():
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/env/photo/cards.json"))
-		_at = d.at
-		_size = d.size
+func _read() -> Dictionary:
+	if not _at.has(atlas):
+		_at[atlas] = JSON.parse_string(FileAccess.get_file_as_string(atlas + ".json"))
+	return _at[atlas]
 
 
 ## A card one metre wide and high standing on its foot, in three bands so that it can bend.
@@ -41,21 +42,22 @@ static func _card() -> ArrayMesh:
 
 
 ## `h` metres high, its foot at p. `light` 1 is as photographed.
-func add(kind: String, p: Vector3, h: float, light := 1.0, flip := randf() < 0.5) -> void:
-	_read()
-	var r: Array = _at[kind]
+func add(kind: String, p: Vector3, h: float, light := 1.0, flip := rng.randf() < 0.5) -> void:
+	var _size: float = _read().size
+	var r: Array = _read().at[kind]
 	var key := [kind in LOW, int(floorf(p.x / CHUNK))]
 	if not _queue.has(key):
 		_queue[key] = []
-	_queue[key].append([Transform3D(Basis.from_scale(Vector3(h * r[2] / r[3] * randf_range(0.88, 1.18), h, 1.0)), p),
+	_queue[key].append([Transform3D(Basis.from_scale(Vector3(h * r[2] / r[3] * rng.randf_range(0.88, 1.18), h, 1.0)), p),
 		Color((r[0] + (r[2] if flip else 0.0)) / _size, r[1] / _size, (-r[2] if flip else r[2]) / _size, r[3] / _size),
-		Color(light, light, light, 0.0 if kind.begins_with("crag") or kind.begins_with("rock") or kind.begins_with("thor") else 1.0)])
+		Color(light, light, light, 0.0 if kind.begins_with("crag") or kind.begins_with("rock") or kind.begins_with("boulder") or kind.begins_with("thor") else 1.0)])
 
 
 func flush() -> void:
 	var m := ShaderMaterial.new()
+	mat = m
 	m.shader = preload("res://shaders/photo_card.gdshader")
-	m.set_shader_parameter("tex", preload("res://assets/env/photo/cards.webp"))
+	m.set_shader_parameter("tex", load(atlas + ".webp"))
 	m.set_shader_parameter("tint", tint)
 	for key in _queue:
 		var list: Array = _queue[key]

@@ -74,7 +74,7 @@ func _dress() -> void:
 	Peafowl.by(self, Vector3(5.0, ground_y(_profile, 5.0, -4.4), -4.4)).shy = 0.0
 	Peafowl.by(self, Vector3(-3.9, ground_y(_profile, -3.9, -5.0), -5.0), false).shy = 0.0
 	for b in [[-4.5, -19.0], [3.4, -15.0]]:
-		banner(Vector3(b[0], ground_y(_profile, b[0], b[1]), b[1]), Color("8e1c12"), 5.0)
+		banner(Vector3(b[0], ground_y(_profile, b[0], b[1]), b[1]), SideLevel.MEWAR, 5.0)
 	randomize()
 
 

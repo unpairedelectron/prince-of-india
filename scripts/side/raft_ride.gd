@@ -90,7 +90,7 @@ func _ready() -> void:
 	var mat := lv.ground_mat
 	lv.ground(deck)                        # its footing is the deck of the raft, all the way down
 	lv.ground_mat.set_shader_parameter("wet", 0.7)
-	lv.ground_mat.set_shader_parameter("turf", Color(0.22, 0.34, 0.10))
+	lv.ground_mat.set_shader_parameter("turf", Color(0.92, 1.0, 0.86))
 	lv.ground_mat = mat
 	lv.near_shade = shade
 	_surface()
@@ -104,9 +104,9 @@ func _ready() -> void:
 	for t in TREES:
 		_leaning(t)
 	_wood.flush()
+	lv._wood_edge(700.0, 1200.0, func(_x): return -7.0)
 	for i in 3:
-		lv._strip(load("res://assets/env/nal_b.webp") if i % 2 == 0 else load("res://assets/env/nal_a.webp"), 740.0 + i * 172.0, -5.0, -70, 190, 0.34, 0.46, i == 1, -30, Color("879a9c"), Color("c4cdb0"), 0.26)
-	lv._strip(load("res://assets/env/nal_far.webp"), 920, -46, -610, 1500, 0.46, 0.62, false, -50, Color("93a5ab"), Color("d3d8c8"), 0.42)
+		lv._strip(load("res://assets/env/photo2/hills_wet.webp"), 740.0 + i * 190.0, -36.0, -190, 260, 0.38, 0.42, i % 2 == 0, -40 - i % 2, Color("8ea1a6"), Color("cdd4bf"), 0.34)
 	for r in ROPES:
 		_string(r)
 	_build_raft()

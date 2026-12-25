@@ -94,8 +94,10 @@ func build() -> void:
 	FortKit.material().set_shader_parameter("sat", 0.26)           # the pale stone of the ghats, not red sandstone
 	hero_id = "pratap"
 	captain_model = "faujdar"
-	build_environment(Color("efd3a8"), load("res://assets/env/sky_lake.jpg"))
-	sky.set_shader_parameter("tex2", load("res://assets/env/sky_eve.jpg"))
+	photographed(Scenery.AUTUMN)
+	build_environment(Color("efd3a8"), load("res://assets/env/photo2/sky_dawn.jpg"))
+	sky.set_shader_parameter("tex2", load("res://assets/env/photo/sky.jpg"))
+	sky.set_shader_parameter("span", 0.46)
 	scenery.leaf_tint = Color(0.80, 0.86, 0.62)
 	for f: Vector2 in FIRM:
 		var seg := PackedVector2Array([Vector2(f.x, _road(f.x))])
@@ -187,7 +189,8 @@ func _daylight(k: float) -> void:
 	sun.light_color = Color("ffe0b0").lerp(Color("ffbd80"), set_).lerp(Color("a48ed0"), eve)
 	sun.light_energy = lerpf(lerpf(1.55, 1.30, set_), 0.42, eve)
 	sky.set_shader_parameter("turn", smoothstep(0.35, 0.92, k))
-	sky.set_shader_parameter("tint", Color.WHITE.lerp(Color(1.05, 0.90, 0.80), set_ * (1.0 - eve)))
+	sky.set_shader_parameter("tint", Color.WHITE.lerp(Color(1.05, 0.90, 0.80), set_).lerp(Color(0.52, 0.46, 0.74), eve))
+	Scenery.light(Color(1.05, 1.0, 0.90).lerp(Color(1.06, 0.84, 0.70), set_).lerp(Color(0.44, 0.41, 0.64), eve))
 	FortKit.material().set_shader_parameter("tint", Color.WHITE.lerp(Color(1.0, 0.97, 0.94), set_).lerp(Color(0.80, 0.80, 0.98), eve))
 	for s in _strips:
 		var m := s[0] as ShaderMaterial
@@ -250,13 +253,18 @@ func _strip(tex: Texture2D, x: float, sy: float, z: float, w: float, haze: float
 
 
 func _the_lake() -> void:
-	var town: Texture2D = load("res://assets/env/udai_city.webp")
-	var far: Texture2D = load("res://assets/env/udai_far.webp")
-	for i in 3:
-		var m := _strip(far, -470 + i * 742.0, -3.0, -430, 800, 0.44, 0.40, i == 1, -50, Color("e9d3ad"), Color("dd9a80"), Color("5a4a7c"), 0.55)
-		m.set_shader_parameter("ends", 0.05)
-	var c := _strip(town, 100, -1.0, -128, 176, 0.14, 0.16, false, -40, Color("eed6b0"), Color("e3a184"), Color("5c4c7e"), 0.16)
-	c.set_shader_parameter("ends", 0.03)
+	var town: Texture2D = load("res://assets/env/photo2/city.webp")
+	var far: Texture2D = load("res://assets/env/photo2/hills_wet.webp")
+	for i in 5:
+		_strip(far, -560 + i * 400.0, -46.0, -430, 400, 0.44, 0.40, i % 2 == 1, -50, Color("e9d3ad"), Color("dd9a80"), Color("5a4a7c"), 0.55)
+	for i in 2:                                 # its second half is the first turned round: one long shore
+		_strip(town, TOWN.x + TOWN.y * (0.5 + i), -1.0, -128, TOWN.y, 0.14, 0.16, i == 1, -40, Color("eed6b0"), Color("e3a184"), Color("5c4c7e"), 0.16)
+	var wood: Texture2D = load("res://assets/env/photo2/wood.webp")
+	var shore := scenery.row(wood, TOWN.x - 170.0, TOWN.x - 4.0, -127.0, 58.0, func(_x): return -1.6, 0.24, 0.20, -39, Color("eed6b0"), 0.16)
+	shore += scenery.row(wood, TOWN.x + TOWN.y * 2.0 - 3.0, TOWN.x + TOWN.y * 2.0 + 170.0, -127.0, 58.0, func(_x): return -1.6, 0.24, 0.20, -39, Color("eed6b0"), 0.16)
+	for s in shore:
+		s.reparent(_shore, false)
+		_strips.append([s.material_override, Color("eed6b0"), Color("e3a184"), Color("5c4c7e")])
 	var mi := MeshInstance3D.new()
 	var q := PlaneMesh.new()
 	q.size = Vector2(1700, 436)
@@ -281,7 +289,7 @@ func _the_lake() -> void:
 	_lake.set_shader_parameter("ripple", t)
 	_lake.set_shader_parameter("town", town)
 	_lake.set_shader_parameter("town_z", -128.0)
-	_lake.set_shader_parameter("town_at", Vector4(100 - 88, 176, -1.0, 176.0 * town.get_height() / town.get_width()))
+	_lake.set_shader_parameter("town_at", Vector4(TOWN.x, TOWN.y, -1.0, TOWN.y * town.get_height() / town.get_width()))
 	_lake.set_shader_parameter("quay", Vector2(GHAT_X, 3.0))
 	_lake.render_priority = -30
 	mi.material_override = _lake
@@ -289,6 +297,7 @@ func _the_lake() -> void:
 	add_child(mi)
 
 const GHAT_X := 48.8
+const TOWN := Vector2(-30.0, 176.0)      ## where the town across the water begins, and how long its picture is
 
 
 func _float(piece: String, x: float, z: float, on: Node = null) -> Node3D:
@@ -314,7 +323,7 @@ func _helmsman(boat: Node3D, model: String) -> void:
 
 func _our_boats() -> void:
 	_boat = _float("nao", 6.5, 0)
-	banner(Vector3.ZERO, Color("8e1c12"), 3.6)
+	banner(Vector3.ZERO, SideLevel.MEWAR, 3.6)
 	for k in [2, 1]:                            # his colours go with her, over the bow
 		var n := get_child(get_child_count() - k) as Node3D
 		n.position += Vector3(5.6, 0.9, -0.9)
@@ -338,7 +347,7 @@ func _the_barrier() -> void:
 	for x in [19.4, 30.7, 42.0]:
 		var n := _float("naya", x, 0, _shore)
 		_naya.append(n)
-		banner(Vector3.ZERO, Color("22402c"), 1.0, Color(0.86, 0.78, 0.58))
+		banner(Vector3.ZERO, SideLevel.MUGHAL, 1.0)
 		var pole := get_child(get_child_count() - 2) as Node3D
 		var cloth := get_child(get_child_count() - 1) as Node3D
 		pole.queue_free()
@@ -383,8 +392,8 @@ func _the_ghat() -> void:
 	kit.put("leaf_r", Vector3(GATE.x + 1.75, TOP, GATE.y - 0.5))
 	kit.put("house_b", Vector3(GATE.x + 7.6, TOP, GATE.y - 1.2))
 	kit.put("stair", Vector3(92.8, TOP, 0))
-	_flags.append(banner(Vector3(GATE.x - 4.4, TOP, GATE.y + 0.5), Color("22402c"), 4.6, Color(0.86, 0.78, 0.58)))
-	_flags.append(banner(Vector3(57.2, 2.4, -3.4), Color("22402c"), 4.2, Color(0.86, 0.78, 0.58)))
+	_flags.append(banner(Vector3(GATE.x - 4.4, TOP, GATE.y + 0.5), SideLevel.MUGHAL, 4.6))
+	_flags.append(banner(Vector3(57.2, 2.4, -3.4), SideLevel.MUGHAL, 4.2))
 	for p in [["pots", 58.2, 2.4, -3.2], ["pots", 77.0, TOP, -3.6], ["line", 63.6, 2.4, -8.6], ["cot", 86.4, TOP, -3.4], ["pots", 88.0, TOP, -3.0]]:
 		kit.put(p[0], Vector3(p[1], p[2], p[3]), randf_range(-0.3, 0.3))
 	for t in [[56.2, -13.4, 1.6, 0.9], [66.0, -14.0, 3.4, 1.0], [47.6, -14.5, -0.6, 0.8]]:
@@ -479,7 +488,7 @@ func _the_court() -> void:
 	_put("neem0", 231.4, -4.9, LOW, Vector3.ONE * 0.75)
 	for x in [213.4, 220.8]:
 		_fire(Vector3(x, LOW, -4.9), 0.7)
-	_flags.append(banner(Vector3(213.0, LOW, -5.6), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58)))
+	_flags.append(banner(Vector3(213.0, LOW, -5.6), SideLevel.MUGHAL, 5.2))
 	kit.put("pier", Vector3(238.4, LOW, -3.0))
 
 
@@ -491,8 +500,8 @@ func _the_terrace() -> void:
 	kit.put("kiosk", Vector3(296.8, LOW - 0.4, -9.0))
 	for x in [251.4, 262.2, 273.0]:
 		_fire(Vector3(x, LOW, -4.1), 0.8)
-	_flags.append(banner(Vector3(256.4, LOW, -4.6), Color("22402c"), 5.0, Color(0.86, 0.78, 0.58)))
-	_flags.append(banner(Vector3(280.2, LOW, -4.6), Color("22402c"), 5.0, Color(0.86, 0.78, 0.58)))
+	_flags.append(banner(Vector3(256.4, LOW, -4.6), SideLevel.MUGHAL, 5.0))
+	_flags.append(banner(Vector3(280.2, LOW, -4.6), SideLevel.MUGHAL, 5.0))
 	kit.put("pots", Vector3(258.0, LOW, -4.3))
 	kit.put("pots", Vector3(283.0, LOW, -4.4))
 	# the lamps, waiting for dark
@@ -895,7 +904,7 @@ func _volley(fire: bool) -> void:
 ## A boat of the garrison comes up on the bow, and her men jump across.
 func _alongside(kinds: Array) -> void:
 	_raider = _float("naya", 46.0, -0.0)
-	var mark := banner(Vector3.ZERO, Color("22402c"), 1.0, Color(0.86, 0.78, 0.58))
+	var mark := banner(Vector3.ZERO, SideLevel.MUGHAL, 1.0)
 	var pole := get_child(get_child_count() - 2) as Node3D
 	var cloth := get_child(get_child_count() - 1) as Node3D
 	pole.queue_free()
@@ -1424,8 +1433,7 @@ func _light_the_lamps() -> void:
 	var ft := create_tween()
 	ft.tween_method(func(k: float):
 		for m in _flags:
-			m.set_shader_parameter("color", Color("22402c").lerp(Color("8e1c12"), k))
-			m.set_shader_parameter("emblem", Color(0.86, 0.78, 0.58).lerp(Color(1, 0.85, 0.4), k)), 0.0, 1.0, 2.5)
+			SideLevel.turn_flag(m, k), 0.0, 1.0, 2.5)
 	await wait(1.6)
 	hud.caption("EVENING, UDAIPUR", "His father, Udai Singh, founded this city.\nThat night the people set lamps on the lake.\nGAMEPLAY - FICTIONAL", 4.4)
 	await wait(6.4)

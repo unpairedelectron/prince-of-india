@@ -291,6 +291,6 @@ func _duel() -> void:
 	check("the shield is taken up from where it lies", await until(func(): return WarPrizes.owned("faujdar_dhal"), 1500))
 	check("the garrison gives up its swords and is let go", await until(func(): return lv.garrison.all(func(w): return not is_instance_valid(w) or w.foot.x > Udaipur.ARENA.y + 2.0), 1500))
 	check("then the lamps are lit on the lake", await until(func(): return lv._lamps.get_shader_parameter("lit") != null and lv._lamps.get_shader_parameter("lit") > 0.99, 1500) and lv.get_node("Lamps").visible)
-	check("his banners fly", (lv._flags.back().get_shader_parameter("color") as Color).r > 0.4)
+	check("his banners fly", lv._flags.back().get_shader_parameter("ours") == 1.0)
 	check("the city is won", await until(func(): return lv._done, 900) and MewarCampaign.won("udaipur"))
 	check("then the road goes on", CampaignMap.just_won == "udaipur")

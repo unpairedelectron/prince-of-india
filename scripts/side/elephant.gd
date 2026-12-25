@@ -120,11 +120,7 @@ func _standard() -> void:
 	pm.subdivide_depth = 4
 	pm.orientation = PlaneMesh.FACE_Z
 	cloth.mesh = pm
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/flag.gdshader")
-	sm.set_shader_parameter("color", Color("b8471a") if ours else Color("22402c"))
-	sm.set_shader_parameter("emblem", Color(1, 0.85, 0.4) if ours else Color(0.86, 0.78, 0.58))
-	cloth.material_override = sm
+	cloth.material_override = SideLevel.standard(SideLevel.MEWAR if ours else SideLevel.MUGHAL, pm.size)
 	cloth.position = Vector3(0, 2.25, -0.68)       # streams back along the animal
 	cloth.rotation.y = PI * 0.5
 	at.add_child(cloth)

@@ -58,7 +58,9 @@ func build() -> void:
 	level_id = "dewair"
 	hero_id = "pratap"
 	captain_model = "kiladar"
-	build_environment(Color("8ea2b6"), load("res://assets/env/sky_dawn.jpg"))
+	photographed(Scenery.AUTUMN)
+	build_environment(Color("8ea2b6"), load("res://assets/env/photo2/sky_dawn.jpg"))
+	sky.set_shader_parameter("span", 0.46)
 	# the sun comes up ahead of him, on the right
 	sun.look_at_from_position(Vector3.ZERO, Vector3(-0.72, -0.46, -0.55))
 	ground_tint = Color(0.90, 0.92, 0.86)
@@ -74,6 +76,7 @@ func build() -> void:
 		Vector2(500, 0.2), Vector2(552, 1.5), Vector2(600, 0.9), Vector2(648, 2.3), Vector2(696, 1.5), Vector2(742, 1.6), Vector2(788, 2.8),
 		Vector2(836, 1.9), Vector2(884, 3.0), Vector2(940, 2.4), Vector2(1040, 3.2)])
 	ground(profile)
+	ground_mat.set_shader_parameter("turf", Color(1.12, 1.0, 0.72))
 	_fort()
 	_yard()
 	Pursuit.land(self)
@@ -113,13 +116,14 @@ func _daylight(k: float) -> void:
 	var haze := Color("8a9fb8").lerp(Color("e8d3b2"), smoothstep(0.15, 0.9, k))
 	env.background_color = haze
 	env.fog_light_color = haze
-	env.fog_density = lerpf(0.0105, 0.0045, k)
+	env.fog_density = lerpf(0.0080, 0.0042, k)
 	env.ambient_light_color = Color("7d93ba").lerp(Color("a9b2c8"), k)
 	env.ambient_light_energy = lerpf(0.66, 0.72, k)
 	sun.light_color = Color("ffcfa8").lerp(Color("ffe6c0"), k)
 	sun.light_energy = lerpf(0.62, 1.36, smoothstep(0.0, 0.85, k))
 	var tint := Color(0.60, 0.71, 0.88).lerp(Color.WHITE, smoothstep(0.0, 0.8, k))
 	sky.set_shader_parameter("tint", tint)
+	Scenery.light(Color(0.50, 0.60, 0.76).lerp(Color(1.10, 1.02, 0.90), smoothstep(0.0, 0.85, k)))
 	for s in _strips:
 		(s[0] as ShaderMaterial).set_shader_parameter("haze", (s[1] as Color).lerp(s[2], k))
 		(s[0] as ShaderMaterial).set_shader_parameter("gain", lerpf(0.72, 1.12, k))
@@ -159,7 +163,7 @@ func _fort() -> void:
 	kit.put("chhatri", Vector3(GATE_X - 24.0, 7.3, GATE_Z - 0.9), 0.0, Vector3.ONE * 1.35)
 	kit.put("chhatri", Vector3(GATE_X + 24.0, 7.3, GATE_Z - 0.9), 0.0, Vector3.ONE * 1.35)
 	for bx in [-13.0, 13.0, -33.0, 33.0]:
-		_flags.append(banner(Vector3(GATE_X + bx, WALK - 0.2, GATE_Z - 1.2), Color("22402c"), 5.0, Color(0.86, 0.78, 0.58)))
+		_flags.append(banner(Vector3(GATE_X + bx, WALK - 0.2, GATE_Z - 1.2), SideLevel.MUGHAL, 5.0))
 	for bx in [-7.6, 7.6]:
 		_fire_basket(Vector3(GATE_X + bx, 0, GATE_Z + 2.2))
 
@@ -172,21 +176,14 @@ func _yard() -> void:
 	pm.subdivide_width = 40
 	pm.subdivide_depth = 7
 	mi.mesh = pm
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/env/paving.jpg")
-	m.albedo_color = Color(0.60, 0.55, 0.50)
-	m.uv1_scale = Vector3(pm.size.x / 5.2, 24.0 / 5.2, 1)
-	m.roughness = 1.0
+	var m := flags_mat(pm.size, Color(0.55, 0.57, 0.56))
 	var inner := MeshInstance3D.new()                  # and its paving
 	var im := PlaneMesh.new()
 	im.size = Vector2(24.0, 16.0)
 	inner.mesh = im
-	var im_mat := m.duplicate() as StandardMaterial3D
-	im_mat.uv1_scale = Vector3(24.0 / 5.2, 16.0 / 5.2, 1)
-	inner.material_override = im_mat
+	inner.material_override = flags_mat(im.size, m.albedo_color)
 	inner.position = Vector3(GATE_X, 0.1, GATE_Z - 9.6)
 	add_child(inner)
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	mi.material_override = m
 	mi.position = Vector3((YARD.x + YARD.y) * 0.5, 0.012, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -198,9 +195,9 @@ func _yard() -> void:
 			kit.put("gallery", Vector3(HALL_X + 11.4 + k * 8.0, 0, -10.7))
 	kit.put("hall", Vector3(HALL_X, 0, -10.2))
 	for bx in [HALL_X - 9.6, HALL_X + 9.6]:
-		_flags.append(banner(Vector3(bx, 0, -8.9), Color("22402c"), 6.4, Color(0.86, 0.78, 0.58)))
+		_flags.append(banner(Vector3(bx, 0, -8.9), SideLevel.MUGHAL, 6.4))
 	for bx in [318.0, 342.0]:
-		_flags.append(banner(Vector3(bx, 0, -8.8), Color("22402c"), 5.8, Color(0.86, 0.78, 0.58)))
+		_flags.append(banner(Vector3(bx, 0, -8.8), SideLevel.MUGHAL, 5.8))
 	for p in [[307.0, -7.2, "stores"], [326.0, -8.6, "stores"], [346.5, -8.4, "stores"], [402.0, -8.0, "stores"]]:
 		kit.put(p[2], Vector3(p[0], 0, p[1]), randf_range(-0.15, 0.15))
 	kit.put("gun", Vector3(313.5, 0, -6.2), 0.25)
@@ -220,7 +217,7 @@ func _fire_basket(p: Vector3) -> void:
 # ------------------------------------------------------------------ the country
 
 func _strip(tex: Texture2D, x: float, sy: float, z: float, w: float, haze: float, mist: float, flip: bool, order: int, cold: Color, warm: Color, mh := 0.3) -> void:
-	var s := scenery.strip(tex, x, sy, z, w, haze, mist, flip, order, cold, mh)
+	var s := scenery.rise(tex, x, sy, z, w, haze, mist, flip, order, cold, mh)
 	_strips.append([s.material_override, cold, warm])
 
 
@@ -236,12 +233,15 @@ func _put(prop: String, x: float, z: float, s: Vector3, sink := 0.05) -> void:
 
 func _country() -> void:
 	seed(1582)
-	_strip(load("res://assets/env/hills_far.webp"), 200, -30, -610, 1900, 0.36, 0.55, false, -50, Color("93a9c4"), Color("dcd2c2"), 0.4)
-	for i in 4:
-		_strip(load("res://assets/env/hills_b.webp") if i % 2 == 0 else load("res://assets/env/hills_a.webp"), -120 + i * 396.0, -9.0, -190, 400, 0.24, 0.5, i % 3 == 1, -40, Color("8fa5be"), Color("d9cbb4"), 0.32)
-	for i in 4:                                        # steep hills on both sides of the pass
-		_strip(load("res://assets/env/ghati_a.webp") if i % 2 == 0 else load("res://assets/env/ghati_b.webp"), -60 + i * 166.0, [4.0, 1.0, -2.0, -2.5][i], -68.0 - (i % 2) * 5.0, 200, 0.40, 0.55, i == 1, -30, Color("8ba0b5"), Color("d5c3a4"), 0.4)
+	var hills: Texture2D = load("res://assets/env/photo2/hills_wet.webp")
+	for i in 7:
+		_strip(hills, -330 + i * 400.0, -48, -520, 540, 0.58, 0.45, i % 2 == 1, -50 - i % 2, Color("93a9c4"), Color("dcd2c2"), 0.4)
+	for i in 7:
+		_strip(hills, -120 + i * 190.0, -24.0, -190, 250, 0.36, 0.40, i % 2 == 0, -40 - i % 2, Color("8fa5be"), Color("d9cbb4"), 0.32)
+	for i in 6:                                        # steep hills on both sides of the pass
+		_strip(hills, -60 + i * 92.0, [2.0, 0.0, -4.0, -6.0, -7.0, -7.0][i], -68.0 - (i % 2) * 5.0, 126, 0.26, 0.46, i % 3 == 1, -30 - i % 2, Color("8ba0b5"), Color("d5c3a4"), 0.4)
 	_front = Scenery.new()
+	_front.shade = 0.16
 	add_child(_front)
 	_front.leaf_tint = Color(0.12, 0.17, 0.15)
 	_front.wood_tint = Color(0.12, 0.16, 0.14)
@@ -290,6 +290,7 @@ func _country() -> void:
 	# the wall is dressed with long cloths, and what the last attack left lies at its foot
 	for dx in [-30.5, -18.3, 18.3, 30.5]:
 		scenery.add("drape0", Vector3(GATE_X + dx, WALK - 0.75, GATE_Z + 0.34), Vector3.ONE, 0.0)
+		add_child(sewn_sun(Vector3(GATE_X + dx, WALK - 2.30, GATE_Z + 0.58), 1.35))
 	for w in [["ladder9", 209.0, -6.6, 0.25], ["mantlet0", 192.5, -5.6, 0.5], ["wreck2", 202.0, -4.6, 0.3], ["mantlet0", 221.5, -6.0, -0.3], ["wreck1", 214.0, -6.8, 0.4], ["wreck0", 262.0, -6.4, 2.9], ["ladder9", 273.0, -6.9, 3.0],
 			["wreck2", 250.0, -5.2, 1.4], ["wreck1", 283.0, -6.2, -0.4], ["wreck1", 63.0, -5.0, 0.2], ["wreck2", 98.0, -3.4, 0.6], ["wreck0", 139.0, -6.6, 0.2], ["wreck3", 114.0, -4.4, 0.3], ["mantlet0", 168.0, -5.0, 0.4]]:
 		scenery.add(w[0], Vector3(w[1], ground_y(profile, w[1], w[2]) + 0.02, w[2]), Vector3.ONE, w[3])
@@ -315,7 +316,7 @@ func _country() -> void:
 	kit.put("beacon", Vector3(BEACON_X, ground_y(profile, BEACON_X, -2.7) - 0.1, -2.7))
 	kit.flush()
 	for b in [[-15.0, -3.0], [-10.5, -5.5], [2.0, -6.6]]:
-		banner(Vector3(b[0], ground_y(profile, b[0], b[1]), b[1]), Color("8e1c12"), 5.4)
+		banner(Vector3(b[0], ground_y(profile, b[0], b[1]), b[1]), SideLevel.MEWAR, 5.4)
 	x = -30.0
 	while x < 190.0:
 		var mz := randf_range(-9.0, -4.8)
@@ -914,8 +915,7 @@ func _surrender() -> void:
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
 		for m in _flags:
-			m.set_shader_parameter("color", Color("22402c").lerp(Color("8e1c12"), k))
-			m.set_shader_parameter("emblem", Color(0.86, 0.78, 0.58).lerp(Color(1, 0.85, 0.4), k)), 0.0, 1.0, 1.0)
+			SideLevel.turn_flag(m, k), 0.0, 1.0, 1.0)
 	for w in band.men:
 		if w.clash == null:
 			w.hail(2.4)

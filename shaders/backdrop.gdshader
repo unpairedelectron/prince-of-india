@@ -17,6 +17,12 @@ uniform float ends = 0.0;       // how much of each end fades out, so that one p
 uniform float slope = 0.0;      // how much of each end runs down into the ground, as a range of hills does
 uniform float slide = 0.0;      // drifts sideways (cloud)
 
+uniform vec2 tilt = vec2(0.0);  // how far its left and right ends are raised, to follow the land
+
+void vertex() {
+	VERTEX.y += mix(tilt.x, tilt.y, UV.x);
+}
+
 void fragment() {
 	vec2 uv = UV;
 	if (flip) uv.x = 1.0 - uv.x;

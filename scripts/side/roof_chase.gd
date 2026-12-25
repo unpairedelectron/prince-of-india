@@ -105,7 +105,7 @@ func _ready() -> void:
 		_stretch(a)
 	_wood.flush()
 	_kit.flush()
-	lv._flags.append(lv.banner(Vector3(682.6, 8.6, -4.6), Color("22402c"), 4.6, Color(0.86, 0.78, 0.58)))
+	lv._flags.append(lv.banner(Vector3(682.6, 8.6, -4.6), SideLevel.MUGHAL, 4.6))
 	for f in [[491.6, -2.8], [606.0, -2.8]]:
 		var fl := Pigeons.new()
 		add_child(fl)

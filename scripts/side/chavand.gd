@@ -98,8 +98,10 @@ func build() -> void:
 	level_id = "chavand"
 	hero_id = "pratap"
 	captain_model = "harawal"
-	build_environment(Color("26395e"), load("res://assets/env/sky_night.jpg"))
-	sky.set_shader_parameter("tex2", load("res://assets/env/sky_dawn.jpg"))
+	photographed(Scenery.AUTUMN)
+	build_environment(Color("26395e"), load("res://assets/env/photo2/sky_night.jpg"))
+	sky.set_shader_parameter("tex2", load("res://assets/env/photo2/sky_dawn.jpg"))
+	sky.set_shader_parameter("span", 0.46)
 	ground_tint = Color(0.62, 0.68, 0.76)
 	meadow = 0.8
 	scenery.leaf_tint = Color(0.37, 0.52, 0.45)
@@ -109,6 +111,7 @@ func build() -> void:
 	scenery.culm_tint = Color(0.40, 0.52, 0.66)
 	scenery.cane_tint = Color(0.22, 0.32, 0.31)
 	_front = Scenery.new()                # what stands between us and them, dark but with its shapes
+	_front.shade = 0.17
 	add_child(_front)
 	_front.leaf_tint = Color(0.24, 0.34, 0.36)
 	_front.wood_tint = Color(0.23, 0.32, 0.35)
@@ -121,7 +124,7 @@ func build() -> void:
 	ground_tint = Color(0.92, 0.90, 0.72)
 	meadow = 1.0
 	ground(village)
-	ground_mat.set_shader_parameter("turf", Color(0.34, 0.36, 0.10))
+	ground_mat.set_shader_parameter("turf", Color(1.25, 1.06, 0.62))
 	_tints.append([night_ground, Color(0.62, 0.68, 0.76), Color(0.86, 0.80, 0.70), Color.WHITE])
 	_tints.append([ford_ground, Color(0.62, 0.68, 0.76), Color(0.86, 0.80, 0.70), Color.WHITE])
 	for part in [["leaf", scenery.wood_tint, Color(0.62, 0.74, 0.46), Color(0.78, 0.92, 0.50)], ["fern", scenery.wood_tint, Color(0.62, 0.76, 0.46), Color(0.82, 0.94, 0.52)],
@@ -163,7 +166,7 @@ func build() -> void:
 
 ## Scenery darkens some of its kinds; what we set later has to keep to that.
 func _kind_tint(kind: String) -> Color:
-	return {"bark": Color(0.55, 0.47, 0.42), "culm": Color(0.62, 0.74, 0.36)}.get(kind, Color.WHITE)
+	return {"bark": Color(0.55, 0.47, 0.42), "culm": Color(0.62, 0.74, 0.36), "rock": Color(0.62, 0.60, 0.58), "cliff": Color(0.62, 0.60, 0.58)}.get(kind, Color.WHITE)
 
 
 func _line(x: float) -> PackedVector2Array:
@@ -204,6 +207,7 @@ func _daylight(k: float) -> void:
 	_day = k
 	var grey := smoothstep(0.10, 0.55, k)
 	var gold := smoothstep(0.55, 1.0, k)
+	Scenery.light(Color(0.32, 0.44, 0.64).lerp(Color(0.56, 0.66, 0.82), grey).lerp(Color(1.10, 0.98, 0.84), gold))
 	var haze := Color("304976").lerp(Color("7a8dac"), grey).lerp(Color("ecc49c"), gold)
 	env.background_color = haze
 	env.fog_light_color = haze
@@ -247,8 +251,8 @@ func _years_after() -> void:
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.72, -0.52, -0.46))
 	sun.light_color = Color("ffe2b0")
 	sun.light_energy = 1.6
-	sky.set_shader_parameter("tex2", load("res://assets/env/sky_lake.jpg"))
-	sky.set_shader_parameter("tex", load("res://assets/env/sky_dusk.jpg"))
+	sky.set_shader_parameter("tex2", load("res://assets/env/photo2/sky_dawn.jpg"))
+	Scenery.light(Color(1.10, 1.03, 0.88))
 	sky.set_shader_parameter("turn", 1.0)
 	sky.set_shader_parameter("tint", Color.WHITE)
 	FortKit.material().set_shader_parameter("tint", Color.WHITE)
@@ -314,9 +318,15 @@ func _by_firelight(delta: float) -> void:
 # ------------------------------------------------------------------ the country
 
 func _strip(tex: Texture2D, x: float, sy: float, z: float, w: float, haze: float, mist: float, flip: bool, order: int, mh := 0.3) -> void:
-	var mi := scenery.strip(tex, x, sy, z, w, haze, mist, flip, order, Color("2c4470"), mh)
+	var mi := scenery.rise(tex, x, sy, z, w, haze, mist, flip, order, Color("2c4470"), mh, 0.30)
 	mi.visible = not _later
 	_strips.append([mi.material_override, mi, _later])
+
+
+func _wood_edge(from: float, to: float, foot: Callable) -> void:
+	for s in scenery.row(load("res://assets/env/photo2/wood.webp"), from, to, -64.0, 84.0, foot, 0.24, 0.40, -30, Color("2c4470"), 0.30):
+		s.visible = not _later
+		_strips.append([s.material_override, s, _later])
 
 
 func _put(prop: String, x: float, z: float, s: Vector3, sink := 0.05) -> void:
@@ -339,16 +349,17 @@ func _built(x: float, z: float) -> bool:
 
 
 func _country() -> void:
-	_strip(load("res://assets/env/nal_far.webp"), 330, -44, -610, 2100, 0.46, 0.62, false, -50, 0.42)
+	var hills: Texture2D = load("res://assets/env/photo2/hills_wet.webp")
 	for i in 5:
-		_strip(load("res://assets/env/nal_b.webp") if i % 2 == 0 else load("res://assets/env/nal_a.webp"), -120 + i * 320.0, -14.0, -170, 336, 0.50, 0.55, i % 3 == 1, -40, 0.34)
-	for i in 5:
-		_strip(load("res://assets/env/nal_a.webp") if i % 2 == 0 else load("res://assets/env/nal_b.webp"), -44 + i * 172.0, [1.0, 1.5, 0.0, -5.0, -7.0][i], -66, 176, 0.30, 0.46, i % 2 == 1, -30, 0.26)
+		_strip(hills, -300 + i * 400.0, -48, -520, 540, 0.56, 0.50, i % 2 == 1, -50 - i % 2, 0.42)
+	for i in 6:
+		_strip(hills, -120 + i * 190.0, -24.0, -190, 250, 0.38, 0.42, i % 2 == 0, -40 - i % 2, 0.34)
+	_wood_edge(-110.0, 740.0, func(x: float): return y(clampf(x, -44.0, 700.0)) - 3.0)
 	_later = true                    # the chapter's end lies in a wide valley
-	_strip(load("res://assets/env/nal_b.webp"), 950, -14.0, -170, 420, 0.42, 0.50, false, -38, 0.34)
-	_strip(load("res://assets/env/hills_far.webp"), 950, -30, -590, 1500, 0.42, 0.50, false, -50, 0.4)
-	_strip(load("res://assets/env/hills_a.webp"), 850, -9.0, -230, 330, 0.34, 0.40, false, -40, 0.3)
-	_strip(load("res://assets/env/hills_b.webp"), 1090, -9.0, -230, 330, 0.34, 0.40, true, -39, 0.3)
+	for i in 4:
+		_strip(hills, 560 + i * 300.0, -48, -520, 540, 0.46, 0.45, i % 2 == 1, -50 - i % 2, 0.42)
+	for i in 4:
+		_strip(hills, 800 + i * 120.0, -15.0, -190, 170, 0.26, 0.36, i % 2 == 0, -40 - i % 2, 0.34)
 	_later = false
 	var x := -52.0
 	while x < 700.0:
@@ -395,7 +406,7 @@ func _country() -> void:
 	x = -40.0
 	while x < 700.0:                 # near the lens: ferns and grass along the foot of the picture, and now and then a trunk
 		var fz := randf_range(5.0, 5.9)
-		var what: String = ["fern%d" % (randi() % 3), "shrub%d" % (randi() % 2), "grass%d" % (randi() % 4), "fern%d" % (randi() % 3)].pick_random()
+		var what: String = ["fern%d" % (randi() % 3), "grass%d" % (randi() % 4), "fern%d" % (randi() % 3)].pick_random()
 		var fs := randf_range(0.9, 1.5) * (0.62 if what.begins_with("shrub") else 1.0)
 		if x > FENCE.x - 6.0:        # where they fight on foot nothing may reach up to their knees
 			what = ["fern%d" % (randi() % 3), "grass%d" % (randi() % 4)].pick_random()
@@ -626,7 +637,7 @@ func _the_pass() -> void:
 	kit.put("cart", Vector3(445.6, 0, -3.5), PI + 0.25)
 	kit.put("sacks", Vector3(425.0, 0.1, -3.8), 0.2, Vector3.ONE * 0.8)
 	for bx in [422.0, 450.5]:
-		banner(Vector3(bx, 0, FENCE_Z - 0.6), Color("8e1c12"), 5.2)
+		banner(Vector3(bx, 0, FENCE_Z - 0.6), SideLevel.MEWAR, 5.2)
 	for i in CRIBS.size():
 		_crib(i)
 	_fire(Vector3(468.5, 0, -3.0), 0.6, "torch")
@@ -1084,10 +1095,10 @@ func _the_camp() -> void:
 	for f in [[543.0, 3.6], [573.0, 3.7], [603.0, 3.6]]:      # low things at the frame's edge
 		kit.put("rack", Vector3(f[0], ground_y(road, f[0], f[1]) - 0.9, f[1]), 0.4)
 	for bx in [530.0, 562.6, 596.0]:
-		banner(Vector3(bx, y(bx), -5.0), Color("22402c"), 4.8, Color(0.86, 0.78, 0.58))
+		banner(Vector3(bx, y(bx), -5.0), SideLevel.MUGHAL, 4.8)
 	kit.put("pavilion", Vector3(636.0, ground_y(road, 636.0, -9.4), -9.4))
 	for s in [-1.0, 1.0]:
-		banner(Vector3(636.0 + s * 6.4, y(636.0), -6.6), Color("22402c"), 6.0, Color(0.86, 0.78, 0.58))
+		banner(Vector3(636.0 + s * 6.4, y(636.0), -6.6), SideLevel.MUGHAL, 6.0)
 		_fire(Vector3(636.0 + s * 5.0, ground_y(road, 636.0, -5.2), -5.2), 0.9, "brazier")
 		kit.put("rack", Vector3(636.0 + s * 8.6, ground_y(road, 636.0, -5.6), -5.6), 0.6)
 		kit.put("tent", Vector3(636.0 + s * 12.0, ground_y(road, 636.0 + s * 12.0, -9.6), -9.6), 0.1 * s)
@@ -1329,7 +1340,7 @@ func _the_village() -> void:
 	kit.put("sacks", g.call(927.8, -4.4), 0.3, Vector3.ONE * 0.7)
 	kit.put("temple", g.call(985.0, -13.0) + Vector3(0, -0.05, 0), -PI * 0.5)
 	kit.put("diya", g.call(982.6, -4.8))
-	banner(g.call(989.8, -8.0), Color("c4551a"), 7.0, Color(0.86, 0.78, 0.58))
+	banner(g.call(989.8, -8.0), Color("c4551a"), 7.0)
 	for s in [-1.0, 1.0]:
 		kit.put("kiosk", g.call(HILL.x + s * 21.0, -24.0), 0.0, Vector3.ONE * 0.9)
 	seed(1597)

@@ -304,9 +304,9 @@ func _scenery() -> void:
 		Kites.over(self, Vector3(k[0], k[1], k[2]), 4 if k[0] < 400.0 else 6)
 	# Mewar's banners behind Pratap, the Mughal line ahead
 	for b in [[-15.0, -3.0], [-10.0, -5.5], [2.0, -7.5], [16.0, -6.0]]:
-		banner(Vector3(b[0], gy(b[0], b[1]), b[1]), Color("8e1c12"), 5.6)
+		banner(Vector3(b[0], gy(b[0], b[1]), b[1]), SideLevel.MEWAR, 5.6)
 	for bx in [92.0, 176.0, 262.0, 330.0, 397.0, 425.0, 440.5, 520.0]:
-		var flag := banner(Vector3(bx, gy(bx, -4.6), -4.6), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58))
+		var flag := banner(Vector3(bx, gy(bx, -4.6), -4.6), SideLevel.MUGHAL, 5.2)
 		if bx in [425.0, 440.5]:
 			_khan_flags.append(flag)
 	for tx in [136.0, 146.0, 296.0, 452.0, 495.0]:
@@ -634,8 +634,7 @@ func _khan_men_come_over() -> void:
 	var tw := create_tween()         # the field changes hands
 	tw.tween_method(func(k: float):
 		for m in _khan_flags:
-			m.set_shader_parameter("color", Color("22402c").lerp(Color("8e1c12"), k))
-			m.set_shader_parameter("emblem", Color(0.86, 0.78, 0.58).lerp(Color(1, 0.85, 0.4), k)), 0.0, 1.0, 1.0)
+			SideLevel.turn_flag(m, k), 0.0, 1.0, 1.0)
 	await wait(0.9)
 	for w in khan_men:
 		w.take_up_sword()

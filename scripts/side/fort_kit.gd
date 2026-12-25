@@ -41,6 +41,11 @@ const LOOK := {
 
 static var _parts := {}
 static var _mat: ShaderMaterial
+static var photo := false:                   ## photographed stone, plaster (a later chapter, whose pictures are there)
+	set(v):
+		if v != photo:
+			_mat = null
+		photo = v
 static var _noise: NoiseTexture2D
 
 var _queue := {}
@@ -52,6 +57,11 @@ static func material() -> ShaderMaterial:
 		_mat.shader = preload("res://shaders/fort.gdshader")
 		_mat.set_shader_parameter("tex", preload("res://assets/env/wall.jpg"))
 		_mat.set_shader_parameter("nrm", preload("res://assets/env/wall_n.jpg"))
+		if photo:
+			_mat.set_shader_parameter("tex", load("res://assets/env/photo2/wall.jpg"))
+			_mat.set_shader_parameter("nrm", load("res://assets/env/photo2/wall_n.jpg"))
+			_mat.set_shader_parameter("lime_tex", load("res://assets/env/photo2/plaster.jpg"))
+			_mat.set_shader_parameter("photo", 1.0)
 	return _mat
 
 

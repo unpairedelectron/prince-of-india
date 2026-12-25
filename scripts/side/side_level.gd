@@ -8,6 +8,8 @@ extends Node3D
 
 signal finished(won: bool)
 
+const MEWAR := Color("8e1c12")      ## the field of his banner
+const MUGHAL := Color("22402c")     ## and of theirs
 var hero: Hero3D
 var cam: SideCamera
 var hud: SideHud
@@ -36,6 +38,8 @@ func _ready() -> void:
 	Hero3D.lane = 0.0
 	Engine.time_scale = 1.0
 	PaintedLook.live = false
+	Scenery.reset()
+	FortKit.photo = false
 	hud = SideHud.new()
 	hud.boss_shown.connect(_watch_duel)
 	add_child(hud)
@@ -68,6 +72,7 @@ func _exit_tree() -> void:
 	Audio.near_river(0.0)
 	Hero3D.lane = NAN
 	PaintedLook.live = false
+	Scenery.reset()
 	Engine.time_scale = 1.0
 
 
@@ -141,6 +146,29 @@ func build_environment(haze := Color("e2ad80"), painting: Texture2D = preload("r
 	add_child(_sky_card)
 
 
+## A later chapter in photographs: call first in build(). `plants` = Scenery.FOREST or Scenery.AUTUMN.
+func photographed(plants: Dictionary, earth := "res://assets/env/photo/ground") -> void:
+	photo = true
+	soil = earth
+	Scenery.photo = true
+	Scenery.grows = plants
+	FortKit.photo = true
+	PaintedLook.live = Game.settings.get("effects", "high") == "high"
+
+
+## Stone flags from the photograph, `size` metres of them.
+func flags_mat(size: Vector2, c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/env/photo2/paving.jpg")
+	m.normal_enabled = true
+	m.normal_texture = load("res://assets/env/photo2/paving_n.jpg")
+	m.albedo_color = c
+	m.uv1_scale = Vector3(size.x / 4.2, size.y / 4.2, 1)
+	m.roughness = 1.0
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return m
+
+
 func noise_mat(base: Color, scale: float, rough := 0.9, freq := 0.035, bump := 5.0) -> StandardMaterial3D:
 	var key := "%s_%s_%s" % [base.to_html(), scale, freq]
 	if _mats.has(key):
@@ -195,6 +223,7 @@ var ground_tint := Color.WHITE   ## set before ground()
 var near_shade := 0.0            ## how far the ground sinks into shadow toward the foot of the picture (0..1)
 var meadow := 0.0                ## how much of it is under grass
 var ground_mat: ShaderMaterial
+var soil := "res://assets/env/photo/ground"      ## which photographed soil
 var photo := false               ## photographed soil and rock (assets/env/photo); set before ground()
 
 
@@ -248,11 +277,12 @@ func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> vo
 	mat.set_shader_parameter("tint", ground_tint)
 	if photo:
 		mat.shader = load("res://shaders/photo_ground.gdshader")
-		mat.set_shader_parameter("soil", load("res://assets/env/photo/ground.jpg"))
-		mat.set_shader_parameter("soil_n", load("res://assets/env/photo/ground_n.jpg"))
+		mat.set_shader_parameter("soil", load(soil + ".jpg"))
+		mat.set_shader_parameter("soil_n", load(soil + "_n.jpg"))
 		mat.set_shader_parameter("rock", load("res://assets/env/photo/rock.jpg"))
-	else:
-		mat.set_shader_parameter("meadow", meadow)
+		if meadow > 0.0:
+			mat.set_shader_parameter("grass", load("res://assets/env/photo2/turf.jpg"))
+	mat.set_shader_parameter("meadow", meadow)
 	ground_mat = mat
 	# steep faces are broken up; whoever shares such a corner moves with it, so nothing gapes
 	var cut_at := func(i: int, z: float) -> bool:
@@ -347,7 +377,7 @@ func box(p: Vector3, size: Vector3, mat: Material, collide := true) -> Node3D:
 
 
 ## A banner on a pole, cloth waving in the wind.
-func banner(p: Vector3, color: Color, h := 4.5, emblem := Color(1, 0.85, 0.4)) -> ShaderMaterial:
+func banner(p: Vector3, color: Color, h := 4.5) -> ShaderMaterial:
 	var pole := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.04
@@ -359,20 +389,58 @@ func banner(p: Vector3, color: Color, h := 4.5, emblem := Color(1, 0.85, 0.4)) -
 	add_child(pole)
 	var cloth := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(1.6, 1.0)
-	pm.subdivide_width = 10
+	pm.size = Vector2(1.9, 1.19)
+	pm.subdivide_width = 16
 	pm.subdivide_depth = 4
 	pm.orientation = PlaneMesh.FACE_Z
 	cloth.mesh = pm
-	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/flag.gdshader")
-	sm.set_shader_parameter("color", color)
-	sm.set_shader_parameter("emblem", emblem)
-	sm.set_shader_parameter("phase", randf() * 10.0)
+	cloth.custom_aabb = AABB(Vector3(-1.0, -1.1, -0.5), Vector3(3.0, 1.9, 1.0))
+	var sm := standard(color, pm.size)
 	cloth.material_override = sm
-	cloth.position = p + Vector3(0.8, h - 0.55, 0)
+	cloth.position = p + Vector3(0.95, h - 0.65, 0)
 	add_child(cloth)
 	return sm
+
+
+## The cloth of a standard: MEWAR's golden sun on crimson, or MUGHAL, the
+## emperor's long pointed flag with a shining sun.
+static func standard(color: Color, size: Vector2) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = preload("res://shaders/flag.gdshader")
+	sm.set_shader_parameter("cloth", preload("res://assets/env/photo/flags.webp"))
+	sm.set_shader_parameter("size", size)
+	sm.set_shader_parameter("phase", randf() * 10.0)
+	turn_flag(sm, 1.0 if color == MEWAR else 0.0)
+	if color != MEWAR and color != MUGHAL:       # over a temple: the plain pointed cloth
+		sm.set_shader_parameter("color", color)
+		sm.set_shader_parameter("plain", 1.0)
+	return sm
+
+
+## The shining sun of the emperor's flag by itself, sewn on a hanging cloth.
+static func sewn_sun(at: Vector3, across: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(across, across)
+	mi.mesh = q
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = preload("res://assets/env/photo/flag_thread.webp")
+	m.albedo_color = Color(0.72, 0.50, 0.19)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.4
+	m.uv1_scale = Vector3(0.1256, 0.562, 1.0)          # just the sun, out of the sheet with both flags
+	m.uv1_offset = Vector3(0.62 - 0.0628, 0.5 - 0.281, 0.0)
+	m.roughness = 0.8
+	mi.material_override = m
+	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+## 0 = the emperor's flag, 1 = Mewar's; on the way the one is furled and the other let out.
+static func turn_flag(sm: ShaderMaterial, k: float) -> void:
+	sm.set_shader_parameter("ours", k)
+	sm.set_shader_parameter("color", MEWAR if k >= 0.5 else MUGHAL)
 
 
 # ------------------------------------------------------------------ actors

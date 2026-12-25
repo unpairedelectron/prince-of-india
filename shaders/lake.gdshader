@@ -44,9 +44,11 @@ void fragment() {
 	if (m.z < -0.02) {                                        // the town, mirrored
 		vec3 h = w + m * ((town_z - w.z) / m.z);
 		vec2 uv = vec2((h.x - town_at.x - slide) / town_at.y, 1.0 - (h.y - town_at.z) / town_at.w);
-		if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 0.985) {
+		float along = uv.x;                                   // the shore is this picture and the same turned round
+		if (uv.x > 1.0) uv.x = 2.0 - uv.x;
+		if (along > 0.0 && along < 2.0 && uv.y > 0.0 && uv.y < 0.985) {
 			vec4 t = texture(town, uv);
-			c = mix(c, t.rgb * town_tint, t.a * 0.86 * smoothstep(0.0, 0.05, uv.x) * smoothstep(1.0, 0.95, uv.x));
+			c = mix(c, t.rgb * town_tint, t.a * 0.86 * smoothstep(0.0, 0.05, along) * smoothstep(2.0, 1.95, along));
 		}
 	}
 	float f = 0.10 + 0.90 * pow(1.0 - clamp(dot(-v, n), 0.0, 1.0), 3.0);

@@ -95,8 +95,10 @@ func build() -> void:
 	level_id = "kumbhalgarh"
 	hero_id = "pratap"
 	captain_model = "abdulla"
-	build_environment(Color("2b426c"), load("res://assets/env/sky_night.jpg"))
-	sky.set_shader_parameter("tex2", load("res://assets/env/sky_dawn.jpg"))
+	photographed(Scenery.AUTUMN)
+	build_environment(Color("2b426c"), load("res://assets/env/photo2/sky_night.jpg"))
+	sky.set_shader_parameter("tex2", load("res://assets/env/photo2/sky_dawn.jpg"))
+	sky.set_shader_parameter("span", 0.46)
 	ground_tint = Color(0.64, 0.71, 0.82)
 	meadow = 0.7
 	near_shade = 0.40
@@ -168,6 +170,7 @@ func _daylight(k: float) -> void:
 	_day = k
 	var grey := smoothstep(0.12, 0.55, k)
 	var gold := smoothstep(0.55, 1.0, k)
+	Scenery.light(Color(0.30, 0.42, 0.64).lerp(Color(0.56, 0.66, 0.84), grey).lerp(Color(1.12, 1.0, 0.86), gold))
 	var haze := Color("2b426c").lerp(Color("7088ae"), grey).lerp(Color("eec09a"), gold)
 	env.background_color = haze
 	env.fog_light_color = haze
@@ -187,7 +190,7 @@ func _daylight(k: float) -> void:
 	FortKit.material().set_shader_parameter("tint", Color(0.62, 0.74, 0.87).lerp(Color(0.80, 0.86, 1.0), grey).lerp(Color.WHITE, gold))
 	FortKit.material().set_shader_parameter("sat", lerpf(0.34, 0.72, gold))
 	for m in _paved:
-		m.albedo_color = Color(0.44, 0.47, 0.56).lerp(Color(0.52, 0.54, 0.62), grey).lerp(Color(0.62, 0.57, 0.53), gold)
+		m.albedo_color = Color(0.44, 0.47, 0.56).lerp(Color(0.52, 0.54, 0.62), grey).lerp(Color(0.56, 0.57, 0.55), gold)
 	for s in _strips:
 		var m := s[0] as ShaderMaterial
 		m.set_shader_parameter("haze", (s[1] as Color).lerp(Color("7f97bb"), grey).lerp(s[2], gold))
@@ -266,8 +269,6 @@ func _by_firelight(delta: float) -> void:
 func _strip(tex: Texture2D, x: float, sy: float, z: float, w: float, haze: float, mist: float, flip: bool, order: int, night: Color, dawn: Color, dark: Color, bright: Color, mh := 0.3) -> ShaderMaterial:
 	var s := scenery.strip(tex, x, sy, z, w, haze, mist, flip, order, night, mh)
 	s.reparent(_land, false)
-	if tex.resource_path.contains("kumbh_wall"):            # hills run out into haze; the cloud tiles
-		s.material_override.set_shader_parameter("ends", 0.10)
 	_strips.append([s.material_override, night, dawn, dark, bright])
 	return s.material_override
 
@@ -275,14 +276,15 @@ func _strip(tex: Texture2D, x: float, sy: float, z: float, w: float, haze: float
 func _far_country() -> void:
 	_land = Node3D.new()
 	add_child(_land)
-	var far: Texture2D = load("res://assets/env/kumbh_far.webp")
-	var ridge: Texture2D = load("res://assets/env/kumbh_wall.webp")
+	var far: Texture2D = load("res://assets/env/photo2/hills_wet.webp")
+	var ridge: Texture2D = load("res://assets/env/photo2/kumbh.webp")
 	var cloud: Texture2D = load("res://assets/env/clouds.webp")
-	_strip(far, 240, -104, -610, 1900, 0.52, 0.55, false, -50, Color("4a69a0"), Color("e9c3a6"), Color(0.42, 0.56, 0.95), Color(1.15, 1.0, 0.92), 0.5)
+	for i in 6:                                        # each picture is turned round beside the next, so that they join
+		_strip(far, -700 + i * 470.0, -130, -610, 470, 0.52, 0.55, i % 2 == 1, -50, Color("4a69a0"), Color("e9c3a6"), Color(0.42, 0.56, 0.95), Color(1.15, 1.0, 0.92), 0.5)
 	var c := _strip(cloud, 240, -186, -470, 1560, 0.30, 0.0, false, -46, Color("4a648f"), Color("f0cdb2"), Color(0.42, 0.52, 0.74), Color(1.18, 1.02, 0.92))
 	c.set_shader_parameter("slide", 0.0004)
-	for i in 3:
-		_strip(ridge, -60 + i * 312.0, [-31.0, -29.0, -27.0][i], -215, 380, 0.16, 0.45, i == 1, -40, Color("3f5d92"), Color("dfb79c"), Color(0.40, 0.52, 0.84), Color(1.25, 1.06, 0.94), 0.34)
+	for i in 4:
+		_strip(ridge, -150 + i * 240.0, -39.0, -215, 240, 0.16, 0.45, i % 2 == 1, -40, Color("3f5d92"), Color("dfb79c"), Color(0.40, 0.52, 0.84), Color(1.25, 1.06, 0.94), 0.34)
 	for i in 3:
 		c = _strip(cloud, 60 + i * 260.0, -37.5, -118, 262, 0.06, 0.0, i == 1, -30 + i, Color("506a96"), Color("f2cfb4"), Color(0.46, 0.56, 0.78), Color(1.24, 1.06, 0.94))
 
@@ -363,7 +365,7 @@ func _wall_walk() -> void:
 	kit.put("inner", Vector3(276.0, 28.0, -5.2))
 	_fire(Vector3(262.6, 28.0, -2.9))
 	for bx in [130.0, 161.0, 187.0, 212.0, 247.0]:
-		_flags.append(banner(Vector3(bx, y(bx), -3.1), Color("22402c"), 5.2, Color(0.86, 0.78, 0.58)))
+		_flags.append(banner(Vector3(bx, y(bx), -3.1), SideLevel.MUGHAL, 5.2))
 	for mx in [130.0, 176.0, 222.0]:                         # cloud drifting over the parapet
 		_mist(mx, -7.0, y(mx) - 1.6, 0.30, Vector2(54, 3.8))
 
@@ -390,7 +392,7 @@ func _gate_yard() -> void:
 	kit.put("stores", Vector3(GATE_X - 9.6, YARD_Y, GATE_Z + 1.0), 0.1)
 	kit.put("stores", Vector3(GATE_X + 11.0, YARD_Y, GATE_Z + 1.0), -0.2)
 	for bx in [-8.4, 8.4]:
-		_flags.append(banner(Vector3(GATE_X + bx, YARD_Y, GATE_Z + 1.6), Color("22402c"), 6.0, Color(0.86, 0.78, 0.58)))
+		_flags.append(banner(Vector3(GATE_X + bx, YARD_Y, GATE_Z + 1.6), SideLevel.MUGHAL, 6.0))
 	for k in 5:                                               # the way up to the gate from outside
 		_put("rock%d" % (randi() % 6), GATE_X + randf_range(-5, 5), -20.0 - k * 2.0, Vector3.ONE * randf_range(1.2, 2.4), 0.3)
 	_mist(GATE_X, GATE_Z - 7.5, YARD_Y - 0.3, 0.5, Vector2(26, 3.4))
@@ -403,12 +405,7 @@ func _paving(xs: Vector2, half: float, at_y: float, z := 0.0) -> MeshInstance3D:
 	pm.subdivide_width = int((xs.y - xs.x) / 3.0)
 	pm.subdivide_depth = 6
 	mi.mesh = pm
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/env/paving.jpg")
-	m.albedo_color = Color(0.62, 0.57, 0.53)
-	m.uv1_scale = Vector3(pm.size.x / 5.2, half * 2.0 / 5.2, 1)
-	m.roughness = 1.0
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var m := flags_mat(pm.size, Color(0.55, 0.57, 0.56))
 	mi.material_override = m
 	_paved.append(m)
 	mi.position = Vector3((xs.x + xs.y) * 0.5, at_y + 0.012, z)
@@ -418,8 +415,7 @@ func _paving(xs: Vector2, half: float, at_y: float, z := 0.0) -> MeshInstance3D:
 
 
 ## The courses of slabs in the paving picture: where each lies and where its joints are, in 700ths.
-const COURSES := [[10, 115, [17, 160, 288, 450, 597]], [115, 222, [207, 538, 684]], [222, 331, [95, 222, 349, 470, 643]],
-	[331, 438, [90, 246, 302, 437, 632]], [438, 521, [10, 137, 285, 402, 516]], [521, 602, [83, 241, 291, 567]], [602, 710, [120, 351, 508, 629]]]
+const COURSES := [[12, 152, [188, 463]], [152, 249, [10, 363]], [249, 361, [238, 640]], [361, 466, [155, 488]], [466, 586, [14, 362]], [586, 712, [232, 588]]]
 
 ## Paving does not end along a ruler: from `from_x` each course runs on over the
 ## ground to a joint of its own, and grass grows where it stops. `way` is +1 or -1.
@@ -428,17 +424,17 @@ func _worn_edge(flags: MeshInstance3D, from_x: float, way: float) -> void:
 	var corner := flags.position - Vector3(size.x, 0, size.y) * 0.5
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for tile in ceili(size.y / 5.2):
+	for tile in ceili(size.y / 4.2):
 		for c in COURSES:
 			var v := Vector2(tile + c[0] / 700.0, tile + c[1] / 700.0)
-			var z := Vector2(corner.z + v.x * 5.2, corner.z + v.y * 5.2)
+			var z := Vector2(corner.z + v.x * 4.2, corner.z + v.y * 4.2)
 			if z.y > corner.z + size.y + 0.1:
 				continue
 			var ends: Array[float] = []
-			var first := floori((from_x - corner.x) / 5.2) - 1
+			var first := floori((from_x - corner.x) / 4.2) - 1
 			for t in range(first, first + 3):
 				for j in c[2]:
-					var x: float = corner.x + (t + j / 700.0) * 5.2
+					var x: float = corner.x + (t + j / 700.0) * 4.2
 					if (x - from_x) * way > 0.25 and (x - from_x) * way < 3.0:
 						ends.append(x)
 			if ends.is_empty():
@@ -454,7 +450,7 @@ func _worn_edge(flags: MeshInstance3D, from_x: float, way: float) -> void:
 					b = swap
 				for q in [[a, 0], [b, 0], [b, 1], [a, 0], [b, 1], [a, 1]]:
 					st.set_normal(Vector3.UP)
-					st.set_uv(Vector2((q[0] - corner.x) / 5.2, v[q[1]]))
+					st.set_uv(Vector2((q[0] - corner.x) / 4.2, v[q[1]]))
 					st.add_vertex(Vector3(q[0], ground_y(road, q[0], z[q[1]]) + 0.03, z[q[1]]))
 			for k in 3:
 				var gz := randf_range(z.x, z.y)
@@ -506,7 +502,7 @@ func _hill_road() -> void:
 	kit.put("stores", Vector3(471.0, HIGH, -4.9), 0.3)
 	_fire(Vector3(456.5, HIGH, -4.6))
 	_fire(Vector3(477.0, HIGH, -4.8))
-	_flags.append(banner(Vector3(458.6, HIGH, -5.0), Color("22402c"), 6.0, Color(0.86, 0.78, 0.58)))
+	_flags.append(banner(Vector3(458.6, HIGH, -5.0), SideLevel.MUGHAL, 6.0))
 
 
 func _terrace() -> void:
@@ -525,7 +521,7 @@ func _terrace() -> void:
 	kit.put("chhatri", Vector3(ARENA.x + 2.2, HIGH, -5.1), 0.0, Vector3.ONE * 1.3)
 	kit.put("chhatri", Vector3(ARENA.y - 1.4, HIGH, -5.1), 0.0, Vector3.ONE * 1.3)
 	for bx in [ARENA.x + 6.6, 523.6]:
-		_flags.append(banner(Vector3(bx, HIGH, -5.6), Color("22402c"), 6.2, Color(0.86, 0.78, 0.58)))
+		_flags.append(banner(Vector3(bx, HIGH, -5.6), SideLevel.MUGHAL, 4.3))
 	for bx in [ARENA.x + 9.4, 520.4, 535.0]:
 		_fire(Vector3(bx, HIGH, -5.0))
 
@@ -1673,8 +1669,7 @@ func _light_the_lamp() -> void:
 	tw.tween_method(_daylight, _day, 1.0, 5.0)
 	tw.tween_method(func(k: float):
 		for m in _flags:
-			m.set_shader_parameter("color", Color("22402c").lerp(Color("8e1c12"), k))
-			m.set_shader_parameter("emblem", Color(0.86, 0.78, 0.58).lerp(Color(1, 0.85, 0.4), k)), 0.0, 1.0, 2.5)
+			SideLevel.turn_flag(m, k), 0.0, 1.0, 2.5)
 	await wait(1.0)
 	hud.caption("THE LAMP OF KUMBHALGARH", "It is told that Rana Kumbha, who built this fort, burned great lamps on it,\nso that the farmers in the valley below could work by night.\nTRADITIONAL ACCOUNT", 4.2)
 	hero.rotation.y = -0.4

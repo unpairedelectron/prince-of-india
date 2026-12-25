@@ -131,8 +131,7 @@ func _ready() -> void:
 		if absf(gz) < 1.7 or (gx > STREAM.x and gx < STREAM.y):
 			continue
 		lv._put("grass%d" % (randi() % 4), gx, gz, Vector3.ONE * randf_range(0.6, 1.1))
-	for k in 2:
-		lv._strip(load("res://assets/env/nal_b.webp") if k == 0 else load("res://assets/env/nal_a.webp"), 1040.0 + k * 170.0, -6.0, -70, 190, 0.32, 0.46, k == 1, -30, 0.26)
+	lv._wood_edge(960.0, 1130.0, func(_x): return -6.0)
 	var l := OmniLight3D.new()                    # of the torch behind him
 	l.light_color = Color(1.0, 0.62, 0.32)
 	l.light_energy = 2.4
