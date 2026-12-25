@@ -2,7 +2,7 @@
 
 
 ## 0.13.0 (code 23), 25 Dec 2026: the raft and the chase over the roofs
-All on Linux, headless or software rendering. **Not yet run on a phone.**
+All on Linux, headless or software rendering. **On the owner's Samsung S24 Ultra (owner's report):** the raft and the rooftop chase are both fun. No other phone tried yet.
 - New `raft_test`: good 10, idle 3, fall 6. New `chase_test`: good 7, slow 2, fall 8. None failed. The good and idle raft parts and the good and fall chase parts were also run on the slim package with the downloaded parts.
 - Hills watch 9, road 13, run 10, duel 7, camp 14. Udaipur lake 12, boats 10, ghat 5, roofs 11, court 6, duel 14. Kumbhalgarh climb 16, gate 7, duel 16. Chavand ride 9, camp 4, duel 6. Haldighati's ring open 7, fall 6, jhala 9.
 - map 32, meta 20, music 34, settings 26, combat 28, prizes 33, bow 12, standard 11, allies 30, spear 13, cry 20, robes 24, physics3d 13, suns 19, stand 19, duel again 27, dewair 29, pursuit 15, stakes, smoke: none failed.
