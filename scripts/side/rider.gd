@@ -13,6 +13,9 @@ var dir := -1.0
 var speed := 0.0
 var want := 0.0
 var empty := false               ## the saddle is empty
+var row := -0.55                 ## how far behind the lane he rides
+var hurdles: Array[float] = []   ## what his horse must jump
+var _hop := -1.0                 ## seconds into a jump; below 0 = on the ground
 var _horse: Node3D
 var _hanim: AnimationPlayer
 var _seat: Node3D
@@ -82,7 +85,8 @@ func throw_off() -> Vector3:
 
 
 func _stand() -> void:
-	position = Vector3(x, level.ground_at(x, 0.0), -0.55 if not empty else -1.5)
+	var lift := Chetak.JUMP_V * _hop - Chetak.GRAVITY * 0.5 * _hop * _hop if _hop >= 0.0 else 0.0
+	position = Vector3(x, level.ground_at(x, 0.0) + maxf(0.0, lift), row if not empty else minf(row, -1.5))
 	rotation.y = PI * 0.5 * dir
 	if _seat and not empty:
 		_man.global_position = _seat.global_position - Vector3(0, 1.0, 0)
@@ -98,10 +102,14 @@ func _physics_process(delta: float) -> void:
 	if _rear_t <= 0.0:
 		speed = move_toward(speed, want, (14.0 if want > speed else 16.0) * delta)
 		x += speed * dir * delta
-		var a := "gallop" if speed > 5.0 else ("walk" if speed > 0.4 else "idle")
+		_over_hurdles(delta)
+		if _hop >= 0.0:
+			_stand()
+			return
+		var a := "gallop" if speed > 5.0 else ("walk" if absf(speed) > 0.4 else "idle")
 		if _hanim.current_animation != a:
 			_hanim.play(a, 0.2)
-		_hanim.speed_scale = clampf(speed / 10.0, 0.7, 1.4) if a == "gallop" else 1.0
+		_hanim.speed_scale = clampf(speed / 10.0, 0.7, 1.4) if a == "gallop" else (-1.0 if speed < -0.4 else 1.0)
 		if a == "gallop":
 			var ph := _hanim.current_animation_position / maxf(0.01, _hanim.current_animation_length)
 			_pose.bob = sin(ph * TAU) * 0.07
@@ -114,3 +122,22 @@ func _physics_process(delta: float) -> void:
 				_dust_t = 0.12
 				Combat3D.dust(global_position + Vector3(-0.8 * dir, 0.05, 0), 0.6)
 	_stand()
+
+
+func _over_hurdles(delta: float) -> void:
+	if _hop >= 0.0:
+		_hop += delta
+		if _hop > 2.0 * Chetak.RISE:
+			_hop = -1.0
+			Combat3D.dust(global_position + Vector3(0.6 * dir, 0.05, 0), 1.2)
+			Audio.sfx("hoof_land", 0.05, -10.0)
+		return
+	if speed < 4.0:
+		return
+	for h in hurdles:
+		var d := (h - x) * dir
+		if d > 0.0 and d < speed * Chetak.RISE + 0.2:
+			_hop = 0.0
+			_hanim.play("gallop_jump", 0.1, 1.25)
+			_hanim.seek(0.25, true)
+			return

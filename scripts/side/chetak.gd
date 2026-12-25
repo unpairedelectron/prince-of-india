@@ -15,6 +15,8 @@ signal refused(times: int)
 ## The bay is the horse Pratap rides after Chetak; the black belongs to the vanguard's commander.
 const COATS := {
 	"bay": {"coat": Color(0.42, 0.215, 0.125), "caparison": Color(0.50, 0.62, 0.95), "cloth": Color(0.55, 0.60, 0.80), "metal": Color(0.42, 0.34, 0.26), "hair_horse": Color(0.16, 0.12, 0.11)},
+	"brown": {"coat": Color(0.27, 0.155, 0.10), "caparison": Color(0.55, 0.95, 0.60), "cloth": Color(0.72, 0.66, 0.42), "metal": Color(0.60, 0.50, 0.36), "hair_horse": Color(0.12, 0.09, 0.08)},
+	"dun": {"coat": Color(0.66, 0.50, 0.31), "caparison": Color(0.95, 0.80, 0.55), "cloth": Color(0.95, 0.72, 0.42), "metal": Color(0.80, 0.66, 0.42), "hair_horse": Color(0.17, 0.13, 0.11)},
 	"black": {"coat": Color(0.125, 0.115, 0.125), "caparison": Color(1.0, 1.35, 0.55), "cloth": Color(0.80, 0.62, 0.30), "metal": Color(1.0, 0.95, 0.80), "hair_horse": Color(0.13, 0.12, 0.13)},
 }
 
@@ -54,6 +56,7 @@ var _back_t := 0.0
 var _refusals := 0
 var _run_up := 11.0
 var learns := true                 ## after two refusals he takes the thing by himself
+var wise := false                  ## he has learnt that kind of thing: from now on he takes each one himself
 var _shy_of := NAN                 ## what he last refused,
 var _shy_times := 0                ## and how often: from the second time on he knows it, and jumps by himself
 var _jump_at := NAN                ## a jump asked for early: take off for this obstacle
@@ -184,6 +187,9 @@ func refuse(run_up := 11.0) -> void:
 
 ## Has he refused the thing in front of him twice? Then he takes it himself.
 func knows_it() -> bool:
+	if wise:
+		_shy_of = _next_obstacle()
+		return not is_nan(_shy_of)
 	return learns and _shy_times >= 2 and _next_obstacle() == _shy_of
 
 

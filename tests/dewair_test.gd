@@ -174,11 +174,12 @@ func _ready() -> void:
 	for i in 2200:
 		await get_tree().physics_frame
 		laid = maxi(laid, lv.garrison.filter(func(w): return is_instance_valid(w) and w._laid != null).size())
-		if lv._done:
+		if lv._won:
 			break
 	check("the garrison lays down its swords", laid == 5, str(laid))
 	check("and is spared", lv.garrison.all(func(w): return is_instance_valid(w) and not w.fallen))
-	check("Dewair is won", lv._done and MewarCampaign.won("dewair"))
+	check("Dewair is won", lv._won and MewarCampaign.won("dewair"))
+	check("and the ride after the messengers begins", await until(func(): return lv.chase != null and hero.mount == lv.chase.horse, 600))
 	Game.progress.side_done = {}
 	CampaignMap.just_won = ""
 	Game.save_game()

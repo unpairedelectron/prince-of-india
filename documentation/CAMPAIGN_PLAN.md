@@ -58,6 +58,13 @@ Now and then one of them carries a tall green standard on his back (Hills, Dewai
 While it flies the men within nine metres guard one cut more. When he falls it comes down with him, those near waver, Pratap's
 courage rises and his men press on. `war_standard.gd`. Label: GAMEPLAY - FICTIONAL; the cloth is no record of a historical flag.
 
+## Dewair, act 4: the ride (0.12.0)
+GAMEPLAY - FICTIONAL. While the garrison lays down its swords, three men ride for the next post. Pratap takes the bay he still
+rides at Chavand (Chetak has been dead six years), Amar Singh rides beside him. Nine logs lie on 540 m of new road; each man
+rides better than the last: the first only flees, the second turns one cut aside and strikes back, the third has the letter.
+Men are thrown from the saddle, not killed. The chapter is saved as won before the ride begins. Nobody can lose the trail, and
+whoever loses the same man twice sees Amar Singh take him.
+
 ## The battle beyond the lane (0.11.0)
 At Haldighati men fight in pairs all over the middle distance. They are pictures of our own models (`tools/crowd`, `crowd.gd`),
 one drawing call for each stretch of the field. The twelve men who only stood on guard there are gone.

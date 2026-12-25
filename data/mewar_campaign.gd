@@ -33,8 +33,8 @@ const STOPS := [
 		]},
 	{"id": "dewair", "line": "Break the gate, take the pass", "name": "Dewair", "at": Vector2(73.804, 25.416), "holder": "mughal", "when": "1582",
 		"scene": "res://scenes/side/dewair.tscn", "prize": "kiladar_dhal", "go": "March out", "again": "March again",
-		"deed": "Turn aside eight blows at the last moment", "tag": "HISTORICAL RECORD  (the fort's look, its commander and the duel: GAMEPLAY - FICTIONAL)",
-		"text": "Six years on, Mewar comes down from the hills. Lead your men to the Mughal post in the pass, break its gate, and face the commander.",
+		"deed": "Turn aside eight blows at the last moment", "tag": "HISTORICAL RECORD  (the fort's look, its commander, the duel and the ride: GAMEPLAY - FICTIONAL)",
+		"text": "Six years on, Mewar comes down from the hills. Lead your men to the Mughal post in the pass, break its gate, and face the commander. Then ride: his messengers must not get through.",
 		"won": "The post at Dewair fell in 1582. Other posts in Mewar were given up after it.",
 		"army": "With you now: Mewar's swordsmen, Bhil archers, a ram and its crew, and the men of the garrison.",
 		"tale": [

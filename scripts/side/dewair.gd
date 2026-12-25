@@ -8,6 +8,7 @@ extends SideLevel
 ##   Act 2 "The Gate": he guards the men who roll a ram to the fort and beat on
 ##          its doors, under the archers on the wall.
 ##   Act 3 "The Courtyard": the garrison, then the Kiladar who commands it.
+##   Act 4 "The Road": three riders are out with a call for help (Pursuit).
 ## The light goes from blue mist to full morning as he goes.
 
 const GATE_X := 236.0
@@ -21,7 +22,7 @@ const HALL_X := 373.0
 const WALK := 6.2                ## height of the wall walk
 const LOFT := 3.9                ## and of the courtyard gallery
 
-## Debug builds and tests can start at "gate", "yard" or "duel".
+## Debug builds and tests can start at "gate", "yard", "duel" or "road" (the pursuit).
 static var start_at := ""
 
 var profile := PackedVector2Array()
@@ -29,6 +30,7 @@ var band: WarBand
 var ram: Ram
 var kit: FortKit
 var boss: Foe3D
+var chase: Pursuit               ## the ride after the messengers
 var runner: Foe3D
 var alarm := false               ## the beacon was lit
 var garrison: Array[Warrior] = []
@@ -68,10 +70,13 @@ func build() -> void:
 	profile = PackedVector2Array([
 		Vector2(-44, 10.0), Vector2(0, 9.6), Vector2(26, 8.6), Vector2(44, 8.4), Vector2(47, 7.2), Vector2(66, 6.6),
 		Vector2(86, 5.0), Vector2(BEACON_X - 6, 4.6), Vector2(BEACON_X + 6, 4.6), Vector2(118, 3.4), Vector2(121, 2.2),
-		Vector2(146, 0.9), Vector2(166, 0.1), Vector2(182, 0), Vector2(430, 0)])
+		Vector2(146, 0.9), Vector2(166, 0.1), Vector2(182, 0), Vector2(430, 0),
+		Vector2(500, 0.2), Vector2(552, 1.5), Vector2(600, 0.9), Vector2(648, 2.3), Vector2(696, 1.5), Vector2(742, 1.6), Vector2(788, 2.8),
+		Vector2(836, 1.9), Vector2(884, 3.0), Vector2(940, 2.4), Vector2(1040, 3.2)])
 	ground(profile)
 	_fort()
 	_yard()
+	Pursuit.land(self)
 	_country()
 	_people()
 	_road()
@@ -88,14 +93,14 @@ func y(x: float) -> float:
 ## The land lies flat where the fort was built.
 func ground_y(p: PackedVector2Array, x: float, z: float) -> float:
 	var h := super(p, x, z)
-	var flat := smoothstep(172.0, 184.0, x)
+	var flat := smoothstep(172.0, 184.0, x) * (1.0 - smoothstep(446.0, 486.0, x))
 	return lerpf(h, height_at(p, x), flat * smoothstep(-40.0, -22.0, z))
 
 
 func ground_at(x: float, z: float) -> float:
 	if x > FORT.x and x < FORT.y and z < GATE_Z - 0.4 and absf(x - GATE_X) > 3.4:
 		return WALK
-	if x > YARD.x and z < -10.3:
+	if x > YARD.x and x < YARD.y + 12.0 and z < -10.3:
 		return LOFT
 	return ground_y(profile, x, z)
 
@@ -222,9 +227,9 @@ func _strip(tex: Texture2D, x: float, sy: float, z: float, w: float, haze: float
 func _put(prop: String, x: float, z: float, s: Vector3, sink := 0.05) -> void:
 	if prop.begins_with("grass"):         # its roots must not show where the ground falls away
 		sink = (0.24 if z > 1.5 else 0.12) * s.y
-	if x > FORT.x - 6.0 and z < -4.5 and z > -24.0:
+	if x > FORT.x - 6.0 and x < YARD.y + 20.0 and z < -4.5 and z > -24.0:
 		return                           # the fort stands here
-	if x > YARD.x - 4.0:
+	if x > YARD.x - 4.0 and x < YARD.y + 20.0:
 		return
 	scenery.add(prop, Vector3(x, ground_y(profile, x, z) - sink, z), s, randf() * TAU)
 
@@ -841,8 +846,47 @@ func _boss_down() -> void:
 	await claim("kiladar_dhal", boss)
 	await wait(0.6)
 	await _surrender()
+	won()
 	await wait(1.4)
-	complete("DEWAIR", "In 1582 Mewar's men came down from the hills and took the Mughal post at Dewair.\n\nOther posts in Mewar were given up after it. Chittor was not, and Pratap never won it back.\n\nThe commander, his duel and the look of the fort are invented.")
+	await _ride_out()
+	complete("DEWAIR", "In 1582 Mewar's men came down from the hills and took the Mughal post at Dewair.\n\nOther posts in Mewar were given up after it. Chittor was not, and Pratap never won it back.\n\nThe commander, his duel, the ride after the messengers and the look of the fort are invented.")
+
+
+## GAMEPLAY - FICTIONAL. While the garrison lays down its swords, three men
+## ride for the next post. Father and son go after them (Pursuit).
+func _ride_out() -> void:
+	cinematic(true)
+	var tw := create_tween()
+	tw.tween_property(hud.fade, "color:a", 1.0, 0.5)
+	await tw.finished
+	_phase = "road_east"
+	if hero.state == Hero3D.S.DEAD:
+		hero.revive(cp_pos)
+	chase = Pursuit.begin(self)
+	cam.bounds = Vector2(Pursuit.START + 3.0, Pursuit.ROAD.y - 10.0)
+	cam.target = chase.horse
+	cam.distance = 12.4
+	cam._x = Pursuit.START + 5.5
+	Audio.play_music("ghati")
+	create_tween().tween_property(hud.fade, "color:a", 0.0, 0.7)
+	hud.caption("THREE RIDERS ARE OUT", "They carry a call for help to the next post.\nAmar Singh has two horses ready.", 2.4)
+	await wait(1.3)
+	chase.horse.play_rear()
+	Audio.sfx("neigh", 0.0, -2.0)
+	await wait(1.6)
+	cinematic(false)
+	hud.objective("Ride them down. JUMP what lies on the road, and ATTACK when you are beside a man.")
+	chase.go()
+	await chase.over
+	await wait(1.6)
+	cinematic(true)
+	await wait(0.8)
+	Audio.play_music("mewar")
+	hud.caption("NO CALL FOR HELP GETS THROUGH", "Amar Singh takes the letter from the saddlebag.\nThe next post will hear of Dewair from Mewar itself.", 3.0)
+	await wait(1.2)
+	chase.horse.play_rear()
+	chase.amar.rear()
+	await wait(3.0)
 
 
 ## GAMEPLAY - FICTIONAL. The garrison lays down its swords and is spared.
@@ -926,6 +970,17 @@ func _skip_to(to: String) -> void:
 	band.regroup(x)
 	_daylight(_light_for(x))
 	_phase = "road"
+	if to == "road":
+		band.following = false
+		_pending.clear()
+		for t in _triggers:
+			t[2] = true
+		for r in band._rivals:
+			r[4] = true
+		_daylight(1.0)
+		await _ride_out()
+		complete("DEWAIR", "The road is quiet.")
+		return
 	if to != "gate":
 		for r in band._rivals:
 			r[4] = true
@@ -970,6 +1025,10 @@ func tick(delta: float) -> void:
 
 
 func on_respawn() -> void:
+	if chase:
+		chase.losses += 1
+		chase.again()
+		return
 	band.regroup(cp_pos.x)
 	hud.prompt("")
 	if _phase == "gate":
@@ -991,6 +1050,14 @@ func on_respawn() -> void:
 
 func _physics_process(_d: float) -> void:
 	if cam == null or hero == null:
+		return
+	if chase:
+		cam.target = chase.horse
+		cam.focus = null
+		cam.lead = lerpf(cam.lead, 5.5 if chase.going else 1.5, 0.05)
+		cam.distance = lerpf(cam.distance, 12.4 if chase.going else 9.6, 0.05)
+		cam.height = lerpf(cam.height, 1.9, 0.05)
+		cam.look_up = lerpf(cam.look_up, 2.3, 0.05)
 		return
 	var at_fort := _phase in ["ram", "gate", "break"] and hero.global_position.x > FORT.x - 6.0
 	cam.lead = lerpf(cam.lead, 1.0 if _phase in ["gate", "break"] else 2.2, 0.05)
