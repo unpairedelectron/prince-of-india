@@ -52,6 +52,7 @@ var _shy := 0.0                    ## rearing in front of an obstacle
 var _back_to := NAN                ## backing up to this x
 var _back_t := 0.0
 var _refusals := 0
+var _run_up := 11.0
 var learns := true                 ## after two refusals he takes the thing by himself
 var _shy_of := NAN                 ## what he last refused,
 var _shy_times := 0                ## and how often: from the second time on he knows it, and jumps by himself
@@ -173,6 +174,7 @@ func refuse(run_up := 11.0) -> void:
 	velocity.x = 0.0
 	_shy = 0.75
 	_back_to = global_position.x - run_up * dir
+	_run_up = run_up
 	_back_t = run_up / BACK_SPEED + 1.5
 	_anim.play("rear", 0.08, 1.2)
 	Audio.sfx("neigh", 0.08, -3.0)
@@ -216,7 +218,9 @@ func _want(delta: float) -> float:
 		return -BACK_SPEED * 0.75
 	if not is_nan(_back_to):
 		_back_t -= delta
-		if (global_position.x - _back_to) * dir <= 0.0 or _back_t <= 0.0 or r > 0.3:
+		var left := (global_position.x - _back_to) * dir
+		# a stick held forward sends him on sooner, but never without room to run
+		if left <= 0.0 or _back_t <= 0.0 or (r > 0.3 and _run_up - left > 7.0):
 			_back_to = NAN
 		else:
 			return -BACK_SPEED

@@ -474,12 +474,43 @@ func _process(delta: float) -> void:
 	if hero.global_position.y < -12.0 and hero.state != Hero3D.S.DEAD:
 		_on_hero_died()
 	_spawn_near(hx)
+	_fetch(hx, delta)
 	_score(hx, delta)
 	if sky and cam:
 		# horizon at the picture's foot; stays centred behind the camera's view
 		_sky_card.global_position = Vector3(cam.global_position.x, cam.global_position.y + 265.0, cam.global_position.z - 850.0)
 		sky.set_shader_parameter("scroll", 0.06 + cam.global_position.x * 0.00022)
 	tick(delta)
+
+
+var _held_x := 0.0
+var _held_t := 0.0
+
+
+## He pushes on and gets no further, and there is nobody near to fight: then
+## whoever still stands about out of sight comes to him.
+func _fetch(hx: float, delta: float) -> void:
+	if hero.mount != null or not hero.input_enabled or hero.state == Hero3D.S.DEAD or absf(Input.get_axis("move_left", "move_right")) < 0.3:
+		return
+	if absf(hx - _held_x) > 3.0:
+		_held_x = hx
+		_held_t = 0.0
+		return
+	_held_t += delta
+	if _held_t < 5.0:
+		return
+	_held_t = 0.0
+	var next: Foe3D = null
+	for f: Foe3D in get_tree().get_nodes_in_group("foe3d"):
+		if not f.alive() or not f.is_physics_processing() or f.watching or f.ranged or not is_nan(f.errand):
+			continue
+		var d := absf(f.global_position.x - hx)
+		if d < 9.0 and f.state != Foe3D.S.IDLE:
+			return
+		if f.state == Foe3D.S.IDLE and d < 45.0 and (next == null or d < absf(next.global_position.x - hx)):
+			next = f
+	if next:
+		next.state = Foe3D.S.CHASE
 
 
 ## The music follows the fighting: a man or two brings the drums in softly, a
@@ -531,8 +562,23 @@ func on_death() -> void:
 			hero.dismount(cp_pos)
 		hero.revive(cp_pos)
 		hero.rotation.y = -PI * 0.5
-		on_respawn())
+		on_respawn()
+		_say_what_works())
 	tw.tween_property(hud.fade, "color:a", 0.0, 0.5)
+
+
+const WORKS := ["BLOCK just as his blow falls. Then strike.", "His great blow cannot be blocked. DODGE it, then strike.",
+	"HOLD ATTACK: a heavy cut goes through a guard, once.", "He tires. Keep at him between his blows."]
+var _lost := 0
+
+
+## Struck down in a duel: one line that helps, a new one each time.
+func _say_what_works() -> void:
+	var b: Variant = get("boss")
+	if not is_instance_valid(b) or not b.alive() or not b.is_physics_processing() or hud._boss != b:
+		return
+	hud.toast(WORKS[_lost % WORKS.size()], 3.4)
+	_lost += 1
 
 
 ## Override: reset level state after a respawn.

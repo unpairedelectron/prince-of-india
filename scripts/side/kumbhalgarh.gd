@@ -764,7 +764,10 @@ func _man_the_parapet() -> void:
 func _up_input() -> float:
 	if not hero.input_enabled:
 		return 0.0
-	return Input.get_action_strength("move_up") - Input.get_action_strength("move_down")
+	var up := Input.get_action_strength("move_up") - Input.get_action_strength("move_down")
+	if absf(up) < 0.2:                           # the way he has been going all along counts as up
+		up = Input.get_action_strength("move_right") - Input.get_action_strength("move_left")
+	return up
 
 
 func _climb(delta: float) -> void:
@@ -798,6 +801,8 @@ func _climb(delta: float) -> void:
 			Audio.sfx("step", 0.1, -8.0)
 		if climbed > 1.6 and hud._prompt.text == "PUSH UP TO CLIMB":
 			hud.prompt("")
+	if climbed < 1.6 and hud._prompt.text == "" and _slip <= 0.0:
+		hud.prompt("PUSH UP TO CLIMB")
 	hold.at = climbed
 	var b := hold.body()
 	hero.global_transform = Transform3D(b.basis, b.origin)
@@ -1703,8 +1708,9 @@ func tick(delta: float) -> void:
 		"yard":
 			if _foes(YARD.x, YARD.y) == 0:
 				band.settle()
-				if hud._prompt.text == "":
-					hud.prompt("TO THE GATE")
+				var way := "TO THE GATE  »" if hx < GATE_X else "«  TO THE GATE"
+				if hud._prompt.text != way:
+					hud.prompt(way)
 				if absf(hx - GATE_X) < 1.6 and band.in_fight() == 0 and hero.state == Hero3D.S.MOVE and hero.is_on_floor():
 					_open_the_gate()
 		"road":

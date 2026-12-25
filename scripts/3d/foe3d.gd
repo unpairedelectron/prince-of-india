@@ -880,8 +880,12 @@ func daunted(side: float, after := 0.0) -> void:
 	_act("hithead" if _swordsman else "dodge", 0.12, 0.55)
 
 
+var _rallies := 0                 ## how often he has struck the hero down
+
+
 ## The hero fell: his opponent gets his breath back.
 func rally(part: float) -> void:
+	_rallies += 1
 	if state == S.DEAD:
 		return
 	hp = minf(max_hp, hp + max_hp * part)
@@ -1031,7 +1035,8 @@ func take_hit(info: Dictionary) -> String:
 		snap_spear(info.get("dir", Vector3.ZERO))
 	elif lance and by_blade and state in [S.TELEGRAPH, S.ATTACK]:
 		return "guarded"                   # the shaft is in the way, and the point is still coming
-	if by_blade and not heavy and ready and (boss or _pressure < _guards()):
+	var tired := boss and _rallies >= 2 and _pressure >= 3       # two duels long: now and then a light cut gets through
+	if by_blade and not heavy and ready and (boss or _pressure < _guards()) and not tired:
 		_pressure += 1
 		_pressure_t = 2.2
 		var held := _t if state == S.GUARD else 0.0

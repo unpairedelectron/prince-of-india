@@ -591,7 +591,9 @@ func _gate_fight(delta: float) -> void:
 		_wave_foes.append(f)
 		i += 1
 	if alarm and _wave == 0:         # they had time to arm
-		_wave_foes.append(foe("soldier", hero.global_position.x + 20.0, 0.0))
+		var late := foe("soldier", hero.global_position.x + 20.0, 0.0)
+		late.state = Foe3D.S.CHASE   # else he waits out of sight, and the fight never ends
+		_wave_foes.append(late)
 	_wave += 1
 	_wave_t = 1.4
 	if _wave > 1:

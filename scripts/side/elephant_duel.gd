@@ -23,6 +23,7 @@ var spear: Bhala
 var state := RIDE
 var passes := 0                 ## how often he has ridden at it
 var blocked := 0
+var shaken := 0                  ## times he was up there and did not throw
 var missed := 0
 var thrown := false
 var _swung := false
@@ -89,12 +90,12 @@ func _physics_process(_d: float) -> void:
 		Engine.time_scale = 0.38
 		lv.hud.prompt("JUMP!  Onto its brow")
 		Audio.sfx("neigh", 0.05, -4.0)
-	if _asked and g < 4.8:
+	if (_asked or missed >= 2) and g < 4.8:         # twice turned away: the third time he goes up by himself
 		_perch()
 	elif g < 3.6:
 		missed += 1
 		_turn_back()
-		lv.hud.toast("Chetak shies away. Tap JUMP as he closes in.", 2.4)
+		lv.hud.toast("Chetak shies away. Tap JUMP as he closes in." if missed < 2 else "Chetak has found his courage. Now he goes up by himself.", 2.6)
 
 
 func _turn_back() -> void:
@@ -182,7 +183,7 @@ func _perch() -> void:
 		spear.mark = ele.driver_at()
 		await get_tree().physics_frame
 	lv.hud.prompt("")
-	if thrown:
+	if thrown or shaken >= 2:
 		await _throw()
 	else:
 		await _shaken_off()
@@ -211,6 +212,7 @@ func _shaken_off() -> void:
 	Audio.sfx("trumpet", 0.05, 0.0)
 	await _come_down(2.2, 0.5)
 	missed += 1
+	shaken += 1
 	lv.hud.toast("It throws him off. Tap ATTACK while he is up there.", 2.6)
 	_turn_back()
 

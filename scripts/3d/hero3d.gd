@@ -554,7 +554,15 @@ func _st_attack(delta: float) -> void:
 	# a short step in behind the blade, never through the man in front
 	var f := _nearest_foe(3.5)
 	var room := f == null or absf(f.global_position.x - global_position.x) > Foe3D.SPACE + 0.05 or is_nan(lane)
-	if mount == null and _cut.step > 0.0 and room and _t > _cut.hit - 0.14 and _t < _cut.hit + 0.04:
+	if mount == null and not is_on_floor():
+		pass                                 # a cut in the air does not shorten the jump
+	elif mount == null and f == null and not is_nan(lane) and _move_input().x * forward().x > 0.3:
+		# nobody near and the stick held: he cuts as he goes, and is not rooted to the spot
+		velocity.x = move_toward(velocity.x, signf(forward().x) * RUN * 0.62, 30.0 * delta)
+		velocity.z = 0.0
+		if is_on_wall() and _can_step(signf(forward().x)):
+			velocity.y = 5.4
+	elif mount == null and _cut.step > 0.0 and room and _t > _cut.hit - 0.14 and _t < _cut.hit + 0.04:
 		velocity.x = forward().x * _cut.step
 		velocity.z = forward().z * _cut.step
 	else:

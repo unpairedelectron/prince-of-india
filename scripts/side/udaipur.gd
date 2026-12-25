@@ -74,6 +74,8 @@ var _titled := 0.0
 var _safe := 6.0
 var _swing_was := 0.0
 var _wet := false
+var _missed := 0                 ## falls at one and the same gap,
+var _missed_at := -1.0           ## and where its near side ends
 var _shield: WarPrize
 var _losses := 0
 var _said_ms := -20000
@@ -738,8 +740,22 @@ func _over_the_side() -> void:
 	if hero.is_on_floor():
 		if not over_gap(hx):
 			_safe = firm(hx, 1.1)
+			_leap_by_himself(hx)
 	elif hero.global_position.y < _road(hx) - (1.0 if hx < GHAT_X else 1.9) and _gap(hx).x >= 0.0:
 		_pulled_out(hx < GHAT_X)
+
+
+## Twice in the water at one gap is enough: from then on he jumps it himself
+## when he is run at it.
+func _leap_by_himself(hx: float) -> void:
+	if _missed < 2 or hero.velocity.x < 1.5 or not (hero.state in [Hero3D.S.MOVE, Hero3D.S.ATTACK, Hero3D.S.HEAVY]):
+		return
+	for f: Vector2 in FIRM:
+		if absf(f.y - _missed_at) < 0.1 and f.y - hx < 0.4 and f.y > hx:
+			hero._go(Hero3D.S.MOVE)               # in the middle of a swing as well
+			hero.velocity.x = maxf(hero.velocity.x, 4.6)
+			hero._buf = "jump"
+			hero._buf_t = 0.1
 
 
 func _gone(f: Foe3D) -> void:
@@ -762,6 +778,10 @@ func _gone(f: Foe3D) -> void:
 func _pulled_out(lake: bool) -> void:
 	_wet = true
 	falls += 1
+	for f: Vector2 in FIRM:                      # the end he ran off
+		if f.y < hero.global_position.x + 0.3 and f.y > _safe - 0.2:
+			_missed = _missed + 1 if f.y == _missed_at else 1
+			_missed_at = f.y
 	if lake:
 		_splash(hero.global_position, 1.8)
 		Audio.sfx("splash", 0.05, 0.0)
@@ -779,7 +799,10 @@ func _pulled_out(lake: bool) -> void:
 	hero._go(Hero3D.S.MOVE)
 	hero._act("getup", 0.0, 1.5)
 	hero._iframes = 2.0
-	hud.toast("His men pull him out." if lake else "His men help him back up.", 1.6)
+	if _missed >= 2:
+		hud.toast("He has the measure of it now. Run, and he will jump.", 2.4)
+	else:
+		hud.toast(("His men pull him out." if lake else "His men help him back up.") + "  JUMP at the edge.", 2.0)
 	if lake:
 		_splash(Vector3(_safe, 0, 1.9), 0.6)
 	await wait(0.75)
@@ -1428,8 +1451,8 @@ func tick(delta: float) -> void:
 			if hx > 37.8 and _foes(14.0, 48.0) == 0 and _riders.is_empty():
 				band.settle()
 				if hud._prompt.text == "":
-					hud.prompt("ATTACK: CUT THE CHAIN" if absf(hx - CHAIN_X) < 1.5 else "TO THE CHAIN")
-				elif hud._prompt.text == "TO THE CHAIN" and absf(hx - CHAIN_X) < 1.5:
+					hud.prompt("ATTACK: CUT THE CHAIN" if absf(hx - CHAIN_X) < 1.5 else ("TO THE CHAIN  »" if hx < CHAIN_X else "«  TO THE CHAIN"))
+				elif hud._prompt.text.contains("TO THE CHAIN") and absf(hx - CHAIN_X) < 1.5:
 					hud.prompt("ATTACK: CUT THE CHAIN")
 			hero.global_position.x = minf(hx, 45.9)
 		"landing":
