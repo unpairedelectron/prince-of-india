@@ -5,6 +5,7 @@ extends SideLevel
 ##          great wall, past the watch, and up it on ladders under falling stones.
 ##   Act 2 "The Wall": along the wall walk, above the cloud, to the main gate.
 ##   Act 3 "The Gate": unbar it from inside; Amar Singh brings in the rest.
+##          Then up the hill on the garrison's own elephant (ElephantRoad).
 ##   Act 4 "The Guns": up the road under the fort's guns, take them, and turn
 ##          one on the palace gate.
 ##   Act 5 Abdullah Khan on the terrace, as the sun comes up; then the great lamp.
@@ -31,7 +32,7 @@ const LAMP_X := 510.0
 const EDGE_Z := -6.6             ## where the terrace ends and the sky begins
 const LOG_RUN := Vector2(164.0, 213.0)
 
-## Debug builds and tests can start at "climb", "wall", "gate", "guns", "gun" or "duel".
+## Debug builds and tests can start at "climb", "wall", "gate", "elephant", "guns", "gun" or "duel".
 static var start_at := ""
 
 var foot := PackedVector2Array([Vector2(-36, 0.0), Vector2(0, 0.2), Vector2(14, 1.0), Vector2(30, 2.6), Vector2(38, 3.0), Vector2(84, 3.0)])
@@ -41,6 +42,7 @@ var road := PackedVector2Array([Vector2(322, YARD_Y), Vector2(386, YARD_Y), Vect
 	Vector2(446, HIGH), Vector2(580, HIGH)])
 var profile := PackedVector2Array()
 var band: WarBand
+var mount_road: ElephantRoad
 var kit: FortKit
 var boss: Foe3D
 var hold: ClimbHold              ## the hero on the ladder
@@ -104,9 +106,11 @@ func build() -> void:
 	profile.append_array(foot)
 	profile.append_array(walk)
 	profile.append_array(road)
+	profile.append_array(ElephantRoad.line())
 	ground(foot)
 	footing(walk)
 	ground(road)
+	ground(ElephantRoad.line())
 	kit = FortKit.new()
 	add_child(kit)
 	seed(1583)
@@ -116,6 +120,7 @@ func build() -> void:
 	_gate_yard()
 	_hill_road()
 	_terrace()
+	mount_road = ElephantRoad.plan(self)
 	scenery.flush()
 	kit.flush()
 	randomize()
@@ -136,6 +141,8 @@ func y(x: float) -> float:
 
 
 func ground_y(p: PackedVector2Array, x: float, z: float) -> float:
+	if x > ElephantRoad.FROM - 15.0:
+		return ElephantRoad.side(self, x, z)
 	var h := super(p, x, z)
 	if x < 100.0:                    # the ditch, then level ground at the foot of the wall
 		var ditch := FAR_WALL.y + 0.5 * sin(x * 0.35)
@@ -191,6 +198,8 @@ func _daylight(k: float) -> void:
 
 
 func _light_for(x: float) -> float:
+	if x > ElephantRoad.FROM - 15.0:
+		return 0.15
 	if x > ARENA.x - 6.0:
 		return 0.60
 	return smoothstep(200.0, 262.0, x) * 0.14 + smoothstep(YARD.y, PALACE_GATE, x) * 0.40
@@ -1186,13 +1195,68 @@ func _open_the_gate() -> void:
 	_view = ""
 	cam.target = hero
 	_unblock()
-	_block(YARD.x)
-	cam.bounds = Vector2(YARD.x + 7.0, INF)
-	band.following = true
+	await wait(0.3)
+	hud.caption("THE STABLE BY THE GATE", "The garrison has barred the road up the hill.\nBut it has left one of its war elephants behind.\nGAMEPLAY - FICTIONAL", 3.2)
+	var tw2 := create_tween()
+	tw2.tween_interval(2.0)
+	tw2.tween_property(hud.fade, "color:a", 1.0, 0.6)
+	await tw2.finished
+	await _by_elephant()
+	_on_foot_again()
+
+
+## Up the hill. The screen is black when this is called, and when it is over.
+func _by_elephant() -> void:
+	_phase = "elephant"
+	_view = "elephant"
+	var waiting := [_triggers, _pending, checkpoints]       # the road he will walk later: he only seems to pass it
+	_triggers = []
+	_pending = []
+	checkpoints = []
+	band.following = false
+	band.may_help = false
+	_land.position.x = 330.0
+	mount_road.open()
+	cam.distance = 13.0
+	cam.height = 2.9
+	cam.look_up = 2.7
+	create_tween().tween_property(hud.fade, "color:a", 0.0, 0.8)
+	await wait(0.9)
+	hud.toast("It walks by itself. Watch the road.", 2.6)
 	cinematic(false)
-	_phase = "road"
-	cp_pos = Vector3(GATE_X + 1.0, YARD_Y + 0.2, 0)
+	mount_road.go()
+	await mount_road.over
+	cinematic(true)
+	hud.objective("")
+	var left := mount_road.heart
+	hud.caption(["IT STILL STANDS", "IT STILL STANDS", "IT CAME THROUGH", "IT CAME THROUGH", "THEY RAN FROM IT", "THEY RAN FROM IT", "NOTHING STOPPED IT"][left],
+		("The men at the bend have seen it, and half of them are gone.\n" if left >= 4 else "It is bleeding, and the men at the bend have seen that too.\n") + "The guns would kill it here. Pratap sends it back, and goes on foot.", 3.4)
+	Audio.sfx("trumpet", 0.03, -2.0)
+	mount_road.ele.act("trumpet")
+	await wait(3.8)
+	var tw := create_tween()
+	tw.tween_property(hud.fade, "color:a", 1.0, 0.8)
+	await tw.finished
+	mount_road.close()
+	_land.position.x = 0.0
+	_triggers = waiting[0]
+	_pending = waiting[1]
+	checkpoints = waiting[2]
+	if left >= 4:
+		_pending = _pending.filter(func(p): return p[1] != "minion" or p[0] > 410.0)
+	_view = ""
+
+
+func _on_foot_again() -> void:
+	_cut_to(ROAD.x - 3.0)
+	_unblock()
+	_block(ROAD.x - 8.0)
+	cam.bounds = Vector2(ROAD.x - 2.0, INF)
+	band.may_help = true
 	checkpoints.append(cp_pos)
+	_phase = "road"
+	create_tween().tween_property(hud.fade, "color:a", 0.0, 0.7)
+	cinematic(false)
 	hud.objective("Up the road to the palace.")
 
 
@@ -1553,7 +1617,7 @@ func _boss_down() -> void:
 	await wait(0.5)
 	await _surrender()
 	await _light_the_lamp()
-	complete("KUMBHALGARH", "The fort was taken for Akbar in 1578, and Mewar won it back in the years after Dewair. Writers differ on the year, and on whether there was a fight at all.\n\nThe climb, the guns and the duel are invented. The great lamps are an old story told of Rana Kumbha, who built the fort.")
+	complete("KUMBHALGARH", "The fort was taken for Akbar in 1578, and Mewar won it back in the years after Dewair. Writers differ on the year, and on whether there was a fight at all.\n\nThe climb, the ride on the elephant, the guns and the duel are invented. The great lamps are an old story told of Rana Kumbha, who built the fort.")
 
 
 ## GAMEPLAY - FICTIONAL. The garrison lays down its swords and is spared.
@@ -1657,7 +1721,7 @@ func start() -> void:
 ## Test shortcut (start_at, or SIDE_START=climb|wall|gate|guns|gun|duel).
 func _skip_to(to: String) -> void:
 	Audio.play_music("raat")
-	var x: float = {"climb": LADDER_X - 5.0, "wall": WALK.x + 6.0, "gate": YARD.x + 3.0, "guns": YARD.y, "gun": GUN_X - 6.0, "duel": ARENA.x - 2.0}.get(to, 0.0)
+	var x: float = {"climb": LADDER_X - 5.0, "wall": WALK.x + 6.0, "gate": YARD.x + 3.0, "elephant": YARD.y, "guns": YARD.y, "gun": GUN_X - 6.0, "duel": ARENA.x - 2.0}.get(to, 0.0)
 	for t in _triggers:
 		if t[0] < x:
 			t[2] = true
@@ -1665,12 +1729,12 @@ func _skip_to(to: String) -> void:
 	for r in band._rivals:
 		if r[0] < x + 4.0:
 			r[4] = true
-	_phase = {"climb": "foot", "wall": "wall", "gate": "yard", "guns": "road", "gun": "road", "duel": "charge"}.get(to, "foot")
+	_phase = {"climb": "foot", "wall": "wall", "gate": "yard", "elephant": "road", "guns": "road", "gun": "road", "duel": "charge"}.get(to, "foot")
 	if to == "gate":
 		_enter_yard()
 	else:
 		_cut_to(x)
-	if to in ["guns", "gun", "duel"]:
+	if to in ["elephant", "guns", "gun", "duel"]:
 		for i in 4:
 			band.recruit("amar" if i == 0 else "mewar", band._spot(i, x))
 		_leaves[0].rotation.y = -1.72
@@ -1685,6 +1749,11 @@ func _skip_to(to: String) -> void:
 		_guns[0].rotation.y = PI
 		_enter_terrace()
 	_daylight(_light_for(x))
+	if to == "elephant":
+		hud.fade.color.a = 1.0
+		cinematic(true)
+		await _by_elephant()
+		_on_foot_again()
 
 
 func tick(delta: float) -> void:
@@ -1723,6 +1792,9 @@ func tick(delta: float) -> void:
 
 func on_respawn() -> void:
 	hud.prompt("")
+	if _phase == "elephant":
+		mount_road.again()
+		return
 	band.regroup(cp_pos.x)
 	match _phase:
 		"climb":                         # back at the foot of the ladders, and up again
@@ -1790,6 +1862,8 @@ func _physics_process(d: float) -> void:
 		set_ = [21.5, 3.6, 3.7, 0.0]
 	elif _view == "lamp":
 		set_ = [9.6, 2.0, 2.6, 0.0]
+	elif _view == "elephant":
+		set_ = [13.0, 2.9, 2.7, 3.6]
 	elif _phase in ["climb", "over"]:
 		set_ = [9.8, 2.0, 2.45, 0.0]
 	elif _phase == "ladders":

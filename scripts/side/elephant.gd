@@ -24,6 +24,8 @@ var driver: Node3D
 var lord: Node3D
 var ducked := false
 var leaving := false
+var ours := false                ## Mewar has it: saffron on the pole, and Pratap himself on its neck
+var instead_of_jump := Callable()
 var _t := 0.0
 var _struck := false
 var _step_t := 0.0
@@ -37,8 +39,9 @@ var _duck := 0.0
 var _driver_ride: RidePose
 
 
-static func bring(lv: SideLevel, at: float, facing := -1.0) -> Elephant:
+static func bring(lv: SideLevel, at: float, facing := -1.0, mewar := false) -> Elephant:
 	var e := Elephant.new()
+	e.ours = mewar
 	e.level = lv
 	e.x = at
 	e.yaw = PI * 0.5 * facing
@@ -57,13 +60,16 @@ func _ready() -> void:
 	_howdah = _model.find_child("Howdah", true, false)
 	_brow = _model.find_child("Brow", true, false)
 	_blade = _model.find_child("Blade", true, false)
-	driver = _man("paidal", 0.96)
-	for m in driver.find_children("*_weapon_*", "MeshInstance3D", true, false):
-		(m as Node3D).visible = false
-	_driver_ride = RidePose.onto(driver)
-	_driver_ride.spread = 0.95
-	lord = _man("salar", 1.0)
-	_tint(lord, {"brocade": Color(1.35, 0.62, 0.42), "cloth": Color(1.25, 0.60, 0.40), "cloak": Color(1.5, 0.7, 0.4)})
+	if ours:
+		lord = _man("bhama", 0.98)
+	else:
+		driver = _man("paidal", 0.96)
+		for m in driver.find_children("*_weapon_*", "MeshInstance3D", true, false):
+			(m as Node3D).visible = false
+		_driver_ride = RidePose.onto(driver)
+		_driver_ride.spread = 0.95
+		lord = _man("salar", 1.0)
+		_tint(lord, {"brocade": Color(1.35, 0.62, 0.42), "cloth": Color(1.25, 0.60, 0.40), "cloak": Color(1.5, 0.7, 0.4)})
 	_standard()
 	_anim.play("idle")
 	_stand()
@@ -116,8 +122,8 @@ func _standard() -> void:
 	cloth.mesh = pm
 	var sm := ShaderMaterial.new()
 	sm.shader = preload("res://shaders/flag.gdshader")
-	sm.set_shader_parameter("color", Color("22402c"))
-	sm.set_shader_parameter("emblem", Color(0.86, 0.78, 0.58))
+	sm.set_shader_parameter("color", Color("b8471a") if ours else Color("22402c"))
+	sm.set_shader_parameter("emblem", Color(1, 0.85, 0.4) if ours else Color(0.86, 0.78, 0.58))
 	cloth.material_override = sm
 	cloth.position = Vector3(0, 2.25, -0.68)       # streams back along the animal
 	cloth.rotation.y = PI * 0.5
@@ -130,6 +136,16 @@ func heading() -> Vector3:
 
 func facing_yaw() -> float:          ## so that the camera knows which way is forward
 	return yaw - PI
+
+
+## For the man on its neck.
+func seat_transform() -> Transform3D:
+	return Transform3D(Basis(), _neck.global_position - Vector3(0, 0.94, 0) - heading() * 0.08)
+
+
+func jump() -> void:
+	if instead_of_jump.is_valid():
+		instead_of_jump.call()
 
 
 func brow() -> Vector3:
@@ -151,11 +167,11 @@ func walk_to(at: float, pace := 2.3) -> void:
 
 
 ## One movement: "sweep", "trumpet" or "struck".
-func act(a: String, blend := 0.2) -> void:
+func act(a: String, blend := 0.2, brisk := 1.0) -> void:
 	clip = a
 	_t = 0.0
 	_struck = false
-	_anim.speed_scale = 1.0
+	_anim.speed_scale = brisk
 	_anim.play(a, blend)
 	if a == "trumpet":
 		Audio.sfx("trumpet", 0.05, 1.0)

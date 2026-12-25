@@ -12,6 +12,7 @@ var lv
 var t := 0.0
 var lastx := 0.0
 var still := 0.0
+var lasty := 0.0                  # on a ladder he gets on upwards
 var log_t := 0.0
 var deaths := 0
 var wild := int(OS.get_environment("WILD"))
@@ -51,10 +52,10 @@ func _physics_process(d):
 		Input.action_press("move_left" if lv.hud._prompt.text.begins_with("«") else "move_right")
 		if int(t*60)%40==0: Input.action_press("attack")
 	if wild > 0: _press_anything(d)
-	if h.input_enabled and absf(h.global_position.x-lastx)<4.0 and near==null: still+=d
+	if h.input_enabled and absf(h.global_position.x-lastx)<4.0 and absf(h.global_position.y-lasty)<3.0 and near==null: still+=d
 	else:
 		if still>12.0: say("WAS STILL %.0f s"%still)
-		still=0.0; lastx=h.global_position.x
+		still=0.0; lastx=h.global_position.x; lasty=h.global_position.y
 	if still>70.0: say("RESULT FAIL STUCK"); get_tree().quit()
 	if t-log_t>40.0: log_t=t; say("..")
-	if t>(1700.0 if mortal else 700.0): say("RESULT FAIL TIMEOUT deaths %d boss %s"%[deaths,str(lv.boss.hp) if is_instance_valid(lv.get("boss")) else "-"]); get_tree().quit()
+	if t>(1700.0 if mortal else 900.0): say("RESULT FAIL TIMEOUT deaths %d boss %s"%[deaths,str(lv.boss.hp) if is_instance_valid(lv.get("boss")) else "-"]); get_tree().quit()

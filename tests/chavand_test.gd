@@ -215,11 +215,11 @@ func waves() -> void:
 		if i % 90 == 0:
 			for f in foes():
 				f.take_hit({"damage": 999.0, "dir": Vector3(1, 0, 0)})
-		if lv._phase == "camp":
+		if lv._phase == "ford":
 			break
 		await get_tree().physics_frame
 	Engine.time_scale = 1.0
-	check("three attacks beaten off, three villages inside", lv.inside == 3 and lv._phase == "camp", "%d %s" % [lv.inside, lv._phase])
+	check("three attacks beaten off, three villages inside", lv.inside == 3 and lv._phase == "ford", "%d %s" % [lv.inside, lv._phase])
 	check("the gate is shut", await until(func(): return absf(lv._leaves[0][0].rotation.y) < 0.02, 200))
 	check("the villagers are in", await until(func(): return not lv.villagers.any(func(v): return is_instance_valid(v)), 900))
 	check("the way down is open", not lv._walls.has(lv.HOLD.x - 1.0))

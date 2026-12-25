@@ -1,6 +1,18 @@
 # Test results
 
 
+## 0.14.0 (code 24), 25 Dec 2026: the elephant at Kumbhalgarh and the bow at Chavand
+All on Linux, headless or software rendering. Not tried on any phone yet.
+- New `elephant_road_test`: good 10, idle 3, fall 4. New `ford_test`: good 9, poor 3, idle 2. None failed. The good part of each was also run on the slim package with the downloaded parts, before the plants in front of the ford were changed.
+- Kumbhalgarh climb 16, wall 7, gate 8, guns 8, duel 16. Chavand ride 9, log 4, rope 8, torch 7, waves 5, camp 4, joust 8, duel 6, after 8. Haldighati's elephant (same script) come 11, shield 9, brow 15, after 14; ring open 7. Hills raft good 10, duel 7. Udaipur chase good 7, duel 14.
+- map 32, meta 20, music 34, settings 26, combat 28, prizes 33, bow 12, standard 11, allies 30, spear 13, cry 20, robes 24, physics3d 13, suns 19, stand 19, duel again 27, dewair 29, pursuit 15, stakes, smoke: none failed. `physics3d` cannot save its four pictures without a screen.
+- Not run this time: the other parts of the hills, Udaipur and the ring. Nothing in them changed.
+- Whole chapters: Kumbhalgarh, skilled 318-329 s, 0-2 defeats; masher 423 s, 5; newcomer 603 s, 5. Chavand, skilled 381-389 s, 1; masher 452 s, 4; newcomer 675 s, 6. Every button at random: Kumbhalgarh five seeds, Chavand two, all reach the end.
+- Found and fixed: whoever kept tapping ATTACK on the elephant stopped it with every empty swing and needed about 400 s for the ride. An empty swing now counts once in 7 s; the newcomer's whole chapter went from 887 to 603 s.
+- `newcomer_test` was changed twice. It gives up after 900 s, not 700, because the chapters are longer. It counts height as getting on: on the ladder it had called a player stuck who was climbing up and down.
+- Best time a frame, software renderer, only for comparing: elephant ride 171-188 ms, ford 163-174 ms; elsewhere in those chapters 97-200 ms.
+- APK 73.9 MB. No artwork changed; the five files in the `extras` release stay as they are, their SHA-256 values match.
+
 ## 0.13.0 (code 23), 25 Dec 2026: the raft and the chase over the roofs
 All on Linux, headless or software rendering. **On the owner's Samsung S24 Ultra (owner's report):** the raft and the rooftop chase are both fun. No other phone tried yet.
 - New `raft_test`: good 10, idle 3, fall 6. New `chase_test`: good 7, slow 2, fall 8. None failed. The good and idle raft parts and the good and fall chase parts were also run on the slim package with the downloaded parts.

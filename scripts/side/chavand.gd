@@ -6,6 +6,7 @@ extends SideLevel
 ##   Act 2 "The Pass": the hill villages go in behind a palisade while he and a
 ##          few men hold the road in front of it. Three attacks, two cribs of
 ##          rock on the bank, and men with torches who want the gate.
+##          Then with a bow above the ford, against men with torches (FordBow).
 ##   Act 3 "The Vanguard": down into the camp of those who came for him.
 ##   Act 4 its commander, first from the saddle and then on foot, at sunrise.
 ##   The end: some years later, a walk through Chavand in peace.
@@ -37,7 +38,7 @@ const WAVES := [
 		"men": [[0.4, "minion"], [0.5, "minion"], [0.5, "minion"], [1.6, "brute"], [0.8, "minion"], [0.6, "soldier"], [2.0, "minion", true], [0.35, "minion", true], [0.6, "minion"], [1.0, "archer"], [1.8, "minion"], [0.6, "soldier"], [1.0, "minion", true], [0.35, "minion", true]]},
 ]
 
-## Debug builds and tests can start at "pass", "camp", "duel" or "after".
+## Debug builds and tests can start at "pass", "ford", "camp", "duel" or "after".
 static var start_at := ""
 
 var road := PackedVector2Array([Vector2(-60, 8.0), Vector2(-8, 8.2), Vector2(30, 8.6), Vector2(62, 9.8), Vector2(95, 10.6), Vector2(130, 9.2), Vector2(165, 8.6), Vector2(206, 10.4),
@@ -47,6 +48,7 @@ var village := PackedVector2Array([Vector2(860, 0.0), Vector2(902, 0.0), Vector2
 
 var bay: Chetak
 var band: WarBand
+var ford: FordBow
 var kit: FortKit
 var boss: Foe3D
 var rider: Rider
@@ -112,6 +114,8 @@ func build() -> void:
 	_front.wood_tint = Color(0.23, 0.32, 0.35)
 	_front.grass_tint = Color(0.25, 0.34, 0.36)
 	_front.rock_tint = Color(0.30, 0.34, 0.40)
+	ground(FordBow.line(), -56.0, 19.0)
+	var ford_ground := ground_mat
 	ground(road)
 	var night_ground := ground_mat
 	ground_tint = Color(0.92, 0.90, 0.72)
@@ -119,6 +123,7 @@ func build() -> void:
 	ground(village)
 	ground_mat.set_shader_parameter("turf", Color(0.34, 0.36, 0.10))
 	_tints.append([night_ground, Color(0.62, 0.68, 0.76), Color(0.86, 0.80, 0.70), Color.WHITE])
+	_tints.append([ford_ground, Color(0.62, 0.68, 0.76), Color(0.86, 0.80, 0.70), Color.WHITE])
 	for part in [["leaf", scenery.wood_tint, Color(0.62, 0.74, 0.46), Color(0.78, 0.92, 0.50)], ["fern", scenery.wood_tint, Color(0.62, 0.76, 0.46), Color(0.82, 0.94, 0.52)],
 			["foliage", scenery.leaf_tint, Color(0.66, 0.74, 0.50), Color(0.90, 0.94, 0.62)], ["grass", scenery.grass_tint, Color(0.68, 0.74, 0.46), Color(1.02, 0.90, 0.46)],
 			["culm", scenery.culm_tint, Color(0.85, 0.88, 0.80), Color.WHITE], ["cane", scenery.cane_tint, Color(0.55, 0.68, 0.42), Color(0.80, 0.90, 0.50)],
@@ -135,6 +140,7 @@ func build() -> void:
 	_the_pass()
 	_the_camp()
 	_the_village()
+	ford = FordBow.plan(self)
 	scenery.flush()
 	for b in [[917.0, -5.0, true, true], [920.6, -6.2, false, false], [941.0, -5.4, true, false]]:      # peace: they have come back to the house
 		Peafowl.by(self, Vector3(b[0], ground_y(_line(b[0]), b[0], b[1]), b[1]), b[2], b[3])
@@ -161,6 +167,8 @@ func _kind_tint(kind: String) -> Color:
 
 
 func _line(x: float) -> PackedVector2Array:
+	if x > FordBow.FROM - 12.0:
+		return FordBow.line()
 	return village if x > 800.0 else road
 
 
@@ -170,6 +178,8 @@ func y(x: float) -> float:
 
 func ground_y(p: PackedVector2Array, x: float, z: float) -> float:
 	var h := super(p, x, z)
+	if x > FordBow.FROM - 12.0:
+		return FordBow.side(x, z)
 	if x > 800.0:                    # fields, and the hill with the palace
 		h = lerpf(h, height_at(p, x), smoothstep(-30.0, -14.0, z))
 		var d := Vector2((x - HILL.x) / 1.25, z - HILL.y).length()
@@ -252,6 +262,8 @@ func _years_after() -> void:
 
 
 func _light_for(x: float) -> float:
+	if x > FordBow.FROM - 12.0:
+		return 0.18
 	if x > ARENA.x - 4.0:
 		return 0.74
 	return 0.30 * smoothstep(HOLD.y, CAMP.x, x) + 0.26 * smoothstep(CAMP.x + 20.0, CAMP.y, x)
@@ -966,6 +978,73 @@ func _all_inside() -> void:
 	hud.caption("ALL OF THEM ARE INSIDE", "The vanguard falls back to its camp below. It will not wait there for the sun.", 2.8)
 	band.limit = INF
 	await wait(3.0)
+	if bay and is_instance_valid(bay):
+		bay.queue_free()
+		bay = null
+	cinematic(true)
+	var tw := create_tween()
+	tw.tween_property(hud.fade, "color:a", 1.0, 0.8)
+	await tw.finished
+	await _above_the_ford()
+	_to_the_vanguard()
+
+
+## With a bow above the ford. The screen is black when this is called, and when it is over.
+func _above_the_ford() -> void:
+	_phase = "ford"
+	_view = "ford"
+	var waiting := [_triggers, _pending, checkpoints]        # the road down to the camp: he only seems to pass it
+	_triggers = []
+	_pending = []
+	checkpoints = []
+	band.following = false
+	band.may_help = false
+	ford.open()
+	cam.distance = 21.4
+	cam.height = 4.6
+	cam.look_up = 1.5
+	cam.lead = 0.0
+	create_tween().tween_property(hud.fade, "color:a", 0.0, 0.8)
+	hud.caption("THE FORD", "Some of them go round by the stream with torches, to burn the houses\nthe villages have left. Pratap is there before them, with a bow.\nGAMEPLAY - FICTIONAL", 3.2)
+	await wait(5.0)
+	cinematic(false)
+	ford.go()
+	await ford.over
+	await wait(0.8)
+	cinematic(true)
+	hud.objective("")
+	var stand := FordBow.HOUSES.size() - ford.burning
+	hud.caption("EVERY HOUSE STANDS" if ford.burning == 0 else "%d OF %d HOUSES STAND" % [stand, FordBow.HOUSES.size()],
+		"The villages will come home to them." if ford.burning < 3 else "The people are alive, and they will build the others again.", 3.0)
+	await wait(3.4)
+	var tw := create_tween()
+	tw.tween_property(hud.fade, "color:a", 1.0, 0.8)
+	await tw.finished
+	ford.close()
+	_triggers = waiting[0]
+	_pending = waiting[1]
+	checkpoints = waiting[2]
+	_view = ""
+
+
+func _to_the_vanguard() -> void:
+	var x := HOLD.y + 8.0
+	cam.target = hero
+	hero.global_position = Vector3(x, y(x) + 0.1, 0)
+	hero.velocity = Vector3.ZERO
+	hero.rotation.y = -PI * 0.5
+	hero._go(Hero3D.S.MOVE)
+	cam._x = x + 2.0
+	cam.distance = 8.8
+	cam.height = 1.6
+	cam.look_up = 1.75
+	_rested()
+	cp_pos = hero.global_position
+	band.regroup(x)
+	band.following = true
+	band.may_help = true
+	create_tween().tween_property(hud.fade, "color:a", 0.0, 0.7)
+	cinematic(false)
 	_phase = "camp"
 	Audio.play_music("dawn")
 	hud.objective("Down the road, into the camp of the vanguard.")
@@ -1386,7 +1465,7 @@ func _the_end() -> void:
 	hud.caption("MAHARANA PRATAP, 1540 - 1597", "He died here at Chavand in January 1597. After him Mewar fought on under Amar Singh.\nIn twenty-five years as Maharana he never bowed to the emperor.\nHISTORICAL RECORD", 7.0)
 	await wait(9.4)
 	hud.last_page = "epilogue"
-	complete("HE NEVER BOWED", "Jagannath Kachhwaha's campaign of 1584-85 did not take him, and no great army came after it while he lived. Chavand was his capital until he died there in January 1597. Chittor was never won back.\n\nThe ride, the fight at the pass, the camp, its commander and the duel are invented.")
+	complete("HE NEVER BOWED", "Jagannath Kachhwaha's campaign of 1584-85 did not take him, and no great army came after it while he lived. Chavand was his capital until he died there in January 1597. Chittor was never won back.\n\nThe ride, the fight at the pass, the bow at the ford, the camp, its commander and the duel are invented.")
 
 
 func deed_done() -> bool:
@@ -1426,11 +1505,11 @@ func start() -> void:
 
 ## Test shortcut (start_at, or SIDE_START=pass|camp|duel|after).
 func _skip_to(to: String) -> void:
-	var x: float = {"pass": HOLD.x + 4.0, "camp": HOLD.y + 8.0, "duel": ARENA.x - 5.0, "after": ARENA.x + 6.0}.get(to, 0.0)
+	var x: float = {"pass": HOLD.x + 4.0, "ford": HOLD.y + 8.0, "camp": HOLD.y + 8.0, "duel": ARENA.x - 5.0, "after": ARENA.x + 6.0}.get(to, 0.0)
 	for t in _triggers:
 		if t[0] < x:
 			t[2] = true
-	_pending = _pending.filter(func(p): return p[0] > x + 3.0 and to in ["pass", "camp"])
+	_pending = _pending.filter(func(p): return p[0] > x + 3.0 and to in ["pass", "ford", "camp"])
 	for b in BEACONS:
 		_beacons[b] = true
 	lit = 2
@@ -1446,6 +1525,14 @@ func _skip_to(to: String) -> void:
 			Audio.play_music("raat")
 			_villages(0)
 			_begin_hold()
+		"ford":
+			inside = 3
+			_daylight(0.18)
+			hud.fade.color.a = 1.0
+			cinematic(true)
+			Audio.play_music("raat")
+			await _above_the_ford()
+			_to_the_vanguard()
 		"camp", "duel":
 			inside = 3
 			Audio.play_music("dawn")
@@ -1552,6 +1639,11 @@ func _physics_process(d: float) -> void:
 		dist = 13.5
 		high = 2.6
 		up = 1.9
+		lead = 0.0
+	elif _view == "ford":
+		dist = 21.4
+		high = 4.6
+		up = 1.5
 		lead = 0.0
 	elif _view == "rider":
 		dist = 11.0

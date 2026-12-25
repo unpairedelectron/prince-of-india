@@ -89,6 +89,7 @@ One night, from the cloud in the valley to sunrise on the palace terrace. Each p
 | The climb | Up the ladder with the pad. Stones fall: raise the shield, or swing aside. Each fall makes the next try easier |
 | The wall | Along the wall-walk above the cloud. Burning logs roll down two flights: jump, or roll through |
 | The gate | Beat the guard, lift the beam, and Amar Singh comes in with the rest |
+| The elephant (0.14.0) | Up the barred road on the garrison's own war elephant, about 75 s, `elephant_road.gd`, start `elephant`. It walks by itself. ATTACK: the trunk breaks four bars and sweeps men aside. JUMP: it trumpets, and men with torches run. BLOCK under two flights of arrows. A mistake costs one of its six points of courage, never the way; with four or more left, half the men at the next bend have fled |
 | The guns | Shells fall where the ground glows: keep moving. Then take one gun and bring the palace gate down with three shots, one button |
 | Abdullah Khan | Alone. His mace costs almost twice as much to block, but his great blow sticks in the stones when it misses. The sun rises when he is half beaten |
 | The lamp | The garrison is spared, and Pratap lights the great lamp |
@@ -109,11 +110,12 @@ One day, from morning on the lake to lamps at dusk. `scripts/side/udaipur.gd`; t
 Not shown, because they are later: Jag Mandir (17th century), the Lake Palace (18th), the Tripolia gate, the Jagdish temple.
 
 ## Chavand (0.9.0)
-One night and the morning after, December 1584; then an afternoon years later. `scripts/side/chavand.gd`; test entry points `Chavand.start_at` = `pass`, `camp`, `duel`, `after`.
+One night and the morning after, December 1584; then an afternoon years later. `scripts/side/chavand.gd`; test entry points `Chavand.start_at` = `pass`, `ford`, `camp`, `duel`, `after`.
 | Part | What the player does |
 |---|---|
 | The ride | On a bay horse, not Chetak. Three beacons to light with a cut in passing; each one lit puts one more archer on the palisade. Fallen trees: jump. After three stops a tree is dragged aside |
 | The pass | He holds the road while three villages come in at the gate. Two cribs of rocks hang on ropes: cut one when men are below. Men with torches come in pairs; three fires and the attack has to be met again |
+| The ford (0.14.0) | About 50 s, `ford_bow.gd`, start `ford`. Pratap has a bow, for the first time. Hold ATTACK: the mark goes farther out; let go: a burning arrow flies there. The mark is gold when it will meet somebody. Sixteen men; shields take two arrows; two heaps of wood can be lit, and those near them run. Each man who gets through burns one of six houses, the last always stands |
 | The camp | At first light down through the tents of the vanguard with Amar Singh and three men |
 | The commander on horseback | He rides at Pratap: step aside, or cut as he passes. Two cuts or five rides and he is out of the saddle |
 | The Harawal-Sardar | Alone, on foot. His axe reaches farther than the sword. Half beaten he throws off his cloak and comes faster |

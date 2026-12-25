@@ -79,7 +79,7 @@ All pages below are secondary, and they do not agree. **An academic source is ne
 | Mewar held it again in the years after Dewair | **Record** | 1583 in several, 1585 in others. The game gives no year and says that writers differ |
 | Whether there was a fight | **Said to be disputed** | Some name a beaten commander, one says the garrison left without a fight. Said on the map, the end card and in the codex |
 | The commander was Abdullah Khan | **Fiction** (his part here) | Named in several general histories; no scholarly source found. His look, his mace, his duel and that he is spared are ours |
-| The climb, the opened gate, the guns, the logs, the lamp being lit | **Fiction** | Said on the map and in the codex |
+| The climb, the opened gate, the ride on the garrison's elephant (0.14.0), the guns, the logs, the lamp being lit | **Fiction** | Said on the map and in the codex |
 | Rana Kumbha burned great lamps so that farmers could work by night | **Traditional account** | Told on many travel pages, with amounts of ghee and cotton that we leave out |
 | Bhamashah gave his fortune | **Traditional account** | As in the older level. That he leads the climbers is **fiction**: no page places him here |
 | The thick wall with rounded bastions, seven gates, the palace on the summit | **Interpretation** | The wall and gates are recorded; our wall, gate and palace are not measured from it. Badal Mahal is of the late 19th century and is not shown |
@@ -123,7 +123,7 @@ All pages below are secondary. **An academic source is needed before release**; 
 | He never went to the emperor's court | **Record** | Agreed. Four embassies came to him in 1572-73 |
 | Amar Singh fought on for eighteen years; the peace of 1615 left the Maharana free of attending the court | **Record** | Agreed. Heirs did attend, which the page implies with "himself" |
 | The Chavand Ragamala, painted there in 1605 | **Record** | By Nisaradi (Nasiruddin), under Amar Singh |
-| The beacons, the pass, the villages, the rocks, the camp, the commander and his axe | **Fiction** | Said on the page before the chapter, the map and in the codex. The commander has a title and no name; he is not Jagannath Kachhwaha |
+| The beacons, the pass, the villages, the rocks, the bow at the ford (0.14.0), the camp, the commander and his axe | **Fiction** | Said on the page before the chapter, the map and in the codex. The commander has a title and no name; he is not Jagannath Kachhwaha |
 | The house on the hill, the temple, the huts | **Interpretation** | The palace is a ruin of which little is left; ours is not measured from it. The temple of Chamunda is attributed to Pratap |
 | A bay horse | **Fiction** | Chetak died after Haldighati, so it is a different horse and looks it |
 
