@@ -106,12 +106,12 @@ func build() -> void:
 	scenery.rock_tint = Color(0.59, 0.65, 0.76)
 	scenery.culm_tint = Color(0.40, 0.52, 0.66)
 	scenery.cane_tint = Color(0.22, 0.32, 0.31)
-	_front = Scenery.new()                # what stands between us and them, all but black
+	_front = Scenery.new()                # what stands between us and them, dark but with its shapes
 	add_child(_front)
-	_front.leaf_tint = Color(0.085, 0.13, 0.15)
-	_front.wood_tint = Color(0.08, 0.12, 0.14)
-	_front.grass_tint = Color(0.09, 0.13, 0.15)
-	_front.rock_tint = Color(0.09, 0.11, 0.14)
+	_front.leaf_tint = Color(0.24, 0.34, 0.36)
+	_front.wood_tint = Color(0.23, 0.32, 0.35)
+	_front.grass_tint = Color(0.25, 0.34, 0.36)
+	_front.rock_tint = Color(0.30, 0.34, 0.40)
 	ground(road)
 	var night_ground := ground_mat
 	ground_tint = Color(0.92, 0.90, 0.72)
@@ -194,16 +194,16 @@ func _daylight(k: float) -> void:
 	_day = k
 	var grey := smoothstep(0.10, 0.55, k)
 	var gold := smoothstep(0.55, 1.0, k)
-	var haze := Color("26395e").lerp(Color("7a8dac"), grey).lerp(Color("ecc49c"), gold)
+	var haze := Color("304976").lerp(Color("7a8dac"), grey).lerp(Color("ecc49c"), gold)
 	env.background_color = haze
 	env.fog_light_color = haze
 	env.fog_density = lerpf(0.0070, 0.0050, k)
 	env.ambient_light_color = Color("6a87c0").lerp(Color("93a5cc"), grey).lerp(Color("b2aebf"), gold)
-	env.ambient_light_energy = lerpf(lerpf(0.98, 1.05, grey), 0.80, gold)
+	env.ambient_light_energy = lerpf(lerpf(1.28, 1.12, grey), 0.80, gold)
 	if k < 0.5:                      # the moon, over his shoulder
 		sun.look_at_from_position(Vector3.ZERO, Vector3(0.66, -0.64, -0.16))
 		sun.light_color = Color("b0c9f8")
-		sun.light_energy = lerpf(1.0, 0.18, smoothstep(0.15, 0.5, k))
+		sun.light_energy = lerpf(1.55, 0.18, smoothstep(0.15, 0.5, k))
 	else:                            # the sun, from the right
 		sun.look_at_from_position(Vector3.ZERO, Vector3(-0.80, -0.38, -0.26))
 		sun.light_color = Color("ffb082").lerp(Color("ffdaa8"), gold)
@@ -217,7 +217,7 @@ func _daylight(k: float) -> void:
 	for s in _strips:
 		var m := s[0] as ShaderMaterial
 		m.set_shader_parameter("haze", Color("2c4470").lerp(Color("8296b6"), grey).lerp(Color("edc7a2"), gold))
-		m.set_shader_parameter("tint", Color(0.40, 0.52, 0.72).lerp(Color(0.62, 0.70, 0.84), grey).lerp(Color(1.05, 0.92, 0.78), gold))
+		m.set_shader_parameter("tint", Color(0.50, 0.63, 0.84).lerp(Color(0.62, 0.70, 0.84), grey).lerp(Color(1.05, 0.92, 0.78), gold))
 	for m in _mists:
 		(m as ShaderMaterial).set_shader_parameter("color", Color("4d679a").lerp(Color("93a8c8"), grey).lerp(Color("f1d3b4"), gold))
 	for h in _hearths:
@@ -1413,7 +1413,7 @@ func start() -> void:
 	cam.target = bay
 	cinematic(true)
 	Audio.play_music("raat")
-	hud.caption("CHAVAND", "December 1584.  Akbar has sent Jagannath Kachhwaha into the hills with a new army, to take him at last.\nThe villages must be warned before its vanguard finds them.", 4.0)
+	hud.caption("CHAVAND", "December 1584.  Akbar has sent Jagannath Kachhwaha into the hills with a new army.\nThe villages must be warned before its vanguard finds them.", 4.0)
 	await wait(2.4)
 	bay.play_rear()
 	Audio.sfx("neigh", 0.0, -2.0)

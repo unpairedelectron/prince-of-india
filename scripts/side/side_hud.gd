@@ -532,9 +532,9 @@ func _process(delta: float) -> void:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t / 0.5, 0.0, 1.0)
 		var low := _root.size.y * 0.5 - 262.0                    # clear of the words above it
-		if not _cine and _caption.modulate.a > 0.05:
+		if not _cine and _caption.modulate.a > 0.05 and _caption.position.y < _root.size.y * 0.4:      # not while it is still at the foot
 			low = maxf(low, _caption.position.y + _caption.size.y + 6.0)
-		_toast.position.y = low if _toast.modulate.a < 0.05 or low > _toast.position.y else move_toward(_toast.position.y, low, 160.0 * delta)
+		_toast.position.y = low if _toast.modulate.a < 0.05 or low > _toast.position.y else move_toward(_toast.position.y, low, 420.0 * delta)
 	# the special button is dim until courage is full, then it lights up
 	if _btn.has("special"):
 		var g := 1.0 if _veer.full() else 0.38
