@@ -52,6 +52,9 @@ var _shy := 0.0                    ## rearing in front of an obstacle
 var _back_to := NAN                ## backing up to this x
 var _back_t := 0.0
 var _refusals := 0
+var learns := true                 ## after two refusals he takes the thing by himself
+var _shy_of := NAN                 ## what he last refused,
+var _shy_times := 0                ## and how often: from the second time on he knows it, and jumps by himself
 var _jump_at := NAN                ## a jump asked for early: take off for this obstacle
 
 
@@ -161,6 +164,10 @@ func refuse(run_up := 11.0) -> void:
 	if _shy > 0.0 or not is_nan(_back_to):
 		return
 	_refusals += 1
+	var o := _next_obstacle()
+	if not is_nan(o):
+		_shy_times = _shy_times + 1 if o == _shy_of else 1
+		_shy_of = o
 	_jump_at = NAN
 	speed = 0.0
 	velocity.x = 0.0
@@ -171,6 +178,11 @@ func refuse(run_up := 11.0) -> void:
 	Audio.sfx("neigh", 0.08, -3.0)
 	Combat3D.dust(global_position + Vector3(0.7 * dir, 0.05, 0), 1.2)
 	refused.emit(_refusals)
+
+
+## Has he refused the thing in front of him twice? Then he takes it himself.
+func knows_it() -> bool:
+	return learns and _shy_times >= 2 and _next_obstacle() == _shy_of
 
 
 ## Forget any refusal or halt (after a respawn, or when mounted again).
@@ -252,6 +264,9 @@ func _physics_process(delta: float) -> void:
 		# without his rider he stands a little behind the lane, not inside the man
 		_aside = move_toward(_aside, 0.0 if rider else 1.15, 3.5 * get_physics_process_delta_time())
 		_model.global_position.z = Hero3D.lane - _aside
+	if rider != null and speed > 4.0 and not _air and is_nan(_jump_at) and knows_it():
+		if (_shy_of - global_position.x) * dir < speed * RISE + 0.6:
+			_jump_at = _shy_of
 	# stakes in front and no jump asked for: he refuses, and nobody is hurt
 	if rider != null and speed > 2.0 and not _air and is_nan(_jump_at):
 		var o := _next_obstacle()

@@ -1,5 +1,6 @@
 extends Node
 ## Rides at the first stakes without jumping, then gets past them by BOT=jump|rein|foot.
+## Without BOT nothing is ever pressed but the sword: Chetak must find the way himself.
 ## Prints PASS with the lowest health seen; TIMEOUT if he is stuck.
 var lv; var t:=0.0; var log_t:=0.0; var ref:=0; var stage:="stuck"; var mode:=OS.get_environment("BOT"); var minhp:=100.0
 func _ready(): lv=load("res://scenes/side/haldighati.tscn").instantiate(); add_child(lv)
@@ -14,7 +15,10 @@ func _physics_process(d):
 	var h=lv.hero; var c=lv.chetak
 	match stage:
 		"stuck":
-			if ref>=3 and t>45.0: stage="down" if mode=="foot" else ("rein" if mode=="rein" else "jump"); say("STAGE")
+			if mode=="":
+				if int(t*30)%8==0: Input.action_press("attack")
+				if c.global_position.x>230.0: say("PASS minhp=%.0f refused %d"%[minhp,ref]); get_tree().quit()
+			elif ref>=1: stage="down" if mode=="foot" else ("rein" if mode=="rein" else "jump"); say("STAGE")
 		"rein":
 			Input.action_press("move_left")
 			if c.global_position.x<40.0: stage="jump"; say("REINED BACK")

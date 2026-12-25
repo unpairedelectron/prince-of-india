@@ -734,7 +734,9 @@ func _leap_prompt() -> void:
 func _on_refused(times: int) -> void:
 	if _phase != "ride":
 		return
-	if times % 2 == 1:
+	if chetak.knows_it():
+		hud.toast("Chetak knows them now. Tap JUMP, or let him take them himself.", 3.0)
+	elif times % 2 == 1:
 		hud.toast("Chetak backs up for another run. Tap JUMP.", 2.6)
 	else:
 		hud.toast("JUMP the stakes, or GET DOWN and cut through them.", 3.0)
@@ -782,6 +784,7 @@ func _saddle() -> void:
 
 var _called := false
 var _hint_ms := -20000
+var _leap_shy := 0
 var _falls := 0
 var _saddle_wait := 0.0
 
@@ -798,6 +801,8 @@ func tick(_delta: float) -> void:
 		if Input.is_action_just_pressed("jump") or Input.is_action_pressed("jump"):
 			_leap_queued = true
 			hud.prompt("")
+		elif _leap_shy >= 2 and to_edge < 3.0:      # he will not leave his master here
+			_leap_queued = true
 		if _leap_queued and to_edge < 2.0:
 			_great_leap()
 		elif to_edge < 1.6 and not _leap_queued:
@@ -806,6 +811,7 @@ func tick(_delta: float) -> void:
 			hud.prompt("")
 			Engine.time_scale = 1.0
 			chetak.refuse(20.0)
+			_leap_shy += 1
 			for t in _triggers:
 				if is_equal_approx(t[0], STREAM.x - 14.0):
 					get_tree().create_timer(5.5, false).timeout.connect(func(): t[2] = false)

@@ -498,6 +498,7 @@ func _saddle() -> void:
 	bay.global_position = Vector3(cp_pos.x, y(cp_pos.x) + 0.3, 0)
 	bay.set_dir(1.0)
 	bay.mount(hero)
+	bay.learns = false               # here his men clear the way (_on_refused)
 	bay.refused.connect(_on_refused)
 	bay.obstacles.assign(LOGS)
 	hud.set_riding(true)
