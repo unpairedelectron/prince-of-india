@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="AJEYA: Legends Who Never Bowed"
-config/version="0.15.1"
+config/version="0.16.0"
 config/quit_on_go_back=false
 config/description="2.5D sword-fighting game about Indian legends. First chapter: Maharana Pratap and Chetak at Haldighati, 1576."
 run/main_scene="res://scenes/menus/main_menu.tscn"

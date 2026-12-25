@@ -29,3 +29,19 @@ An invented scene in the spirit of Haldighati: label it GAMEPLAY - FICTIONAL whe
 `tools/ui/make_trailer.py` cuts it: 67 % play from all six chapters, 33 % cinematic, each labelled on the picture, cuts on the beat of the
 game's duel music. Play is filmed through the player's own camera by the test bots, buttons hidden, the hero's health kept full.
 The effects are from a second run of the same play with the music off; in a few takes that run differs slightly.
+
+## Real-looking land for the game itself (trial: Haldighati, 0.16.0)
+Ten pictures, kling-image-v4_0, text to image, 2 credits each (20 in all). `tools/environment_pipeline/make_photo.py RAW OUT` cuts them out of their
+blue ground and packs them into `assets/env/photo/`; the breastplate goes to `tools/character_pipeline/src/cuirass.png`.
+Asked for each time: "ultra realistic photograph", Aravalli hills of Rajasthan, low golden evening sun from the upper left, no people or buildings.
+
+| Picture | Prompt in short |
+|---|---|
+| ground, rock | seamless surfaces seen straight on in flat light: dry ochre earth with small stones; bedded, cracked yellow sandstone |
+| trees, plants, rocks | cut-out sheets on pure blue #0000FF, seen from the side: dhok, acacia, bushes; thor (Euphorbia caducifolia), grasses, thorn; crags, boulders |
+| hills, hills2 | a continuous range, 21:9, 4k, pure blue above the skyline: cliffs and scree; rounded, broken hills |
+| sky | evening sky, 21:9, 4k, no land, no sun disc |
+| cuirass | sixteenth century Rajput steel breastplate, embossed golden sun with a face, gold border, straight on, even light |
+| hide | short coat of a dappled blue-grey horse, straight on, flat light |
+
+The sun on the breastplate and the blue-grey dapples follow the later Mewar tradition and are our choice, not a record.

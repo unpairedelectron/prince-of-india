@@ -2,13 +2,14 @@ class_name PaintedLook
 extends RefCounted
 ## Gives imported characters the game's shading. Materials are matched by the
 ## names tools/character_pipeline/tailor.py writes: skin, eye, hair, cloth,
-## brocade, metal, cloak. Shader materials are shared between all copies of a
+## brocade, metal, mail, cuirass, cloak. Shader materials are shared between all copies of a
 ## model; only cloaks are unique (each streams at its own speed).
 
 static var _painted: Shader = preload("res://shaders/painted.gdshader")
 static var _hair: Shader = preload("res://shaders/painted_hair.gdshader")
 static var _cloak: Shader = preload("res://shaders/cloak.gdshader")
 static var _cache := {}
+static var live := false           ## rim light, reflections and relief: set by a level before it dresses anybody
 
 
 static func apply(root: Node, _outline_width := 0.0, _outline := false) -> void:
@@ -43,11 +44,13 @@ static func _apply_mesh(mi: MeshInstance3D) -> void:
 					m.set_shader_parameter("albedo_tex", b.albedo_texture)
 			var fmt: int = mi.mesh.surface_get_format(i) if mi.mesh is ArrayMesh else 0
 			m.set_shader_parameter("vertex_tint", (fmt & Mesh.ARRAY_FORMAT_COLOR) != 0)
-			m.set_shader_parameter("metal", 1.0 if kind == "metal" else 0.0)
+			m.set_shader_parameter("metal", {"metal": 1.0, "cuirass": 0.5, "mail": 0.45}.get(kind, 0.0))
+			m.set_shader_parameter("weave", {"cloth": 0.5, "brocade": 0.6, "mail": 1.6, "cuirass": 1.0}.get(kind, 0.0))
 			if kind == "eye":
 				m.set_shader_parameter("rim_strength", 0.0)
 			if kind != "cloak":
 				_cache[key] = m
+		m.set_shader_parameter("live", 1.0 if live else 0.0)
 		mi.set_surface_override_material(i, m)
 		if kind.begins_with("hair") or kind == "eye":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

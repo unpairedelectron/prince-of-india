@@ -1,5 +1,13 @@
 # Test results
 
+## 0.16.0 (code 27), 25 Dec 2026: trial of real-looking land in Haldighati
+All on Linux, headless or software rendering. **Not tried on any phone yet.**
+- Every `*_test` suite in `tests/` was run in its default part and none failed (elephant, elephant road, ford, raft and chase have further parts, not run). Robes 24/24 after `robes_test` was changed: his chest is steel now, so the dye is measured on the skirt.
+- Whole Haldighati by bots: skilled 244 s, 0 defeats; masher 331 s, 3; newcomer 524 s, 6; from the duel on, skilled 180 s, 0 and masher 252 s, 3. The other chapters were not played through; they only share the new models.
+- Best time a frame at eight places, software renderer, only for comparing: 81-113 ms, before 122-189 ms; at most 114k triangles, before 172k.
+- APK 76.3 MB. The unpacked package starts Haldighati without errors.
+- Known: menu and chapter cards still show the old armour; the plants are flat pictures, seen only from the side.
+
 
 ## 0.15.1 (code 26), 25 Dec 2026: new icon and wide picture
 Only pictures and version changed. Debug package built (74.9 MB), all scripts parse, store 28/28, settings 26/26; the icons inside the

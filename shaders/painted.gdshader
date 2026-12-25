@@ -13,6 +13,8 @@ uniform float metal = 0.0;
 // UV.x) are sorted this many metres further away, so that a rising knee does
 // not come through the cloth. 0 in the saddle, where the skirt is parted.
 uniform float tuck = 0.14;
+uniform float live = 0.0;         // 1 in the chapters with photographed land: rim light, reflections and relief are drawn
+uniform float weave = 0.0;        // how strongly the picture's light and dark stand up as relief: thread, rings, chased steel
 
 void vertex() {
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
@@ -27,6 +29,15 @@ void vertex() {
 void fragment() {
 	vec3 c = albedo.rgb * texture(albedo_tex, UV).rgb;
 	if (vertex_tint) c *= COLOR.rgb;
+	if (weave * live > 0.0) {
+		// the slope of the picture across the screen tilts the surface: relief without a second picture
+		float h = dot(c, vec3(0.35, 0.5, 0.15));
+		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
+		vec3 r1 = cross(py, NORMAL), r2 = cross(NORMAL, px);
+		float d = dot(px, r1);
+		vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2) * weave * 0.012;
+		NORMAL = normalize(abs(d) * NORMAL - g);
+	}
 	ALBEDO = c * (1.0 - 0.35 * metal);
 	ROUGHNESS = 1.0;
 	float f = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
@@ -34,11 +45,12 @@ void fragment() {
 	float rim = f * f * f * smoothstep(-0.3, 0.7, dot(NORMAL, up) - NORMAL.x * 0.6);
 	vec3 e = rim_color * rim * rim_strength * (c + 0.12);
 	if (metal > 0.0) {
-		// polished steel: a cheap fake of the bright horizon in the dusk sky
+		// polished steel: dark earth below, a bright horizon, the dusk sky above, brightest toward the sun
 		vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
-		float band = smoothstep(-0.25, 0.12, r.y) * (1.0 - 0.55 * smoothstep(0.12, 0.8, r.y));
+		float band = smoothstep(-0.10, 0.10, r.y) * (1.0 - 0.62 * smoothstep(0.10, 0.7, r.y)) * (1.0 - 0.35 * r.x);
 		e += c * mix(vec3(0.16, 0.12, 0.12), vec3(1.05, 0.82, 0.58), band) * metal * 0.75;
 	}
+	EMISSION = e * live;
 }
 
 void light() {

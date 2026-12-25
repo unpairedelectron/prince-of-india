@@ -21,6 +21,7 @@ from PIL import Image
 src, recipe, out = sys.argv[sys.argv.index("--") + 1:][:3]
 HAIRTEX = os.environ["HAIR_TEX"]                 # hair_tex.py output
 HERE = os.path.dirname(os.path.abspath(out))
+HERE_ART = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src")
 
 GOLD, STEEL, DARK = (0.78, 0.56, 0.22), (0.50, 0.50, 0.52), (0.16, 0.13, 0.12)
 SILVER = (0.66, 0.66, 0.69)
@@ -28,7 +29,7 @@ BRONZE = (0.58, 0.33, 0.13)
 R = {
     "pratap": dict(robe=(0.042, 0.045, 0.145), trim=GOLD, pants=(0.80, 0.74, 0.62), sash=(0.52, 0.07, 0.05), boots=(0.17, 0.085, 0.045),
         head="pagri", turban=(0.80, 0.42, 0.09), band=(0.55, 0.07, 0.05), plate=(0.33, 0.31, 0.31), cloak=(0.50, 0.055, 0.045), face="moustache",
-        brocade=True, shield=(0.10, 0.055, 0.04), keep=0.62),
+        brocade=True, shield=(0.10, 0.055, 0.04), keep=0.62, mail=True),
     "sipahi": dict(robe=(0.40, 0.36, 0.29), trim=(0.38, 0.11, 0.07), pants=(0.55, 0.50, 0.41), sash=(0.42, 0.10, 0.07), boots=(0.12, 0.07, 0.045),
         head="helmet", turban=STEEL, band=(0.38, 0.11, 0.07), plate=(0.30, 0.30, 0.31), cloak=None, face="beard", brocade=False, shield=(0.12, 0.075, 0.05), keep=0.34),
     "paidal": dict(robe=(0.30, 0.105, 0.065), trim=(0.62, 0.52, 0.34), pants=(0.50, 0.45, 0.36), sash=(0.56, 0.49, 0.36), boots=(0.12, 0.07, 0.045),
@@ -163,6 +164,26 @@ def brocade(n=256):
 
 T_CLOTH, T_BROC = texture("cloth_weave", weave()), None
 M = {"cloth": mat("cloth", T_CLOTH), "metal": mat("metal")}
+
+
+def rings(n=256, k=16):
+    """Mail: rows of iron rings, each row hanging through the one above."""
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) / n * k
+    a = np.zeros((n, n), np.float32) + .16
+    for row in (0, 1):
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                cx, cy = np.floor(x) + .5 + dx + .5 * row, (np.floor(y / 2) + dy) * 2 + .5 + row
+                d = np.hypot(x - cx, (y - cy) * .80)
+                lit = np.exp(-((d - .50) / .13) ** 2) * (.72 + .28 * np.clip((cy - y) + (cx - x) * .5, -1, 1))
+                a = np.maximum(a, lit)
+    return np.repeat(np.clip(a, 0, 1)[..., None], 3, 2)
+
+
+if R.get("mail"):                                 # Pratap as on his poster: a steel cuirass with the sun of Mewar, over mail
+    M["mail"] = mat("mail", texture("mail", rings()))
+    M["cuirass"] = mat("cuirass", bpy.data.images.load(os.path.join(HERE_ART, "cuirass.png")))
+    bpy.data.images["cuirass.png"].name = "cuirass"; bpy.data.images["cuirass"].pack()
 
 
 def finish(o, m, color, weights, uv=None):
@@ -492,6 +513,12 @@ me = garment.data
 gw = {v.index: {garment.vertex_groups[g.group].name: g.weight for g in v.groups} for v in me.vertices}
 kd = {tuple(round(x, 5) for x in v.co): gw[v.index] for v in me.vertices}
 finish(garment, CLOTH, coat_color, lambda c: kd[tuple(round(x, 5) for x in c)], uv_body)
+if R.get("mail"):                                                        # mail instead of cloth above the waist and on the arms
+    garment.data.materials.append(M["mail"]); ca = garment.data.color_attributes["Col"]
+    for p in garment.data.polygons:
+        if coat_color(p.center, p.normal) == R["robe"]:
+            p.material_index = 1
+            for l in p.loop_indices: ca.data[l].color = (.62, .62, .66, 1)
 parts.append(garment)
 
 decimate(shoes, .16)
@@ -641,9 +668,13 @@ if R["plate"]:
         def col(c, n):
             u, v = abs(c.x) / (hw * (1 - .16 * max(0, (c.z - cz) / hh))), abs(c.z - cz) / hh
             return R["trim"] if max(u, v) > .80 else R["plate"]
-        finish(o, "metal", col, lambda c: {"Spine": max(0, min(1, (1.52 - c.z) / .12)), "Spine1": 1 - max(0, min(1, (1.52 - c.z) / .12))})
+        if R.get("mail") and side < 0:                                   # the sun and the gold border are in the picture
+            col = (1, 1, 1)
+        finish(o, "cuirass" if col == (1, 1, 1) else "metal", col, lambda c: {"Spine": max(0, min(1, (1.52 - c.z) / .12)), "Spine1": 1 - max(0, min(1, (1.52 - c.z) / .12))},
+               (lambda c: (.5 + .485 * c.x / (hw * (1 - .16 * max(0, (c.z - cz) / hh))), .5 + .485 * (c.z - cz) / hh)) if col == (1, 1, 1) else None)
         parts.append(o)
-    plate(-1, .132, .150, "breast"); plate(1, .135, .155, "back")
+    big_ = 1.16 if R.get("mail") else 1
+    plate(-1, .132 * big_, .150 * big_, "breast"); plate(1, .135 * big_, .155 * big_, "back")
     # boss: a small sun on the chest
     hit = tree.ray_cast(Vector((0, -.6, cz + .01)), Vector((0, 1, 0)))
     vs, fs = [(0, hit[0].y - .047, cz + .01)], []
@@ -652,7 +683,7 @@ if R["plate"]:
         vs.append((math.sin(a) * r, hit[0].y - .031, cz + .01 + math.cos(a) * r))
         fs.append((0, 1 + k, 1 + (k + 1) % 24))
     o = new("sun", vs, fs); recalc(o)
-    finish(o, "metal", GOLD, lambda c: {"Spine": .5, "Spine1": .5}); parts.append(o)
+    if not R.get("mail"): finish(o, "metal", GOLD, lambda c: {"Spine": .5, "Spine1": .5}); parts.append(o)
     # shoulder guards: three overlapping lames
     for s, sg in (("Left", 1), ("Right", -1)):
         a, b = bone(s + "Arm"), bone(s + "ForeArm")
@@ -1162,7 +1193,7 @@ def bake(objs, blockers):
                 k = c * (.6 + .4 * d.z); tot += k; h = T.ray_cast(p, d, reach)
                 got += k * (1 if h[0] is None else .6 * h[3] / reach)
             val.append(got / tot if tot else 1)
-        lo = {"skin": .55, "metal": .80}.get(kind_, .30)
+        lo = {"skin": .55, "metal": .80, "cuirass": .80}.get(kind_, .30)
         ca = me.color_attributes["Col"]
         for l in me.loops:
             a = lo + (1 - lo) * min(1, val[l.vertex_index] * 1.12); c = ca.data[l.index].color

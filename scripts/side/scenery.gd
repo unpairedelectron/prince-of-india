@@ -11,6 +11,7 @@ const DIR := "res://assets/env/props/"
 static var _meshes := {}      ## prop name -> Array of [Mesh, Transform3D, kind]
 static var _mats := {}
 static var moss := Color("4f6a2c")
+static var photo := false      ## stone from a photograph (set while a level is being built)
 
 var leaf_tint := Color.WHITE   ## seasons: greener after the rains
 var grass_tint := Color.WHITE
@@ -23,7 +24,7 @@ var _queue := {}              ## [name, part, chunk] -> Array[Transform3D]
 
 
 static func material(kind: String, tint := Color.WHITE) -> ShaderMaterial:
-	var key := kind + tint.to_html()
+	var key := kind + tint.to_html() + ("p" if photo else "")
 	if _mats.has(key):
 		return _mats[key]
 	var m := ShaderMaterial.new()
@@ -43,6 +44,13 @@ static func material(kind: String, tint := Color.WHITE) -> ShaderMaterial:
 			m.shader = preload("res://shaders/rock.gdshader")
 			m.set_shader_parameter("tex", preload("res://assets/env/cliff.jpg"))
 			m.set_shader_parameter("nrm", preload("res://assets/env/cliff_n.jpg"))
+			if photo and kind in ["rock", "cliff"]:
+				m.set_shader_parameter("tex", load("res://assets/env/photo/rock.jpg"))
+				m.set_shader_parameter("nrm", load("res://assets/env/photo/rock_n.jpg"))
+				m.set_shader_parameter("dust", Color("7d6038"))
+				m.set_shader_parameter("tint", Color(tint.r * 0.62, tint.g * 0.60, tint.b * 0.58))      # the photograph is paler than the scan it stands in for
+				_mats[key] = m
+				return m
 			if kind == "bark":
 				tint *= Color(0.55, 0.47, 0.42)
 				m.set_shader_parameter("dust", Color("4a3524"))

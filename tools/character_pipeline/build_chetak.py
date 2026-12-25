@@ -231,6 +231,9 @@ for sd in (1, -1):
     e = [c for i, c in enumerate(W) if kind[i] == "Eye_Black" and c.x * sd > 0]
     EYES.append(sum(e, Vector((0, 0, 0))) / len(e))
 paint(horse, coat)
+if not me.uv_layers: me.uv_layers.new(name="UVMap")         # Chetak's dappled hide is laid on from the side (assets/env/photo/hide.jpg)
+for lp in me.loops:
+    w = W[lp.vertex_index]; me.uv_layers[0].data[lp.index].uv = (w.y * .34 + abs(w.x) * .12, w.z * .34 + abs(w.x) * .12)
 eye_faces = [p.index for p in me.polygons if mats[p.material_index].startswith("Eye")]
 me.materials.clear(); me.materials.append(COAT); me.materials.append(EYE)
 for p in me.polygons: p.material_index = 0

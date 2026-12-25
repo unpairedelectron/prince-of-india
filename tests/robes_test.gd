@@ -65,19 +65,19 @@ func _ready() -> void:
 	var plain := man()
 	var blue := func(c: Color): return c.b > c.r * 1.5
 	var pants := func(c: Color): return c.b > 0.3 and c.r > c.b
-	var was := mean(plain, "pratap_brocade", blue)
+	var was := mean(plain, "pratap_skirt_brocade", blue)
 	var legs := mean(plain, "pratap_brocade", pants)
 	for id in ["kesariya", "peacock", "anar", "sun"]:
 		var m := man()
 		Robes.dress(m, id)
-		var a := (plain.find_child("pratap_brocade", true, false) as MeshInstance3D).mesh.surface_get_arrays(0)
-		var mi := m.find_child("pratap_brocade", true, false) as MeshInstance3D
+		var a := (plain.find_child("pratap_skirt_brocade", true, false) as MeshInstance3D).mesh.surface_get_arrays(0)      # above the belt he is in steel
+		var mi := m.find_child("pratap_skirt_brocade", true, false) as MeshInstance3D
 		var b := mi.mesh.surface_get_arrays(0)
 		var changed := 0
 		for k in a[Mesh.ARRAY_COLOR].size():
 			changed += int(not a[Mesh.ARRAY_COLOR][k].is_equal_approx(b[Mesh.ARRAY_COLOR][k]))
 		check("%s: the coat is dyed, the trousers and gold are not (%d of %d corners)" % [id, changed, a[Mesh.ARRAY_COLOR].size()],
-			changed > 900 and changed < a[Mesh.ARRAY_COLOR].size() - 200 and mean(m, "pratap_brocade", pants).is_equal_approx(legs) or id == "kesariya" and changed > 900)
+			changed > 300 and changed < a[Mesh.ARRAY_COLOR].size() - 40 and mean(m, "pratap_brocade", pants).is_equal_approx(legs))
 		check("%s: it hangs on the same bones" % id, a[Mesh.ARRAY_BONES] == b[Mesh.ARRAY_BONES] and a[Mesh.ARRAY_VERTEX].size() == b[Mesh.ARRAY_VERTEX].size() and mi.skin != null and mi.mesh.surface_get_material(0) != null)
 		m.queue_free()
 	check("and the coat was blue before (%.3f)" % was.b, was.b > was.r * 2.0)
@@ -87,7 +87,7 @@ func _ready() -> void:
 	h.model_path = "res://assets/3d/cast/pratap.glb"
 	add_child(h)
 	await frames(3)
-	var c := mean(h._model, "pratap_brocade", func(q: Color): return q.g > q.r * 3.0)
+	var c := mean(h._model, "pratap_skirt_brocade", func(q: Color): return q.g > q.r * 3.0)
 	check("he wears it in the field", c.g > 0.05)
 	h.queue_free()
 	Robes.wear("blue")

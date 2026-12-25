@@ -28,6 +28,7 @@ var boss: Foe3D
 var _phase := "intro"
 var band: WarBand
 var _front: Scenery              ## what stands between us and them
+var _cards: PhotoCards           ## the plants and crags of the pass
 var khan_men: Array[Warrior] = []   ## Bahlol's own, watching the duel
 var _khan_flags: Array[ShaderMaterial] = []
 var _stakes: Array[float] = []   ## stakes still standing
@@ -47,10 +48,22 @@ var _leap_queued := false
 func build() -> void:
 	level_id = "haldighati"
 	hero_id = "pratap"
-	build_environment(Color("e6b98a"))
-	env.fog_density = 0.0075
+	photo = true
+	PaintedLook.live = Game.settings.get("effects", "high") == "high"      # weaker phones keep the plain cloth and steel
+	Scenery.photo = true
+	build_environment(Color("e3b98c"), load("res://assets/env/photo/sky.jpg"))
+	env.fog_density = 0.0052
 	near_shade = 0.52
-	ground_tint = Color(0.97, 0.94, 0.58)          # the turmeric earth that gives the pass its name
+	ground_tint = Color(0.94, 0.90, 0.78)          # the turmeric earth that gives the pass its name
+	# a low sun does the work; the open sky fills the shade with a little blue
+	sun.light_color = Color("ffdfb6")
+	sun.light_energy = 2.15
+	sun.shadow_opacity = 0.92
+	env.ambient_light_color = Color("8f9ac0")
+	env.ambient_light_energy = 0.52
+	sky.set_shader_parameter("span", 0.46)
+	sky.set_shader_parameter("top", 0.0)
+	sky.set_shader_parameter("bottom", 1.0)
 	profile = PackedVector2Array([
 		Vector2(-40, 0), Vector2(0, 0), Vector2(30, 0.4), Vector2(70, 0.0), Vector2(110, 0.9), Vector2(150, 0.3),
 		Vector2(190, 0.8), Vector2(230, 0.1), Vector2(270, 0.5), Vector2(300, 0.0),
@@ -113,8 +126,38 @@ func _in_gorge(x: float, margin := 2.5) -> bool:
 func _put(prop: String, x: float, z: float, s: Vector3, sink := 0.05) -> void:
 	if (prop.begins_with("dhok") or prop.begins_with("thor")) and x > 455.0 and x < 535.0 and z > -12.5:
 		return                             # the elephant runs off this way
-	if not _in_gorge(x):
+	if _in_gorge(x):
+		return
+	if prop.begins_with("rock") and s.y > 0.5 and z < -4.0:
+		_cards.add(["rock0", "rock1"].pick_random(), Vector3(x, gy(x, z) - 0.12 * s.y, z), s.y * 1.25)
+	elif prop.begins_with("rock"):
 		scenery.add(prop, Vector3(x, gy(x, z) - sink, z), s, randf() * TAU)
+	else:
+		_grow(_cards, prop, Vector3(x, gy(x, z) - sink, z), s.y)
+
+
+## The photographs that stand for a plant: [kind, metres high, how often].
+const GROWS := {
+	"dhok": [["dhok0", 4.6, 3], ["dhok1", 4.4, 4], ["bush0", 2.7, 3], ["bush1", 2.5, 2], ["bare0", 4.6, 1]],
+	"dhok3": [["bush0", 1.7, 3], ["bush1", 1.6, 3], ["bush2", 1.3, 3], ["thorn0", 1.3, 1]],
+	"thor": [["thor0", 2.0, 3], ["thor1", 1.5, 2]],
+	"grass": [["grass1", 0.62, 6], ["grass2", 0.55, 5], ["reed0", 1.15, 2], ["grass0", 0.60, 1], ["weed0", 0.36, 1]],
+	"crag": [["crag0", 8.6, 3], ["crag1", 8.0, 1]],
+}
+
+
+func _grow(to: PhotoCards, prop: String, p: Vector3, size: float, light := 1.0) -> void:
+	var of: Array = GROWS[prop if GROWS.has(prop) else prop.trim_suffix(prop.right(1))]
+	var n := randi() % int(of.reduce(func(k, o): return k + o[2], 0))
+	for o in of:
+		n -= o[2]
+		if n < 0:
+			to.add(o[0], p, o[1] * size, light * randf_range(0.86, 1.06))
+			return
+
+
+func _range(tex: Texture2D, x: float, y: float, z: float, width: float, haze: float, mist: float, flip: bool, order: int, col: Color) -> void:
+	(scenery.strip(tex, x, y, z, width, haze, mist, flip, order, col, 0.45).material_override as ShaderMaterial).set_shader_parameter("slope", 0.30)
 
 
 ## Composition, back to front: painted sky; the high Aravallis; ranks of bare
@@ -123,19 +166,19 @@ func _put(prop: String, x: float, z: float, s: Vector3, sink := 0.05) -> void:
 ## nearest of all, dark shapes along the foot of the picture.
 func _scenery() -> void:
 	seed(1576)
-	scenery.strip(preload("res://assets/env/far.webp"), 170, -26, -610, 1780, 0.50, 0.70, false, -50, Color("ecc093"), 0.46)
-	for i in 2:
-		scenery.strip(preload("res://assets/env/ghati_mid.webp"), -20 + i * 756.0, -9, -190, 760, 0.36, 0.62, i == 1, -40, Color("e6b384"), 0.5)
-	for i in 9:                                        # the painted hills run out at both ends, so they overlap
-		scenery.strip(preload("res://assets/env/ghati_a.webp") if i % 2 == 0 else preload("res://assets/env/ghati_b.webp"), -90 + i * 166.0, -2.4, -64.0 - (i % 2) * 5.0, 200, 0.14, 0.42, i % 4 > 1, -30, Color("e2b27c"), 0.46)
-	scenery.leaf_tint = Color(0.92, 0.96, 0.62)
-	scenery.rock_tint = Color(1.02, 0.95, 0.74)
+	_cards = PhotoCards.new()
+	add_child(_cards)
+	var hills := [preload("res://assets/env/photo/hills_b.webp"), preload("res://assets/env/photo/hills_a.webp")]
+	for i in 4:
+		_range(hills[i % 2], -330 + i * 420.0, -48, -520, 540, 0.66, 0.36, i % 4 > 1, -50 - i % 2, Color("e6c09c"))
+	for i in 6:
+		_range(hills[(i + 1) % 2], -160 + i * 186.0, -24, -190, 236, 0.38, 0.30, i % 4 > 1, -40 - i % 2, Color("e3b991"))
+	for i in 13:                                       # the hills of the pass, each running into the next
+		_range(hills[i % 2], -76 + i * 74.0, [-7.5, -9.5][i % 2], -66.0 - (i % 2) * 5.0, 96, 0.12, 0.20, i % 4 > 1, -30 - i % 2, Color("dfb283"))
+	scenery.rock_tint = Color(0.98, 0.94, 0.82)
 	_front = Scenery.new()
 	add_child(_front)
-	_front.leaf_tint = Color(0.20, 0.17, 0.10)
-	_front.grass_tint = Color(0.34, 0.26, 0.15)
 	_front.rock_tint = Color(0.17, 0.125, 0.095)
-	_front.thor_tint = Color(0.13, 0.11, 0.09)
 	var moss := Scenery.moss
 	Scenery.moss = Color("a8874a")                     # yellow earth on the ledges, not moss
 	var x := -44.0
@@ -145,9 +188,9 @@ func _scenery() -> void:
 		var z := randf_range(-9.5, -7.5) if narrow else (randf_range(-24, -19) if wide else randf_range(-19, -12.5))
 		var cs := randf_range(0.62, 0.9) if narrow else randf_range(0.5, 1.0)
 		if not _in_gorge(x, 9.0) and randf() < (0.95 if narrow else 0.62):
-			scenery.add("crag%d" % (randi() % 3), Vector3(x, gy(x, z - 1.0) - 0.5, z), Vector3(cs, cs * randf_range(0.8, 1.15), cs) * (1.15 if narrow else 1.0), randf_range(-0.35, 0.35))
+			_grow(_cards, "crag", Vector3(x, gy(x, z) - 0.45 * cs, z), cs * randf_range(0.75, 1.1))
 			if randf() < 0.6:                          # and another bed of it behind
-				scenery.add("crag%d" % (randi() % 3), Vector3(x + randf_range(-7, 7), gy(x, z - 6.0) - 0.6, z - randf_range(4, 7)), Vector3.ONE * cs * randf_range(1.2, 1.7), randf_range(-0.3, 0.3) + (PI if randf() < 0.3 else 0.0))
+				_grow(_cards, "crag", Vector3(x + randf_range(-7, 7), gy(x, z - 6.0) - 0.6, z - randf_range(4, 7)), cs * randf_range(1.1, 1.5), 0.9)
 			for k in 3:                                # broken rock at its foot
 				var h := randf_range(0.5, 1.5)
 				_put("rock%d" % (randi() % 6), x + randf_range(-6, 6) * cs, z + randf_range(0.6, 2.2), Vector3(randf_range(0.9, 1.5), randf_range(0.6, 1.0), 1.0) * h, h * 0.15)
@@ -158,7 +201,7 @@ func _scenery() -> void:
 		x += randf_range(7.0, 10.0) if narrow else randf_range(10.0, 19.0)
 	x = -40.0
 	while x < 772.0:                                   # dhok, and thor on the stony ground between
-		var tz := randf_range(-11.0, -6.0)
+		var tz := randf_range(-11.0, -6.0) if x < 398.0 or x > 456.0 else randf_range(-16.0, -12.0)
 		_put("dhok%d" % (randi() % 3), x, tz, Vector3.ONE * randf_range(0.7, 1.05))
 		for k in randi_range(1, 3):
 			_put("thor%d" % (randi() % 3), x + randf_range(3, 11), randf_range(-10.0, -4.4), Vector3.ONE * randf_range(0.6, 1.0))
@@ -168,6 +211,16 @@ func _scenery() -> void:
 			for k in randi_range(1, 3):
 				_put("dhok%d" % (randi() % 3), x + randf_range(-8, 8), randf_range(-36, -17), Vector3.ONE * randf_range(0.8, 1.3))
 		x += randf_range(11.0, 24.0)
+	x = 396.0
+	while x < 556.0:                                   # the ground of the two duels: thorn, boulders and dry grass, one behind the other
+		for row in [[-5.6, -7.5, 0.55], [-13.0, -17.0, 0.9], [-19.0, -30.0, 1.3]]:
+			var rz := randf_range(row[1], row[0])
+			var rx := x + randf_range(-2.0, 2.0)
+			if randf() < 0.30 and not (rx > 452.0 and rx < 538.0 and rz > -12.5):
+				_cards.add(["rock0", "rock1"].pick_random(), Vector3(rx, gy(rx, rz) - 0.12, rz), randf_range(1.0, 1.9) * row[2])
+			else:
+				_put("dhok3" if row[0] > -9.0 else "dhok0", rx, rz, Vector3.ONE * randf_range(0.7, 1.1) * maxf(row[2] * 0.8, 0.6))
+		x += randf_range(3.2, 5.4)
 	for i in 1300:                                     # grass in drifts, thin on the trodden path
 		var gx := randf_range(-44, 772)
 		var gz := randf_range(-20, 4.4)
@@ -177,7 +230,9 @@ func _scenery() -> void:
 		_put("grass%d" % (randi() % 4), gx, gz, Vector3(s, s * randf_range(0.7, 1.2), s))
 	x = -40.0
 	while x < 772.0:                                   # low stones and tufts at the path's near edge
-		_put("rock%d" % (randi() % 6), x, randf_range(3.0, 4.2), Vector3(randf_range(0.4, 0.8), randf_range(0.2, 0.35), 0.5), 0.1)
+		var nz := randf_range(3.0, 4.2)
+		if not _in_gorge(x):
+			_cards.add(["rock0", "rock1"].pick_random(), Vector3(x, gy(x, nz) - 0.05, nz), randf_range(0.16, 0.38), 0.72)
 		_put("grass%d" % (randi() % 4), x + randf_range(-1, 1), randf_range(3.2, 4.6), Vector3.ONE * randf_range(0.6, 0.95))
 		x += randf_range(5.0, 13.0)
 	x = -40.0
@@ -193,7 +248,10 @@ func _scenery() -> void:
 				fz += 0.4
 			if what.begins_with("rock"):
 				fs *= 0.8
-			_front.add(what, Vector3(x, ground_y(profile, x, fz) - 0.15, fz), Vector3.ONE * fs, randf() * TAU)
+			if what.begins_with("rock"):
+				_front.add(what, Vector3(x, ground_y(profile, x, fz) - 0.15, fz), Vector3.ONE * fs, randf() * TAU)
+			else:
+				_grow(_cards, what, Vector3(x, ground_y(profile, x, fz) - 0.12, fz), fs, 0.34)
 		x += randf_range(2.6, 7.5)
 	# what the fighting has left beside the road: carts, planted spears, shields, war drums
 	for w in [["wreck1", 33.0, -5.6], ["wreck2", 46.0, -2.7], ["wreck0", 60.0, -5.8], ["wreck1", 98.0, -6.2], ["wreck2", 112.0, -3.0], ["wreck3", 131.0, -6.2],
@@ -232,6 +290,8 @@ func _scenery() -> void:
 		scenery.add("rock%d" % (randi() % 6), Vector3(lerpf(STREAM.x, STREAM.y, k / 4.0), -3.5, -53.0 - (k % 2) * 3.0), Vector3.ONE * randf_range(4.5, 6.0), randf() * TAU)
 	scenery.flush()
 	_front.flush()
+	_cards.flush()
+	Scenery.photo = false
 	Scenery.moss = moss
 	for i in 9:                                        # dust of the battle, hanging in the low places
 		var m := FortKit.mist(Vector2(randf_range(40, 56), randf_range(3.0, 5.0)))
@@ -1026,7 +1086,10 @@ func _physics_process(_d: float) -> void:
 	cam.lead = lerpf(cam.lead, 5.5 if riding else 2.2, 0.05)
 	# close on the two fighters in an exchange, wider on the move
 	cam.focus = null if riding or hero.state == Hero3D.S.DEAD else hero._nearest_foe(4.5)
-	cam.distance = lerpf(cam.distance, 11.5 if riding else (6.6 if cam.focus else 8.6), 0.05)
+	var duel := 6.6
+	if cam.focus and _phase == "boss":                 # man against man: near enough to see the steel, never so near that one leaves the picture
+		duel = clampf(3.9 + absf(cam.focus.global_position.x - hero.global_position.x) * 0.75, 5.3, 7.2)
+	cam.distance = lerpf(cam.distance, 11.5 if riding else (duel if cam.focus else 8.6), 0.05)
 	cam.height = lerpf(cam.height, 1.9 if riding else 1.5, 0.05)
 	cam.look_up = lerpf(cam.look_up, 2.3 if riding else (1.35 if cam.focus else 1.75), 0.05)
 	if riding and hero.state == Hero3D.S.DEAD:

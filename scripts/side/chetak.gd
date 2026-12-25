@@ -91,6 +91,15 @@ func _ready() -> void:
 
 ## Gives a freshly dressed copy of the model another horse's colours.
 static func recolour(model: Node3D, which: String) -> void:
+	if which == "":                  # Chetak himself: the dappled blue-grey the ballads give him
+		for n in model.find_children("*", "MeshInstance3D", true, false):
+			var h := n as MeshInstance3D
+			for i in h.mesh.get_surface_count():
+				if h.mesh.surface_get_material(i).resource_name.get_slice(".", 0) == "coat":
+					var c := (h.get_surface_override_material(i) as ShaderMaterial).duplicate()
+					c.set_shader_parameter("albedo_tex", load("res://assets/env/photo/hide.jpg"))
+					c.set_shader_parameter("albedo", Color(1.12, 1.12, 1.14))
+					h.set_surface_override_material(i, c)
 	if not COATS.has(which):
 		return
 	for n in model.find_children("*", "MeshInstance3D", true, false):

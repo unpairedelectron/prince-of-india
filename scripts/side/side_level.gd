@@ -35,6 +35,7 @@ var whole := true                ## played from its beginning, not from a test s
 func _ready() -> void:
 	Hero3D.lane = 0.0
 	Engine.time_scale = 1.0
+	PaintedLook.live = false
 	hud = SideHud.new()
 	hud.boss_shown.connect(_watch_duel)
 	add_child(hud)
@@ -66,6 +67,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Audio.near_river(0.0)
 	Hero3D.lane = NAN
+	PaintedLook.live = false
 	Engine.time_scale = 1.0
 
 
@@ -193,6 +195,7 @@ var ground_tint := Color.WHITE   ## set before ground()
 var near_shade := 0.0            ## how far the ground sinks into shadow toward the foot of the picture (0..1)
 var meadow := 0.0                ## how much of it is under grass
 var ground_mat: ShaderMaterial
+var photo := false               ## photographed soil and rock (assets/env/photo); set before ground()
 
 
 ## Terrain height anywhere: the profile on the lane, rolling land behind it.
@@ -243,7 +246,13 @@ func ground(profile: PackedVector2Array, z_back := -56.0, z_front := 11.0) -> vo
 	mat.set_shader_parameter("soil_n", preload("res://assets/env/ground_n.jpg"))
 	mat.set_shader_parameter("rock", preload("res://assets/env/cliff.jpg"))
 	mat.set_shader_parameter("tint", ground_tint)
-	mat.set_shader_parameter("meadow", meadow)
+	if photo:
+		mat.shader = load("res://shaders/photo_ground.gdshader")
+		mat.set_shader_parameter("soil", load("res://assets/env/photo/ground.jpg"))
+		mat.set_shader_parameter("soil_n", load("res://assets/env/photo/ground_n.jpg"))
+		mat.set_shader_parameter("rock", load("res://assets/env/photo/rock.jpg"))
+	else:
+		mat.set_shader_parameter("meadow", meadow)
 	ground_mat = mat
 	# steep faces are broken up; whoever shares such a corner moves with it, so nothing gapes
 	var cut_at := func(i: int, z: float) -> bool:
