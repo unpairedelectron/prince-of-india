@@ -1626,6 +1626,10 @@ func deed_done() -> bool:
 
 # ------------------------------------------------------------------ running it
 
+func set_start(to: String) -> void:
+	start_at = to
+
+
 func start() -> void:
 	Audio.play_ambience("wind")
 	cam.distance = 8.6

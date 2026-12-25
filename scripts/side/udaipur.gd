@@ -1341,6 +1341,10 @@ func deed_done() -> bool:
 
 # ------------------------------------------------------------------ running it
 
+func set_start(to: String) -> void:
+	start_at = to
+
+
 func start() -> void:
 	Audio.play_ambience("wind")
 	Audio.near_river(0.35)

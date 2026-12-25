@@ -28,6 +28,7 @@ var _spear_told := false
 var _won_before := false
 var new_robes: Array = []        ## what the suns of this chapter have opened
 var fell := 0                    ## how often the hero was struck down
+var duel: DuelAgain              ## set when only the duel is fought again
 var whole := true                ## played from its beginning, not from a test shortcut
 
 
@@ -38,6 +39,7 @@ func _ready() -> void:
 	hud.boss_shown.connect(_watch_duel)
 	add_child(hud)
 	build()
+	duel = DuelAgain.take(self)
 	if env == null:
 		build_environment()
 	hero = Hero3D.new()
@@ -70,6 +72,17 @@ func _exit_tree() -> void:
 ## Override: build the level (terrain, props, foes, triggers).
 func build() -> void:
 	pass
+
+
+## Override: open somewhere else than at the beginning (the level's start_at).
+func set_start(_to: String) -> void:
+	pass
+
+
+## His men stand down.
+func band_quiet() -> void:
+	for b in get_tree().get_nodes_in_group("war_band"):
+		b.may_help = false
 
 
 ## Override: what happens once the hero is in place (intro, music).
@@ -503,6 +516,9 @@ func _on_hero_died() -> void:
 	if _done:
 		return
 	fell += 1
+	if duel:
+		duel.over(false)
+		return
 	on_death()
 
 
@@ -535,6 +551,9 @@ func cinematic(on: bool) -> void:
 ## ground. The player walks Pratap to it (or, after a while, he goes himself);
 ## he kneels, takes it up, and carries it from then on. Once only.
 func claim(id: String, from: Foe3D, lying: WarPrize = null) -> void:
+	if duel:                                 # the story ends elsewhere
+		await duel.over(true)
+		await duel.never
 	if WarPrizes.owned(id) or not is_instance_valid(from):
 		return
 	while hero.state == Hero3D.S.DEAD:
@@ -601,6 +620,8 @@ func _watch_duel(f: Foe3D) -> void:
 	if f.has_meta("filmed"):
 		return
 	f.set_meta("filmed", true)
+	if duel:
+		duel.begin(f)
 	f.guard_broken.connect(func():
 		if hero.state == Hero3D.S.DEAD:
 			return

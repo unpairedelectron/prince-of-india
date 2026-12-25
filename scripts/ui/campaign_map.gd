@@ -170,17 +170,30 @@ func choose(i: int) -> void:
 			else:
 				Chronicle.open(s.id), 0)
 		ride.name = "Ride"
-		if is_won and s.id == "haldighati":        # the ring again, for as long as he can stand
+		if is_won:
 			var two := HBoxContainer.new()
 			two.add_theme_constant_override("separation", 8)
-			var had := LongStand.best()
-			var stand := UiKit.button("The ring" if had.is_empty() else "The ring:  %d" % had.men, func():
-				Audio.stop_all_loops()
-				Haldighati.start_at = "stand"
-				Game.goto(s.scene), 0)
-			stand.name = "Stand"
-			for b in [ride, stand]:
+			var fastest := DuelAgain.best(s.id)
+			var again := UiKit.button("The duel" if fastest <= 0.0 else "Duel  %s" % DuelAgain.words(fastest), func(): DuelAgain.open(s), 0)
+			again.name = "Duel"
+			var ways := [ride, again]
+			if s.id == "haldighati":               # the ring again, for as long as he can stand
+				var had := LongStand.best()
+				var stand := UiKit.button("The ring" if had.is_empty() else "Ring  %d" % had.men, func():
+					Audio.stop_all_loops()
+					Haldighati.start_at = "stand"
+					Game.goto(s.scene), 0)
+				stand.name = "Stand"
+				ways.append(stand)
+			for b in ways:
 				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				if ways.size() > 2:
+					b.add_theme_font_size_override("font_size", 19)
+					for look in ["normal", "hover", "pressed", "focus"]:      # three of them fit where two did
+						var box: StyleBox = b.get_theme_stylebox(look).duplicate()
+						box.content_margin_left = 6.0
+						box.content_margin_right = 6.0
+						b.add_theme_stylebox_override(look, box)
 				two.add_child(b)
 			_box.add_child(two)
 		else:

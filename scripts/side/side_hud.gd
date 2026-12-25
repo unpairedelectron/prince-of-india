@@ -408,7 +408,7 @@ func _move_caption() -> void:
 		_cap_tw.tween_callback(func(): _place_caption(); _show_caption(0.25, left - 0.4))
 
 
-func end_card(t: String, body: String, suns: Array = [], on_word := "", again := Callable()) -> void:
+func end_card(t: String, body: String, suns: Array = [], on_word := "", again := Callable(), again_word := "Stand again") -> void:
 	cinematic(true)
 	var p := PanelContainer.new()
 	p.theme = UiKit.theme()
@@ -435,7 +435,7 @@ func end_card(t: String, body: String, suns: Array = [], on_word := "", again :=
 		else:
 			Game.goto(Game.SCENE_MAP))
 	row.add_child(on)
-	row.add_child(UiKit.button("Play again" if on_word == "" else "Stand again", again if again.is_valid() else func(): get_tree().reload_current_scene()))
+	row.add_child(UiKit.button("Play again" if on_word == "" else again_word, again if again.is_valid() else func(): get_tree().reload_current_scene()))
 	on.grab_focus.call_deferred()
 	v.add_child(row)
 	var c := CenterContainer.new()

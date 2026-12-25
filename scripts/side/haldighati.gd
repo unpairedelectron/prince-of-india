@@ -942,6 +942,10 @@ func deed_done() -> bool:
 	return hero.guards_broken > 0
 
 
+func set_start(to: String) -> void:
+	start_at = to
+
+
 func start() -> void:
 	Audio.play_ambience("pass_air")
 	var skip := start_at if start_at != "" else OS.get_environment("SIDE_START")

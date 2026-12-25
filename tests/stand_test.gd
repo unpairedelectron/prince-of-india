@@ -108,6 +108,7 @@ func _ready() -> void:
 	await frames(3)
 	var b: Button = m.find_child("Stand", true, false)
 	check("and does afterwards, with the best (%s)" % (b.text if b else ""), b != null and b.text.contains(str(men)))
+	check("three buttons make the card no wider (%.0f)" % m._panel.size.x, m._panel.size.x <= CampaignMap.PANEL_W + 1.0)
 	check("the card still fits (%.0f of %.0f)" % [m._panel.size.y, m.size.y], m._panel.size.y < m.size.y - 8.0)
 	print("RESULT %d/%d passed" % [passed, total])
 	get_tree().quit()
