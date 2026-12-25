@@ -24,3 +24,8 @@ banner. No text, no logo, no blood.
 **Video:** one unbroken shot. Gallop towards the camera, spear swung forward, through a line of foot soldiers, the elephant with the red howdah out
 of the dust, Chetak rears before it, the elephant turns away, the camera comes round to his face.
 An invented scene in the spirit of Haldighati: label it GAMEPLAY - FICTIONAL wherever the game itself shows it.
+
+## Store trailer (46 s, 1920x1080, 60 frames)
+`tools/ui/make_trailer.py` cuts it: 67 % play from all six chapters, 33 % cinematic, each labelled on the picture, cuts on the beat of the
+game's duel music. Play is filmed through the player's own camera by the test bots, buttons hidden, the hero's health kept full.
+The effects are from a second run of the same play with the music off; in a few takes that run differs slightly.

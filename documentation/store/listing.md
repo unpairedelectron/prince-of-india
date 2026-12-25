@@ -44,3 +44,4 @@ downloaded once inside the game (about 35 MB) and then need no connection.
 **Pictures:** icon `assets/ui/store/icon_512.png`, wide picture `assets/ui/store/feature_graphic_1024x500.png`,
 eight phone screenshots `documentation/store/screens/`. The screenshots are taken from the game; icon and wide picture are
 cinematic art made with Kling AI (`documentation/store/realistic_art.md`).
+**Video:** the 46 second trailer, uploaded to YouTube by the owner (public or unlisted, no ads, no age limit), its link pasted in the listing.
