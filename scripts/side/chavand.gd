@@ -124,7 +124,7 @@ func build() -> void:
 	ground_tint = Color(0.92, 0.90, 0.72)
 	meadow = 1.0
 	ground(village)
-	ground_mat.set_shader_parameter("turf", Color(1.25, 1.06, 0.62))
+	ground_mat.set_shader_parameter("turf", Color(0.98, 1.02, 0.74))
 	_tints.append([night_ground, Color(0.62, 0.68, 0.76), Color(0.86, 0.80, 0.70), Color.WHITE])
 	_tints.append([ford_ground, Color(0.62, 0.68, 0.76), Color(0.86, 0.80, 0.70), Color.WHITE])
 	for part in [["leaf", scenery.wood_tint, Color(0.62, 0.74, 0.46), Color(0.78, 0.92, 0.50)], ["fern", scenery.wood_tint, Color(0.62, 0.76, 0.46), Color(0.82, 0.94, 0.52)],
@@ -251,7 +251,8 @@ func _years_after() -> void:
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.72, -0.52, -0.46))
 	sun.light_color = Color("ffe2b0")
 	sun.light_energy = 1.6
-	sky.set_shader_parameter("tex2", load("res://assets/env/photo2/sky_dawn.jpg"))
+	for t in ["tex", "tex2"]:
+		sky.set_shader_parameter(t, load("res://assets/env/photo2/sky_dawn.jpg"))
 	Scenery.light(Color(1.10, 1.03, 0.88))
 	sky.set_shader_parameter("turn", 1.0)
 	sky.set_shader_parameter("tint", Color.WHITE)

@@ -12,7 +12,7 @@ os.chdir(ROOT)
 URL = "https://github.com/unpairedelectron/prince-of-india/releases/download/extras/"
 PROBE = "res://assets/env/udai_far.webp"
 PART = 8_000_000
-LATER = [r"env/(udai|kumbhal|chavand|hills)/", r"env/(nal|kumbh|hills|udai)_\w+\.webp", r"env/clouds\.webp", r"env/paving\.jpg",
+LATER = [r"env/photo2/", r"env/(udai|kumbhal|chavand|hills)/", r"env/(nal|kumbh|hills|udai)_\w+\.webp", r"env/clouds\.webp", r"env/paving\.jpg",
          r"env/sky_(dawn|eve|lake|night|rain)\.jpg", r"3d/cast/(kiladar|amar|bhama|punja|kisan|stri)[._]", r"3d/pony/",
          r"3d/characters/(lachit|lakshmibai|shivaji|soldier)[._]",      # of the earlier game
          r"audio/music/(dawn|raat|sanjh|varsha)(_fight)?\.ogg", r"ui/posters/(gift|ride|climb|duel|faujdar|joust)_"]

@@ -35,7 +35,7 @@ void fragment() {
 	} else if (lime > 0.01 && photo > 0.5) {
 		vec3 p = texture(lime_tex, UV * 0.42).rgb;
 		float big = texture(lime_tex, UV.yx * 0.071).g, run = texture(tex, UV * vec2(0.55, 0.05)).g;
-		c *= mix(vec3(1.0), pow(p / vec3(0.49, 0.43, 0.40), vec3(1.8)) * (0.72 + 0.62 * big) * (0.90 + 0.30 * run) * vec3(0.54, 0.525, 0.505), lime);
+		c *= mix(vec3(1.0), pow(p / vec3(0.49, 0.43, 0.40), vec3(1.8)) * (0.72 + 0.62 * big) * (0.90 + 0.30 * run) * vec3(0.48, 0.46, 0.43), lime);
 	} else if (lime > 0.01) {             // years of rain and new coats of white
 		float old = texture(tex, UV * 0.16).g, run = texture(tex, UV * vec2(0.55, 0.05)).g;
 		c *= mix(1.0, 0.80 + 0.34 * old + 0.24 * (run - 0.4), lime);

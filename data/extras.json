@@ -3,29 +3,29 @@
  "probe": "res://assets/env/udai_far.webp",
  "parts": [
   {
-   "file": "ajeya-0-bbfd639008.pck",
-   "size": 8009768,
-   "sha256": "bbfd6390088190e55e6fecbfd83cdef0af8a28e5215e2aee7a1a1e9fc7198ce0"
+   "file": "ajeya-0-8694b9c7de.pck",
+   "size": 8004660,
+   "sha256": "8694b9c7ded4459426dfa32d8ff8b28d8610178a58d4a1d65aa5b153811724c9"
   },
   {
-   "file": "ajeya-1-7dd0f905d1.pck",
-   "size": 8011396,
-   "sha256": "7dd0f905d1b05d911e4b2b1282aa4baf4e6df52693bfde46a28d895a9f950b93"
+   "file": "ajeya-1-ab6995c1b0.pck",
+   "size": 8011672,
+   "sha256": "ab6995c1b09dd80892049b5a002793dd5eb63d27e0caa67aad0fab9a602b272f"
   },
   {
-   "file": "ajeya-2-94ca59301d.pck",
-   "size": 8015944,
-   "sha256": "94ca59301dafb8b6d514cf16441ca28630455331679eb8f2c783713997f6bc17"
+   "file": "ajeya-2-43d533b125.pck",
+   "size": 8013072,
+   "sha256": "43d533b125cf13296a2bc9e74120d7c52bf6876b7c1f6f61737e255ff1b9db01"
   },
   {
-   "file": "ajeya-3-e3c400496e.pck",
-   "size": 8077672,
-   "sha256": "e3c400496e0c4bb197c57ddb271fb947e47597437dc7dfb5ec66c0b217722cb2"
+   "file": "ajeya-3-e453f05879.pck",
+   "size": 8056296,
+   "sha256": "e453f058799fdb2b02052dde67633198b165a42f54e807b9b57daf073d206d0c"
   },
   {
-   "file": "ajeya-4-f664f8d99b.pck",
-   "size": 3066788,
-   "sha256": "f664f8d99b9aba5e86fc32e3305cfa5415c3e9d40951ed23cb0dcac9f0b138ac"
+   "file": "ajeya-4-4e098774cb.pck",
+   "size": 4510472,
+   "sha256": "4e098774cbd2fe9eec8c473d517b1e32b5f24dbfbab221a1a605cfb1e9e22821"
   }
  ]
 }
