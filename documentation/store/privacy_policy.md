@@ -1,24 +1,26 @@
 # AJEYA - Privacy Policy (draft)
 
-*Last updated: (YOU: date of publication). Publisher: (YOU: your name or studio). Contact: (YOU: email).*
+*Last updated: (YOU: date). Publisher: (YOU: your name or studio). Contact: (YOU: email).*
 
-AJEYA ("the game") does not collect, store on any server, or share personal information.
+AJEYA ("the game") does not collect personal information, and we receive none.
 
-**What stays on your device.** Your settings, game progress, stars, coins and the list of items
-you own are saved in the game's private storage on your device only. Uninstalling the game
-deletes them.
+**What stays on your device.** Your settings and game progress, and a short technical log of the last
+sessions (version, phone model, what the game was doing) that helps to find the cause of a crash. The
+log is sent to nobody. Uninstalling the game deletes all of it.
 
-**Purchases.** Optional in-app purchases are processed by Google Play. We do not receive or store
-your payment details. Google Play tells the game which items you have bought so that they can be
-unlocked and restored. Google's privacy policy applies to that processing:
+**The download.** Chapters 2 to 6 are downloaded once from GitHub (github.com), when you ask for them.
+As with every download, GitHub sees your device's internet address. The game sends nothing about you
+or your play. GitHub's privacy statement:
+https://docs.github.com/site-policy/privacy-policies/github-privacy-statement
+
+**No ads, no analytics, no accounts, no purchases.**
+
+**Google Play.** If you installed the game from Google Play, Google handles the installation and may
+give us crash statistics that do not name you, under Google's own policy:
 https://policies.google.com/privacy
-
-**No ads, no analytics, no accounts.** The game shows no advertising, contains no analytics or
-tracking software, and needs no account or sign-in.
 
 **Children.** The game does not knowingly collect any information from anyone, including children.
 
-**Changes.** If this changes (for example if analytics or online features are added), this policy
-will be updated before the change is released.
+**Changes.** If any of this changes, this policy will be updated first.
 
 *This is a draft for the developer to review. It is not legal advice.*

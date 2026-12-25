@@ -1,8 +1,17 @@
 # Test results
 
 
+## 0.15.0 (code 25), 25 Dec 2026: ready for the store's rules
+All on Linux, headless or software rendering. Not tried on any phone yet. Back, the pause on leaving the game and the automatic picture depend on the phone and are the things to try.
+- Built for Android 16 (API 36), filed as a game, no billing permission; read back from the built package. The store bundle builds unsigned (94.9 MB, two processor types), and signing it by hand with a test key works. Never uploaded to Google Play.
+- New `store_test` 28/28: a broken or missing save falls back to the one before, Back pauses and goes on, Back closes the menu's pages, the lighter picture steps down, is taken back when it does not help, and can be set by hand, the licence texts are there.
+- Kumbhalgarh ride good 10, fall 4, guns 8. Chavand ford good 9, waves 5, duel 6, after 8. Hills raft good 10. Udaipur chase good 7, fall 8. The other parts of the chapter suites were not run this time.
+- map 32, meta 20, music 34, settings 26, combat 28, prizes 33, bow 12, standard 11, allies 30, spear 13, cry 20, robes 24, physics3d 13, suns 19, stand 19, duel again 27, dewair 29, pursuit 15, smoke: none failed. `stakes_test` was not run.
+- Whole chapters: Haldighati, skilled 229 s, 0 defeats; hills, skilled 318 s, 0; Dewair, skilled 265 s, 0; Udaipur, masher 363 s, 3.
+- Found while preparing: Back closed the whole game in the middle of a fight; a call did not pause it; a phone dying while saving could have lost all progress.
+
 ## 0.14.0 (code 24), 25 Dec 2026: the elephant at Kumbhalgarh and the bow at Chavand
-All on Linux, headless or software rendering. Not tried on any phone yet.
+All on Linux, headless or software rendering. **On the owner's Samsung S24 Ultra (owner's report):** both new events work well. No other phone tried yet.
 - New `elephant_road_test`: good 10, idle 3, fall 4. New `ford_test`: good 9, poor 3, idle 2. None failed. The good part of each was also run on the slim package with the downloaded parts, before the plants in front of the ford were changed.
 - Kumbhalgarh climb 16, wall 7, gate 8, guns 8, duel 16. Chavand ride 9, log 4, rope 8, torch 7, waves 5, camp 4, joust 8, duel 6, after 8. Haldighati's elephant (same script) come 11, shield 9, brow 15, after 14; ring open 7. Hills raft good 10, duel 7. Udaipur chase good 7, duel 14.
 - map 32, meta 20, music 34, settings 26, combat 28, prizes 33, bow 12, standard 11, allies 30, spear 13, cry 20, robes 24, physics3d 13, suns 19, stand 19, duel again 27, dewair 29, pursuit 15, stakes, smoke: none failed. `physics3d` cannot save its four pictures without a screen.

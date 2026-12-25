@@ -1,50 +1,45 @@
-# Store listing (draft)
+# Store listing
 
-**App name** (max 30): AJEYA: Legends Never Bowed
-*(29 characters. The in-game title "AJEYA: Legends Who Never Bowed" is 30+ with the colon spacing; check the counter in Play Console.)*
+**App name** (30 of 30 characters): AJEYA: Legends Who Never Bowed
 
 **Short description** (max 80):
-Fight as India's unconquered legends. 4 heroes, 29 battles, zero surrender.
+Sword duels and mounted battles: the story of Maharana Pratap of Mewar.
 
 **Full description** (max 4000):
 
-Four legends. Twenty-nine battles. Zero surrender.
+Haldighati, 18 June 1576. Maharana Pratap of Mewar rides out against the army of an empire.
 
-AJEYA - "the unconquered" - is a sword-fighting action-platformer through India's history.
-Lead Maharana Pratap through the passes of Mewar, scale the Sahyadri forts with Chhatrapati
-Shivaji Maharaj, hold the walls of Jhansi with Rani Lakshmibai, and turn the Brahmaputra
-against an empire with Lachit Borphukan.
+AJEYA, "the unconquered", tells his years of war and return in six chapters, from the yellow pass of
+Haldighati to his last capital at Chavand.
 
-FIGHT YOUR WAY
-- Combos, heavy blows, perfect parries and dodges
-- A special move for every legend: the Lance of Mewar, the Tiger Dash, the Whirlwind,
-  the Earth Cleaver
-- Takedowns, plunging strikes from above, and the returning chakram
-- Enemies who come in crowds, armoured guards, mace-wielding brutes you must dodge,
-  musketeers, archers, and nine commanders who fight back hard
+DUELS THAT ASK FOR A COOL HEAD
+Light cuts and heavy ones, a shield that turns a blow if you raise it at the right moment, a step aside.
+Every commander fights in his own way, with his own weapon, and gives up his arms when he is beaten.
 
-SURVIVE THE TRAPS
-Spear pits, swinging blades, fire vents, dart plates, collapsing bridges, cannon fire, drifting
-boats - and a boulder that will not stop rolling. Lure your enemies into the traps too.
+NEVER THE SAME FIGHT TWICE
+Ride Chetak over the stakes and against a war elephant. Bring grain down a flooded river. Climb a fort
+by night and break its barricades from an elephant's back. Chase a man with a torch over the roofs of
+Udaipur. Hold a ford with a bow.
 
-FOUR LEGENDS, 29 BATTLES
-Seven levels for each hero, each harder than the last, ending in the Gauntlet of Legends.
-Earn up to three stars per level and Mohur coins to unlock the Pata, Khanda and Katar in the
-Armoury.
+YOU ARE NOT ALONE
+Hakim Khan Sur, Rana Punja and his archers, Amar Singh and Bhamashah lead your men. They fight the
+lines; the duel is yours.
 
-REAL HISTORY, CLEARLY LABELLED
-Every story card says whether it is historical record, traditional account, or invented for
-the game. The wars were between kingdoms and empires; no enemy stands for a faith or a people.
+SIX CHAPTERS, ONE CAMPAIGN
+A painted map of Mewar shows what has been won back. Three suns to earn in every chapter, captured
+swords and shields to carry, and an endless ring for those who want more.
 
-PLAY YOUR WAY
-Easy, Normal and Hard. Touch controls designed for phones, or play with a controller.
+HISTORY, CLEARLY LABELLED
+The game says what is historical record, what is tradition and what is invented for play, and a
+Historical Codex tells more. The wars were between kingdoms and empires; no enemy stands for a faith
+or a people.
 
-NEW: 3D PREVIEW
-Try a first look at AJEYA in 3D: realistic characters and real motion capture in the
-Assault on the Hill Fort.
+FAIR
+Free. No ads, nothing to buy, no account. The first chapter plays at once; the other five are
+downloaded once inside the game (about 35 MB) and then need no connection.
 
-Optional premium weapons (Urumi, Agni Khanda, Suvarna Talwar) are available as one-time
-purchases. Every level can be won without them. No ads.
+**Category:** Action. **Tags:** Action, Fighting, Single player, Offline, Stylised.
+**Contact email:** (YOU: a support address)
 
-**Category:** Action. **Tags:** Action, Platformer, Sword fighting, History, Offline.
-**Contact email:** (YOU: add a support address)
+**Pictures:** icon `assets/ui/store/icon_512.png`, wide picture `assets/ui/store/feature_graphic_1024x500.png`,
+eight phone screenshots `documentation/store/screens/`. All are taken from the game.

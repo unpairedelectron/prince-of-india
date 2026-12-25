@@ -35,6 +35,7 @@ var settings := {
 	"sfx_volume": 0.9,
 	"touch_controls": "auto",   # auto / on / off
 	"difficulty": "normal",     # easy / normal / hard
+	"picture": "auto",          # how finely the 3D picture is drawn (Picture)
 	"effects": "high",          # high (lights, bloom) / low (older phones)
 }
 
@@ -72,6 +73,8 @@ var progress := {
 	"shield": "dhal",
 }
 
+var picture: Picture
+
 signal coins_changed(total: int, gained: int)
 var coins_this_level := 0
 
@@ -91,6 +94,8 @@ func _ready() -> void:
 	load_game()
 	if CrashGuard.safe_mode():
 		settings.effects = "low"
+	picture = Picture.new()
+	add_child(picture)
 
 
 # ---------------------------------------------------------------- input map
@@ -169,22 +174,31 @@ func set_setting(key: String, value) -> void:
 
 func save_game() -> void:
 	var data := {"version": SAVE_VERSION, "settings": settings, "progress": progress}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	# beside the old one first: a phone that dies while writing must not take the progress with it
+	var f := FileAccess.open(SAVE_PATH + ".new", FileAccess.WRITE)
 	if f == null:
 		push_warning("Could not write save: %s" % FileAccess.get_open_error())
 		return
-	f.store_string(JSON.stringify(data, "\t"))
+	var whole := f.store_string(JSON.stringify(data, "\t"))
+	f.close()
+	if not whole:
+		push_warning("Save not written: is the device full?")
+		return
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.rename_absolute(SAVE_PATH, SAVE_PATH + ".old")
+	DirAccess.rename_absolute(SAVE_PATH + ".new", SAVE_PATH)
 
 
 func load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if f == null:
-		return
-	var parsed = JSON.parse_string(f.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		push_warning("Save file unreadable; using defaults.")
+	var parsed: Variant = null
+	for path in [SAVE_PATH, SAVE_PATH + ".old"]:
+		if FileAccess.file_exists(path):
+			var j := JSON.new()
+			if j.parse(FileAccess.get_file_as_string(path)) == OK and typeof(j.data) == TYPE_DICTIONARY:
+				parsed = j.data
+				break
+			push_warning("Save file unreadable: " + path)
+	if parsed == null:
 		return
 	if parsed.has("settings") and typeof(parsed.settings) == TYPE_DICTIONARY:
 		for k in parsed.settings:

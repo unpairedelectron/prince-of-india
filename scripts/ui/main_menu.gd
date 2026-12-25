@@ -205,7 +205,7 @@ func _ready() -> void:
 	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_menu.offset_right = -64.0 - edge.right
 	_menu.offset_left = _menu.offset_right - 360.0
-	var note := UiKit.label("Test build " + str(ProjectSettings.get_setting("application/config/version")), 14, Color(0.9, 0.85, 0.75, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
+	var note := UiKit.label(("Test build " if OS.is_debug_build() else "") + str(ProjectSettings.get_setting("application/config/version")), 14, Color(0.9, 0.85, 0.75, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
 	note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	note.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	note.offset_right = -20.0 - edge.right
@@ -330,6 +330,16 @@ func _modal(content: Control) -> void:
 	c.add_child(content)
 	add_child(dim)
 	_overlay = dim
+
+
+## Back closes what is open; with nothing open it leaves the game.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _overlay and is_instance_valid(_overlay) and not _overlay.is_queued_for_deletion():
+			_close_overlay()
+		else:
+			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+			get_tree().quit()
 
 
 func _close_overlay() -> void:
@@ -594,17 +604,47 @@ func _on_gallery() -> void:
 	_modal(p)
 
 
+## The licences in their own words, as they ask for.
+func _on_licences() -> void:
+	var p := PanelContainer.new()
+	var v := VBoxContainer.new()
+	p.add_child(v)
+	v.add_child(UiKit.label("Licences", 32, Game.C_GOLD))
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(900, 430)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(sc)
+	var list := VBoxContainer.new()
+	sc.add_child(list)
+	for part in Licences.texts():
+		list.add_child(UiKit.label(part[0], 22, Game.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT))
+		var b := UiKit.label(part[1], 14, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.x = 870
+		list.add_child(b)
+	v.add_child(UiKit.button("Back", _on_credits))
+	_modal(p)
+
+
 func _on_credits() -> void:
 	var p := PanelContainer.new()
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
 	v.add_child(UiKit.label("Credits", 32, Game.C_GOLD))
-	for line in ["Design & development: the %s team" % Campaigns.GAME_TITLE, "Engine: Godot Engine 4 (MIT licence)",
+	for line in ["Lead Developer: Shiv Shakti Mishra", "Lead Tester: Ashish Upadhyay", "Engine: Godot Engine 4 (MIT licence)",
 			"Sound effects: Oculus Audio Pack 1, (c) 2015 Oculus VR, LLC, used under CC BY 4.0, edited and mixed", "More recordings (CC0): Fenodyrie, PixelsphereStudios, saturdaysoundguy, Ali_6868, cyoung510, sazanami12, Kenney, OpenGameArt", "Music: original, composed for this game; instruments from MuseScore General and FluidR3 GM (MIT licence), S. Christian Collins, Frank Wen, Michael Cowgill", "Typefaces: Rozha One and Mukta (SIL Open Font License)",
 			"3D characters: MakeHuman (CC0), built with MPFB2. Horse: Quaternius (CC0)",
 			"Map relief: Mapzen Terrain Tiles; SRTM courtesy of the U.S. Geological Survey", "Motion capture: mocap.cs.cmu.edu (CMU Graphics Lab, NSF EIA-0196217)", "Levels, traps, soldiers and bosses are fictional and labelled in-game.",
 			"Historical framing: see the Historical Codex"]:
-		v.add_child(UiKit.label(line, 18))
-	v.add_child(UiKit.button("Close", _close_overlay))
+		var l := UiKit.label(line, 18)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 1040
+		v.add_child(l)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(UiKit.button("Licences", _on_licences, 260))
+	row.add_child(UiKit.button("Close", _close_overlay, 260))
+	v.add_child(row)
 	_modal(p)

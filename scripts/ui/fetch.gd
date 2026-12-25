@@ -52,6 +52,11 @@ func _back() -> void:
 	Game.goto(Game.SCENE_MENU)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+
+
 func _show() -> void:
 	var s := Extras.state
 	if s == Extras.READY:

@@ -9,8 +9,27 @@ At launch the app asks Android why its previous processes died
 and writes the answer to files/exit_info.txt (user://exit_info.txt), with the
 readable part of the native crash trace. Uncaught Java exceptions are written
 to files/java_crash.txt. CrashGuard adds both to the crash report.
+
+It also builds against Android 16 (API 36), which Google Play asks of new apps
+since 31 August 2026 and Godot 4.5's template does not do yet, and keeps the
+Back gesture coming to the game: Godot 4.5 still listens the old way, which
+Android 16 switches off unless the manifest says otherwise.
 """
 import pathlib, sys
+
+build = pathlib.Path(__file__).resolve().parents[2] / "android/build"
+for name, old, new in [
+        ("config.gradle", "compileSdk         : 35", "compileSdk         : 36"),
+        ("config.gradle", "targetSdk          : 35", "targetSdk          : 36"),
+        ("gradle.properties", "", "\nandroid.suppressUnsupportedCompileSdk=36\n"),
+        ("AndroidManifest.xml", 'android:allowBackup="false"', 'android:allowBackup="false"\n        android:enableOnBackInvokedCallback="false"')]:
+    f = build / name
+    t = f.read_text()
+    if new.strip() in t:
+        continue
+    assert old in t, (name, old)
+    f.write_text(t.replace(old, new, 1) if old else t + new)
+    print("patched", name)
 
 p = pathlib.Path(__file__).resolve().parents[2] / "android/build/src/com/godot/game/GodotApp.java"
 s = p.read_text()

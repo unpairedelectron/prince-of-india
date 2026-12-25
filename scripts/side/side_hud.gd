@@ -31,6 +31,8 @@ var _cap_end := 0.0
 var _btn := {}
 var _prompt: Label
 var _pause_btn: Button
+var _resume := Callable()         ## closes the pause page while it is open
+var _ended := false
 var riding := false
 var climbing := false
 var peace := false
@@ -42,6 +44,8 @@ var _cine := false
 
 
 func _ready() -> void:
+	if OS.has_feature("mobile"):       # a call comes in, the shade comes down: the fight waits
+		Game.app_focus_lost.connect(func(): if may_pause(): _pause())
 	layer = 40
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -409,6 +413,7 @@ func _move_caption() -> void:
 
 
 func end_card(t: String, body: String, suns: Array = [], on_word := "", again := Callable(), again_word := "Stand again") -> void:
+	_ended = true
 	cinematic(true)
 	var p := PanelContainer.new()
 	p.theme = UiKit.theme()
@@ -475,6 +480,25 @@ func _new_robe(id: String) -> Button:
 	return b
 
 
+## Not while something is only shown, nor over the last page of a chapter.
+func may_pause() -> bool:
+	return _pause_btn.visible and not _ended and not get_tree().paused
+
+
+## Back on the phone: pauses, and goes on again.
+func _back() -> void:
+	if get_tree().paused:
+		if _resume.is_valid():
+			_resume.call()
+	elif may_pause():
+		_pause()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+
+
 func _pause() -> void:
 	if get_tree().paused:
 		return
@@ -493,11 +517,14 @@ func _pause() -> void:
 	v.add_child(UiKit.label("PAUSED", 34, Game.C_GOLD))
 	var close := func():
 		get_tree().paused = false
+		_resume = Callable()
 		bg.queue_free()
 		c.queue_free()
+	_resume = close
 	v.add_child(UiKit.button("Resume", close))
 	v.add_child(UiKit.button("Settings", func():
 		c.visible = false
+		_resume = Callable()
 		var sp := SettingsPanel.new()
 		var sc := CenterContainer.new()
 		sc.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -506,6 +533,7 @@ func _pause() -> void:
 		_root.add_child(sc)
 		sp.closed.connect(func():
 			sc.queue_free()
+			_resume = close
 			c.visible = true)))
 	v.add_child(UiKit.button("Restart level", func():
 		get_tree().paused = false
