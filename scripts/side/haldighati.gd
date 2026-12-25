@@ -262,7 +262,7 @@ func _battle() -> void:
 	var x := 12.0
 	while x < 545.0:
 		if (x < 290.0 or x > 402.0) and not _in_gorge(x, 12.0):
-			c.melee(x, randf_range(-14.0, -12.0), randi_range(4, 7), 7.5, 3.6)
+			c.melee(x, randf_range(-13.2, -11.4), randi_range(4, 7), 7.5, 3.6)
 			c.melee(x + randf_range(-7.0, 7.0), randf_range(-24.0, -19.5), randi_range(7, 11), 10.0, 7.0)
 		x += randf_range(14.0, 21.0)
 	c.flush()
@@ -283,19 +283,10 @@ func _tent(p: Vector3) -> void:
 		add_child(t)
 
 
-## The battle in depth: Mewar's men and the Mughals fighting in pairs beside the
-## road, and behind them Mughal reserves standing on guard and watching.
-## Nobody swings at the air or runs on the spot.
+## Mewar's men and the Mughals fighting in pairs beside the road; the battle
+## beyond them is _battle(). Nobody stands about, swings at the air or runs on
+## the spot.
 func _army() -> void:
-	var spots := [55.0, 85.0, 120.0, 160.0, 205.0, 245.0]
-	for i in spots.size():
-		var ez := randf_range(-9.0, -7.0)
-		for k in 2:
-			var sx: float = spots[i] + k * randf_range(1.3, 1.8)
-			var z := ez - k * 0.6
-			# they face the lane, turned a little toward the man coming up it
-			extra(Vector3(sx, gy(sx, z), z), "guard" if (i + k) % 2 else "idle",
-				"res://assets/3d/cast/%s.glb" % ("sipahi" if (i + k) % 3 == 0 else "paidal"), randf_range(-0.75, -0.25))
 	band = WarBand.new()
 	band.level = self
 	band.narrow = Vector2(337.0, 378.0)
