@@ -251,7 +251,21 @@ func _scenery() -> void:
 			_khan_flags.append(flag)
 	for tx in [136.0, 146.0, 296.0, 452.0, 495.0]:
 		_tent(Vector3(tx, gy(tx, -13.0), -13.0))
+	_battle()
 	randomize()                      # the seed was for the scenery only: no two fights alike
+
+
+## The rest of the battle, beyond the men beside the road: knots of fighting all
+## over the field, as far as the open ground of the duel.
+func _battle() -> void:
+	var c := Crowd.over(self, Color(1.0, 0.93, 0.80))
+	var x := 12.0
+	while x < 545.0:
+		if (x < 290.0 or x > 402.0) and not _in_gorge(x, 12.0):
+			c.melee(x, randf_range(-14.0, -12.0), randi_range(4, 7), 7.5, 3.6)
+			c.melee(x + randf_range(-7.0, 7.0), randf_range(-24.0, -19.5), randi_range(7, 11), 10.0, 7.0)
+		x += randf_range(14.0, 21.0)
+	c.flush()
 
 
 ## A campaign tent: ivory cotton with a red valance.
