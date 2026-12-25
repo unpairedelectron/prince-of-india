@@ -9,6 +9,7 @@ extends SideLevel
 ##   Act 3 "Vanish": the relief comes up the road; he runs for the rope bridge
 ##          with them at his heels.
 ##   Act 4 The captain of the column, below the falls, with the bridge gone.
+##   Act 5 "The River": the grain goes down the flooded stream on a raft (RaftRide).
 ##   After it, some years on: the hidden camp and Bhamashah's gift (HiddenCamp).
 ## GAMEPLAY - FICTIONAL: the raid, the column, its captain and the duel.
 ## HISTORICAL RECORD: the army at Gogunda short of grain, and the Bhils at
@@ -31,7 +32,7 @@ const FALLS_X := 427.0
 const COVER := [Vector2(12.0, 20.5), Vector2(35.0, 43.0), Vector2(48.3, 50.3), Vector2(58.0, 67.0), Vector2(72.4, 74.6), Vector2(78.4, 80.6),
 	Vector2(88.0, 96.5), Vector2(102.3, 104.3), Vector2(107.8, 109.8), Vector2(113.3, 114.9)]
 
-## Debug builds and tests can start at "ambush", "vanish", "duel" or "camp".
+## Debug builds and tests can start at "ambush", "vanish", "duel", "raft" or "camp".
 static var start_at := ""
 
 var profile := PackedVector2Array()
@@ -65,6 +66,7 @@ var _view := ""
 var _day := 0.0
 var _shield: Node3D
 var camp: HiddenCamp
+var raft: RaftRide
 var close_up := 0.0                  ## the camera this near, for a scene he only looks on at
 var _titled := 0.0                   ## his name is on the screen: the camera stays wide
 
@@ -110,6 +112,7 @@ func build() -> void:
 	_flight()
 	_weather()
 	camp = HiddenCamp.plan(self)
+	RaftRide.plan(self)
 	cp_pos = Vector3(-6, 10.4, 0)
 	_daylight(0.0)
 
@@ -117,12 +120,16 @@ func build() -> void:
 func y(x: float) -> float:
 	if bridge and not bridge.gone and x > BRIDGE.x and x < BRIDGE.y:
 		return bridge.deck(x)
+	if x > RaftRide.FROM - 10.0:
+		return height_at(raft.deck, x)
 	return height_at(profile if x < 520.0 else camp.profile, x)
 
 
 ## Banks close in on the road and the ravine; the gorge runs back out of sight.
 func ground_y(p: PackedVector2Array, x: float, z: float) -> float:
 	var h := super(p, x, z)
+	if raft and x > RaftRide.FROM - 25.0:
+		return raft.bed(x, z)
 	if x > 520.0:                                      # the camp lies in a hollow
 		return h + smoothstep(-8.0, -20.0, z) * 3.4
 	var bank := smoothstep(-4.5, -15.0, z)
@@ -147,6 +154,8 @@ func ground_at(x: float, z: float) -> float:
 			return ground_y(profile, m, -6.4) + DECK
 	if x > BRIDGE.x and x < BRIDGE.y and absf(z) < 1.3:
 		return y(x)
+	if raft and x > RaftRide.FROM - 10.0:              # on the raft, or on the bank
+		return raft.water_at(x) + RaftRide.DECK if absf(z) < 2.0 else raft.bed(x, z)
 	return ground_y(profile if x < 520.0 else camp.profile, x, z)
 
 
@@ -1091,7 +1100,7 @@ func _boss_down() -> void:
 	for w in band.men:
 		w.halt()
 		w.face(1.0)
-	hud.caption("THE GRAIN GOES UP TO THE HILL VILLAGES", "And Rana Punja's archers will march with him when the time comes.\nGAMEPLAY - FICTIONAL", 3.0)
+	hud.caption("THE GRAIN IS FOR THE HILL VILLAGES", "And Rana Punja's archers will march with him when the time comes.\nGAMEPLAY - FICTIONAL", 3.0)
 	await wait(1.0)
 	for w in band.men:
 		w.hail(2.0)
@@ -1100,12 +1109,55 @@ func _boss_down() -> void:
 	won()
 	create_tween().tween_property(hud.fade, "color:a", 1.0, 1.4)
 	await wait(1.6)
+	await _down_the_river()
 	_to_the_camp()
 
 
+## Act 5. The screen is black when this is called, and when it is over.
+func _down_the_river() -> void:
+	_clear_stage()
+	_phase = "raft"
+	_view = "raft"
+	_daylight(1.0)
+	raft.open()
+	cam.distance = 12.0
+	cam.height = 2.7
+	cam.look_up = 1.25
+	Audio.near_river(1.0)
+	Audio.play_music("ghati")
+	create_tween().tween_property(hud.fade, "color:a", 0.0, 0.8)
+	hud.caption("DOWN THE RIVER", "The rains have filled every stream. The grain goes down on a raft,\npast the men that the garrison has sent to stop it.\nGAMEPLAY - FICTIONAL", 3.2)
+	await wait(4.2)
+	cinematic(false)
+	raft.go()
+	await raft.over
+	cinematic(true)
+	hud.objective("")
+	hero.rotation.y = -PI * 0.5
+	raft.welcome()
+	Audio.play_music("mewar")
+	hud.caption("%s OF %d SACKS" % [str(raft.sacks) if raft.sacks < RaftRide.SACKS else "ALL", RaftRide.SACKS], "Nobody in these villages goes hungry this month." if raft.sacks > 2 else "It is little. They share it.", 3.2)
+	await wait(1.6)
+	hero._act("cleave", 0.25, 0.7)
+	await wait(3.0)
+	var tw := create_tween()
+	tw.tween_property(hud.fade, "color:a", 1.0, 1.0)
+	await tw.finished
+	raft.close()
+
+
 func _to_the_camp() -> void:
+	_clear_stage()
 	_phase = "camp"
 	_view = "camp"
+	cam.target = hero
+	hud.fade.color.a = 1.0
+	camp.over.connect(func(): complete("THE ARAVALLI HILLS", "After Haldighati the imperial army held Gogunda, but little grain reached it over the hill roads, and it went hungry there. Bhil archers had fought at Pratap's side, led by Rana Punja. Tradition holds that Bhamashah's gift paid for the army that came down to Dewair.\n\nThe raid, the column, its captain, the duel, the raft and this camp are invented."))
+	camp.open()
+
+
+## Nobody and nothing of the raid is left about.
+func _clear_stage() -> void:
 	for t in _triggers:
 		t[2] = true
 	_pending.clear()
@@ -1122,8 +1174,6 @@ func _to_the_camp() -> void:
 		boss.queue_free()
 	hud._boss_box.visible = false
 	hero.hidden = false
-	camp.over.connect(func(): complete("THE ARAVALLI HILLS", "After Haldighati the imperial army held Gogunda, but little grain reached it over the hill roads, and it went hungry there. Bhil archers had fought at Pratap's side, led by Rana Punja. Tradition holds that Bhamashah's gift paid for the army that came down to Dewair.\n\nThe raid, the column, its captain, the duel and this camp are invented."))
-	camp.open()
 
 
 func deed_done() -> bool:
@@ -1163,6 +1213,12 @@ func _skip_to(to: String) -> void:
 		cinematic(true)
 		_to_the_camp()
 		return
+	if to == "raft":
+		hud.fade.color.a = 1.0
+		cinematic(true)
+		await _down_the_river()
+		_to_the_camp()
+		return
 	Audio.play_music("varsha")
 	var x: float = {"ambush": EDGE - 9.0, "vanish": 254.0, "duel": BRIDGE.y + 5.0}.get(to, 0.0)
 	for t in _triggers:
@@ -1198,7 +1254,7 @@ func _skip_to(to: String) -> void:
 
 
 func tick(delta: float) -> void:
-	if hero == null or _phase in ["intro", "camp"]:
+	if hero == null or _phase in ["intro", "camp", "raft"]:
 		return
 	var hx := hero.global_position.x
 	hero.hidden = _phase == "path" and _covered(hx) and hero.state in [Hero3D.S.MOVE, Hero3D.S.BLOCK]
@@ -1232,6 +1288,9 @@ func tick(delta: float) -> void:
 func on_respawn() -> void:
 	_prompt("")
 	hero.hidden = false
+	if _phase == "raft":
+		raft.again()
+		return
 	if _phase == "path":
 		for f in _foes():               # those who had seen him go back to their watch
 			if not f.watching and f.global_position.x < EDGE:
@@ -1281,6 +1340,11 @@ func _physics_process(d: float) -> void:
 		dist = 9.4
 		up = 1.75
 		lead = 2.4
+	elif _view == "raft":
+		dist = 10.6 if raft.aground else 12.0
+		high = 2.7
+		up = 1.25
+		lead = 0.0
 	elif _view == "hills":
 		dist = 15.5
 		high = 1.6
