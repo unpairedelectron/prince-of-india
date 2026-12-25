@@ -257,7 +257,8 @@ func _court() -> void:
 	check("the doors stand open and his son comes through", absf(lv._doors[0].rotation.y) > 1.5 and is_instance_valid(lv.band.leader) and lv.band.leader.who == "amar")
 	check("still more of them than of his", lv._foes(200.0, 236.0) > lv.band.men.size() + 1, "%d against %d" % [lv._foes(200.0, 236.0), lv.band.men.size() + 1])
 	clear(200, 236)
-	check("with the court clear the way to the lake is open", await until(func(): return lv._phase == "through", 200) and lv._walls.is_empty())
+	check("with the court clear a man is off over the roofs with a torch", await until(func(): return lv._phase == "chase", 200) and lv._walls.is_empty())
+	check("and Pratap after him (tests/chase_test has the rest)", await until(func(): return lv.chase.going, 600) and lv.hero.global_position.x > 470.0)
 
 
 func _duel() -> void:

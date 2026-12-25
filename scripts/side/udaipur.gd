@@ -6,7 +6,8 @@ extends SideLevel
 ##   3. the ghat: the steps up to a barred gate, his men beside him
 ##   4. the roofs: from house to house, while Amar Singh sees to the gate
 ##   5. the court: alone at first, until the gate goes down
-##   6. the terrace: the Faujdar, at sunset, and then the lamps
+##   6. the chase: over the roofs after a man with a torch (RoofChase)
+##   7. the terrace: the Faujdar, at sunset, and then the lamps
 ## GAMEPLAY - FICTIONAL. Pratap had Udaipur and Gogunda back in his later years
 ## (record), but no source seen says how, or names who held them.
 ## documentation/HISTORICAL_REFERENCES.md has what is known.
@@ -27,14 +28,21 @@ const ROPE_X := 132.6
 const AWNING := Vector2(141.4, 0.0)
 ## what there is to stand on; between two of these he has to jump
 const FIRM := [Vector2(0.45, 12.55), Vector2(15.03, 23.77), Vector2(26.33, 35.07), Vector2(37.63, 46.37), Vector2(48.8, 110.8), Vector2(113.2, 123.2),
-	Vector2(125.5, 133.5), Vector2(134.4, 170.4), Vector2(172.8, 182.8), Vector2(185.1, 330.0)]
-const HOP := [0.55, 0.55, 0.55, 0.55, 0.5, 0.5, 0.3, 0.55, 0.5]          ## how high a man goes over each gap
+	Vector2(125.5, 133.5), Vector2(134.4, 170.4), Vector2(172.8, 182.8), Vector2(185.1, 330.0),
+	# the roofs of the chase, out of sight of all that
+	Vector2(470, 484), Vector2(486.3, 494.3), Vector2(496.7, 510.7), Vector2(513.1, 523.1), Vector2(525.6, 539.6), Vector2(542, 550), Vector2(552.5, 562.5), Vector2(564.9, 578.9),
+	Vector2(581.5, 595.5), Vector2(598, 608), Vector2(610.4, 618.4), Vector2(621, 635), Vector2(637.5, 647.5), Vector2(649.9, 663.9), Vector2(666.5, 674.5), Vector2(677, 691)]
+const HOP := [0.55, 0.55, 0.55, 0.55, 0.5, 0.5, 0.3, 0.55, 0.5, 0.0, 0.55, 0.5, 0.55, 0.55, 0.5, 0.5, 0.55, 0.55, 0.55, 0.5, 0.5, 0.55, 0.5, 0.55, 0.5]          ## how high a man goes over each gap
 
 var path := PackedVector2Array([Vector2(-20, DECK), Vector2(46.37, DECK), Vector2(48.8, 0.15), Vector2(56.6, 2.4), Vector2(64.8, 2.4), Vector2(72.6, TOP), Vector2(89.1, TOP),
 	Vector2(96.2, 8.4), Vector2(110.8, 8.4), Vector2(113.2, 8.9), Vector2(123.2, 8.9), Vector2(125.5, 8.4), Vector2(133.5, 8.4), Vector2(134.4, LOW), Vector2(148.7, LOW),
-	Vector2(155.8, 9.0), Vector2(170.4, 9.0), Vector2(172.8, 9.4), Vector2(182.8, 9.4), Vector2(185.1, 9.0), Vector2(193.8, 9.0), Vector2(200.9, LOW), Vector2(330, LOW)])
+	Vector2(155.8, 9.0), Vector2(170.4, 9.0), Vector2(172.8, 9.4), Vector2(182.8, 9.4), Vector2(185.1, 9.0), Vector2(193.8, 9.0), Vector2(200.9, LOW), Vector2(330, LOW),
+	Vector2(470, 9), Vector2(484, 9), Vector2(486.3, 9.3), Vector2(494.3, 9.3), Vector2(496.7, 8.8), Vector2(510.7, 8.8), Vector2(513.1, 9.2), Vector2(523.1, 9.2), Vector2(525.6, 9.6), Vector2(539.6, 9.6),
+	Vector2(542, 9.2), Vector2(550, 9.2), Vector2(552.5, 8.6), Vector2(562.5, 8.6), Vector2(564.9, 9), Vector2(578.9, 9), Vector2(581.5, 9.4), Vector2(595.5, 9.4), Vector2(598, 9.8), Vector2(608, 9.8),
+	Vector2(610.4, 9.4), Vector2(618.4, 9.4), Vector2(621, 8.9), Vector2(635, 8.9), Vector2(637.5, 9.3), Vector2(647.5, 9.3), Vector2(649.9, 8.8), Vector2(663.9, 8.8), Vector2(666.5, 9.2), Vector2(674.5, 9.2), Vector2(677, 8.6), Vector2(691, 8.6)])
 var band: WarBand
 var kit: FortKit
+var chase: RoofChase
 var boss: Foe3D
 var garrison: Array[Warrior] = []
 var slide := SHORE               ## how far off the shore still is
@@ -110,6 +118,7 @@ func build() -> void:
 	_the_terrace()
 	scenery.flush()
 	kit.flush()
+	RoofChase.plan(self)
 	randomize()
 	_people()
 	_fights()
@@ -1190,6 +1199,70 @@ func _gate_goes_down() -> void:
 	hud.objective("Clear the court together.")
 
 
+## Act 6. One man has got away with a torch. When it is over Pratap is back in the court.
+func _after_the_court() -> void:
+	_phase = "chase"
+	band.settle()
+	_unblock()
+	hud.prompt("")
+	cinematic(true)
+	hero.hp = hero.MAX_HP
+	hero.health_changed.emit(hero.hp, hero.MAX_HP)
+	await wait(0.6)
+	hud.caption("A MAN WITH A TORCH", "The garrison would sooner burn the city than give it back.\nOne of them has got up on the roofs, and there is straw on every other one.\nGAMEPLAY - FICTIONAL", 3.2)
+	var tw := create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_property(hud.fade, "color:a", 1.0, 0.6)
+	await tw.finished
+	band.following = false
+	band.may_help = false
+	cam.bounds = Vector2(-INF, INF)
+	var waiting := _triggers                    # these are for the terrace: he only seems to pass them
+	_triggers = []
+	_far_shore(430.0)
+	chase.open()
+	Audio.play_music("ghati")
+	create_tween().tween_property(hud.fade, "color:a", 0.0, 0.7)
+	await wait(1.3)
+	cinematic(false)
+	chase.go()
+	await chase.over
+	cinematic(true)
+	hud.objective("")
+	await wait(0.5)
+	hud.caption("NOT ONE ROOF BURNED" if chase.burning == 0 else ("ONE ROOF ON FIRE" if chase.burning == 1 else "%d ROOFS ON FIRE" % chase.burning),
+		"The man goes down on his knees. Pratap lets him go home." if chase.burning == 0 else "The people are up there already with water.\nThe man goes down on his knees. Pratap lets him go home.", 3.0)
+	await wait(3.4)
+	tw = create_tween()
+	tw.tween_property(hud.fade, "color:a", 1.0, 0.8)
+	await tw.finished
+	chase.close()
+	_far_shore(0.0)
+	var x := COURT.y - 3.0
+	hero.global_position = Vector3(x, LOW + 0.05, 0)
+	hero.velocity = Vector3.ZERO
+	hero.rotation.y = -PI * 0.5
+	hero._go(Hero3D.S.MOVE)
+	_safe = x
+	cp_pos = hero.global_position
+	cam._x = x + 1.5
+	_triggers = waiting
+	band.regroup(x)
+	band.following = true
+	band.may_help = true
+	Audio.play_music("sanjh")
+	create_tween().tween_property(hud.fade, "color:a", 0.0, 0.7)
+	cinematic(false)
+	_to_the_terrace()
+
+
+## The painted shore and the city in the water move along with the chase.
+func _far_shore(by: float) -> void:
+	_shore.position.x = by
+	_lake.set_shader_parameter("slide", by)
+	_lake.set_shader_parameter("quay", Vector2(GHAT_X + by, 3.0))
+
+
 func _to_the_terrace() -> void:
 	_phase = "through"
 	band.settle()
@@ -1291,7 +1364,7 @@ func _boss_down() -> void:
 	await wait(0.4)
 	await _let_them_go()
 	await _light_the_lamps()
-	complete("UDAIPUR", "Mewar lost Gogunda and Udaipur after Haldighati, and in his later years Pratap held them again. When, and how, the writers do not agree.\n\nThe crossing, the roofs and the Faujdar are invented. Chittor, where his family had ruled, he never won back.")
+	complete("UDAIPUR", "Mewar lost Gogunda and Udaipur after Haldighati, and in his later years Pratap held them again. When, and how, the writers do not agree.\n\nThe crossing, the roofs, the man with the torch and the Faujdar are invented. Chittor, where his family had ruled, he never won back.")
 
 
 ## GAMEPLAY - FICTIONAL. The garrison gives up its swords and is let go.
@@ -1389,10 +1462,10 @@ func start() -> void:
 	_crossing()
 
 
-## Test shortcut (start_at, or SIDE_START=boats|ghat|roofs|awning|court|duel).
+## Test shortcut (start_at, or SIDE_START=boats|ghat|roofs|awning|court|chase|duel).
 func _skip_to(to: String) -> void:
 	Audio.play_music("sanjh")
-	var x: float = {"boats": 8.0, "ghat": 50.6, "roofs": 97.8, "awning": 126.8, "court": 186.6, "duel": ARENA.x - 4.0}.get(to, 6.0)
+	var x: float = {"boats": 8.0, "ghat": 50.6, "roofs": 97.8, "awning": 126.8, "court": 186.6, "chase": 230.0, "duel": ARENA.x - 4.0}.get(to, 6.0)
 	for t in _triggers:
 		if t[0] < x:
 			t[2] = true
@@ -1429,11 +1502,14 @@ func _skip_to(to: String) -> void:
 		_doors[0].rotation.y = 1.72
 		_doors[1].rotation.y = -1.72
 		_pending.clear()
-		_enter_terrace()
+		if to != "chase":
+			_enter_terrace()
 	for i in band.men.size():
 		band.men[i].foot = band._spot(i, x)
 		band.men[i].halt()
 	_daylight(_light_for(x))
+	if to == "chase":
+		_after_the_court()
 
 
 func tick(delta: float) -> void:
@@ -1473,15 +1549,18 @@ func tick(delta: float) -> void:
 					_wake_the_court()
 		"together":
 			if _foes(COURT.x, COURT.y) == 0:
-				_to_the_terrace()
+				_after_the_court()
 
 
 func on_respawn() -> void:
 	hud.prompt("")
 	_wet = false
 	hero._model.visible = true
-	band.regroup(cp_pos.x)
 	_safe = cp_pos.x
+	if _phase == "chase":
+		chase.again()
+		return
+	band.regroup(cp_pos.x)
 	if _phase == "boss" and is_instance_valid(boss):
 		boss.rally(0.15 if _losses < 1 else 0.0)
 		_losses += 1
@@ -1509,7 +1588,7 @@ func _physics_process(d: float) -> void:
 			_cut_the_chain()
 		elif hud._prompt.text == "ATTACK: CUT THE ROPE" and not cut_rope:
 			_drop_the_awning()
-	cam.focus = null if hero.state == Hero3D.S.DEAD or _view != "" or _titled > 0.0 or _phase == "gate" else hero._nearest_foe(4.5)
+	cam.focus = null if hero.state == Hero3D.S.DEAD or _view != "" or _titled > 0.0 or _phase in ["gate", "chase"] else hero._nearest_foe(4.5)
 	var close := cam.focus != null
 	var set_: Array = [6.9 if close else 9.4, 2.4, 1.45 if close else 1.9, 2.2]       # distance, height, aim, lead
 	if _view == "gate":
@@ -1522,6 +1601,8 @@ func _physics_process(d: float) -> void:
 		set_ = [7.6 if close else 10.6, 2.5, 1.5 if close else 2.0, 1.6]
 	elif _phase == "roofs":
 		set_ = [7.2 if close else 9.8, 2.8, 1.45 if close else 1.9, 2.6]
+	elif _phase == "chase":
+		set_ = [11.0, 2.9, 1.7, 3.4]
 	elif _phase in ["court", "together"]:
 		set_ = [7.6 if close else 10.2, 2.5, 1.5 if close else 2.1, 1.6]
 	elif _phase in ["boss", "won"]:
