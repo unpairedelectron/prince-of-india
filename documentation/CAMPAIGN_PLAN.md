@@ -65,6 +65,12 @@ rides better than the last: the first only flees, the second turns one cut aside
 Men are thrown from the saddle, not killed. The chapter is saved as won before the ride begins. Nobody can lose the trail, and
 whoever loses the same man twice sees Amar Singh take him.
 
+## The hills, act 5: the raft (0.13.0)
+GAMEPLAY - FICTIONAL. After the captain falls, the grain goes down the flooded river to the villages, about 85 s. `raft_ride.gd`,
+`shaders/stream.gdshader`; `Hills.start_at` = `raft`. The raft goes by itself. JUMP seven trees, ATTACK five ropes, hold BLOCK
+under two flights of arrows, and beat three men on a shoal. Every mistake costs one of eight sacks and a little health; whoever
+does nothing arrives too, with none. After a defeat it goes on from the start of that stretch, with the sacks that are left.
+
 ## The battle beyond the lane (0.11.0)
 At Haldighati men fight in pairs all over the middle distance. They are pictures of our own models (`tools/crowd`, `crowd.gd`),
 one drawing call for each stretch of the field. The twelve men who only stood on guard there are gone.
@@ -88,7 +94,7 @@ One night, from the cloud in the valley to sunrise on the palace terrace. Each p
 | The lamp | The garrison is spared, and Pratap lights the great lamp |
 
 ## Udaipur (0.8.0)
-One day, from morning on the lake to lamps at dusk. `scripts/side/udaipur.gd`; test entry points `Udaipur.start_at` = `boats`, `ghat`, `roofs`, `awning`, `court`, `duel`.
+One day, from morning on the lake to lamps at dusk. `scripts/side/udaipur.gd`; test entry points `Udaipur.start_at` = `boats`, `ghat`, `roofs`, `awning`, `court`, `chase`, `duel`.
 | Part | What the player does |
 |---|---|
 | The crossing | In a boat with Amar Singh. Arrows: raise the shield. Then a boat comes alongside and her men leap across |
@@ -96,6 +102,7 @@ One day, from morning on the lake to lamps at dusk. `scripts/side/udaipur.gd`; t
 | The ghat and the street | Up the steps with the men, 17 against 10. The city gate is barred |
 | The roofs | Amar Singh stays with a beam at the gate. Pratap goes over the roofs with two men: jumps, and an awning whose rope can be cut to bring it down on the men under it |
 | The palace court | He holds it with two men until the gate gives and Amar Singh comes through; 10 against 7 |
+| The man with the torch (0.13.0) | A chase on foot over sixteen roofs, `roof_chase.gd`. JUMP the lanes, ATTACK the burning washing, DODGE beneath low awnings. He lights the straw on five roofs if he is more than 6.4 m ahead. He waits when he is far off, so nobody can lose him; he is let go |
 | The Faujdar | Alone, on the terrace at sunset. Light cuts ring on his steel shield; a heavy cut or a turned blow opens him. Half beaten he throws it down and draws a second sword |
 | The lamps | The garrison is let go, the banners change, and lamps are set on the lake |
 

@@ -135,7 +135,8 @@ func _ready() -> void:
 	hero.input_enabled = false
 	check("left alone, Pratap goes and takes it", await until(func(): return WarPrizes.owned("kiladar_dhal"), 1200))
 	check("it is on his arm", seen(hero._model, "_gilt_") and not seen(hero._model, "_shield_") and seen(hero._model, "_tegha_"))
-	check("then the garrison lays down its swords", await until(func(): return lv._done, 1500))
+	check("then the garrison lays down its swords", await until(func(): return not lv.garrison.is_empty() and lv.garrison.all(func(w): return not is_instance_valid(w) or w._laid != null), 1500))
+	check("and the victory is kept, before the ride begins", await until(func(): return MewarCampaign.won("dewair"), 600) and lv.chase == null)
 	hero.set_physics_process(false)
 	var both := measure()
 	check("blocks cost 15% less", absf(both[1] / own[1] - 0.85) < 0.005, "%.1f, was %.1f" % [both[1], own[1]])

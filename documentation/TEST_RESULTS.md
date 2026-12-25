@@ -1,6 +1,17 @@
 # Test results
 
 
+## 0.13.0 (code 23), 25 Dec 2026: the raft and the chase over the roofs
+All on Linux, headless or software rendering. **Not yet run on a phone.**
+- New `raft_test`: good 10, idle 3, fall 6. New `chase_test`: good 7, slow 2, fall 8. None failed. The good and idle raft parts and the good and fall chase parts were also run on the slim package with the downloaded parts.
+- Hills watch 9, road 13, run 10, duel 7, camp 14. Udaipur lake 12, boats 10, ghat 5, roofs 11, court 6, duel 14. Kumbhalgarh climb 16, gate 7, duel 16. Chavand ride 9, camp 4, duel 6. Haldighati's ring open 7, fall 6, jhala 9.
+- map 32, meta 20, music 34, settings 26, combat 28, prizes 33, bow 12, standard 11, allies 30, spear 13, cry 20, robes 24, physics3d 13, suns 19, stand 19, duel again 27, dewair 29, pursuit 15, stakes, smoke: none failed.
+- `prizes_test` failed at first: since 0.12.0 Dewair ends only after the ride, and the test waited for the old end. The game was right, the test was brought up to date. It had not been run for 0.12.0.
+- Not run this time: Kumbhalgarh wall and guns, Chavand log, rope, torch, waves, joust and after, Haldighati's ring rounds and elephant. Nothing in those chapters changed.
+- Whole chapters: hills, skilled 318 s without a defeat (218 s in 0.11.0), masher 434 s, 4 defeats, newcomer 518 s. Udaipur, skilled 303 s, 1 defeat (269 s in 0.11.0), masher 379 s, 3 defeats, newcomer 668 s. Every button at random: both reach the end.
+- Best time a frame, software renderer, only for comparing: raft 152-162 ms (rest of the hills 133-151), chase 178-198 ms (rest of Udaipur 205-219).
+- APK 73.9 MB. No artwork changed, so the five files in the `extras` release stay as they are; their SHA-256 values match.
+
 ## 0.12.0 (code 22), 25 Dec 2026: a small package, the later chapters by download
 All on Linux, headless or software rendering. **On the owner's Samsung S24 Ultra (owner's report, 25 Dec):** the download finished in about 10 seconds, the game ran well, the music is calm enough, the ride at Dewair is fun. No other phone tried yet. The download passed against a local server and, later the same day, against the public GitHub release `extras` (all five parts intact, all chapters open).
 - APK 73.9 MB (0.11.0: 226.8 MB). Artwork stored as lossy WebP (quality .92, normal maps .95), engine library compressed, 198 files moved to 5 parts (35.2 MB).

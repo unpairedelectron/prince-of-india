@@ -63,7 +63,7 @@ Searched in December 2026. General and popular pages only; Badayuni is quoted th
 | Punja of Panarwa led them | **Record** | Named in most accounts |
 | Whether Punja was a Bhil or a Solanki Rajput | **Said to be disputed** | Argued over in public in 2022. The game says he led the Bhils, and the codex names the dispute |
 | Raids on supply columns | **Fiction** | Often claimed in retellings; no account of a particular raid found |
-| The column, its captain, the platforms, the bridge, the duel | **Fiction** | Said in the codex and on the end card. "Qafila-Salar" (leader of a caravan) is a description, not a known post |
+| The column, its captain, the platforms, the bridge, the duel, the raft with the grain (0.13.0) | **Fiction** | Said in the codex and on the end card. "Qafila-Salar" (leader of a caravan) is a description, not a known post |
 | Punja's face, dress and part in the raid | **Interpretation** | Not a likeness |
 
 Found by web search (extracts only, pages not opened): https://en.wikipedia.org/wiki/Battle_of_Haldighati , https://en.wikipedia.org/wiki/Man_Singh_I ,
@@ -100,7 +100,7 @@ All pages below are secondary, and they do not agree. **An academic source is ne
 | Udai Singh II founded the city beside the lake, 1559 the year most often given | **Record** | 1553, 1559 and 1568 are all found |
 | Lake Pichola was made in the 14th century by a Banjara, and enlarged by Udai Singh | **Traditional account** | 1362 in most; a report on the site of the Archaeological Survey puts the first dam in the 15th century |
 | The commander of Udaipur | **Fiction** | No page names one, so he has only a title. A faujdar commanded the troops of a district |
-| The crossing, the boats and the chain, the roofs, the awning, the gate, the duel, the lamps on the water | **Fiction** | Said on the map, the end card and in the codex |
+| The crossing, the boats and the chain, the roofs, the awning, the gate, the man with the torch (0.13.0), the duel, the lamps on the water | **Fiction** | Said on the map, the end card and in the codex |
 | The look of the city, the ghat, the palace court and the terrace | **Interpretation** | White lime walls, jharokhas and chhatris are of the region; nothing is measured from the City Palace, most of which is later. The island palaces, the Tripolia (1725) and the Jagdish temple (1651) are not shown |
 | Amar Singh at the gate | **Fiction** | His place in this scene is ours |
 
