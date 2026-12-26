@@ -313,7 +313,7 @@ func bind(h: Hero3D) -> void:
 	_st.value = h.stamina
 
 
-## Courage is full: names the first of the three powers he has not used yet.
+## Courage is full: names the first of the four powers he has not used yet.
 func _teach_power() -> bool:
 	var known: Dictionary = Game.progress.get("powers", {})
 	var sun := "touch the sun" if Game.touch_controls_enabled() else "press I"
@@ -323,6 +323,8 @@ func _teach_power() -> bool:
 		toast("Courage is full.  Hold TOWARDS him and %s:  the charge" % sun, 4.5)
 	elif not known.get("ward", false):
 		toast("Courage is full.  Hold AWAY from him and %s:  the shield of the sun" % sun, 4.5)
+	elif not known.get("stoop", false):
+		toast("Courage is full.  JUMP, and in the air %s:  the falcon's stoop" % sun, 4.5)
 	return true
 
 
@@ -363,6 +365,39 @@ func toast(t: String, dur := 2.0) -> void:
 	_toast.text = t
 	_toast_t = dur
 	_toast.modulate.a = 1.0
+
+
+var _great: Label
+var _great_tw: Tween
+
+## The name of a terrible thing, struck across the picture and gone again.
+func great(t: String, c := Color(1.0, 0.42, 0.24)) -> void:
+	if _great == null:
+		_great = UiKit.label(t, 62, c)
+		_great.add_theme_font_override("font", preload("res://assets/ui/fonts/rozha_one.woff2"))
+		_great.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_great.add_theme_color_override("font_shadow_color", Color(0.05, 0.01, 0.02, 0.9))
+		_great.add_theme_constant_override("shadow_offset_x", 2)
+		_great.add_theme_constant_override("shadow_offset_y", 4)
+		_great.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_great.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		_great.offset_top = 158.0
+		_great.offset_bottom = 248.0
+		_root.add_child(_great)
+	_great.text = t
+	_great.add_theme_color_override("font_color", c)
+	_great.pivot_offset = Vector2(_great.size.x * 0.5, 45.0)
+	_great.scale = Vector2.ONE * 1.5
+	_great.modulate.a = 0.0
+	_toast_t = minf(_toast_t, 0.2)
+	Audio.sfx("nagara", 0.0, -5.0, 0.75)
+	if _great_tw:
+		_great_tw.kill()
+	_great_tw = create_tween()
+	_great_tw.tween_property(_great, "modulate:a", 1.0, 0.14)
+	_great_tw.parallel().tween_property(_great, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_great_tw.tween_interval(1.1)
+	_great_tw.tween_property(_great, "modulate:a", 0.0, 0.5)
 
 
 func prompt(t: String) -> void:

@@ -50,6 +50,11 @@ Everything here is earned by playing. Nothing is for sale.
 | **War cry** | Courage fills in the fight. The cry throws back those near him and puts heart into his men | `hero3d.gd` `_war_cry` |
 | **The charge** (0.17.0) | Same button, stick towards the enemy: he runs through everyone in the way and stands behind them | `hero3d.gd` `_rush` |
 | **The shield of the sun** (0.17.0) | Same button, stick away from the enemy (or BLOCK held): the next two blows within 7 s are thrown back, the great ones too | `hero3d.gd` `_raise_ward` |
+| **The falcon's stoop** (0.19.0) | The same button in the air: straight down on them, the ground breaks, whoever stands within 3.3 m is thrown | `hero3d.gd` `_stoop` |
+| **The cry is answered** (0.19.0) | With his men behind him, up to three flights of arrows fall on the enemies further off | `side_level.gd` `_his_bowmen`, `arrow_rain.gd` |
+| **He does not bow** (0.19.0) | Once in a life the blow that would fell him leaves him with a fifth of his strength and full courage | `hero3d.gd` `_do_not_bow` |
+| **Taking ground** (0.19.0) | At a checkpoint, on foot, with the band and no enemy near: a man plants the standard, 12 strength and 15 courage back, the men press on for 6 s | `side_level.gd` `_advance`, `ground_taken.gd` |
+| **The commanders' great attacks** (0.19.0) | Below 55 % of his strength, each has one: Bahlol the whirlwind, the Salar the sky of arrows, the Kiladar the burning oil, Abdullah the splitting earth, the Faujdar smoke, the Sardar the storm (three charges) | `boss_tricks.gd` `GREAT` |
 | **Commanders' tricks** (0.17.0) | Two for each commander, the officers of the endless ring use those of the commander they look like, at no fixed time; each shows itself and has an answer: charge, sand, slip, knife, feint, stance, quake, gather | `boss_tricks.gd` |
 
 ## Spearmen (0.11.0)

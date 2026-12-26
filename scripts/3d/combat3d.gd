@@ -89,6 +89,7 @@ static func _burst(key: String, pos: Vector3, amount: int, life: float, mesh_siz
 		p.amount = amount
 		p.one_shot = true
 		p.explosiveness = 0.95
+		p.preprocess = 0.03                # else it is black until time goes on, and a hard blow holds time
 		p.color_ramp = color
 		p.scale_amount_min = 0.6
 		p.scale_amount_max = 1.2

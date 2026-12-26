@@ -116,8 +116,29 @@ func stories() -> void:
 		for f in Poster.files(s.get("poster", s.id)):
 			good = good and ResourceLoader.exists(f)
 	check("every chapter has a story with labels, and a picture", good)
+	Game.progress.erase("films")
+	Chronicle.stop = "udaipur"
+	var page: Control = load(Game.SCENE_CHRONICLE).instantiate()
+	add_child(page)
+	for i in 30:
+		await get_tree().process_frame
+	check("the fort taken is shown before Udaipur's page", page._film != null and page._shown == 0 and not Film.waits("kumbhalgarh"))
+	for i in 60:
+		await get_tree().process_frame
+	var tap := InputEventMouseButton.new()
+	tap.button_index = MOUSE_BUTTON_LEFT
+	tap.pressed = true
+	Input.parse_input_event(tap)
+	for i in 200:
+		await get_tree().process_frame
+	check("a tap ends it and the page goes on", page._film == null and page._shown > 0 and page.get_node_or_null("kumbhalgarh") == null)
+	page.queue_free()
+	page = load(Game.SCENE_CHRONICLE).instantiate()
+	add_child(page)
+	check("it is shown once", page._film == null)
+	page.queue_free()
 	var last: Dictionary = MewarCampaign.EPILOGUE
-	check("so has the last page", last.tale.size() >= 3 and last.tale.all(func(p): return p[0] in LABELS and str(p[1]).length() > 20) and Poster.files(last.poster).size() == 2 and ResourceLoader.exists(Poster.files(last.poster)[0]))
+	check("so has the last page", last.tale.size() >= 3 and last.tale.all(func(p): return p[0] in LABELS and str(p[1]).length() > 20) and Poster.files(last.poster).size() == 1 and ResourceLoader.exists(Poster.files(last.poster)[0]))
 	Game.progress.side_done = {}
 	var order := []
 	while MewarCampaign.ahead() >= 0 and order.size() < 20:

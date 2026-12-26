@@ -1,5 +1,14 @@
 # Test results
 
+## 0.19.0 (code 30), 26 Dec 2026: film pictures, great attacks, taking ground
+All on Linux, headless or software rendering. **Not tried on any phone yet.**
+- New `ground_test` 11/11: the bowmen answer the cry and hit only enemies; no standard while there is fighting, one when it is quiet, none in a duel. `powers_test` now 86/86: each of the six great attacks catches a man who does nothing, leaves him alive, and its answer spares him at least 45 % of the harm; the stoop; he gets up once in a life, not twice. `map_test` 35/35: the film comes once and a tap ends it.
+- Run on 0.19.0, none failed: dewair 29, hills 53, chavand 59, udaipur 58, kumbhalgarh 55 (clean save), ring 30, combat 28, cry 20, asset 35, raft 19, elephant road 17, bow 12, chase 17, ford 14, elephant 55, music 34, meta 20, allies 30, duel again 27, store 28, spear 13, robes 24, prizes 33, settings 26, stand 19, standard 11, suns 19, pursuit 15, stakes, extras.
+- Whole chapters, newcomer bot: all six finished, 4/4/4/4/4/6 defeats, 504-712 s. Duels alone, skilled bot: all six won in 29-61 s, at most one defeat; every commander used his great attack.
+- Best time a frame, software renderer, only for comparing: 97-211 ms, as in 0.18.0. Taken without the new attacks in the picture.
+- Package (78654025 bytes): Haldighati, Dewair, Kumbhalgarh and a story page opened from the files of a build a few text lines older, with the five download parts of 0.17.0: no loading errors.
+- Found and fixed: dust was black for as long as a hard blow holds time; a plain DODGE under a charge rolled along with it, now it rolls through.
+
 ## 0.18.0 (code 29), 26 Dec 2026: the men look real
 Cloth, steel, hide and skin of all men, dust, blood specks, tents. No model and no fight changed. All on Linux, headless or software rendering. **Not tried on any phone yet.**
 - Run on 0.18.0, none failed: dewair 29, hills 53, chavand 59, udaipur 58, kumbhalgarh 55 (with a clean save), ring 30, combat 28, powers 43, cry 20, asset 35, map 32, raft 19, elephant road 17, bow 12, chase 17, ford 14, elephant 55, music 34, meta 20, allies 30, duel again 27, store 28, spear 13, robes 24, prizes 33, settings 26, suns 19, stand 19, standard 11, pursuit 15, stakes. Each suite in its default part.

@@ -27,6 +27,7 @@ var ahead := 0.0                 ## and this much farther along it (they lead th
 var limit := INF                 ## they go no farther than this along the lane
 var edge := -INF                 ## nor back beyond this (a gorge, a shut gate)
 var narrow := Vector2(INF, INF)  ## between these x the rocks leave no room behind the lane
+var surge := 0.0                 ## seconds for which they run on ahead of him
 var helped := 0
 var help_every := HELP_EVERY      ## longer when they have their own hands full
 var _rivals: Array = []          ## [x, z, model, Warrior or null, done]
@@ -87,6 +88,15 @@ func charge(seconds := 7.0) -> void:
 			w.hail(0.9)
 
 
+## Ground has been taken: swords up, and forward.
+func press_on(seconds: float) -> void:
+	surge = seconds
+	_eager = maxf(_eager, seconds)
+	for w in men:
+		if is_instance_valid(w) and w.free_to_fight() and w != leader and not w.moving() and w._holding <= 0.0:
+			w.hail(0.8)
+
+
 func in_fight() -> int:
 	var n := 0
 	for w in men:
@@ -105,7 +115,7 @@ func settle() -> void:
 
 func _spot(i: int, hx: float) -> Vector2:
 	var s: Vector2 = LEAD if men[i] == leader and may_help else STATION[i % STATION.size()]
-	var x := hx + s.x + ahead
+	var x := hx + s.x + ahead + (3.4 if surge > 0.0 and may_help else 0.0)
 	if x > limit + s.x * 0.45:
 		x = limit + s.x * 0.45
 	if x < edge:
@@ -233,6 +243,7 @@ func _stage_rivals(hx: float) -> void:
 func _help(delta: float, hx: float) -> void:
 	_help_t -= delta
 	_eager -= delta
+	surge -= delta
 	if _help_t > 0.0 or level.hero.mount:
 		return
 	_help_t = 0.25

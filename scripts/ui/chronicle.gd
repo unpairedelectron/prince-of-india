@@ -17,6 +17,7 @@ var _wait := 0.6
 var _go: Button
 var _scene := ""
 var _asked := false
+var _film: Film
 
 
 ## Open the page of a stop, and the chapter after it.
@@ -88,10 +89,20 @@ func _ready() -> void:
 		ResourceLoader.load_threaded_request(_scene)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.7)
-	Audio.play_music("mewar")
+	if s.has("film") and Film.waits(s.film):        # how the last chapter ended
+		Audio.stop_all_loops()
+		_film = Film.show_on(self, s.film)
+		_film.over.connect(func():
+			_film = null
+			_wait = 0.9
+			Audio.play_music("mewar"))
+	else:
+		Audio.play_music("mewar")
 
 
 func _process(delta: float) -> void:
+	if _film:
+		return
 	_wait -= delta
 	if _wait <= 0.0 and _shown < _parts.size():
 		_next()

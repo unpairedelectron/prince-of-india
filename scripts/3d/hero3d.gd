@@ -451,13 +451,28 @@ func _st_move(delta: float) -> void:
 			_start_attack(2)
 		else:
 			_start_attack(0)
-	elif _pressed("special") and veer >= MAX_VEER and (is_on_floor() or is_nan(lane)):
-		_start_special(dir.x)
+	elif _pressed("special") and veer >= MAX_VEER:
+		if is_on_floor() or is_nan(lane):
+			_start_special(dir.x)
+		elif _swordsman:
+			_spend("stoop")
+			_stoop()
 	elif _held("block") and is_on_floor():
 		_block_t = 0.0
 		_go(S.BLOCK)
 	elif _buffered("dodge") and stamina >= 20.0:
-		_start_dodge(dir if dir.length() > 0.1 else forward())
+		_start_dodge(dir if dir.length() > 0.1 else _through())
+
+
+## Without a word from the stick he rolls ahead, but under a charge he rolls
+## through it, not along with it.
+func _through() -> Vector3:
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		if f.alive() and f.tricks and f.tricks.now in ["charge", "storm"] and f.tricks._step == 1 and absf(f.global_position.y - global_position.y) < 1.0:
+			var gap: float = f.global_position.x - global_position.x
+			if absf(gap) < 4.5 and gap * f.velocity.x < 0.0:
+				return Vector3(signf(gap), 0, 0)
+	return forward()
 
 
 ## What stands in his way is knee-high, with room for him on top.
@@ -819,7 +834,7 @@ func _st_dodge(delta: float) -> void:
 		_go(S.MOVE)
 
 
-signal power_used(which: String)     ## cry | rush | ward
+signal power_used(which: String)     ## cry | rush | ward | stoop
 
 
 func _spend(which: String) -> void:
@@ -948,6 +963,74 @@ func _cut_in_passing(f: Foe3D, dx: float) -> void:
 	struck.emit(1.0)
 
 
+## The falcon's stoop: from a jump straight down on them, sword first. The
+## ground shakes, and whoever stands round it is thrown.
+const STOOP := {"clip": "cleave", "from": 0.0, "len": 1.2, "hit": 0.4, "cancel": 0.9, "dmg": 32.0, "reach": 3.3, "heavy": true, "step": 0.0}
+const STOOP_HANG := 0.2
+var _down := false
+
+
+func _stoop() -> void:
+	_go(S.SPECIAL)
+	_cut = STOOP
+	_down = false
+	_iframes = 1.4
+	stamina = MAX_ST
+	stamina_changed.emit(stamina, MAX_ST)
+	velocity = Vector3(0.0, 4.6, 0.0)
+	var f := _nearest_foe(5.5)
+	if f:                                    # he comes down in front of him
+		var gap := f.global_position.x - global_position.x
+		if absf(gap) > 0.1:
+			rotation.y = atan2(-signf(gap), 0.0)
+		var go := signf(gap) * maxf(0.0, absf(gap) - 1.0)
+		velocity.x = signf(go) * minf(absf(go), Combat3D.clear_run(self, signf(gap), absf(go))) / 0.42 if absf(go) > 0.05 else 0.0
+	_act("cleave", 0.08, 1.7)
+	Audio.sfx("war_cry", 0.03, -5.0, 1.15)
+	Combat3D.flash(global_position + Vector3(0, 1.9, 0.1), Color(1.0, 0.82, 0.45), 1.8, 0.0, 0.3)
+
+
+func _st_stoop(delta: float) -> void:
+	if not _down:
+		if _anim.current_animation_position > 0.3:
+			_anim.pause()
+		if _t > STOOP_HANG:
+			velocity.y = minf(velocity.y, -19.0)
+		if (is_on_floor() and _t > 0.08) or _t > 1.6:
+			_down = true
+			_t = 0.0
+			velocity.x = 0.0
+			_act("cleave", 0.0, 1.0, 0.36)
+			_shock()
+		return
+	_brake(delta, 40.0)
+	if _t > 0.42:
+		_go(S.MOVE)
+
+
+func _shock() -> void:
+	Audio.sfx("heavy", 0.05, 3.0, 0.75)
+	Audio.sfx("nagara", 0.05, -4.0)
+	Combat3D.rumble(11.0, 110)
+	Combat3D.hitstop(0.09)
+	Combat3D.flash(global_position + Vector3(0, 0.5, 0.2), Color(1.0, 0.8, 0.45), 3.2, 0.0, 0.25)
+	GroundCrack.at(get_parent(), global_position, 4.4)
+	for k in 7:
+		Combat3D.dust(global_position + Vector3((k - 3) * 0.75, 0.08, 0.1), 1.6 - absf(k - 3) * 0.2)
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		var d: Vector3 = f.global_position - global_position
+		if not f.alive() or absf(d.x) > STOOP.reach or absf(d.y) > 1.2:
+			continue
+		var out := Vector3(signf(d.x + 0.01), 0, 0)
+		var dmg: float = STOOP.dmg * _cut_k * (1.0 if absf(d.x) < 2.0 else 0.6)
+		f.take_hit({"damage": dmg, "heavy": true, "dir": out, "source": self, "shake": 1.6, "power": true})
+		f.flash_hit()
+		Combat3D.impact(f.global_position + Vector3(0, 1.1, 0.15), out)
+		if f.alive() and f.archetype != "captain":
+			f.bowl_over(out)
+	struck.emit(1.5)
+
+
 ## The shield of the sun: for a while the next blows are thrown back at the man
 ## who struck them, the great ones too, from whichever side they come.
 const WARD_BLOWS := 2
@@ -1036,6 +1119,9 @@ func _st_special(delta: float) -> void:
 	if _cut == RUSH:
 		_st_rush(delta)
 		return
+	if _cut == STOOP:
+		_st_stoop(delta)
+		return
 	# Tiger Dash: vanish through the enemy line, striking everything passed
 	if _t < 0.32:
 		velocity.x = forward().x * 14.0
@@ -1102,6 +1188,9 @@ func take_hit(info: Dictionary) -> String:
 			return "blocked"
 	Audio.sfx("hurt", 0.1, -3.0)
 	hp = maxf(0.0, hp - float(info.get("damage", 10.0)) * float(Game.difficulty().damage))
+	if hp <= 0.0 and unbowed and _swordsman and not is_nan(lane) and mount == null and float(info.get("damage", 10.0)) < 45.0:
+		_do_not_bow()
+		return "hit"
 	health_changed.emit(hp, MAX_HP)
 	_iframes = 0.6
 	if hp <= 0.0:
@@ -1128,6 +1217,36 @@ func take_hit(info: Dictionary) -> String:
 	else:
 		_act("hithead" if randf() < 0.4 else "hit", 0.04)
 	return "hit"
+
+
+## Once in a life the blow that would fell him does not: he goes down on one
+## knee and gets up again, his courage whole. AJEYA, the unconquered.
+var unbowed := true
+signal stood_up
+
+func _do_not_bow() -> void:
+	unbowed = false
+	hp = MAX_HP * 0.22
+	health_changed.emit(hp, MAX_HP)
+	veer = MAX_VEER
+	veer_changed.emit(veer, MAX_VEER)
+	stamina = MAX_ST
+	stamina_changed.emit(stamina, MAX_ST)
+	_go(S.HURT)
+	_hurt_len = 0.8
+	_iframes = 2.4
+	velocity.x = 0.0
+	_act("knock", 0.05, 1.3)
+	_anim.queue("getup")
+	_hurt_len = 1.5
+	Audio.sfx("nagara", 0.0, 0.0, 0.8)
+	Combat3D.rumble(7.0, 140)
+	Combat3D.flash(global_position + Vector3(0, 1.2, 0.2), Color(1.0, 0.78, 0.4), 3.4, 0.0, 0.6)
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		var d: Vector3 = f.global_position - global_position
+		if f.alive() and absf(d.x) < 4.0 and absf(d.y) < 1.5:
+			f.daunted(signf(d.x), 0.5)
+	stood_up.emit()
 
 
 ## Throw the chakram: it flies flat ahead (at the nearest foe if one is close),
@@ -1160,5 +1279,6 @@ func revive(at: Vector3) -> void:
 	stamina_changed.emit(stamina, MAX_ST)
 	_iframes = 1.5
 	ward = 0
+	unbowed = true
 	_go(S.MOVE)
 	_play("idle", 0.0)

@@ -83,7 +83,8 @@ func meet(kind: String, dx: float, answer: String) -> Dictionary:
 	var side := signf(f.global_position.x - h.global_position.x)
 	var fury := false
 	var pressed := -1
-	for i in 220:
+	var long: bool = kind in BossTricks.NAMES
+	for i in (400 if long else 220):
 		await get_tree().physics_frame
 		seen += int(f.state == Foe3D.S.TRICK)
 		opened = opened or f._open
@@ -102,7 +103,7 @@ func meet(kind: String, dx: float, answer: String) -> Dictionary:
 					Input.action_press("attack")
 			"read":
 				var a := f.tricks.answer()
-				if (a == "jump" or a == "dodge") and pressed < 0:
+				if (a == "jump" or a == "dodge") and (pressed < 0 or (long and i - pressed > 14)):
 					pressed = i
 					Input.action_press(a)
 			"glint":                       # he jumps when the blade shines red, and knows no more than that
@@ -242,6 +243,77 @@ func _ready() -> void:
 	check("gather: left alone he is whole and quicker", d.fury and d.foe.posture < 15.0)
 	d = await meet("gather", 1.6, "strike")
 	check("gather: struck, he gets nothing (%.0f)" % d.bhurt, not d.fury and d.bhurt > 0.0)
+
+	# ---- the great ones, once they are losing
+	for g in BossTricks.GREAT:
+		var k: String = BossTricks.GREAT[g]
+		check("%s has a great one, with a name and an answer" % g, BossTricks.NAMES.has(k) and BossTricks.SAID.has(k))
+		d = await meet(k, 3.0 if k in ["fire", "volley"] else 2.2, "")
+		check("%s: it bites the man who does nothing (%.0f, %d times)" % [k, d.hurt, d.caught], d.hurt > 5.0 and d.caught > 0)
+		check("%s: and leaves him alive (%.0f)" % [k, d.hurt], d.hurt < 80.0)
+		var how := "block" if k in ["vanish", "volley"] else "read"
+		var with := await meet(k, 3.0 if k in ["fire", "volley"] else 2.2, how)
+		check("%s: his answer (%s) spares him most of it (%.0f of %.0f)" % [k, how, with.hurt, d.hurt], with.hurt < d.hurt * 0.55)
+		check("%s: afterwards he is open" % k, with.open)
+		check("%s: and to be seen" % k, not is_instance_valid(with.foe) or with.foe.visible)
+	await clear()
+	f = captain(2.0, ["sand"])
+	f.tricks.great = "tremor"
+	f.tricks.wait = 0.3
+	var order: Array = []
+	f.tricks.began.connect(func(k): order.append(k))
+	f.hp = f.max_hp * 0.9
+	for i in 200:
+		await get_tree().physics_frame
+		f._cool = 99.0
+		h.hp = 100.0
+	check("while he is strong he keeps it to himself (%s)" % str(order), not "tremor" in order and not order.is_empty())
+	order.clear()
+	f.hp = f.max_hp * 0.4
+	f.tricks.wait = 30.0
+	for i in 400:
+		await get_tree().physics_frame
+		f._cool = 99.0
+		h.hp = 100.0
+	check("losing, it is the next thing he does (%s)" % str(order), not order.is_empty() and order[0] == "tremor")
+
+	# ---- the falcon's stoop
+	await clear()
+	line.clear()
+	for k in 3:
+		var m := Foe3D.new()
+		m.archetype = "minion"
+		m.quiet = true
+		m.model_path = "res://assets/3d/cast/paidal.glb"
+		lv.add_child(m)
+		m.global_position = h.global_position + Vector3(2.4 + k * 0.9, 0.05, 0)
+		m.hero = h
+		line.append(m)
+	await frames(3)
+	used.clear()
+	h.veer = Hero3D.MAX_VEER
+	Input.action_press("jump")
+	await frames(14)
+	Input.action_release("jump")
+	Input.action_press("special")
+	await frames(2)
+	let_go()
+	check("in the air the button gives the stoop (%s)" % str(used), used == ["stoop"])
+	await frames(60)
+	check("he is down again and free", h.is_on_floor() and h.state == Hero3D.S.MOVE)
+	check("and those round him are cut down (%d stand)" % line.filter(func(m): return is_instance_valid(m) and m.alive()).size(), line.filter(func(m): return is_instance_valid(m) and m.alive()).size() <= 1)
+
+	# ---- he does not bow
+	await clear()
+	f = captain(2.0)
+	h.hp = 6.0
+	h.take_hit({"damage": 20.0, "source": f, "dir": Vector3.LEFT, "unblockable": true})
+	check("the blow that would fell him does not (%.0f)" % h.hp, h.hp > 10.0 and h.state != Hero3D.S.DEAD and h.veer == Hero3D.MAX_VEER)
+	await frames(170)
+	h.hp = 6.0
+	h.take_hit({"damage": 20.0, "source": f, "dir": Vector3.LEFT, "unblockable": true})
+	check("but only once in a life", h.state == Hero3D.S.DEAD)
+	await frames(200)
 
 	# ---- when they come
 	await clear()

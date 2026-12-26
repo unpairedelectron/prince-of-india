@@ -1,42 +1,40 @@
 class_name Poster
 extends Control
-## A moment from a chapter as a moving picture: the people stand on their own
-## layer before the place, both drift slowly, and the weather of the scene goes
-## over them. The pictures are taken in the game itself (tools/ui/make_posters.py).
+## A moment from a chapter as a picture that comes slowly closer, with the
+## weather of the scene over it. The pictures are art, not scenes of the game
+## (documentation/store/realistic_art.md).
 
-const SIZE := Vector2(1600, 740)
-const DIR := "res://assets/ui/posters/"
+const SIZE := Vector2(2080, 879)
+const DIR := "res://assets/ui/art/"
 
-## Where the people lie on the picture, where the hero stands across it (0..1),
-## and what is in the air.
+## Where the hero stands across the picture (0..1), and what is in the air.
 const ALL := {
-	"haldighati": {"men": Rect2(0, 177, 1158, 508), "hero": 0.385, "air": "dust"},
-	"elephant": {"men": Rect2(200, 0, 1400, 671), "hero": 0.21, "air": "dust"},
-	"ring": {"men": Rect2(0, 179, 1539, 404), "hero": 0.36, "air": "dust"},
-	"gift": {"men": Rect2(11, 221, 1014, 366), "hero": 0.245, "air": "embers"},
-	"hills": {"men": Rect2(0, 224, 958, 434), "hero": 0.34, "air": "rain"},
-	"dewair": {"men": Rect2(0, 0, 1308, 592), "hero": 0.38, "air": "dust"},
-	"ride": {"men": Rect2(0, 90, 889, 589), "hero": 0.32, "air": "dust"},
-	"kumbhalgarh": {"men": Rect2(401, 114, 1199, 527), "hero": 0.36, "air": "embers"},
-	"climb": {"men": Rect2(0, 220, 1155, 520), "hero": 0.355, "air": "motes"},
-	"duel": {"men": Rect2(142, 200, 796, 462), "hero": 0.33, "air": "embers"},
-	"udaipur": {"men": Rect2(75, 143, 1286, 465), "hero": 0.28, "air": "motes"},
-	"chavand": {"men": Rect2(496, 193, 845, 547), "hero": 0.46, "air": "embers"},
-	"joust": {"men": Rect2(0, 122, 1237, 453), "hero": 0.315, "air": "dust"},
-	"home": {"men": Rect2(51, 306, 553, 147), "hero": 0.35, "air": "motes"},
-	"faujdar": {"men": Rect2(340, 249, 763, 415), "hero": 0.34, "air": "embers"},
+	"haldighati": {"hero": 0.49, "air": "dust"},
+	"elephant": {"hero": 0.40, "air": "dust"},
+	"ring": {"hero": 0.50, "air": "dust"},
+	"gift": {"hero": 0.38, "air": "embers"},
+	"hills": {"hero": 0.43, "air": "rain"},
+	"dewair": {"hero": 0.40, "air": "dust"},
+	"ride": {"hero": 0.47, "air": "dust"},
+	"kumbhalgarh": {"hero": 0.40, "air": "motes"},
+	"climb": {"hero": 0.40, "air": "motes"},
+	"duel": {"hero": 0.38, "air": "embers"},
+	"udaipur": {"hero": 0.37, "air": "motes"},
+	"chavand": {"hero": 0.43, "air": "embers"},
+	"joust": {"hero": 0.38, "air": "dust"},
+	"home": {"hero": 0.38, "air": "motes"},
+	"faujdar": {"hero": 0.40, "air": "embers"},
 }
 
 var id := ""
 var stand := 0.38               ## where on the screen the hero should come, 0..1
 var _set: Texture2D
-var _men: Texture2D
 var _t := 0.0
 var _bits: Array[Vector4] = []   ## x, y (0..1), size, phase
 
 
 static func files(which: String) -> PackedStringArray:
-	return [DIR + which + "_set.webp", DIR + which + "_men.webp"]
+	return [DIR + which + ".webp"]
 
 
 ## Ask for the picture ahead of time, so that it is there when its turn comes.
@@ -76,7 +74,6 @@ func _ready() -> void:
 	if not ALL.has(id):
 		return
 	_set = _take(files(id)[0])
-	_men = _take(files(id)[1])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(id)
 	for i in {"rain": 90, "embers": 34, "dust": 40, "motes": 30}[ALL[id].air]:
@@ -94,20 +91,14 @@ func _draw() -> void:
 		return
 	var k := maxf(size.x / SIZE.x, size.y / SIZE.y)
 	var hero: float = ALL[id].hero
-	# slowly closer, and a little to the side; the men faster than the place
+	# slowly closer, and a little to the side
 	var near := 1.0 - exp(-_t * 0.07)
-	_layer(_set, Rect2(Vector2.ZERO, SIZE), k * (1.05 + 0.04 * near), hero, -10.0 * near)
-	_layer(_men, ALL[id].men, k * (1.05 + 0.075 * near), hero, 16.0 * near)
-	call("_" + str(ALL[id].air))
-
-
-## Draw a piece of the picture so that the hero comes to his place and the edges stay covered.
-func _layer(tex: Texture2D, part: Rect2, k: float, hero: float, push: float) -> void:
+	k *= 1.02 + 0.09 * near
 	var whole := SIZE * k
-	var at := Vector2(size.x * stand - hero * whole.x, (size.y - whole.y) * 0.62)
+	var at := Vector2(size.x * stand - hero * whole.x + 14.0 * near * k, (size.y - whole.y) * 0.22)      # nothing off the turban
 	at.x = clampf(at.x, size.x - whole.x, 0.0)
-	at.x = clampf(at.x + push * k, size.x - whole.x, 0.0) if tex == _set else at.x + push * k
-	draw_texture_rect(tex, Rect2(at + part.position * k, part.size * k), false)
+	draw_texture_rect(_set, Rect2(at, whole), false)
+	call("_" + str(ALL[id].air))
 
 
 func _rain() -> void:

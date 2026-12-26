@@ -53,7 +53,7 @@ const STOPS := [
 			["TRADITIONAL ACCOUNT", "To the south stands the great fort of Rana Kumbha, among the clouds. Tradition says that Pratap was born there.", "kumbhalgarh"],
 			["GAMEPLAY - FICTIONAL", "No army breaks that wall by day, with the guns on the gate. So he goes by night, with ladders, and over the top.", "climb"],
 		]},
-	{"id": "udaipur", "line": "Across the lake to his father's city", "name": "Udaipur", "at": Vector2(73.680, 24.580), "holder": "mughal", "when": "After Dewair",
+	{"id": "udaipur", "film": "kumbhalgarh", "line": "Across the lake to his father's city", "name": "Udaipur", "at": Vector2(73.680, 24.580), "holder": "mughal", "when": "After Dewair",
 		"scene": "res://scenes/side/udaipur.tscn", "prize": "faujdar_dhal", "go": "Cross the lake", "again": "Cross again",
 		"deed": "Throw four men into the lake", "tag": "HISTORICAL RECORD  (the crossing, the roofs, the commander and the duel: GAMEPLAY - FICTIONAL)",
 		"text": "Gogunda, where Pratap was made Maharana in 1572, is his again. One garrison still sits in Udaipur, his father's city. The way in is across the lake.",

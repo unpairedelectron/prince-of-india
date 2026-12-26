@@ -31,7 +31,7 @@ The table directly below describes the ORIGINAL 2D game: placeholder art and aud
 | Chapters 2 to 6: forest, ridges, walls, plaster, paving, city of Udaipur, falls, skies | assets/env/photo2/ | In the game (0.17.0) | Made with Kling AI on the owner's paid plan, cut and packed by tools/environment_pipeline/make_photo2.py | See documentation/store/realistic_art.md |
 | Standards of Mewar and of the Mughal army | assets/env/photo/flags.webp, flag_thread.webp | In the game (0.17.0) | Original, drawn by tools/environment_pipeline/make_flags.py | See HISTORICAL_REFERENCES.md, "The two standards" |
 | Surfaces of the men (cotton, steel, hide, skin), dust, specks | assets/3d/surface/ | In the game (0.18.0) | Original, computed by tools/character_pipeline/make_surfaces.py | - |
-| Menu and chapter pictures | assets/ui/posters/ | Retaken for 0.17.0 | Taken from the game itself, tools/ui/make_posters.py | - |
+| Menu, chapter and story pictures; the film after Kumbhalgarh | `assets/ui/art/*.webp`, `assets/film/kumbhalgarh.ogv` | 0.19.0. Made with Kling AI from our own directions, see store/realistic_art.md. Art, not scenes of the game | tools/ui/make_art.py |
 | Remaining synthesised effects: cannon, collect, dummy, gate, musket, splash, stone, supply, tired, yield | assets/audio/sfx/*.wav | Placeholder (synthesised) | Original | Recorded/licensed foley |
 | All other effects, river and wind | assets/audio/sfx/*.ogg, assets/audio/music/{river,pass_air}.ogg | Edited recordings | See AUDIO_CREDITS.md | Listening pass by a person |
 | Typefaces Rozha One, Mukta 600 | assets/ui/fonts/ | Final | SIL OFL 1.1 (licence files alongside) | - |
@@ -116,7 +116,7 @@ A MakeHuman beard pack was tried and left out: its page says CC0 but some files 
 | Palisade, gate, beacon, cribs of rocks, tents, cart, well, huts, houses, temple, pavilion | `assets/env/chavand/*.glb` | Original, modelled by our own `tools/environment_pipeline/build_chavand.py`. Not a reconstruction |
 | The Harawal-Sardar, village men and women, the axe | `assets/3d/cast/{harawal,kisan,stri}.glb`, `assets/ui/arms/sardar_tabar.webp` | As the other cast: MakeHuman body, CC0; our own `tailor.py`; KinemIQ clips, CC0. Not likenesses |
 | The bay horse and the black horse | `assets/3d/chetak/chetak.glb`, other colours set in `chetak.gd` | As Chetak: Quaternius horse, CC0, reworked by us |
-| Pictures of the menu and the story pages | `assets/ui/posters/*.webp` | Original: scenes of the game itself, taken by our own test tool and cut into set and figures by `tools/ui/make_posters.py` |
+| Pictures of the menu and the story pages, film | `assets/ui/art/*.webp`, `assets/film/` | Made with Kling AI (paid plan) from our own directions |
 
 ## Haldighati, rebuilt (0.10.0), and the last stand (0.11.0)
 | Asset | Files | Source and licence |
@@ -132,5 +132,5 @@ A MakeHuman beard pack was tried and left out: its page says CC0 but some files 
 | Asset | Files | Source and licence |
 |---|---|---|
 | Chests, bags of coin, hand mill, hearth, lean-to, bedroll | `assets/env/hills/{chest,chest_shut,bags,chakki,hearth,lean,bedroll}.glb` | Original, modelled by `tools/environment_pipeline/build_camp.py` |
-| Pictures of the story pages | `assets/ui/posters/*.webp` | Original: scenes of the game itself |
+| Pictures of the menu and the story pages, film | `assets/ui/art/*.webp`, `assets/film/` | Made with Kling AI (paid plan) from our own directions |
 | Pratap's five robes | `data/robes.gd`, `assets/ui/robes/*.webp` | Original: the cloth of his own model dyed in code; the pictures are taken from the game |

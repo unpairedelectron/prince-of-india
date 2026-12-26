@@ -60,3 +60,14 @@ Sixteen pictures, the same model and price (32 credits in all). `tools/environme
 
 The town and the fort ridge are pictures of a kind of place, not records of Udaipur or Kumbhalgarh in the 1580s. The flags are not made with Kling;
 they are drawn by `tools/environment_pipeline/make_flags.py`.
+
+
+## Chapter pictures and the film of the fort taken (0.19.0)
+Sixteen pictures (fifteen used; the first "home" made him look seventy, he died at 56), `kling-image-v4_0`, 2k, 21:9, 2 credits each. Every one had an earlier
+picture of ours as its reference, so that the face, the turban and the sun armour stay the same: haldighati, elephant, ring, gift, hills, dewair, ride, climb,
+kumbhalgarh, duel, udaipur, chavand, joust, home, faujdar. `tools/ui/make_art.py` makes the files for the game.
+
+Film: `kling-video-v4_5_preview`, 10 s, 21:9, first picture "climb", last picture "kumbhalgarh", draft in 480p (40 credits), then 1080p (150 credits). It plays
+once, before the page of Udaipur, and a tap ends it. In the game: Ogg Theora, 1248 x 528.
+
+What is shown is invented: no record tells how Kumbhalgarh was entered or who planted what on its wall. The credits say that pictures and film are art made with Kling AI.

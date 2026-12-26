@@ -43,7 +43,8 @@ const GALLERY := [
 	["Bahlol Khan's men", "GAMEPLAY - FICTIONAL", "In this game some of Bahlol Khan's men lay down their swords and join Pratap. No record of that is known to us. The soldiers who march with him here are invented."],
 	["Arms taken in battle", "GAMEPLAY - FICTIONAL", "The tegha, a broad curved sword, the shamshir, a slender one, the gurz, a flanged mace, the tabar, an axe on a long shaft, and the dhal, a round shield, are real kinds of arms. The ones that Pratap takes from his beaten opponents in this game, and what they do for him, are invented."],
 	["The two standards", "TRADITIONAL ACCOUNT", "Mewar's kings traced their line to the sun. James Tod, writing in the early 19th century, gives their banner as a golden sun on a crimson field. Akbar's standard has been described as a shining sun on a long three-cornered flag. No cloth from Haldighati is known to survive: the face in the sun of Mewar follows the later emblem of the house, and the green of the Mughal flags is taken from later paintings, not from Akbar's own time."],
-	["Powers in a duel", "GAMEPLAY - FICTIONAL", "When courage is full the sun button gives one of three: the war cry; with the stick held towards the enemy, the charge that cuts through everyone in the way; held away from him, the shield of the sun, which throws the next two blows back. Every commander has two tricks of his own and keeps no order. All of it is invented for play; no source describes how these men fought hand to hand."],
+	["Powers in a duel", "GAMEPLAY - FICTIONAL", "When courage is full the sun button gives one of four: the war cry, which his bowmen answer when his men are with him; with the stick held towards the enemy, the charge that cuts through everyone in a line; with the stick held away, the shield of the sun, which throws the next two blows back; and from a jump the falcon's stoop, which breaks the ground. Once in a life the blow that would fell him does not. The commanders have tricks of their own, and each keeps one terrible thing for when he is losing. Every one of them shows itself before it bites, and has an answer. All of it is invented for play; no source describes how these men fought hand to hand."],
+	["Taking ground", "GAMEPLAY - FICTIONAL", "Where the enemy has been driven off, one of Pratap's men plants the red standard with the sun. He gets a little of his breath back there, and his men press on ahead of him."],
 	["Pratap's robes", "GAMEPLAY - FICTIONAL", "The colours he can wear here are invented. Kesariya, saffron, is remembered in Rajasthan as the colour warriors put on for a fight they did not expect to survive: TRADITIONAL ACCOUNT."],
 	["About this game", "GAMEPLAY - FICTIONAL", "Level layouts, traps, ordinary soldiers and the way every duel is fought are invented. These were wars between kingdoms and empires, with people of many communities on every side; no opponent in the game stands for a faith or a people."],
 ]
@@ -112,7 +113,6 @@ class _ChapterCard extends Button:
 	var i := 0
 	var next := false
 	var _pic: Texture2D
-	var _men: Texture2D
 
 	func _init(which := 0, is_next := false) -> void:
 		i = which
@@ -123,7 +123,6 @@ class _ChapterCard extends Button:
 			add_theme_stylebox_override(st, StyleBoxEmpty.new())
 		var id: String = MewarCampaign.STOPS[i].get("poster", MewarCampaign.STOPS[i].id)
 		_pic = load(Poster.files(id)[0])
-		_men = load(Poster.files(id)[1])
 		for sg in [mouse_entered, mouse_exited, focus_entered, focus_exited, button_down, button_up]:
 			sg.connect(queue_redraw)
 
@@ -134,11 +133,8 @@ class _ChapterCard extends Button:
 		# a window on the picture around the hero
 		var k := size.y / Poster.SIZE.y * 1.12
 		var span := size / k
-		var from := Vector2(clampf(Poster.ALL[id].hero * Poster.SIZE.x - span.x * 0.46, 0, Poster.SIZE.x - span.x), (Poster.SIZE.y - span.y) * 0.75)
+		var from := Vector2(clampf(Poster.ALL[id].hero * Poster.SIZE.x - span.x * 0.46, 0, Poster.SIZE.x - span.x), 0.0)
 		draw_texture_rect_region(_pic, Rect2(Vector2.ZERO, size), Rect2(from, span))
-		var men: Rect2 = Poster.ALL[id].men
-		var part := men.intersection(Rect2(from, span))
-		draw_texture_rect_region(_men, Rect2((part.position - from) * k, part.size * k), Rect2(part.position - men.position, part.size))
 		var c := Color(0.07, 0.03, 0.08)
 		draw_polygon([Vector2(0, size.y * 0.42), Vector2(size.x, size.y * 0.42), size, Vector2(0, size.y)], [Color(c, 0), Color(c, 0), Color(c, 0.92), Color(c, 0.92)])
 		var f := UiKit.HEAD
@@ -635,7 +631,7 @@ func _on_credits() -> void:
 	p.add_child(v)
 	v.add_child(UiKit.label("Credits", 32, Game.C_GOLD))
 	for line in ["Lead Developer: Shiv Shakti Mishra", "Lead Tester: Ashish Upadhyay", "Engine: Godot Engine 4 (MIT licence)",
-			"Sound effects: Oculus Audio Pack 1, (c) 2015 Oculus VR, LLC, used under CC BY 4.0, edited and mixed", "More recordings (CC0): Fenodyrie, PixelsphereStudios, saturdaysoundguy, Ali_6868, cyoung510, sazanami12, Kenney, OpenGameArt", "Music: original, composed for this game; instruments from MuseScore General and FluidR3 GM (MIT licence), S. Christian Collins, Frank Wen, Michael Cowgill", "Typefaces: Rozha One and Mukta (SIL Open Font License)",
+			"Sound effects: Oculus Audio Pack 1, (c) 2015 Oculus VR, LLC, used under CC BY 4.0, edited and mixed", "More recordings (CC0): Fenodyrie, PixelsphereStudios, saturdaysoundguy, Ali_6868, cyoung510, sazanami12, Kenney, OpenGameArt", "Chapter pictures, poster and film: made with Kling AI from our own directions; they are art, not scenes of the game", "Music: original, composed for this game; instruments from MuseScore General and FluidR3 GM (MIT licence), S. Christian Collins, Frank Wen, Michael Cowgill", "Typefaces: Rozha One and Mukta (SIL Open Font License)",
 			"3D characters: MakeHuman (CC0), built with MPFB2. Horse: Quaternius (CC0)",
 			"Map relief: Mapzen Terrain Tiles; SRTM courtesy of the U.S. Geological Survey", "Motion capture: mocap.cs.cmu.edu (CMU Graphics Lab, NSF EIA-0196217)", "Levels, traps, soldiers and bosses are fictional and labelled in-game.",
 			"Historical framing: see the Historical Codex"]:

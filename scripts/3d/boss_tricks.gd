@@ -13,6 +13,14 @@ extends Node
 ## stance  waits to be struck, and answers: hold back, then strike
 ## quake   the blow goes into the ground and runs along it: JUMP
 ## gather  gets his breath back, and is quicker after it: strike him before
+##
+## Once he is losing, each of them has one great thing left (GREAT):
+## whirl   spins behind his blade and comes on: get away, or ROLL through
+## volley  calls his bowmen, three flights: BLOCK, or be elsewhere
+## fire    throws burning oil at his feet: ROLL out of it
+## tremor  three blows into the ground: JUMP three times
+## vanish  gone in smoke, and behind him, twice: BLOCK and turn
+## storm   runs him down three times: DODGE each, then he is spent
 
 const OF := {
 	"bahlol": ["charge", "sand"],
@@ -22,7 +30,17 @@ const OF := {
 	"faujdar": ["stance", "slip"],
 	"harawal": ["charge", "feint"],
 }
+const GREAT := {"bahlol": "whirl", "salar": "volley", "kiladar": "fire", "abdulla": "tremor", "faujdar": "vanish", "harawal": "storm"}
+const NAMES := {"whirl": "THE WHIRLWIND", "volley": "THE SKY OF ARROWS", "fire": "THE BURNING OIL", "tremor": "THE EARTH SPLITS",
+	"vanish": "THE MAN OF SMOKE", "storm": "THE STORM"}
+const LOSING := 0.55             ## of his strength: from here on
 const SAID := {
+	"whirl": "Get away from the turning blade, or DODGE through it. He is giddy after it.",
+	"volley": "Where the ground turns red, arrows fall. Move, or hold BLOCK.",
+	"fire": "Oil burns where it lands. DODGE out of it at once.",
+	"tremor": "Three blows into the ground. JUMP over each of them.",
+	"vanish": "He comes out of the smoke behind you. Hold BLOCK and turn.",
+	"storm": "He runs three times. DODGE each time, then he is spent.",
 	"charge": "He runs you down. DODGE, and strike his back.",
 	"sand": "Dust in the eyes! Hold BLOCK when he stoops.",
 	"slip": "He slips past you. Hold BLOCK and turn with him.",
@@ -55,6 +73,9 @@ var _wave := NAN                 ## the blow that runs along the ground: where i
 var _wave_end := 0.0
 var _wave_dir := 1.0
 var _puff := 0.0
+var great := ""                  ## what is left to him when he is losing
+var _great_due := false
+var _count := 0                  ## how far he is with a thing done three times
 
 
 static func give(f: Foe3D, names: Array) -> BossTricks:
@@ -74,11 +95,19 @@ func _hard() -> float:
 
 ## Called while he is free to choose: does he do something now?
 func due(dist: float) -> bool:
+	if great != "" and great not in kinds and foe.hp < foe.max_hp * LOSING:
+		kinds = kinds + [great]
+		_great_due = true
+		wait = minf(wait, 0.5)
 	if wait > 0.0 or not _at_it() or foe.hold_off > 0.0 or foe._cut_off():
 		return false
 	var may: Array = kinds.filter(func(k): return _can(k, dist))
 	if may.is_empty():
 		return false
+	if _great_due and great in may:              # the first time it is not left to chance
+		_great_due = false
+		begin(great)
+		return true
 	if may.size() > 1 and _last in may and rng.randf() < 0.65:
 		may.erase(_last)
 	begin(may[rng.randi() % may.size()])
@@ -97,6 +126,9 @@ func _can(kind: String, dist: float) -> bool:
 	match kind:
 		"sand", "stance", "feint": return dist < 2.8
 		"slip": return dist < 3.0 and _room(signf(foe.hero.global_position.x - foe.global_position.x), dist + 1.7)
+		"whirl": return dist < 4.5
+		"fire": return dist > 1.2 and dist < 7.0
+		"vanish": return dist < 5.0
 		"gather": return foe.posture > 25.0 or foe.hp < foe.max_hp * 0.8
 	return dist < 7.0
 
@@ -120,12 +152,13 @@ func begin(kind: String) -> void:
 	_step = 0
 	_t = 0.0
 	_done = false
+	_count = 0
 	_dir = signf(foe.hero.global_position.x - foe.global_position.x)
 	if _dir == 0.0:
 		_dir = 1.0
 	match kind:
-		"charge", "knife", "gather":
-			foe._act("roll" if kind == "knife" else "guard", 0.1)
+		"charge", "knife", "gather", "storm", "volley", "fire":
+			foe._act("roll" if kind in ["knife", "volley"] else "guard", 0.1)
 			foe.velocity.x = -_dir * (6.0 if _room(-_dir, 1.4) else 0.0)
 			Combat3D.dust(foe.global_position + Vector3(0, 0.05, 0), 0.6)
 			Audio.sfx("dodge", 0.1, -6.0)
@@ -133,8 +166,14 @@ func begin(kind: String) -> void:
 			foe._act("backcut", 0.1, 0.3)
 		"slip":
 			foe._act("guard", 0.08)
-		"feint", "quake":
+		"feint", "quake", "tremor":
 			foe._act("cleave", 0.14, 0.34 / 0.55)
+		"whirl":
+			foe._act("backcut", 0.12, 0.35)
+			Audio.sfx("nagara", 0.05, -6.0)
+		"vanish":
+			foe._act("guard", 0.08)
+			_shine(IVORY, 1.6)
 		"stance":
 			foe._act("block", 0.08)
 			_shine(RED, 1.35)
@@ -145,11 +184,12 @@ func begin(kind: String) -> void:
 ## Something else has happened to him: struck, shaken, turned.
 func stop() -> void:
 	now = ""
+	foe.visible = true
 
 
 ## He cannot be stopped by an ordinary cut while this lasts.
 func steady() -> bool:
-	return (now == "charge" and _step == 1) or (now == "quake" and _step == 0)
+	return (now in ["charge", "storm"] and _step == 1) or (now in ["quake", "tremor"] and _step == 0) or (now == "whirl" and _step == 1) or (now == "vanish" and _step >= 1)
 
 
 ## What a man who knows him does now ("" = nothing special). For the bots.
@@ -160,11 +200,15 @@ func answer() -> String:
 		if to > 0.0 and to < 2.0:
 			return "jump"
 	match now:
-		"charge": return "dodge" if _step == 1 and gap < 2.8 else ("wait" if _step < 1 else "")
-		"sand", "slip", "knife": return "block"
+		"charge", "storm": return "dodge" if _step == 1 and gap < 2.8 else ("wait" if _step < 1 else "")
+		"sand", "slip", "knife", "vanish", "volley": return "block"
+		"whirl": return "dodge" if _step == 1 and gap < 2.3 else ("away" if gap < 4.0 else "wait")
 		"feint": return "wait"
 		"stance": return "wait"
 		"gather": return "strike"
+	for g in foe.get_parent().get_children():
+		if g is GroundFire and foe.hero and absf(g.global_position.x - foe.hero.global_position.x) < GroundFire.HALF + 0.3:
+			return "dodge"
 	return "wait" if now != "" else ""
 
 
@@ -208,7 +252,11 @@ func step(delta: float, to: Vector3, dist: float) -> void:
 		foe._go(Foe3D.S.CHASE)
 		return
 	match now:
-		"charge": _charge(delta, to, dist)
+		"charge", "storm": _charge(delta, to, dist)
+		"whirl": _whirl(delta, to, dist)
+		"volley": _volley(delta, to)
+		"fire": _fire(delta, to)
+		"vanish": _vanish(delta, to)
 		"sand": _sand(delta, to, dist)
 		"slip": _slip(delta, to, dist)
 		"knife": _knife(delta, to)
@@ -220,7 +268,7 @@ func step(delta: float, to: Vector3, dist: float) -> void:
 				foe._anim.pause()
 			if _t > 1.35:
 				_spent(1.0)
-		"quake": _quake(delta, to)
+		"quake", "tremor": _quake(delta, to)
 		"gather":
 			foe._brake(delta)
 			foe._face(to, delta)
@@ -274,7 +322,15 @@ func _charge(delta: float, to: Vector3, dist: float) -> void:
 					return
 			var gone := (foe.global_position.x - h.global_position.x) * _dir
 			if gone > 1.7 or out or _t > 1.15:
-				_spent(1.25)
+				if now == "storm" and _count < 2:         # round, and at him again
+					_count += 1
+					foe.velocity.x = 0.0
+					foe._act("guard", 0.08)
+					_done = false
+					_step = 0
+					_t = 0.12
+					return
+				_spent(1.9 if now == "storm" else 1.25)
 
 
 func _sand(delta: float, to: Vector3, dist: float) -> void:
@@ -374,12 +430,183 @@ func _quake(delta: float, to: Vector3) -> void:
 		_next()
 		_wave = foe.global_position.x + _dir * 0.9
 		_wave_dir = _dir
+		GroundCrack.at(foe.get_parent(), Vector3(_wave, foe.global_position.y, 0.0), 3.4, Color(1.0, 0.36, 0.14))
 		_wave_end = _wave + _dir * Combat3D.clear_run(foe, _dir, 7.0)
 		_done = false
 		Audio.sfx("heavy", 0.05, 2.0, 0.7)
 		Combat3D.rumble(8.0, 70)
 	elif _step == 2 and _t > 0.65:
-		_spent(1.15)
+		if now == "tremor" and _count < 2:
+			_count += 1
+			_step = 0
+			_t = 0.12
+			foe._act("cleave", 0.12, 0.34 / 0.42)
+			return
+		_spent(1.7 if now == "tremor" else 1.15)
+
+
+## Behind his own blade, round and round, and forward with it.
+func _whirl(delta: float, to: Vector3, dist: float) -> void:
+	if _step == 0:
+		foe._brake(delta)
+		foe._face(to, delta)
+		if _t - delta < 0.3 and _t >= 0.3:
+			_shine(RED, 2.2)
+		if _t > 0.75 * _hard():
+			_next()
+			foe._act("slash", 0.05, 0.0, 0.16)       # the arm stays out, he turns
+			_puff = 0.0
+	elif _step == 1:
+		foe.rotation.y += 15.0 * delta
+		var on := signf(to.x)
+		foe.velocity.x = on * 3.1 if dist > 0.7 and _on_his_ground(foe.global_position.x + on * 0.6) else 0.0
+		_puff -= delta
+		if _puff <= 0.0:
+			_puff = 0.42
+			Audio.sfx("swing_heavy", 0.08, -2.0)
+			Combat3D.dust(foe.global_position + Vector3(0, 0.05, 0), 1.1)
+			Combat3D.cut_mark(foe.global_position + Vector3(on * 0.7, 1.15, 0.25), Vector3(on, 0.05, 0), 1.5)
+			if dist < 2.0 and absf(foe.hero.global_position.y - foe.global_position.y) < 1.2:
+				_dir = on
+				_strike(0.62, false)
+				if foe.state != Foe3D.S.TRICK:
+					return                              # a well-timed shield stops even this
+		if _t > 2.5:
+			foe.velocity.x = 0.0
+			foe.rotation.y = atan2(-to.x, 0.0)
+			foe._act("hithead", 0.1, 0.45)            # giddy
+			_spent(1.9)
+
+
+## Steps back and lifts his sword: somewhere behind him bows are bent.
+func _volley(delta: float, to: Vector3) -> void:
+	foe._brake(delta, 12.0)
+	foe._face(to, delta)
+	if _step == 0 and _t > 0.4:
+		_next()
+		foe._act("cleave", 0.12, 0.34 / 0.3)
+		Audio.sfx("war_cry", 0.05, -7.0, 0.85)
+		_shine(RED, 1.8)
+	elif _step == 1:
+		if foe._anim.current_animation_position >= 0.33:
+			foe._anim.pause()
+		if _t > 0.5 + _count * 0.95 and _count < 3:
+			_count += 1
+			var h := foe.hero
+			var at := h.global_position.x + (0.0 if _count != 2 else signf(h.velocity.x) * 1.6)
+			var a := ArrowRain.on(foe.get_parent(), Vector3(at, foe.global_position.y, 0), foe, foe.damage * 0.42, false, 0.95 * _hard())
+			_watch_rain(a)
+		if _t > 3.5:
+			_spent(1.2)
+
+
+func _watch_rain(a: ArrowRain) -> void:
+	var before := foe.hero.hp
+	await get_tree().create_timer(a.warn + 0.4, false).timeout
+	if is_instance_valid(foe) and is_instance_valid(foe.hero) and foe.hero.hp < before - 0.5:
+		caught.emit("volley")
+
+
+## Two pots of burning oil, the second where he is running to.
+func _fire(delta: float, to: Vector3) -> void:
+	foe._brake(delta, 12.0)
+	foe._face(to, delta)
+	if _step == 0 and _t > 0.42:
+		_next()
+		foe._act("slash", 0.1, 0.16 / (0.4 * _hard()))
+		_shine(Color(1.0, 0.55, 0.15), 1.7)
+	elif _step == 1:
+		if foe._anim.current_animation_position >= 0.15:
+			foe._anim.pause()
+		if _t > 0.5 * _hard():
+			_next()
+			_count += 1
+			foe._act("slash", 0.0, 1.0, 0.16)
+			var h := foe.hero
+			_throw_pot(h.global_position.x + clampf(h.velocity.x * 0.35, -2.2, 2.2))
+	elif _step == 2 and _t > 0.75:
+		if _count < 2:
+			_step = 0
+			_t = 0.42
+			return
+		_spent(1.1)
+
+
+func _throw_pot(x: float) -> void:
+	x = clampf(x, foe.ground.x, foe.ground.y)
+	var lv := foe.get_parent()
+	var pot := FortKit.flame(0.42)
+	lv.add_child(pot)
+	var from := foe.global_position + Vector3(_dir * 0.6, 1.5, 0.1)
+	var to := Vector3(x, foe.global_position.y, 0.0)
+	Audio.sfx("swing", 0.1, -2.0, 0.8)
+	pot.global_position = from
+	var tw := pot.create_tween()
+	tw.tween_method(func(k: float): pot.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 1.5, 0), 0.0, 1.0, 0.55)
+	tw.tween_callback(func():
+		pot.queue_free()
+		if is_instance_valid(foe) and foe.alive():
+			var g := GroundFire.at(to, foe, foe.damage * 0.45)
+			g.caught.connect(func(): caught.emit("fire")))
+
+
+## Smoke, and he is not there. Dust shows where he will step out of it.
+func _vanish(delta: float, to: Vector3) -> void:
+	foe._brake(delta, 20.0)
+	match _step:
+		0:
+			foe._face(to, delta)
+			if _t > 0.35 * _hard():
+				_next()
+				_smoke_at(foe.global_position)
+				foe.visible = false
+				Audio.sfx("dodge", 0.1, 0.0, 0.7)
+				foe._shift(0.0)
+		1:
+			if _t > 0.3:
+				_next()
+				var h := foe.hero
+				var side := signf(h.forward().x) * -1.0       # behind his back
+				if not _on_his_ground(h.global_position.x + side * 1.5) or Combat3D.clear_run(h, side, 1.6) < 1.5:
+					side = -side
+				_dir = -side
+				foe.global_position.x = h.global_position.x + side * 1.45
+				foe.global_position.y = h.global_position.y + 0.05 if h.is_on_floor() else foe.global_position.y
+				foe.velocity = Vector3.ZERO
+				_smoke_at(foe.global_position)
+		2:
+			if _t > 0.16:
+				foe.visible = true
+				foe.rotation.y = atan2(-_dir, 0.0)
+				foe._act("cleave", 0.0, 0.34 / 0.36)
+				_shine(RED, 1.6)
+				_next()
+		3:
+			if _t > 0.44 * _hard():
+				_next()
+				foe._act("cleave", 0.0, 1.0, 0.34)
+		4:
+			if _t > 0.1 and not _done:
+				_done = true
+				Audio.sfx("swing_heavy", 0.08, -1.0)
+				if absf(to.x) < 2.2 and signf(to.x) == _dir:
+					_strike(0.9, false)
+					if foe.state != Foe3D.S.TRICK:
+						return
+			if _t > 0.42:
+				_count += 1
+				if _count < 2:
+					_done = false
+					_step = 0
+					_t = 0.1
+					return
+				_spent(1.4)
+
+
+func _smoke_at(p: Vector3) -> void:
+	for k in 5:
+		Combat3D.dust(p + Vector3((k % 2) * 0.5 - 0.25, 0.2 + k * 0.4, 0.25), 2.2)
+	Combat3D.smoke(p + Vector3(0, 0.9, 0.2), Vector3.UP)
 
 
 ## The blow in the ground goes its own way, whatever becomes of him.

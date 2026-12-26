@@ -59,7 +59,11 @@ func _ready() -> void:
 	hero.died.connect(_on_hero_died)
 	hero.cried.connect(func():
 		for b in get_tree().get_nodes_in_group("war_band"):
-			b.charge())
+			b.charge()
+			_his_bowmen(b))
+	hero.stood_up.connect(func():
+		hud.great("HE DOES NOT BOW", Color(1.0, 0.80, 0.42))
+		slowmo(0.45, 0.7))
 	hud.bind(hero)
 	Game.apply_smoothing()
 	cam = SideCamera.new()
@@ -496,7 +500,12 @@ func _give_tricks(f: Foe3D) -> void:
 	var own: Array = BossTricks.OF.get(captain_model, [])
 	if own.is_empty():
 		return
-	BossTricks.give(f, own).caught.connect(func(kind: String):
+	var tr := BossTricks.give(f, own)
+	tr.great = BossTricks.GREAT.get(captain_model, "")
+	tr.began.connect(func(kind: String):
+		if kind == tr.great:
+			hud.great(BossTricks.NAMES[kind]))
+	tr.caught.connect(func(kind: String):
 		var told: Array = Game.progress.get("tricks_told", [])
 		if kind in told:
 			return
@@ -594,18 +603,87 @@ func _process(delta: float) -> void:
 	for c in checkpoints:
 		if hx >= c.x and c.x > cp_pos.x:
 			cp_pos = c
-			hud.toast("Checkpoint", 1.2)
+			if _may_advance():
+				_ground_due = c.x
+			else:
+				hud.toast("Checkpoint", 1.2)
 	if hero.global_position.y < -12.0 and hero.state != Hero3D.S.DEAD:
 		_on_hero_died()
 	_spawn_near(hx)
 	_fetch(hx, delta)
 	_watch_standard(hx)
 	_score(hx, delta)
+	_advance(hx)
 	if sky and cam:
 		# horizon at the picture's foot; stays centred behind the camera's view
 		_sky_card.global_position = Vector3(cam.global_position.x, cam.global_position.y + 265.0, cam.global_position.z - 850.0)
 		sky.set_shader_parameter("scroll", 0.06 + cam.global_position.x * 0.00022)
 	tick(delta)
+
+
+# ------------------------------------------------------------------ the army takes ground
+
+var _ground_due := NAN           ## a standard is to be planted here, as soon as it is quiet
+var _planted: Array[float] = []
+var standard_z := -2.3           ## how far behind the lane they stand
+var ground_free := true          ## false where there is no earth to plant one in (boats, ladders)
+
+
+func _may_advance() -> bool:
+	var b: Variant = get("band")
+	return ground_free and get("_phase") != "boss" and hero.mount == null and is_instance_valid(b) and b.following and b.may_help and not b.men.is_empty()
+
+
+func _advance(hx: float) -> void:
+	if is_nan(_ground_due) or not hero.is_on_floor() or not hero.input_enabled:
+		return
+	if not _may_advance() or hx - _ground_due > 30.0:
+		_ground_due = NAN
+		return
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		if f.alive() and f.state != Foe3D.S.IDLE and absf(f.global_position.x - hx) < 9.0:
+			return
+	_ground_due = NAN
+	var b: WarBand = get("band")
+	var x := firm(hx + 2.6)
+	var z := b._room(x, standard_z)
+	if _planted.any(func(p): return absf(p - x) < 28.0):
+		return
+	_planted.append(x)
+	var best: Warrior = null
+	for w in b.men:
+		if w != b.leader and w.free_to_fight() and (best == null or absf(w.foot.x - x) < absf(best.foot.x - x)):
+			best = w
+	GroundTaken.plant(self, Vector3(x, ground_at(x, z), z), best)
+
+
+## The pole stands: his men cheer and go on ahead of him, and he gets his breath back.
+func ground_ours(_g: GroundTaken) -> void:
+	hud.toast("THE GROUND IS OURS", 2.2)
+	if hero.state != Hero3D.S.DEAD:
+		hero.hp = minf(Hero3D.MAX_HP, hero.hp + 12.0)
+		hero.health_changed.emit(hero.hp, Hero3D.MAX_HP)
+		hero.veer = minf(Hero3D.MAX_VEER, hero.veer + 15.0)
+		hero.veer_changed.emit(hero.veer, Hero3D.MAX_VEER)
+	var b: Variant = get("band")
+	if is_instance_valid(b):
+		b.press_on(6.0)
+
+
+## The cry has been heard behind him: arrows go over his head into their line.
+func _his_bowmen(b: WarBand) -> void:
+	if not b.following or not b.may_help or hero.mount != null:
+		return
+	var far: Array = get_tree().get_nodes_in_group("foe3d").filter(func(f):
+		var d: float = (f.global_position.x - hero.global_position.x)
+		return f.alive() and f.is_physics_processing() and not f.watching and f.archetype != "captain" and absf(d) > 2.4 and absf(d) < 14.0)
+	far.sort_custom(func(p, q): return absf(p.global_position.x - hero.global_position.x) < absf(q.global_position.x - hero.global_position.x))
+	var at: Array[float] = []
+	for f in far:
+		var x: float = f.global_position.x
+		if at.size() < 3 and not at.any(func(o): return absf(o - x) < 1.6):
+			at.append(x)
+			ArrowRain.on(self, Vector3(x, f.global_position.y, 0), hero, 11.0, true, 1.0 + 0.25 * at.size())
 
 
 var _held_x := 0.0

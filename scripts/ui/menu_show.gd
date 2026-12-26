@@ -95,7 +95,7 @@ func turn(k: int) -> void:
 	_now = null
 	if k > 0:
 		_now = Poster.new(SLIDES[k][0])
-		_now.stand = 0.44 if SLIDES[k][0] == "kumbhalgarh" else 0.34       # clear of the title
+		_now.stand = 0.46       # clear of the title
 		_now.modulate.a = 0.0
 		_pics.add_child(_now)
 		var tw := _now.create_tween()
