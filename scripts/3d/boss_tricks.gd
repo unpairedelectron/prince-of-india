@@ -21,6 +21,7 @@ extends Node
 ## tremor  three blows into the ground: JUMP three times
 ## vanish  gone in smoke, and behind him, twice: BLOCK and turn
 ## storm   runs him down three times: DODGE each, then he is spent
+## riders  calls three horsemen through the fight: DODGE as each comes
 ##
 ## And his own element is in his blade by then (Element.OF):
 ## wave    a crescent of it leaves the blade: BLOCK it, JUMP it, or turn it
@@ -33,10 +34,11 @@ const OF := {
 	"abdulla": ["quake", "gather"],
 	"faujdar": ["stance", "slip"],
 	"harawal": ["charge", "feint"],
+	"sultan": ["knife", "quake"],
 }
-const GREAT := {"bahlol": "whirl", "salar": "volley", "kiladar": "fire", "abdulla": "tremor", "faujdar": "vanish", "harawal": "storm"}
+const GREAT := {"bahlol": "whirl", "salar": "volley", "kiladar": "fire", "abdulla": "tremor", "faujdar": "vanish", "harawal": "storm", "sultan": "riders"}
 const NAMES := {"whirl": "THE WHIRLWIND", "volley": "THE SKY OF ARROWS", "fire": "THE BURNING OIL", "tremor": "THE EARTH SPLITS",
-	"vanish": "THE MAN OF SMOKE", "storm": "THE STORM", "wave": ""}
+	"vanish": "THE MAN OF SMOKE", "storm": "THE STORM", "riders": "THE HORSEMEN", "wave": ""}
 const LOSING := 0.55             ## of his strength: from here on
 const SAID := {
 	"wave": "The wind of his cut goes on without him. BLOCK or JUMP. Blocked at the last moment, it goes back.",
@@ -47,6 +49,7 @@ const SAID := {
 	"tremor": "Three blows into the ground. JUMP over each of them.",
 	"vanish": "He comes out of the smoke behind you. Hold BLOCK and turn.",
 	"storm": "He runs three times. DODGE each time, then he is spent.",
+	"riders": "Horsemen ride through. DODGE as each one reaches you.",
 	"charge": "He runs you down. DODGE, and strike his back.",
 	"sand": "Dust in the eyes! Hold BLOCK when he stoops.",
 	"slip": "He slips past you. Hold BLOCK and turn with him.",
@@ -81,6 +84,7 @@ var _wave_dir := 1.0
 var _puff := 0.0
 var great := ""                  ## what is left to him when he is losing
 var _great_due := false
+var _riders: Array = []          ## the horsemen he has called: [Rider, has met him]
 var _count := 0                  ## how far he is with a thing done three times
 
 
@@ -164,8 +168,8 @@ func begin(kind: String) -> void:
 	if _dir == 0.0:
 		_dir = 1.0
 	match kind:
-		"charge", "knife", "gather", "storm", "volley", "fire", "wave":
-			foe._act("roll" if kind in ["knife", "volley", "wave"] else "guard", 0.1)
+		"charge", "knife", "gather", "storm", "volley", "fire", "wave", "riders":
+			foe._act("roll" if kind in ["knife", "volley", "wave", "riders"] else "guard", 0.1)
 			foe.velocity.x = -_dir * (6.0 if _room(-_dir, 1.4) else 0.0)
 			Combat3D.dust(foe.global_position + Vector3(0, 0.05, 0), 0.6)
 			Audio.sfx("dodge", 0.1, -6.0)
@@ -219,6 +223,11 @@ func answer() -> String:
 	for w in foe.get_tree().get_nodes_in_group("element_wave"):
 		if w.hostile() and foe.hero and absf(w.global_position.x - foe.hero.global_position.x) < 3.2:
 			return "jump" if w.id == "stone" else "block"
+	for r in _riders:
+		if is_instance_valid(r[0]) and not r[1] and foe.hero:
+			var to: float = (foe.hero.global_position.x - r[0].x) * r[0].dir
+			if to > 0.0 and to < 2.6:
+				return "dodge"
 	match now:
 		"wave": return "block" if foe.element != "stone" else "wait"
 		"charge", "storm": return "dodge" if _step == 1 and gap < 2.8 else ("wait" if _step < 1 else "")
@@ -276,6 +285,7 @@ func step(delta: float, to: Vector3, dist: float) -> void:
 		"charge", "storm": _charge(delta, to, dist)
 		"whirl": _whirl(delta, to, dist)
 		"volley": _volley(delta, to)
+		"riders": _call_riders(delta, to)
 		"fire": _fire(delta, to)
 		"wave": _hurl(delta, to)
 		"vanish": _vanish(delta, to)
@@ -522,6 +532,67 @@ func _volley(delta: float, to: Vector3) -> void:
 			_spent(1.2)
 
 
+## Lifts his sword, and out of the dusk they come, one after the other, from
+## before him and from behind.
+func _call_riders(delta: float, to: Vector3) -> void:
+	foe._brake(delta, 12.0)
+	foe._face(to, delta)
+	if _step == 0 and _t > 0.4:
+		_next()
+		foe._act("cleave", 0.12, 0.34 / 0.3)
+		Audio.sfx("war_cry", 0.05, -6.0, 0.85)
+		Audio.sfx("neigh", 0.05, -6.0)
+		_shine(RED, 1.8)
+	elif _step == 1:
+		if foe._anim.current_animation_position >= 0.33:
+			foe._anim.pause()
+		if _t > 0.35 + _count * 1.7 * _hard() and _count < 3:
+			_ride_through(_dir if _count % 2 == 0 else -_dir)
+			_count += 1
+		if _t > 0.35 + 3.0 * 1.7 * _hard() + 0.3:
+			_spent(1.7)
+
+
+func _ride_through(d: float) -> void:
+	var h := foe.hero
+	var from := h.global_position.x - d * 14.5
+	var r: Rider = null
+	for one in _riders:                          # a man who has ridden through comes round again
+		if is_instance_valid(one[0]) and absf(one[0].x - h.global_position.x) > 12.0 and one[1]:
+			r = one[0]
+			one[1] = false
+	if r == null:
+		r = Rider.saddle(foe.get_parent(), "sipahi", from, d, ["brown", "black"][_riders.size() % 2])
+		_riders.append([r, false])
+	r.x = from
+	r.row = -0.3
+	r.charge(d, 11.5)
+	r.speed = 11.5
+	Audio.sfx("neigh", 0.12, -9.0)
+
+
+## What the horsemen do is their own affair, whatever becomes of him.
+func _watch_riders() -> void:
+	var h := foe.hero
+	for one in _riders:
+		if not is_instance_valid(one[0]):
+			continue
+		var r: Rider = one[0]
+		var gap := (h.global_position.x - r.x) * r.dir
+		if not one[1] and gap < 5.0 and r._pose.cut_t < 0.0:
+			r.cut()
+			Combat3D.flash(Vector3(r.x, foe.global_position.y + 2.2, 0.4), RED, 1.4, 0.0, 0.24)
+			Audio.sfx("warn", 0.02, -6.0)
+		if not one[1] and gap < 0.7:
+			one[1] = true
+			if h.mount == null and h.state != Hero3D.S.DEAD and foe.alive() and h.global_position.y - foe.global_position.y < 1.1:
+				if h.take_hit({"damage": foe.damage * 0.65, "dir": Vector3(r.dir, 0, 0), "source": foe, "unblockable": true, "knock": true}) == "hit":
+					caught.emit("riders")
+		if gap < -26.0:
+			r.queue_free()
+	_riders = _riders.filter(func(o): return is_instance_valid(o[0]) and not o[0].is_queued_for_deletion())
+
+
 func _watch_rain(a: ArrowRain) -> void:
 	var before := foe.hero.hp
 	await get_tree().create_timer(a.warn + 0.4, false).timeout
@@ -681,6 +752,8 @@ func _smoke_at(p: Vector3) -> void:
 ## The blow in the ground goes its own way, whatever becomes of him.
 func _physics_process(delta: float) -> void:
 	fury = maxf(0.0, fury - delta)
+	if not _riders.is_empty() and foe.hero:
+		_watch_riders()
 	if now == "" and _at_it():
 		wait -= delta * (1.3 if foe.hp < foe.max_hp * 0.5 else 1.0)
 	if is_nan(_wave):
@@ -694,7 +767,7 @@ func _physics_process(delta: float) -> void:
 	if h and not _done and absf(h.global_position.x - _wave) < 0.45:
 		_done = true
 		if h.is_on_floor() and h.global_position.y - foe.global_position.y < 0.35 and h.mount == null:
-			if h.take_hit({"damage": foe.damage, "dir": Vector3(_wave_dir, 0, 0), "source": foe, "unblockable": true, "knock": true, "ground": true}) == "hit":
+			if h.take_hit({"damage": foe.damage * 0.75, "dir": Vector3(_wave_dir, 0, 0), "source": foe, "unblockable": true, "knock": true, "ground": true}) == "hit":
 				caught.emit("quake")
 	if (_wave_end - _wave) * _wave_dir <= 0.0 or not foe.alive():
 		_wave = NAN

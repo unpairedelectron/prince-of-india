@@ -473,7 +473,7 @@ func clear_view(seconds: float) -> void:
 static func style_of(f: Node3D) -> String:
 	if not f is Foe3D or f.archetype != "captain":
 		return ""
-	var s: Array = Element.SWORDS.get(f.model_path.get_file().get_basename(), [])
+	var s: Array = Element.SWORDS.get(f.get_meta("style", ""), [])
 	return "" if s.is_empty() else "%s  ·  %s" % [s[0], s[1]]
 
 
@@ -578,7 +578,7 @@ func end_card(t: String, body: String, suns: Array = [], on_word := "", again :=
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 20)
-	var on := UiKit.button(on_word if on_word != "" else ("March on" if last_page == "" else "The last page"), func():
+	var on := UiKit.button(on_word if on_word != "" else ("March on" if last_page == "" else "The last page" if last_page == "epilogue" else "Turn the page"), func():
 		if last_page != "":
 			Audio.stop_all_loops()
 			Chronicle.open(last_page)

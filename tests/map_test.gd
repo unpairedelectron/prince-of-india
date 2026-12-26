@@ -89,9 +89,17 @@ func _ready() -> void:
 	Game.progress.side_done["udaipur"] = true
 	check("then to Chavand, the last chapter", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "chavand" and MewarCampaign.last_won() == 4 and not MewarCampaign.finished())
 	Game.progress.side_done["chavand"] = true
-	check("after that nothing is left to win", MewarCampaign.ahead() == -1 and MewarCampaign.finished())
+	check("after his last page the story goes on with his son", MewarCampaign.STOPS[MewarCampaign.next_index()].id == "heir" and not MewarCampaign.finished())
 	m = await open_map()
 	m.choose(5)
+	on = m._box.get_node_or_null("Next") as Button
+	check("and the map offers that last page first: %s" % (on.text if on else "-"), on != null and on.text == "Read the last page")
+	m.queue_free()
+	await frames(2)
+	Game.progress.side_done["heir"] = true
+	check("after that nothing is left to win", MewarCampaign.ahead() == -1 and MewarCampaign.finished())
+	m = await open_map()
+	m.choose(6)
 	on = m._box.get_node_or_null("Next") as Button
 	check("and the map offers the last page: %s" % (on.text if on else "-"), on != null and on.text == "Read the last page")
 	m.queue_free()
@@ -140,11 +148,11 @@ func stories() -> void:
 	var last: Dictionary = MewarCampaign.EPILOGUE
 	check("so has the last page", last.tale.size() >= 3 and last.tale.all(func(p): return p[0] in LABELS and str(p[1]).length() > 20) and Poster.files(last.poster).size() == 1 and ResourceLoader.exists(Poster.files(last.poster)[0]))
 	last = MewarCampaign.NEXT
-	check("after it a page says that Amar Singh's story is coming", MewarCampaign.EPILOGUE.then == "next" and "Coming soon" in last.when and last.name == "Amar Singh" and last.tale.any(func(p): return "kings and queens" in p[1]) and ResourceLoader.exists(Poster.files(last.poster)[0]))
+	check("after Pratap's last page comes his son's chapter, and after that word of others", MewarCampaign.EPILOGUE.then == "heir" and last.when == "Coming soon" and last.tale.any(func(p): return "kings and queens" in p[1]) and ResourceLoader.exists(Poster.files(last.poster)[0]))
 	Chronicle.stop = "next"
 	page = load(Game.SCENE_CHRONICLE).instantiate()
 	add_child(page)
-	check("and it leads home, to nothing that is not there", page._pic.id == "next" and page._scene == "" and page._then == "" and page._go.text == "Main menu")
+	check("and it leads home, to nothing that is not there", page._pic.id == "home" and page._scene == "" and page._then == "" and page._go.text == "Main menu")
 	page.queue_free()
 	Game.progress.side_done = {}
 	var order := []

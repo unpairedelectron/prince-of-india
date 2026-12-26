@@ -5,7 +5,7 @@ extends RefCounted
 
 static func texts() -> Array:
 	var out := [["Godot Engine", Engine.get_license_text()]]
-	for f in [["Rozha One", "rozha_one_OFL.txt"], ["Mukta", "mukta_OFL.txt"]]:
+	for f in [["Rozha One", "rozha_one_OFL.txt"], ["Mukta", "mukta_OFL.txt"], ["Sword light, after EDGEFLUX (godot-4-free-vfx)", "edgeflux_shaders_MIT.txt"]]:
 		var path: String = "res://assets/ui/fonts/" + f[1]
 		if FileAccess.file_exists(path):
 			out.append([f[0], FileAccess.get_file_as_string(path)])

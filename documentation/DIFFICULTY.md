@@ -17,9 +17,9 @@
 ## Difficulty settings
 | | Easy | Normal | Hard |
 |---|---|---|---|
-| Enemy damage | x0.6 | x1 | x1.3 |
-| Enemy wind-up and cooldown | x1.25 | x1 | x0.9 |
-| Enemy and boss health | x0.8 | x1 | x1.1 |
+| Enemy damage | x0.3 (x0.6 until 1.1.0) | x1 | x1.3 |
+| Enemy wind-up and cooldown | x1.4 | x1 | x0.9 |
+| Enemy and boss health (in the side chapters: commanders only) | x0.55 | x1 | x1.1 |
 | Traps, falling stones, volleys | x0.6 | x1 | x1.3 |
 | Enemies attacking at once | 1 | 1 | 1 (2 was tried: the practised bot could not finish two finales) |
 | Breather between attacks | 1.3 s | 0.9 s | 0.75 s |

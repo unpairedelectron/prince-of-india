@@ -9,6 +9,40 @@ const BLOWS := 3
 var blows := 0
 
 
+static func across(lv: SideLevel, x: float) -> StakeWall:
+	var root := StakeWall.new()
+	root.collision_layer = 1
+	root.position = Vector3(x, lv.ground_at(x, 0.0), 0)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(0.8, 1.1, 2.0)
+	cs.shape = sh
+	cs.position.y = 0.55
+	root.add_child(cs)
+	var wood := Scenery.material("bark")
+	for k in 7:
+		var st := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.0
+		cm.bottom_radius = 0.07
+		cm.height = 1.6
+		cm.radial_segments = 5
+		st.mesh = cm
+		st.material_override = wood
+		st.position = Vector3(0, 0.6, -1.5 + k * 0.5)
+		st.rotation.z = 0.7 if k % 2 == 0 else -0.7
+		root.add_child(st)
+	var beam := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.15, 0.15, 3.6)
+	beam.mesh = bm
+	beam.material_override = wood
+	beam.position.y = 0.6
+	root.add_child(beam)
+	lv.add_child(root)
+	return root
+
+
 func _ready() -> void:
 	add_to_group("choppable")
 

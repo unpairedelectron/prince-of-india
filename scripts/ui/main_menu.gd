@@ -60,7 +60,6 @@ static var _greeted := false
 
 ## Heroes whose chapters are planned; nothing of them can be played yet.
 const PLANNED := [
-	["Dewair again", "Pratap's son Amar Singh, 1606"],
 	["Sinhagad", "Tanaji and the night climb, 1670"],
 	["Jhansi", "Rani Lakshmibai's leap from the fort, 1858"],
 	["Saraighat", "Lachit Borphukan on the Brahmaputra, 1671"],
@@ -78,9 +77,9 @@ func _on_chapters() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	p.add_child(v)
-	v.add_child(UiKit.label("Winning Back Mewar", 34, Game.C_GOLD))
+	v.add_child(UiKit.label("Pratap, and Amar Singh after him", 34, Game.C_GOLD))
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 16)
 	v.add_child(grid)
@@ -100,7 +99,7 @@ func _on_chapters() -> void:
 	var names := PackedStringArray()
 	for c in PLANNED:
 		names.append("%s (%s)" % [c[0], c[1]])
-	var l := UiKit.label("Coming after Pratap: " + ";  ".join(names), 15, Color(0.9, 0.85, 0.75, 0.75))
+	var l := UiKit.label("Coming later: " + ";  ".join(names), 15, Color(0.9, 0.85, 0.75, 0.75))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
 	var back := UiKit.button("Back", _close_overlay, 220)
@@ -120,7 +119,7 @@ class _ChapterCard extends Button:
 	func _init(which := 0, is_next := false) -> void:
 		i = which
 		next = is_next
-		custom_minimum_size = Vector2(318, 168)
+		custom_minimum_size = Vector2(286, 158)
 		tooltip_text = MewarCampaign.STOPS[i].name
 		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 			add_theme_stylebox_override(st, StyleBoxEmpty.new())
@@ -141,7 +140,7 @@ class _ChapterCard extends Button:
 		var c := Color(0.07, 0.03, 0.08)
 		draw_polygon([Vector2(0, size.y * 0.42), Vector2(size.x, size.y * 0.42), size, Vector2(0, size.y)], [Color(c, 0), Color(c, 0), Color(c, 0.92), Color(c, 0.92)])
 		var f := UiKit.HEAD
-		draw_string(f, Vector2(14, size.y - 34), "%d.  %s" % [i + 1, s.name], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, Color("fff0cc"))
+		draw_string(f, Vector2(14, size.y - 34), "%d.  %s" % [i + 1, s.name], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("fff0cc"))
 		draw_string(UiKit.BODY, Vector2(14, size.y - 13), "%s.  %s" % [s.when, s.line], HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 13, Color("f0dcb4"))
 		var word := "Won" if MewarCampaign.won(s.id) else ("Next" if next else "")
 		if word != "":
@@ -238,7 +237,7 @@ func _ready() -> void:
 		_crash_notice.call_deferred()
 
 
-## In the corner, as long as chapters 2 to 6 are not on the device.
+## In the corner, as long as chapters 2 to 7 are not on the device.
 func _offer_the_rest(edge: float) -> void:
 	if not Extras.asked and Extras.state == Extras.WAITING and not CrashGuard.previous_crashed:
 		Game.goto.call_deferred(Extras.SCENE)
@@ -254,7 +253,7 @@ func _offer_the_rest(edge: float) -> void:
 	var tell := func():
 		if is_instance_valid(more):
 			more.visible = not Extras.ready()
-			more.text = "Downloading chapters 2 to 6" if Extras.state == Extras.LOADING else "Get chapters 2 to 6  (%s)" % Extras.mb(Extras.total() - Extras.done())
+			more.text = "Downloading chapters 2 to 7" if Extras.state == Extras.LOADING else "Get chapters 2 to 7  (%s)" % Extras.mb(Extras.total() - Extras.done())
 	tell.call()
 	Extras.changed.connect(tell)
 
@@ -270,7 +269,7 @@ func _play() -> void:
 func _where() -> String:
 	var i := MewarCampaign.ahead()
 	if i < 0:
-		return "Mewar is won.  Coming soon:  Amar Singh"
+		return "Both stories are told. More legends are coming."
 	return ("Begin:  %d.  %s" if MewarCampaign.last_won() < 0 else "Next:  %d.  %s") % [i + 1, MewarCampaign.STOPS[i].name]
 
 

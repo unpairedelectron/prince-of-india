@@ -27,7 +27,7 @@ func fight_db() -> float:
 
 func _ready() -> void:
 	for n in Audio.PIECES:
-		var s: AudioStream = load(Audio.MUSIC_DIR + n + ".ogg")
+		var s: AudioStream = load(Audio.MUSIC_DIR + str(Audio.UNDER.get(n, n)) + ".ogg")
 		check(n + " is long enough not to wear", s != null and s.get_length() > 75.0, "%.0f s" % s.get_length())
 		if Audio.PIECES[n]:
 			var f: AudioStream = load(Audio.MUSIC_DIR + n + "_fight.ogg")

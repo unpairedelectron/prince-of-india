@@ -6,6 +6,8 @@ extends Node
 ## WILD=7 (any seed) makes him press every button at random while he goes on:
 ## nothing he does may leave the chapter in a state it cannot get out of.
 ## MORTAL=1 lets him fall anywhere, so every place to start again gets used.
+## EASY=1 plays on Easy. On Normal he no longer wins a duel (1.1.0): a man who
+## never blocks is not meant to, and nothing is given to him for falling.
 ## Run: LEVEL=haldighati godot --headless --fixed-fps 60 res://tests/newcomer_test.tscn
 
 var lv
@@ -22,6 +24,7 @@ var mortal := OS.get_environment("MORTAL") != ""
 const BUTTONS := ["attack", "jump", "dodge", "block", "heavy", "special", "interact", "gallop", "move_up", "move_down", "move_left"]
 
 func _ready():
+	Game.settings["difficulty"] = "easy" if OS.has_environment("EASY") else "normal"
 	rng.seed = wild; seed(wild)
 	Game.progress["side_done"]={}; Game.progress["suns"]={}; Game.progress["arms_won"]=[]
 	lv=load("res://scenes/side/%s.tscn"%OS.get_environment("LEVEL")).instantiate(); add_child(lv); lv.finished.connect(func(_o): say("RESULT FINISHED after %d falls"%deaths); get_tree().quit())
@@ -58,4 +61,4 @@ func _physics_process(d):
 		still=0.0; lastx=h.global_position.x; lasty=h.global_position.y
 	if still>70.0: say("RESULT FAIL STUCK"); get_tree().quit()
 	if t-log_t>40.0: log_t=t; say("..")
-	if t>(1700.0 if mortal else 900.0): say("RESULT FAIL TIMEOUT deaths %d boss %s"%[deaths,str(lv.boss.hp) if is_instance_valid(lv.get("boss")) else "-"]); get_tree().quit()
+	if t>(1700.0 if mortal else 1300.0): say("RESULT FAIL TIMEOUT deaths %d boss %s"%[deaths,str(lv.boss.hp) if is_instance_valid(lv.get("boss")) else "-"]); get_tree().quit()

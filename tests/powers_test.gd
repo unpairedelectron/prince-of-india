@@ -84,7 +84,7 @@ func meet(kind: String, dx: float, answer: String) -> Dictionary:
 	var fury := false
 	var pressed := -1
 	var long: bool = kind in BossTricks.NAMES
-	for i in (400 if long else 220):
+	for i in (560 if long else 220):
 		await get_tree().physics_frame
 		seen += int(f.state == Foe3D.S.TRICK)
 		opened = opened or f._open

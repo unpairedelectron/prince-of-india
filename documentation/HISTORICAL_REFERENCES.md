@@ -277,7 +277,7 @@ Ram Prasad; Madras Courier; The Week) and **none could be opened** from this env
 | Both armies had war elephants at Haldighati | **Record** (provisional) | The extracts agree and name Mewar's Lona and Ram Prasad; Badauni, who was there, is given as the source. Check Badauni |
 | Man Singh of Amber commanded Akbar's army | **Record** | Agreed |
 | Pratap rode Chetak at Man Singh's elephant; the hooves came down on its head; the spear killed the driver; Man Singh ducked and lived | **Traditional account** | Ballads of Mewar, retold by James Tod. Some historians, Jadunath Sarkar among those named, doubt that the two leaders met at all. Labelled so on screen and in the codex, and the codex says it is doubted |
-| A sword in the elephant's trunk wounded Chetak | **Traditional account** | The accounts differ: a tusk, or a sword in the trunk. The codex says so |
+| A sword in the elephant's trunk wounded Chetak | **Traditional account** | The accounts differ: a tusk, or a sword in the trunk. **Not shown since 1.1.0**: the game follows the tusk, and says that the lash of the trunk is invented |
 | The number and order of the rides, the shield against the trunk, the trumpeting | **Fiction** | Game rules |
 | Howdah, cloth, tusk points, anklets, colours, the driver's and Man Singh's dress | **Interpretation** | Not taken from a measured or dated example. Compare with Akbarnama paintings before release |
 | That this happens after a duel with Bahlol Khan | **Fiction** | The order of events is the game's |
@@ -319,6 +319,21 @@ Search extracts only, on 24 December 2026; no page was opened, and Tod's *Annals
 Found by web search (extracts only): https://en.wikipedia.org/wiki/Bhamashah , https://encyclopediaofjainism.com/?p=117288 ,
 https://www.imaindia.com/executive-briefings/history/bhamashah , https://sandeep-d-bhandari.blogspot.com/2011/05/who-was-bhamashah.html ,
 https://learn.culturalindia.net/?p=475 , https://www.prekshaa.in/node/8935 , https://ritamdigital.com/articles/nation/whats-the-truth-behind-eating-grass-rotis-know-about-the-biggest-secret-of-maharana-pratap-hidden-in-aravalis
+
+## The forms of the sun and the Six Swords (1.1.0)
+Fiction, all of it, and labelled so in the codex and in the list of forms: names, order, ranking and styles. The one record behind it is
+that the Maharanas of Mewar count their line from the sun and carry it on their flag. The idea of named sword forms came from the
+testers, who like a well-known anime; no name, character, design or picture of it is used.
+
+## Amar Singh at Dewair, 1606 (1.1.0)
+Search extracts only; no chronicle was opened. **To be checked against a printed source before release.**
+| Claim in game | Label | Basis, and what to verify |
+|---|---|---|
+| Jahangir sent an army under his son Parviz; it met Amar Singh at Dewair in 1606 | **Record** (provisional) | The extracts agree on names, place and year |
+| Both sides claimed the day | **Record** (provisional) | The extracts differ on who won. The game names no winner. Look in the *Tuzuk-i-Jahangiri* |
+| The war went on until the peace of 1615, which left the Maharana free of attending court | **Record** | Agreed |
+| Sultan Khan, and the spear | **Traditional account** | Popular pages tell it of 1582 or of 1606 |
+| Three standards, the charge, the horsemen in the duel, the shield handed down, the old post still standing | **Fiction** | The game's |
 
 ## The page about the next legend (1.0.0)
 Search extracts only, on 26 December 2026; no chronicle was opened.

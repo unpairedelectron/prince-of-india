@@ -2,7 +2,7 @@
 A 2.5D sword-fighting game for Android about Maharana Pratap of Mewar: 3D fighters on a 2D path.
 Godot 4.5.2, GDScript. ("Ajeya" means unconquered.)
 
-Six chapters, played in order or picked from a map: Haldighati (1576), the Aravalli hills, Dewair (1582), Kumbhalgarh,
+Seven chapters (six of Pratap, one of his son Amar Singh), played in order or picked from a map: Haldighati (1576), the Aravalli hills, Dewair (1582), Kumbhalgarh,
 Udaipur, Chavand. Each ends in a duel with its commander and has events of its own: Chetak against a war elephant, a raft
 on a flooded river, a chase over the roofs, a ford held with a bow. After Haldighati there is an endless ring.
 Free, no ads, nothing for sale.

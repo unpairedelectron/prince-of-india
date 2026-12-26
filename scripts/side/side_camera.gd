@@ -60,7 +60,11 @@ func _process(delta: float) -> void:
 	var tx := target.global_position.x
 	_x = lerpf(_x, clampf(_x, tx - half, tx + half), minf(1.0, 14.0 * delta))
 	# the ends of a place give way before he is out of the picture
-	_give = _give.lerp(Vector2(maxf(0.0, bounds.x - tx - half), maxf(0.0, tx - half - bounds.y)), minf(1.0, 10.0 * delta))
+	var give := Vector2(maxf(0.0, bounds.x - tx - half), maxf(0.0, tx - half - bounds.y))
+	if focus and is_instance_valid(focus):          # and before the two of them stand under the buttons
+		var mid := (tx + focus.global_position.x) * 0.5
+		give = Vector2(maxf(give.x, bounds.x - mid - half * 0.25), maxf(give.y, mid - half * 0.25 - bounds.y))
+	_give = _give.lerp(give, minf(1.0, 10.0 * delta))
 	_x = clampf(_x, bounds.x - _give.x, bounds.y + _give.y)
 	# pull back a little when a crowd is near
 	var near := 0

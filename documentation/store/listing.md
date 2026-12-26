@@ -25,7 +25,12 @@ YOU ARE NOT ALONE
 Hakim Khan Sur, Rana Punja and his archers, Amar Singh and Bhamashah lead your men. They fight the
 lines; the duel is yours.
 
-SIX CHAPTERS, ONE CAMPAIGN
+FIVE FORMS OF THE SUN
+Cut out of a roll, out of a leap, all the way round. Slip a blow at the last moment and your blade is alight.
+When a commander has almost nothing left, one last form ends it.
+
+SEVEN CHAPTERS
+Six tell the story of Pratap. In the seventh his son Amar Singh takes up the shield at Dewair in 1606.
 A painted map of Mewar shows what has been won back. Three suns to earn in every chapter, captured
 swords and shields to carry, and an endless ring for those who want more.
 

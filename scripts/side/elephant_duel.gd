@@ -107,7 +107,8 @@ func _physics_process(_d: float) -> void:
 		Engine.time_scale = 0.38
 		lv.hud.prompt("JUMP!  Onto its brow")
 		Audio.sfx("neigh", 0.05, -4.0)
-	if _asked and g < 4.8:
+	# On Easy he has seen enough after two misses, and goes up unasked, as over the stakes.
+	if g < 4.8 and (_asked or missed >= 2 and Game.settings.get("difficulty", "normal") == "easy"):
 		_perch()
 	elif g < 3.6:
 		missed += 1

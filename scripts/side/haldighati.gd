@@ -431,42 +431,12 @@ func _arrow_volley(n: int, spread_x: float, ahead: float) -> void:
 
 func _barricade(x: float) -> void:
 	## Sharpened stakes across the pass: Chetak must jump them.
-	var root := StakeWall.new()
-	root.collision_layer = 1
-	root.position = Vector3(x, y(x), 0)
 	_stakes.append(x)
-	root.broken.connect(func():
+	StakeWall.across(self, x).broken.connect(func():
 		_stakes.erase(x)
 		if chetak:
 			chetak.obstacles.erase(x)
 		hud.toast("The way is open", 1.4))
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(0.8, 1.1, 2.0)
-	cs.shape = sh
-	cs.position.y = 0.55
-	root.add_child(cs)
-	var wood := Scenery.material("bark")
-	for k in 7:
-		var st := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.0
-		cm.bottom_radius = 0.07
-		cm.height = 1.6
-		cm.radial_segments = 5
-		st.mesh = cm
-		st.material_override = wood
-		st.position = Vector3(0, 0.6, -1.5 + k * 0.5)
-		st.rotation.z = 0.7 if k % 2 == 0 else -0.7
-		root.add_child(st)
-	var beam := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.15, 0.15, 3.6)
-	beam.mesh = bm
-	beam.material_override = wood
-	beam.position.y = 0.6
-	root.add_child(beam)
-	add_child(root)
 
 
 # ------------------------------------------------------------------ act 1: the charge

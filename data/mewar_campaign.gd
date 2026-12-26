@@ -75,20 +75,29 @@ const STOPS := [
 			["HISTORICAL RECORD", "In those years Pratap took Chavand, far in the south, among the wooded hills of Chappan, and made it his capital.", "home"],
 			["GAMEPLAY - FICTIONAL", "The vanguard comes by night, ahead of the rest. On the ridge stand three beacons, and nobody has lit them yet.", "chavand"],
 		]},
+	{"id": "heir", "poster": "next", "legend": "The next legend", "line": "Amar Singh takes up the shield", "name": "The Son's Battle", "at": Vector2(74.10, 25.56), "holder": "mughal", "when": "Dewair, 1606",
+		"scene": "res://scenes/side/heir.tscn", "go": "Go out to meet them", "again": "Ride again",
+		"deed": "Unhorse the commander in two rides", "tag": "HISTORICAL RECORD  (Sultan Khan and the spear: TRADITIONAL ACCOUNT; the standards, the charge and the duel: GAMEPLAY - FICTIONAL)",
+		"text": "Pratap is nine years dead. Jahangir's army under his son Parviz stands in the pass of Dewair. You are Amar Singh: take the ground under three standards, ride at their van, and meet its commander.",
+		"won": "Both armies said that they had won. The war went on for nine more years.",
+		"tale": [
+			["HISTORICAL RECORD", "Akbar died in 1605. The next year the new emperor, Jahangir, sent an army into Mewar under his son Parviz."],
+			["HISTORICAL RECORD", "Pratap had been dead for nine years. His son Amar Singh, who had fought beside him since he was a boy, was Maharana now. He met them at Dewair, in the pass that his father had taken in 1582."],
+			["GAMEPLAY - FICTIONAL", "He carries his father's shield, and his father taught him the forms of the sun. Three enemy standards stand in the pass."],
+		]},
 ]
 
-## The page after the last chapter.
-const EPILOGUE := {"id": "epilogue", "name": "He never bowed", "when": "Mewar, 1572 - 1597", "poster": "home", "go": "Turn the page", "then": "next", "tale": [
+## The page after Pratap's last chapter; the story of his son follows it.
+const EPILOGUE := {"id": "epilogue", "name": "He never bowed", "when": "Mewar, 1572 - 1597", "poster": "home", "go": "Turn the page", "then": "heir", "tale": [
 	["HISTORICAL RECORD", "Pratap died at Chavand in January 1597, fifty-six years old. Most of Mewar was his again; Chittor was not. In some twenty-five years as Maharana he never once went to the emperor's court."],
-	["HISTORICAL RECORD", "Amar Singh fought on for eighteen years. The peace he made with Jahangir in 1615 left the Maharana free of attending the court himself."],
+	["HISTORICAL RECORD", "His son Amar Singh was Maharana after him, and the war was not over."],
 	["HISTORICAL RECORD", "In 1605 a painter at Chavand finished a set of pictures of music, the Chavand Ragamala. It has outlived the palace."],
 ]}
 
-## After the last page: his story is told, and his son's is to come.
-const NEXT := {"id": "next", "name": "Amar Singh", "when": "The next legend  ·  Coming soon", "poster": "next", "go": "Main menu", "tale": [
-	["THE STORY OF MAHARANA PRATAP IS COMPLETE", "You rode with him from Haldighati to Chavand. Thank you."],
-	["HISTORICAL RECORD", "Dewair, 1606. Pratap is nine years dead. The new emperor, Jahangir, sends an army into the same pass, and Amar Singh goes out to meet it."],
-	["COMING SOON", "The son's war. Bigger battles, harder commanders. And after him, other kings and queens who never bowed."],
+## After the son's battle: what is to come.
+const NEXT := {"id": "next", "name": "The legends go on", "when": "Coming soon", "poster": "home", "go": "Main menu", "tale": [
+	["HISTORICAL RECORD", "Amar Singh fought until 1615. Then he made a peace that left the Maharana free of ever going to court himself."],
+	["COMING SOON", "More of Amar Singh's war. And after him, other kings and queens who never bowed."],
 ]}
 
 ## On the map, but never won.

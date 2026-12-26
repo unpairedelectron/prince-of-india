@@ -43,7 +43,7 @@ Chittor stays green on the map to the end. Pratap never won it back, and that is
 Everything here is earned by playing. Nothing is for sale.
 | What | How it works | Where |
 |---|---|---|
-| **Three suns a chapter** | One for finishing, two for a deed named beforehand. Shown on the map, 18 in all | `side_level.gd` `_suns` |
+| **Three suns a chapter** | One for finishing, two for a deed named beforehand. Shown on the map, 21 in all since 1.1.0 | `side_level.gd` `_suns` |
 | **Robes** | Blue from the start; saffron at 5 suns, peacock 9, pomegranate 13, night and sun 18. Looks only, no strength | `data/robes.gd` |
 | **Duel** on the map | Meet a beaten commander again at once, against the clock. The best time is kept | `duel_again.gd` |
 | **Ring** on the map | After Haldighati is won: stand in the ring for as long as you can. The best round is kept | `long_stand.gd` |
@@ -52,7 +52,11 @@ Everything here is earned by playing. Nothing is for sale.
 | **The shield of the sun** (0.17.0) | Same button, stick away from the enemy (or BLOCK held): the next two blows within 7 s are thrown back, the great ones too | `hero3d.gd` `_raise_ward` |
 | **The falcon's stoop** (0.19.0) | The same button in the air: straight down on them, the ground breaks, whoever stands within 3.3 m is thrown | `hero3d.gd` `_stoop` |
 | **The cry is answered** (0.19.0) | With his men behind him, up to three flights of arrows fall on the enemies further off | `side_level.gd` `_his_bowmen`, `arrow_rain.gd` |
-| **He does not bow** (0.19.0) | Once in a life the blow that would fell him leaves him with a fifth of his strength and full courage | `hero3d.gd` `_do_not_bow` |
+| **Fair fights** (1.1.0) | A fall starts the fight again: he is whole, and so is everybody he had wounded or felled since the checkpoint. Nobody heals in a fight. Wounds are bound only between two fights, and it is said. "He does not bow" and the easing after falls are gone | `side_level.gd` `_as_it_was`, `bind_wounds`, `foe3d.gd` `rally` |
+| **Five forms of the sun** (1.1.0) | Sunrise (ATTACK out of a roll; after a slipped blow no guard stops it), the Sun's Wheel (ATTACK in a jump, over a guard once in 5 s), Ring of Noon (fourth cut, all round), the Long Ray (heart, towards), the Falcon's Stoop (heart, in the air). Listed under Pause > Sword forms | `sun_forms.gd`, `hero3d.gd` |
+| **Sunset** (1.1.0) | A commander under a tenth of his strength: the heart button ends the duel with five cuts. No blow carries him past that moment | `hero3d.gd` `_sunset`, `foe3d.gd` `at_end` |
+| **Slipped blows** (1.1.0) | A roll in the last moment slows time, sets the blade alight for 5 s (a fifth more harm) and opens Sunrise. A parry sets it alight too. Alight, the fourth cut sends its wind 7 m on | `hero3d.gd` `_slip_by`, `kindle` |
+| **The Six Swords** (1.1.0) | The commanders ranked by the soldiers, sixth to first, each with a style: Sandstorm, Ember, Monsoon, Mountain, Lake Mist, Lightning; Sultan Khan has the Eclipse. Below 55 % it is in his blade and he sends his cut on: number, speed and answer differ (BLOCK, JUMP over the Mountain's, parry sends it back) | `element.gd` `SWORDS`, `boss_tricks.gd` `SENDS`, `element_wave.gd` |
 | **Taking ground** (0.19.0) | At a checkpoint, on foot, with the band and no enemy near: a man plants the standard, 12 strength and 15 courage back, the men press on for 6 s | `side_level.gd` `_advance`, `ground_taken.gd` |
 | **The commanders' great attacks** (0.19.0) | Below 55 % of his strength, each has one: Bahlol the whirlwind, the Salar the sky of arrows, the Kiladar the burning oil, Abdullah the splitting earth, the Faujdar smoke, the Sardar the storm (three charges) | `boss_tricks.gd` `GREAT` |
 | **Commanders' tricks** (0.17.0) | Two for each commander, the officers of the endless ring use those of the commander they look like, at no fixed time; each shows itself and has an answer: charge, sand, slip, knife, feint, stance, quake, gather | `boss_tricks.gd` |
@@ -204,6 +208,7 @@ The owner's idea, approved on 24 December 2026. `data/war_prizes.gd` holds the l
 - Label: GAMEPLAY - FICTIONAL.
 
 ## 1.0 and after
+Since 1.1.0 Amar Singh's first chapter follows (`heir.gd`, Dewair 1606): three standards, the charge, the spear, the duel.
 Version 1.0 is the story of Maharana Pratap: six chapters and the Chronicle. After its last page the game announces
 the next legend, Amar Singh (Dewair, 1606), as coming soon. Work on him starts once 1.0 is live; a first draft of a
 chapter is in the git history (commit `b3fab1e`). Named after him in the chapter list: Tanaji, Lakshmibai, Lachit Borphukan.

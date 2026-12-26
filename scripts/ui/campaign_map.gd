@@ -94,7 +94,7 @@ func _standing() -> String:
 	if n == 0:
 		return "The Rana has bowed to no one. Ride out."
 	if MewarCampaign.finished():
-		return "Mewar is his again, all but Chittor.  %d of %d suns" % [MewarCampaign.suns_in_all(), MewarCampaign.STOPS.size() * 3]
+		return "Both stories are told.  %d of %d suns" % [MewarCampaign.suns_in_all(), MewarCampaign.STOPS.size() * 3]
 	return "Your banner flies at %d of %d places.  %d of %d suns" % [n, MewarCampaign.STOPS.size(), MewarCampaign.suns_in_all(), MewarCampaign.STOPS.size() * 3]
 
 
@@ -154,12 +154,13 @@ func choose(i: int) -> void:
 			_box.add_child(_carrying())
 		var on := MewarCampaign.after(i) if is_won else -1
 		if on >= 0:                    # the march goes on: from a won place straight to the next chapter
-			go = UiKit.button("Next:  %d.  %s" % [on + 1, places[on].name], func(): Chronicle.open(places[on].id), 0)
+			var turn: bool = s.id == "chavand" and places[on].id == "heir"      # his father's last page comes first
+			go = UiKit.button("Read the last page" if turn else "Next:  %d.  %s" % [on + 1, places[on].name], func(): Chronicle.open("epilogue" if turn else places[on].id), 0)
 			go.name = "Next"
 			go.add_theme_stylebox_override("normal", UiKit.theme().get_stylebox("hover", "Button"))
 			_box.add_child(go)
 		elif is_won and i == MewarCampaign.STOPS.size() - 1 and MewarCampaign.finished():
-			go = UiKit.button("Read the last page", func(): Chronicle.open("epilogue"), 0)
+			go = UiKit.button("Read the last page", func(): Chronicle.open("next"), 0)
 			go.name = "Next"
 			go.add_theme_stylebox_override("normal", UiKit.theme().get_stylebox("hover", "Button"))
 			_box.add_child(go)

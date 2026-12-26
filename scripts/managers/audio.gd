@@ -9,7 +9,8 @@ const POOL_SIZE := 10
 const STAND_IN := {}
 ## The pieces (tools/audio_pipeline/build_music.py). Those listed with true have
 ## a second layer, <name>_fight.ogg, that joins when blades are out.
-const PIECES := {"mewar": false, "ghati": true, "dawn": true, "varsha": true, "raat": true, "sanjh": true, "duel": true, "farewell": false}
+const PIECES := {"mewar": false, "ghati": true, "dawn": true, "varsha": true, "raat": true, "sanjh": true, "duel": true, "farewell": false, "virasat": true}
+const UNDER := {"virasat": "farewell"}        ## the son's battle: his father's tune, with a battle layer of its own
 ## What the older 2D missions ask for, and what they get now.
 const OLD_NAMES := {"gogunda_theme": "mewar", "ride_theme": "ghati", "battle_theme": "ghati", "boss_theme": "duel",
 	"night_theme": "farewell", "jhansi_theme": "dawn", "assam_theme": "dawn", "sahyadri_theme": "ghati"}
@@ -108,7 +109,7 @@ func play_music(track: String) -> void:
 		_decks[_deck].up = true       # still dying away, as from the menu to the map: it comes back
 		piece = track
 		return
-	var s := _load(MUSIC_DIR + track + ".ogg")
+	var s := _load(MUSIC_DIR + str(UNDER.get(track, track)) + ".ogg")
 	if s == null:
 		return
 	piece = track
