@@ -20,7 +20,7 @@ var _boss_box: VBoxContainer
 var _boss_bar: HudBar
 var _guard: HudBar               ## how far the commander's guard is worn down
 var _boss_label: Label
-var _boss: Foe3D
+var _boss: Node3D               ## a commander, or his elephant (has the same few fields)
 var _root: Control
 var _bars: Array = []
 var _caption: VBoxContainer
@@ -419,8 +419,9 @@ func clear_view(seconds: float) -> void:
 signal boss_shown(f: Foe3D)
 
 
-func show_boss(f: Foe3D) -> void:
-	boss_shown.emit(f)
+func show_boss(f: Node3D) -> void:
+	if f is Foe3D:
+		boss_shown.emit(f)
 	_boss = f
 	_boss_label.text = f.display_name
 	_boss_bar.max_value = f.max_hp
@@ -654,7 +655,9 @@ func _process(delta: float) -> void:
 			_glow = g
 			_btn["special"].modulate = Color.WHITE if g >= 1.0 else Color(1, 1, 1, 0.62)
 		_btn["special"].scale = Vector2.ONE * (1.06 + 0.06 * sin(Time.get_ticks_msec() * 0.005) if g >= 1.0 else 1.0)
-	if _boss_box.visible and _boss:
+	if _boss_box.visible and not is_instance_valid(_boss):
+		_boss_box.visible = false
+	elif _boss_box.visible:
 		if _boss_bar.value != _boss.hp:
 			_boss_bar.value = maxf(0.0, _boss.hp)
 		if _guard.value != _boss.posture:

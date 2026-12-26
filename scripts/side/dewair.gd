@@ -40,7 +40,6 @@ var _wave := 0
 var _wave_t := 0.0
 var _wave_foes: Array = []
 var _volley_t := 6.0
-var _falls := 0
 var _said_ms := -20000
 var _doors: Array = []
 var _inner_walls: Array = []
@@ -745,8 +744,7 @@ func _enter_court() -> void:
 	hero.global_position = at
 	hero.rotation.y = -PI * 0.5
 	hero.set_physics_process(true)
-	hero.hp = hero.MAX_HP
-	hero.health_changed.emit(hero.hp, hero.MAX_HP)
+	bind_wounds()
 	cam._x = at.x + 4.0
 	cam.bounds = Vector2(YARD.x + 13.0, ARENA.y + 4.0)
 	band.limit = INF
@@ -1040,12 +1038,7 @@ func on_respawn() -> void:
 		_wave_t = 2.5
 		_volley_t = 8.0
 	if _phase == "boss" and is_instance_valid(boss):
-		# he gets his breath back once; after that every fall costs him an edge too
-		boss.rally(0.15 if _falls < 1 else 0.0)
-		_falls += 1
-		if _falls > 1:
-			boss.damage = maxf(7.5, boss.damage * 0.88)
-			boss.telegraph = minf(0.8, boss.telegraph * 1.08)
+		boss.rally()
 
 
 func _physics_process(_d: float) -> void:

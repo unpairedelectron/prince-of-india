@@ -92,8 +92,6 @@ func _open() -> void:
 	lv.cp_pos = lv.checkpoints[lv.checkpoints.size() - 1]
 	lv.cam.bounds = Vector2(mid - VIEW, mid + VIEW)
 	lv.cinematic(false)
-	hero.hp = hero.MAX_HP
-	hero.health_changed.emit(hero.hp, hero.MAX_HP)
 	lv.hud.objective("The royal umbrella shows them where he is. They come from both sides!")
 	fighting = true
 	_round(0)
@@ -110,17 +108,12 @@ func _foes() -> Array:
 func _round(k: int) -> void:
 	n = k
 	var men: Array = ROUNDS[k].duplicate()
-	for i in mini(falls, 3):                    # each fall, fewer come
-		if men.size() > 3:
-			men.remove_at(1)
 	if not await _fight(men, [0, 5, 3][k], [0, 7, 9][k]):
 		return
 	var me := _token
 	if k + 1 < ROUNDS.size():
 		Audio.sfx("nagara", 0.0, -7.0)
 		lv.hud.toast(["The drums again. More of them.", "They will not stop coming."][k], 2.4)
-		hero.hp = minf(hero.MAX_HP, hero.hp + 30.0)      # a breath
-		hero.health_changed.emit(hero.hp, hero.MAX_HP)
 		await lv.wait(2.2)
 		if me == _token:
 			_round(k + 1)
@@ -181,7 +174,7 @@ func _physics_process(_d: float) -> void:
 		horse.speed = 0.0
 
 
-## After a fall: the same round again, with fewer of them.
+## After a fall: the same round again, all of them.
 func restart() -> void:
 	falls += 1
 	for f in _foes():

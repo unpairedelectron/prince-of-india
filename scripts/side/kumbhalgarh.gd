@@ -86,7 +86,6 @@ var _eye_at: Node3D
 var _view := ""
 var _day := 0.0
 var _titled := 0.0
-var _falls := 0
 var _said_ms := -20000
 var _told_fast := false
 
@@ -1825,12 +1824,7 @@ func on_respawn() -> void:
 			_shot_t = 3.0
 		"boss":
 			if is_instance_valid(boss):
-				# he gets his breath back once; after that every fall costs him an edge too
-				boss.rally(0.15 if _falls < 1 else 0.0)
-				_falls += 1
-				if _falls > 1:
-					boss.damage = maxf(8.0, boss.damage * 0.88)
-					boss.telegraph = minf(0.85, boss.telegraph * 1.08)
+				boss.rally()
 
 
 func _physics_process(d: float) -> void:

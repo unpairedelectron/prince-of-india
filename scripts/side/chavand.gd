@@ -83,7 +83,6 @@ var _walls := {}
 var _logs := {}
 var _hint := ""
 var _bow_t := 2.0
-var _falls := 0
 var _said_ms := -20000
 var _eye_at: Node3D
 var _view := ""
@@ -970,8 +969,7 @@ func _go_in(w: Warrior, after: float) -> void:
 
 ## He gets his breath back.
 func _rested() -> void:
-	hero.hp = hero.MAX_HP
-	hero.health_changed.emit(hero.hp, hero.MAX_HP)
+	bind_wounds()
 
 
 func _all_inside() -> void:
@@ -1619,11 +1617,7 @@ func on_respawn() -> void:
 					_joust())
 	band.regroup(cp_pos.x)
 	if _phase == "boss" and is_instance_valid(boss):
-		boss.rally(0.15 if _falls < 1 else 0.0)
-		_falls += 1
-		if _falls > 1:
-			boss.damage = maxf(8.0, boss.damage * 0.88)
-			boss.telegraph = minf(0.85, boss.telegraph * 1.08)
+		boss.rally()
 
 
 func _physics_process(d: float) -> void:

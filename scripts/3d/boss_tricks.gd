@@ -187,6 +187,16 @@ func stop() -> void:
 	foe.visible = true
 
 
+## The duel begins again: he has everything left, the great thing too.
+func afresh() -> void:
+	stop()
+	kinds = kinds.filter(func(k): return k != great)
+	_great_due = false
+	fury = 0.0
+	_wave = NAN
+	wait = rng.randf_range(5.0, 9.0)
+
+
 ## He cannot be stopped by an ordinary cut while this lasts.
 func steady() -> bool:
 	return (now in ["charge", "storm"] and _step == 1) or (now in ["quake", "tremor"] and _step == 0) or (now == "whirl" and _step == 1) or (now == "vanish" and _step >= 1)

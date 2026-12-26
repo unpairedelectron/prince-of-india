@@ -1,8 +1,7 @@
 """Builds a Mughal war elephant, all our own geometry.
    python -I build_elephant.py -- texdir out.glb
 Lofts and ellipsoids are fused into one skin, sculpted, shaded into vertex
-colours, dressed (housing, brow cloth, howdah, brass, tusk rings, a sword bound
-to the trunk), rigged and animated. Forward is -Y here, +Z in the game; metres.
+colours, dressed (housing, brow cloth, howdah, brass, tusk rings), rigged and animated. Forward is -Y here, +Z in the game; metres.
 Markers: Neck (mahout), Howdah (the man in it), Standard (flag), Brow."""
 import bpy, bmesh, sys, math, random, os, shutil
 from mathutils import Vector, Matrix, Quaternion, Euler, noise
@@ -376,21 +375,6 @@ for q in range(12): a = q * math.pi / 6; finish(ball(on(math.cos(a) * .27, -.05,
 for sd in (1, -1): finish(ball(on(sd * .48, 0, .49), .055, 10, "knob"), METAL, flat(BRASS), BD)
 STAND = V((-.40, HY + .66, HB + .1))
 finish(tube("socket", [STAND, STAND + V((0, 0, .62))], .034, 8), METAL, flat(BRASS), BD)
-# the sword bound to the trunk: straight, broad, two-edged; and its cords
-tip, r = trunk(.93); d = (trunk(1)[0] - trunk(.86)[0]).normalized(); fwd = V((0, -.975, .10)).normalized(); up_ = V((1, 0, 0)).cross(fwd).normalized(); g = trunk(1)[0] - d * .06
-TW = lambda c: [("trunk%d" % TB, 1)]
-P = []; L_ = 1.02
-for i, (t, w_) in enumerate(((0, .040), (.10, .046), (.55, .052), (.84, .060), (.95, .040), (1, .002))):
-    c = g + fwd * (.10 + L_ * t); P += [c + up_ * w_, c + V((.012, 0, 0)), c - up_ * w_, c - V((.012, 0, 0))]
-F = [(i*4 + k, i*4 + (k+1) % 4, i*4 + 4 + (k+1) % 4, i*4 + 4 + k) for i in range(5) for k in range(4)]
-blade = fix(mesh("blade", P, F)); finish(blade, METAL, flat((.55, .55, .58)), TW)
-for p in blade.data.polygons: p.use_smooth = False
-finish(tube("guard", [g + fwd * .08 - up_ * .13, g + fwd * .08 + up_ * .13], .020, 8), METAL, flat(BRASS), TW)
-finish(tube("grip", [g - fwd * .16, g + fwd * .08], .022, 8), CLOTH, flat(RED), TW)
-for k in range(4):
-    c, r = trunk(.90 + k * .028); a = (trunk(.95)[0] - trunk(.88)[0]).normalized()
-    finish(tube("cord", [c - a * .012, c + a * .012], r + .014, 10), CLOTH, flat(ROPE), TW)
-
 # ---------------------------------------------------------------- join
 TALLY = {}
 for o in parts: n = o.name.split(".")[0]; TALLY[n] = TALLY.get(n, 0) + sum(len(p.vertices) - 2 for p in o.data.polygons)
@@ -403,7 +387,7 @@ ele.data.color_attributes.active_color = ele.data.color_attributes["Col"]; ele.d
 def marker(n, p, bone):
     e = bpy.data.objects.new(n, None); SC.collection.objects.link(e); e.parent = arm; e.parent_type = "BONE"; e.parent_bone = bone; bpy.context.view_layer.update(); e.matrix_world = Matrix.Translation(V(p))
 marker("Neck", (0, -1.60, 2.70), "body"); marker("Howdah", (0, HY - .05, HB), "body"); marker("Standard", STAND + V((0, 0, .55)), "body")
-marker("Brow", (0, -2.62, 2.55), "head"); marker("Blade", g + fwd * .8, "trunk%d" % TB)
+marker("Brow", (0, -2.62, 2.55), "head"); marker("Tip", trunk(1)[0], "trunk%d" % TB)
 print("[elephant] triangles", sum(len(p.vertices) - 2 for p in ele.data.polygons), "height", round(max(v.co.z for v in ele.data.vertices), 2))
 
 # ---------------------------------------------------------------- how it moves
@@ -475,10 +459,15 @@ def trumpet(t, s):
     turn("body", 3.5 * k, 0, .4 * w, (0, .05 * k, -.02 * k)); stand(.02 * k, .0); turn("head", 17 * k + w, 0); nose(mix(HANG, [x + w * 1.5 for x in HIGH], k)); ears(6 + 34 * k + 5 * math.sin(s * 20) * k); rest_tail(t)
 clip("trumpet", 2.2, trumpet)
 def sweep(t, s):
-    """The blade is drawn up and back, hangs a moment, and comes down along the lane."""
-    up, hit, off = ss(.02, .40, t), ss(.50, .62, t), ss(.72, 1, t); k = up * (1 - hit); d = hit * (1 - off)
-    turn("body", 3 * k - 4 * d, 0, 0, (0, .08 * k - .14 * d, -.03 * d)); stand(.03 * d, 0); turn("head", 14 * k - 17 * d, 0)
-    a = mix(HANG, [40, 38, 34, 26, 16, 6, 0], k); a = mix(a, [16, 20, 20, 16, 10, 2, -4], d) if d > 0 else a; nose(a); ears(6 + 30 * max(k, d)); rest_tail(t)
+    """The trunk is drawn up and curled back, hangs a moment, and lashes out along the lane: root first, tip last, like a whip."""
+    up, hit, off = ss(.02, .40, t), ss(.50, .61, t), ss(.72, 1, t); k = up * (1 - hit); d = hit * (1 - off); shake = .8 * math.sin(s * 40) * k
+    turn("body", 3.5 * k - 5 * d, 0, 0, (0, .10 * k - .20 * d, -.04 * d)); stand(.04 * d, 0); turn("head", 16 * k - 15 * d + shake, 0)
+    a = []
+    for i in range(TB):
+        w = i / (TB - 1); h = ss(.485 + .055 * w, .575 + .075 * w, t)                     # when the lash reaches this joint
+        rise = [38, 36, 34, 34, 36, 40, 40][i]; out_ = [30, 26, 18, 10, 4, 0, -4][i]
+        x = HANG[i] + (rise - HANG[i]) * up; x = x + (out_ - x) * h; a.append(x + (HANG[i] - x) * off)
+    nose(a, 7 * k - 12 * d); ears(6 + 34 * max(k, d)); rest_tail(t)
 clip("sweep", 1.9, sweep)
 def struck(t, s):
     """Hooves on the brow: the head is borne down, then thrown up; he gives ground."""

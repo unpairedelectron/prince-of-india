@@ -120,8 +120,8 @@ func _ready() -> void:
 	var b2: Foe3D = lv.foe("soldier", 422.0, 0.0)
 	check("difficulty changes wind-up", a.telegraph > b2.telegraph)
 	lv.boss.hp = 100.0
-	lv.boss.rally(0.2)
-	check("the commander rallies", is_equal_approx(lv.boss.hp, 100.0 + lv.boss.max_hp * 0.2))
+	lv.boss.rally()
+	check("the commander is whole again after a fall", is_equal_approx(lv.boss.hp, lv.boss.max_hp))
 	# sounds: every name used by the chapter's scripts
 	var missing := []
 	var rx := RegEx.create_from_string("sfx\\(\"([a-z_]+)\"(?: if [^\"]+ else \"([a-z_]+)\")?")

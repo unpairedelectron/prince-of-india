@@ -61,9 +61,6 @@ func _ready() -> void:
 		for b in get_tree().get_nodes_in_group("war_band"):
 			b.charge()
 			_his_bowmen(b))
-	hero.stood_up.connect(func():
-		hud.great("HE DOES NOT BOW", Color(1.0, 0.80, 0.42))
-		slowmo(0.45, 0.7))
 	hud.bind(hero)
 	Game.apply_smoothing()
 	cam = SideCamera.new()
@@ -551,8 +548,27 @@ func _spawn_near(hx: float) -> void:
 		if _pending[i][0] - hx < 34.0:
 			var p: Array = _pending[i]
 			_pending.remove_at(i)
-			spawned(foe(p[1], p[0], p[2], p[3]))
+			var f := foe(p[1], p[0], p[2], p[3])
+			f.defeated.connect(func(_f): _felled.append(p))
+			spawned(f)
 			return                       # at most one a frame: no hitch
+
+
+var _felled: Array = []          ## who has gone down since the last checkpoint, as in _pending
+
+
+## He fell: the fight since the checkpoint begins again as it was. Whoever was
+## struck down in it stands there again, and nobody is wounded any more.
+func _as_it_was() -> void:
+	for p in _felled:
+		var x: float = p[0]
+		if absf(x - cp_pos.x) < 5.0:
+			x = cp_pos.x + 5.0
+		_pending.append([x, p[1], ground_at(x, 0.0) if absf(x - p[0]) > 0.1 else p[2], p[3]])
+	_felled.clear()
+	for f: Foe3D in get_tree().get_nodes_in_group("foe3d"):
+		if f.alive():
+			f.rally()
 
 
 ## Override: a foe asked for with foe_later() has just been made.
@@ -603,6 +619,7 @@ func _process(delta: float) -> void:
 	for c in checkpoints:
 		if hx >= c.x and c.x > cp_pos.x:
 			cp_pos = c
+			_felled.clear()
 			if _may_advance():
 				_ground_due = c.x
 			else:
@@ -657,10 +674,12 @@ func _advance(hx: float) -> void:
 	GroundTaken.plant(self, Vector3(x, ground_at(x, z), z), best)
 
 
-## The pole stands: his men cheer and go on ahead of him, and he gets his breath back.
+## The pole stands: his men cheer and go on ahead of him, and while they hold the
+## ground a cloth is wound round the worst of his wounds.
 func ground_ours(_g: GroundTaken) -> void:
-	hud.toast("THE GROUND IS OURS", 2.2)
-	if hero.state != Hero3D.S.DEAD:
+	var quiet: bool = get("_phase") != "boss"        # a duel has begun meanwhile: nobody comes near him
+	hud.toast("THE GROUND IS OURS." + ("  His men bind a wound." if quiet else ""), 2.4)
+	if hero.state != Hero3D.S.DEAD and quiet:
 		hero.hp = minf(Hero3D.MAX_HP, hero.hp + 12.0)
 		hero.health_changed.emit(hero.hp, Hero3D.MAX_HP)
 		hero.veer = minf(Hero3D.MAX_VEER, hero.veer + 15.0)
@@ -756,6 +775,18 @@ func _on_hero_died() -> void:
 	on_death()
 
 
+## Between two fights, when it is quiet, his men see to his wounds. This is the
+## only way he is made whole, short of beginning again at a checkpoint: never
+## while a fight lasts.
+func bind_wounds() -> void:
+	if hero.hp < hero.MAX_HP - 0.5:
+		hud.toast("His men bind his wounds.", 2.0)
+	hero.hp = hero.MAX_HP
+	hero.stamina = hero.MAX_ST
+	hero.health_changed.emit(hero.hp, hero.MAX_HP)
+	hero.stamina_changed.emit(hero.stamina, hero.MAX_ST)
+
+
 ## Override to change what a death does (default: back to the last checkpoint).
 func on_death() -> void:
 	var tw := create_tween()
@@ -765,13 +796,15 @@ func on_death() -> void:
 			hero.dismount(cp_pos)
 		hero.revive(cp_pos)
 		hero.rotation.y = -PI * 0.5
+		_as_it_was()
 		on_respawn()
 		_say_what_works())
 	tw.tween_property(hud.fade, "color:a", 0.0, 0.5)
 
 
 const WORKS := ["BLOCK just as his blow falls. Then strike.", "His great blow cannot be blocked. DODGE it, then strike.",
-	"HOLD ATTACK: a heavy cut goes through a guard, once.", "He tires. Keep at him between his blows."]
+	"HOLD ATTACK: a heavy cut goes through a guard, once.", "He is whole again, and so are you. The third cut opens him.",
+	"JUMP and ATTACK: the sun wheel goes over his guard.", "Settings has an easier difficulty, if he is too much."]
 var _lost := 0
 
 

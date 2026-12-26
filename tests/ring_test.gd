@@ -143,7 +143,7 @@ func _fall() -> void:
 		await get_tree().physics_frame
 		if r.n > 1:
 			break
-	check("fewer of them this time", r.n == 2 and r.sent - before == 9, "%d came" % (r.sent - before))
+	check("as many of them as before", r.sent - before >= 10, "%d came" % (r.sent - before))
 	await _edge()
 
 

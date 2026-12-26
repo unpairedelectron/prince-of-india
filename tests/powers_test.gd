@@ -303,16 +303,12 @@ func _ready() -> void:
 	check("he is down again and free", h.is_on_floor() and h.state == Hero3D.S.MOVE)
 	check("and those round him are cut down (%d stand)" % line.filter(func(m): return is_instance_valid(m) and m.alive()).size(), line.filter(func(m): return is_instance_valid(m) and m.alive()).size() <= 1)
 
-	# ---- he does not bow
+	# ---- struck down is struck down: nothing gets him up again but his checkpoint
 	await clear()
 	f = captain(2.0)
 	h.hp = 6.0
 	h.take_hit({"damage": 20.0, "source": f, "dir": Vector3.LEFT, "unblockable": true})
-	check("the blow that would fell him does not (%.0f)" % h.hp, h.hp > 10.0 and h.state != Hero3D.S.DEAD and h.veer == Hero3D.MAX_VEER)
-	await frames(170)
-	h.hp = 6.0
-	h.take_hit({"damage": 20.0, "source": f, "dir": Vector3.LEFT, "unblockable": true})
-	check("but only once in a life", h.state == Hero3D.S.DEAD)
+	check("the blow that fells him fells him", h.state == Hero3D.S.DEAD and h.hp <= 0.0)
 	await frames(200)
 
 	# ---- when they come

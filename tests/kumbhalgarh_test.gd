@@ -341,7 +341,7 @@ func _duel() -> void:
 	hero._iframes = 0.0
 	hero.take_hit({"damage": 999.0, "dir": Vector3(1, 0, 0), "unblockable": true})
 	await until(func(): return hero.hp > 0.0 and hero.state != Hero3D.S.DEAD, 600)
-	check("if Pratap falls the duel goes on from there", lv._phase == "boss" and boss.alive() and boss.hp < boss.max_hp and hero.global_position.x > Kumbhalgarh.ARENA.x)
+	check("if Pratap falls the duel begins again, against all his strength", lv._phase == "boss" and boss.alive() and boss.hp >= boss.max_hp - 0.1 and hero.global_position.x > Kumbhalgarh.ARENA.x)
 	await until(func(): hero.hp = 100.0; return boss.hold_off <= 0.0, 900)
 	boss.take_hit({"damage": 9999.0, "heavy": true, "dir": Vector3(1, 0, 0)})
 	await until(func(): return lv._done, 3600)

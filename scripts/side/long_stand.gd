@@ -74,10 +74,13 @@ func _round(k: int) -> void:
 	if not await _fight(men_for(k, rng), 4, 7 + mini(k, 6) if k % 3 == 2 else 0):
 		return
 	var me := _token
-	hero.hp = minf(hero.MAX_HP, hero.hp + 30.0)          # a breath
-	hero.health_changed.emit(hero.hp, hero.MAX_HP)
 	Audio.sfx("nagara", 0.0, -7.0)
-	lv.hud.toast("Round %d" % (k + 2), 1.8)
+	if k % 5 == 4:                                       # their officer is down: time for a mouthful of water
+		hero.hp = minf(hero.MAX_HP, hero.hp + 60.0)
+		hero.health_changed.emit(hero.hp, hero.MAX_HP)
+		lv.hud.toast("Their officer is down. His men bring water.", 2.2)
+	else:
+		lv.hud.toast("Round %d" % (k + 2), 1.8)
 	await lv.wait(2.2)
 	if me == _token and hero.state != Hero3D.S.DEAD:
 		_round(k + 1)

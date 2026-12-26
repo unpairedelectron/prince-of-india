@@ -57,8 +57,7 @@ func _set_out() -> void:
 	horse.refused.connect(_on_refused)
 	horse.mount(lv.hero)
 	lv.hud.set_riding(true)
-	lv.hero.hp = lv.hero.MAX_HP
-	lv.hero.health_changed.emit(lv.hero.hp, lv.hero.MAX_HP)
+	lv.bind_wounds()
 	lv.cp_pos = horse.global_position
 	amar = Rider.saddle(lv, "amar", START - 4.0, 1.0, "dun")
 	amar.row = -2.3

@@ -52,7 +52,6 @@ var _lead_man: Warrior
 var _bow_t := 2.0
 var _arrow_t := 2.0
 var _hint := ""
-var _falls := 0
 var _said_ms := -20000
 var _walls := {}
 var _rain: ShaderMaterial
@@ -1325,11 +1324,7 @@ func on_respawn() -> void:
 	if _phase == "flight":
 		chase_x = cp_pos.x - 11.0
 	if _phase == "boss" and is_instance_valid(boss):
-		boss.rally(0.15 if _falls < 1 else 0.0)
-		_falls += 1
-		if _falls > 1:
-			boss.damage = maxf(7.0, boss.damage * 0.88)
-			boss.telegraph = minf(0.75, boss.telegraph * 1.08)
+		boss.rally()
 
 
 ## The nearest post on the path with nobody at it.

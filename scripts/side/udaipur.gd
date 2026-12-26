@@ -85,7 +85,6 @@ var _wet := false
 var _missed := 0                 ## falls at one and the same gap,
 var _missed_at := -1.0           ## and where its near side ends
 var _shield: WarPrize
-var _losses := 0
 var _said_ms := -20000
 
 
@@ -1237,8 +1236,7 @@ func _after_the_court() -> void:
 	_unblock()
 	hud.prompt("")
 	cinematic(true)
-	hero.hp = hero.MAX_HP
-	hero.health_changed.emit(hero.hp, hero.MAX_HP)
+	bind_wounds()
 	await wait(0.6)
 	hud.caption("A MAN WITH A TORCH", "The garrison would sooner burn the city than give it back.\nOne of them has got up on the roofs, and there is straw on every other one.\nGAMEPLAY - FICTIONAL", 3.2)
 	var tw := create_tween()
@@ -1300,8 +1298,7 @@ func _to_the_terrace() -> void:
 	_unblock()
 	cam.bounds = Vector2(-INF, INF)
 	hud.objective("Through the arch to the lake terrace.")
-	hero.hp = hero.MAX_HP                              # the court is his: he gets his breath back
-	hero.health_changed.emit(hero.hp, hero.MAX_HP)
+	bind_wounds()
 	_enter_terrace()
 
 
@@ -1592,11 +1589,7 @@ func on_respawn() -> void:
 		return
 	band.regroup(cp_pos.x)
 	if _phase == "boss" and is_instance_valid(boss):
-		boss.rally(0.15 if _losses < 1 else 0.0)
-		_losses += 1
-		if _losses > 1:
-			boss.damage = maxf(8.0, boss.damage * 0.88)
-			boss.telegraph = minf(0.85, boss.telegraph * 1.08)
+		boss.rally()
 
 
 func _physics_process(d: float) -> void:

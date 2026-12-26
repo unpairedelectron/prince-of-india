@@ -1188,9 +1188,6 @@ func take_hit(info: Dictionary) -> String:
 			return "blocked"
 	Audio.sfx("hurt", 0.1, -3.0)
 	hp = maxf(0.0, hp - float(info.get("damage", 10.0)) * float(Game.difficulty().damage))
-	if hp <= 0.0 and unbowed and _swordsman and not is_nan(lane) and mount == null and float(info.get("damage", 10.0)) < 45.0:
-		_do_not_bow()
-		return "hit"
 	health_changed.emit(hp, MAX_HP)
 	_iframes = 0.6
 	if hp <= 0.0:
@@ -1217,36 +1214,6 @@ func take_hit(info: Dictionary) -> String:
 	else:
 		_act("hithead" if randf() < 0.4 else "hit", 0.04)
 	return "hit"
-
-
-## Once in a life the blow that would fell him does not: he goes down on one
-## knee and gets up again, his courage whole. AJEYA, the unconquered.
-var unbowed := true
-signal stood_up
-
-func _do_not_bow() -> void:
-	unbowed = false
-	hp = MAX_HP * 0.22
-	health_changed.emit(hp, MAX_HP)
-	veer = MAX_VEER
-	veer_changed.emit(veer, MAX_VEER)
-	stamina = MAX_ST
-	stamina_changed.emit(stamina, MAX_ST)
-	_go(S.HURT)
-	_hurt_len = 0.8
-	_iframes = 2.4
-	velocity.x = 0.0
-	_act("knock", 0.05, 1.3)
-	_anim.queue("getup")
-	_hurt_len = 1.5
-	Audio.sfx("nagara", 0.0, 0.0, 0.8)
-	Combat3D.rumble(7.0, 140)
-	Combat3D.flash(global_position + Vector3(0, 1.2, 0.2), Color(1.0, 0.78, 0.4), 3.4, 0.0, 0.6)
-	for f in get_tree().get_nodes_in_group("foe3d"):
-		var d: Vector3 = f.global_position - global_position
-		if f.alive() and absf(d.x) < 4.0 and absf(d.y) < 1.5:
-			f.daunted(signf(d.x), 0.5)
-	stood_up.emit()
 
 
 ## Throw the chakram: it flies flat ahead (at the nearest foe if one is close),
@@ -1279,6 +1246,5 @@ func revive(at: Vector3) -> void:
 	stamina_changed.emit(stamina, MAX_ST)
 	_iframes = 1.5
 	ward = 0
-	unbowed = true
 	_go(S.MOVE)
 	_play("idle", 0.0)

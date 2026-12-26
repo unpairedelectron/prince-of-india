@@ -1,16 +1,17 @@
 class_name Elephant
 extends Node3D
 ## A war elephant of the Mughal army: a driver on its neck, a commander in the
-## howdah, a banner behind him and a sword in its trunk. The level moves it
+## howdah, a banner behind him. It strikes with its trunk. The level moves it
 ## (`walk_to`, `act`, `leave`). It has no body: nobody can be stuck on it.
 ## Fighting elephants carried by both armies at Haldighati are record; how this
 ## one is dressed is an interpretation.
 
-signal blow                      ## the sword in the trunk comes through
+signal blow                      ## the trunk lashes out
 signal settled                   ## the movement asked for by act() is over
 
 const BLOW_AT := 1.10            ## seconds into "sweep"
-const REACH := 4.5               ## from its middle to the point of the sword, at the blow
+const REACH := 4.7               ## from its middle to the tip of the trunk, at the blow
+const STRENGTH := 200.0
 
 var level: SideLevel
 var x := 0.0
@@ -19,6 +20,12 @@ var yaw := 0.0
 var speed := 0.0
 var want := 0.0
 var goal := NAN
+## What the bar at the top shows, as for a commander on foot (see SideHud.show_boss).
+var hp := STRENGTH
+var max_hp := STRENGTH
+var posture := 0.0
+var broken := false
+var display_name := "Man Singh's elephant"
 var clip := ""                   ## the movement asked for, "" when it only stands or walks
 var driver: Node3D
 var lord: Node3D
@@ -34,7 +41,7 @@ var _anim: AnimationPlayer
 var _neck: Node3D
 var _howdah: Node3D
 var _brow: Node3D
-var _blade: Node3D
+var _tip: Node3D
 var _duck := 0.0
 var _driver_ride: RidePose
 
@@ -63,7 +70,7 @@ func _ready() -> void:
 	_neck = _model.find_child("Neck", true, false)
 	_howdah = _model.find_child("Howdah", true, false)
 	_brow = _model.find_child("Brow", true, false)
-	_blade = _model.find_child("Blade", true, false)
+	_tip = _model.find_child("Tip", true, false)
 	if ours:
 		lord = _man("bhama", 0.98)
 	else:
@@ -152,8 +159,12 @@ func brow() -> Vector3:
 	return _brow.global_position
 
 
-func blade() -> Vector3:
-	return _blade.global_position
+func tip() -> Vector3:                ## of its trunk
+	return _tip.global_position
+
+
+func alive() -> bool:                 ## it still stands in his way
+	return hp > 0.0 and not leaving
 
 
 ## Where a spear meets the driver, and where it would meet the man behind him.
@@ -243,7 +254,8 @@ func _physics_process(delta: float) -> void:
 		_t += delta * _anim.speed_scale
 		if clip == "sweep" and not _struck and _t >= BLOW_AT:
 			_struck = true
-			Audio.sfx("swing_heavy", 0.05, 0.0, 0.8)
+			Audio.sfx("swing_heavy", 0.05, 1.0, 0.62)
+			Combat3D.dust(Vector3(tip().x, level.ground_at(tip().x, 0.0) + 0.1, z + 0.2), 1.6)
 			blow.emit()
 		if _t >= _anim.get_animation(clip).length - 0.05:
 			clip = ""

@@ -684,6 +684,7 @@ func _man_singh() -> void:
 	Audio.sfx("trumpet", 0.0, 0.0)
 	hud.caption("MAN SINGH'S ELEPHANT", "Man Singh of Amber commands Akbar's army. The ballads of Mewar say that\nPratap rode Chetak straight at him.  TRADITIONAL ACCOUNT", 3.4)
 	await _chetak_comes()
+	bind_wounds()                     # the duel with Bahlol is over; this is another fight
 	_shown = elephant                 # the picture goes to it, and back to him
 	var t := 0.0
 	while elephant.x > STAND + 0.8 and t < 6.0:
@@ -696,7 +697,7 @@ func _man_singh() -> void:
 	checkpoints.append(Vector3(minf(hero.global_position.x, 447.0), 0.3, 0))
 	cp_pos = checkpoints[checkpoints.size() - 1]
 	cinematic(false)
-	hud.objective("Its trunk carries a sword: RAISE THE SHIELD. When it trumpets, its brow is open.")
+	hud.objective("Its trunk lashes out: RAISE THE SHIELD. When it trumpets: JUMP.")
 	bout = ElephantDuel.begin(self, chetak, elephant)
 	bout.won.connect(_man_singh_lives)
 
@@ -738,15 +739,7 @@ func _chetak_comes() -> void:
 	Audio.sfx("mount", 0.0, -2.0)
 	chetak.mount(hero)
 	hud.set_riding(true)
-	_made_whole()
 
-
-## The duel is won: he rides on whole, not with whatever was left.
-func _made_whole() -> void:
-	hero.hp = hero.MAX_HP
-	hero.stamina = hero.MAX_ST
-	hero.health_changed.emit(hero.hp, hero.MAX_HP)
-	hero.stamina_changed.emit(hero.stamina, hero.MAX_ST)
 
 
 # ------------------------------------------------------------------ act 4: chetak's leap
@@ -769,12 +762,10 @@ func _escape() -> void:
 		if ring == null:
 			_hold_the_pass()
 		await _chetak_comes()
-		_made_whole()
 	else:
 		_hold_the_pass()
-		_made_whole()
 		await wait(1.9)                  # watch it go first
-		hud.caption("CHETAK'S LEAP", "Man Singh lives. The sword in the elephant's trunk has cut Chetak,\nand still he carries his master away.", 2.8)
+		hud.caption("CHETAK'S LEAP", "Man Singh lives. The elephant's tusk has torn Chetak's leg,\nand still he carries his master away.", 2.8)
 		await wait(2.4)
 	await wait(1.2)
 	checkpoints.append(Vector3(hero.global_position.x, 0.3, 0))
@@ -849,7 +840,6 @@ func _saddle() -> void:
 var _called := false
 var _hint_ms := -20000
 var _leap_shy := 0
-var _falls := 0
 var _saddle_wait := 0.0
 
 
@@ -922,11 +912,7 @@ func _ending() -> void:
 func on_respawn() -> void:
 	band.regroup(cp_pos.x)
 	if _phase == "boss" and is_instance_valid(boss):
-		boss.rally(0.2 if _falls < 2 else 0.0)   # after two falls he no longer recovers,
-		_falls += 1
-		if _falls > 2:                           # and from the third on he tires too
-			boss.damage = maxf(7.5, boss.damage * 0.88)
-			boss.telegraph = minf(0.8, boss.telegraph * 1.08)
+		boss.rally()
 	if _phase == "elephant":
 		chetak.reset()
 		chetak.global_position = cp_pos + Vector3(0, 0.1, 0)

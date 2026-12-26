@@ -4,14 +4,17 @@ extends Node
 ## the ballads of Mewar, retold by Tod, say that Chetak set his hooves on the
 ## elephant's brow, that the spear killed the driver and that Man Singh lived;
 ## some historians doubt that the two ever met.
-## Chetak gallops in again and again. When the trunk lifts its sword, the shield
-## goes up; when the elephant trumpets, its brow is open: JUMP, then throw.
+## Chetak gallops in again and again. When the trunk goes up, the shield does
+## too: a lash caught on its steel boss costs the animal more than him. When the
+## elephant trumpets, its brow is open: JUMP, then ATTACK. The first spear stops
+## in the howdah, the second finds the driver. Nothing helps him but his own
+## hands, and after a fall it stands there as strong as at the beginning.
 
 signal won
 
 enum { RIDE, BACK, PERCH, OVER }
 
-const PASSES := ["sweep", "open", "sweep", "sweep", "open"]    ## the first "open" may be missed: it comes round again
+const PASSES := ["sweep", "open", "sweep", "sweep", "open"]    ## a missed "open" comes round again
 const PACE := 9.0
 const RUN_UP := 12.0
 
@@ -21,9 +24,15 @@ var hero: Hero3D
 var ele: Elephant
 var spear: Bhala
 var state := RIDE
+const LASH := 18.0              ## what the trunk costs him
+const BOSS := 10.0              ## what it costs the elephant to strike his shield,
+const HOOVES := 50.0            ## to have Chetak on its brow,
+const SPEAR := 60.0             ## and the first spear
+
 var passes := 0                 ## how often he has ridden at it
 var blocked := 0
-var shaken := 0                  ## times he was up there and did not throw
+var ups := 0                    ## times his spear went home from up there
+var shaken := 0                 ## times he was up there and did not throw
 var missed := 0
 var thrown := false
 var _swung := false
@@ -49,6 +58,12 @@ func _ready() -> void:
 	ele.blow.connect(_on_blow)
 	horse.can_rein = false
 	horse.target_speed = PACE
+	lv.hud.show_boss(ele)
+
+
+## Its strength goes down, but only the last spear ends it.
+func _cost(v: float) -> void:
+	ele.hp = maxf(8.0, ele.hp - v)
 
 
 func plan() -> String:
@@ -69,6 +84,8 @@ func _physics_process(_d: float) -> void:
 			_swung = false
 			_open = false
 			_asked = false
+			if not is_instance_valid(spear):
+				spear = Bhala.give(hero)          # another from the quiver at his saddle
 			horse.target_speed = PACE
 		elif horse._shy <= 0.0 and is_nan(horse._back_to):
 			horse.target_speed = 0.0                 # it is not ready for him yet
@@ -90,12 +107,12 @@ func _physics_process(_d: float) -> void:
 		Engine.time_scale = 0.38
 		lv.hud.prompt("JUMP!  Onto its brow")
 		Audio.sfx("neigh", 0.05, -4.0)
-	if (_asked or missed >= 2) and g < 4.8:         # twice turned away: the third time he goes up by himself
+	if _asked and g < 4.8:
 		_perch()
 	elif g < 3.6:
 		missed += 1
 		_turn_back()
-		lv.hud.toast("Chetak shies away. Tap JUMP as he closes in." if missed < 2 else "Chetak has found his courage. Now he goes up by himself.", 2.6)
+		lv.hud.toast("Chetak shies away. Tap JUMP as he closes in.", 2.6)
 
 
 func _turn_back() -> void:
@@ -126,18 +143,19 @@ func _hint(t: String) -> void:
 		lv.hud.toast(t, 2.2)
 
 
-## The sword in the trunk comes through at the height of a rider.
+## The trunk lashes out at the height of a rider.
 func _on_blow() -> void:
 	if state != RIDE or hero.state == Hero3D.S.DEAD:
 		return
 	lv.hud.prompt("")
 	if gap() < 5.4:
-		var r := hero.take_hit({"damage": 17.0, "dir": Vector3(-1, 0, 0), "weight": 1.5, "shake": 1.5})
+		var r := hero.take_hit({"damage": LASH, "dir": Vector3(-1, 0, 0), "weight": 1.5, "shake": 1.5})
 		Combat3D.rumble(6.0, 70)
 		if r == "blocked" or r == "parried":
 			blocked += 1
+			_cost(BOSS)
 			Combat3D.sparks(hero.global_position + Vector3(0.5, 1.5, 0), Vector3(-1, 0.4, 0), 26, true)
-			lv.hud.toast("The shield holds", 1.4)
+			lv.hud.toast("The trunk breaks on his shield", 1.6)
 		if hero.state == Hero3D.S.DEAD:
 			horse.target_speed = 0.0
 			return
@@ -169,24 +187,61 @@ func _perch() -> void:
 	ele.hold(true)
 	Combat3D.impact(ele.brow(), Vector3(-1, 0.3, 0))
 	Combat3D.dust(ele.brow(), 1.2)
+	_cost(HOOVES)
 	Audio.sfx("heavy", 0.0, 1.0)
 	Audio.sfx("hoof_land", 0.0, 2.0)
 	Combat3D.rumble(9.0, 90)
 	Engine.time_scale = 0.3
 	hero._buf = ""                       # an early tap does not throw it blindly
-	spear.lift(ele.driver_at())
+	var last := ups >= 1
+	spear.lift(ele.driver_at() if last else _howdah_at())
 	lv.hud.prompt("ATTACK!  Throw the spear")
 	thrown = false
 	for i in 190:                        # about three seconds: these frames are not slowed down
 		if thrown:
 			break
-		spear.mark = ele.driver_at()
+		spear.mark = ele.driver_at() if last else _howdah_at()
 		await get_tree().physics_frame
 	lv.hud.prompt("")
-	if thrown or shaken >= 2:
+	if hero.state == Hero3D.S.DEAD:
+		return
+	if thrown and last:
 		await _throw()
+	elif thrown:
+		await _first_spear()
 	else:
 		await _shaken_off()
+
+
+## The boards of the howdah, under Man Singh's hand.
+func _howdah_at() -> Vector3:
+	return ele.driver_at() + Vector3(1.15, 0.25, 0.25)
+
+
+## Man Singh ducks, the spear stands in the wood, and the elephant throws them off.
+func _first_spear() -> void:
+	ups += 1
+	var at := _howdah_at()
+	ele.duck(true)
+	Engine.time_scale = 0.4
+	var mine := spear
+	mine.fling(at, 0.2, func():
+		Combat3D.impact(at, Vector3(1, 0.2, 0))
+		Combat3D.sparks(at, Vector3(-1, 0.6, 0), 16)
+		Audio.sfx("spike", 0.05, 0.0)
+		Combat3D.rumble(5.0, 60)
+		_cost(SPEAR))
+	await lv.wait(0.42)
+	Engine.time_scale = 1.0
+	if is_instance_valid(mine):
+		mine.put_away()
+	hero._ride.spear = 0.0
+	ele.duck(false)
+	ele.hold(false)
+	Audio.sfx("trumpet", 0.05, 1.0)
+	await _come_down(2.2, 0.5)
+	lv.hud.toast("The spear stands in the howdah. Once more, for the driver!", 2.8)
+	_turn_back()
 
 
 func _come_down(back: float, secs: float) -> void:
@@ -219,6 +274,7 @@ func _shaken_off() -> void:
 
 func _throw() -> void:
 	state = OVER
+	ups += 1
 	var at := ele.driver_at()
 	ele.duck(true)                        # Man Singh sees it coming
 	Engine.time_scale = 0.4
@@ -226,6 +282,7 @@ func _throw() -> void:
 		Combat3D.impact(at, Vector3(1, 0.2, 0))
 		Audio.sfx("spike", 0.05, 0.0)
 		Combat3D.rumble(5.0, 60)
+		ele.hp = 0.0
 		ele.driver_falls())
 	await lv.wait(0.42)
 	Engine.time_scale = 1.0
@@ -234,7 +291,7 @@ func _throw() -> void:
 	ele.hold(false)
 	Audio.sfx("trumpet", 0.03, 2.0)
 	await _come_down(1.6, 0.42)
-	# its head goes up, the trunk flies out, and the sword in it finds Chetak's leg
+	# its head goes up, and a tusk finds Chetak's leg
 	horse.wounded = true
 	horse.target_speed = 0.0
 	horse.hurt(0.0)
@@ -246,11 +303,21 @@ func _throw() -> void:
 	won.emit()
 
 
-## After a fall: everything as it was before the first pass.
+## After a fall: everything as it was before the first pass, the elephant's strength too.
 func restart() -> void:
 	Engine.time_scale = 1.0
 	lv.hud.prompt("")
 	state = RIDE
+	passes = 0
+	blocked = 0
+	missed = 0
+	shaken = 0
+	ups = 0
+	ele.hp = ele.max_hp
+	ele.duck(false)
+	lv.hud.show_boss(ele)
+	if not is_instance_valid(spear) or spear.flying:
+		spear = Bhala.give(hero)
 	_swung = false
 	_open = false
 	_asked = false
