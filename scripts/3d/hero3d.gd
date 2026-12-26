@@ -107,12 +107,53 @@ func _ready() -> void:
 	for a in ["idle", "walk", "run", "guard", "jog", "sprint", "air"]:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	dhal = ShieldHold.give(_model)
 	_play("idle")
 	arm()
 	if not _blade.is_empty():
 		_trail = SwordTrail3D.new()
 		_trail.source = _blade_now
 		add_child(_trail)
+
+
+## The shield on his left arm does the shielding, the sword waits behind it.
+var dhal: ShieldHold
+const SHIELD_WALK := 1.75
+var _above_t := 0.0               ## it is held over his head for so long
+
+
+func _shielded() -> bool:
+	return dhal != null and _swordsman and dhal.there()
+
+
+## A blow has landed on it, or been thrown back by it.
+func _blow_on_shield(turned: bool, from_above: bool) -> void:
+	if not _shielded():
+		_act("block", 0.02, 1.0, 0.05)
+		return
+	if from_above:
+		_above_t = 0.5
+	dhal.flash(0.35)
+	if turned:
+		dhal.shove()
+	else:
+		dhal.jolt(1.0)
+
+
+func _hold_shield(delta: float) -> void:
+	if dhal == null:
+		return
+	_above_t -= delta
+	if state == S.BLOCK:
+		for r in get_tree().get_nodes_in_group("arrow_rain"):
+			if not r.ours and r.falling() and absf(r.global_position.x - global_position.x) < 2.6:
+				_above_t = maxf(_above_t, 0.15)
+	dhal.over = 1.0 if _above_t > 0.0 else 0.0
+	var want := state == S.BLOCK and _shielded()
+	if want != dhal.raised:
+		dhal.raise(want)
+		if not want:
+			Projectile3D.shake_off()
 
 
 ## A walk in peace: his hands are empty.
@@ -260,6 +301,7 @@ func _physics_process(delta: float) -> void:
 		Combat3D.dust(global_position + Vector3(0, 0.05, 0), 0.8)
 		Audio.sfx("land", 0.1, -8.0)
 	_was_air = not is_on_floor()
+	_hold_shield(delta)
 	if _trail:
 		var on := state in [S.ATTACK, S.HEAVY, S.SPECIAL]
 		_trail.take_up("sun" if kindled > 0.0 else "")
@@ -927,13 +969,28 @@ func _finish_target() -> Foe3D:
 
 func _st_block(delta: float) -> void:
 	_block_t += delta
-	_brake(delta, 14.0)
-	if _swordsman:
+	var dir := _move_input()
+	if _shielded() and mount == null:
+		# behind the shield he can still go forward, or give ground, step by step
+		var way := 0.0 if absf(dir.x) < 0.3 or is_nan(lane) or _block_t < 0.12 else signf(dir.x)
+		if way != 0.0 and not _man_in_way(way):
+			velocity.x = move_toward(velocity.x, way * SHIELD_WALK, 12.0 * delta)
+			velocity.z = 0.0
+			_play("walk", 0.16)
+			_anim.speed_scale = 1.15 * signf(way * forward().x)
+		else:
+			_brake(delta, 14.0)
+			if _anim.current_animation != "guard" or _anim.current_animation_position > 0.3:
+				_act("guard", 0.10, 0.0, 0.05)
+			_anim.speed_scale = 0.14 * sin(_block_t * 2.6)      # he breathes
+	elif _swordsman:
+		_brake(delta, 14.0)
 		if _anim.current_animation != "block":
 			_act("block", 0.06)
 		elif _anim.current_animation_position > 0.55:
 			_anim.pause()
 	else:
+		_brake(delta, 14.0)
 		if _anim.current_animation != "heavy":
 			_anim.play("heavy", 0.1)
 			_anim.seek(0.28, true)
@@ -1345,7 +1402,11 @@ func _raise_ward() -> void:
 	_snap_to_nearest_foe()
 	_block_t = 1.0
 	_go(S.BLOCK)
-	_act("block", 0.05)
+	if _shielded():
+		dhal.raise()
+		dhal.shove()
+	else:
+		_act("block", 0.05)
 	Audio.sfx("parry", 0.0, 0.0, 0.7)
 	Audio.sfx("nagara", 0.05, -9.0)
 	Combat3D.flash(global_position + Vector3(0, 1.3, 0.2), Color(1.0, 0.8, 0.4), 2.4, 0.0, 0.45)
@@ -1461,6 +1522,8 @@ func take_hit(info: Dictionary) -> String:
 		blocked = true
 		Combat3D.flash(at, Color(1.0, 0.8, 0.4), 2.0, 0.0, 0.3)
 	if blocked:
+		if _shielded() and mount == null:           # on the shield, not in his face
+			at += from_dir.normalized() * 0.22 + (Vector3(0, 0.85, 0) if info.get("overhead", false) else Vector3(0, 0.05, 0))
 		if warded or (state == S.BLOCK and _block_t < PARRY * _parry_k):
 			# parry: the blades meet, sparks fly, both fighters are thrown apart
 			if src and is_instance_valid(src) and src.has_method("on_parried") and not info.has("projectile"):
@@ -1471,7 +1534,7 @@ func take_hit(info: Dictionary) -> String:
 			Combat3D.rumble(5.0, 45)
 			struck.emit(1.5)
 			if _swordsman and state in [S.BLOCK, S.MOVE]:
-				_act("block", 0.02, 1.0, 0.05)
+				_blow_on_shield(true, info.get("overhead", false))
 			velocity.x = -from_dir.normalized().x * 2.5
 			velocity.z = -from_dir.normalized().z * 2.5
 			veer = minf(MAX_VEER, veer + 20.0)
@@ -1485,7 +1548,7 @@ func take_hit(info: Dictionary) -> String:
 			Audio.sfx("block", 0.08, -2.0)
 			Combat3D.rumble(2.0, 20)
 			if _swordsman:
-				_act("block", 0.02, 1.0, 0.05)
+				_blow_on_shield(false, info.get("overhead", false))
 			velocity.x = -from_dir.normalized().x * 1.5
 			velocity.z = -from_dir.normalized().z * 1.5
 			return "blocked"

@@ -333,7 +333,7 @@ Search extracts only; no chronicle was opened. **To be checked against a printed
 | Both sides claimed the day | **Record** (provisional) | The extracts differ on who won. The game names no winner. Look in the *Tuzuk-i-Jahangiri* |
 | The war went on until the peace of 1615, which left the Maharana free of attending court | **Record** | Agreed |
 | Sultan Khan, and the spear | **Traditional account** | Popular pages tell it of 1582 or of 1606 |
-| Three standards, the charge, the horsemen in the duel, the shield handed down, the old post still standing | **Fiction** | The game's |
+| Three standards, the walk under the arrows, the charge, the horsemen in the duel, the shield handed down, the old post still standing | **Fiction** | The game's |
 
 ## The page about the next legend (1.0.0)
 Search extracts only, on 26 December 2026; no chronicle was opened.

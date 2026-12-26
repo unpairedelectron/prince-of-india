@@ -2,7 +2,7 @@ extends Node
 ## The son's battle: the three standards, the charge, the spear, the duel with
 ## its horsemen, and what a fall does in each.
 ## Run: godot --headless --path . --fixed-fps 60 res://tests/heir_test.tscn
-## (PART=ground|charge|spear|duel runs one part.)
+## (PART=ground|storm|charge|spear|duel runs one part.)
 
 var _ok := 0
 var _bad := 0
@@ -63,7 +63,7 @@ func _ready() -> void:
 	Game.progress["side_done"] = {}
 	Game.settings["difficulty"] = "normal"
 	var part := OS.get_environment("PART")
-	for p in ["ground", "charge", "spear", "duel"]:
+	for p in ["ground", "storm", "charge", "spear", "duel"]:
 		if part == "" or part == p:
 			await call(p)
 	let_go()
@@ -102,6 +102,45 @@ func ground() -> void:
 	Input.action_press("move_right")
 	await frames(150)
 	check("and the way is open", h.global_position.x > g.x + 5.5, "%.0f of %.0f" % [h.global_position.x, g.x])
+	let_go()
+
+
+func storm() -> void:
+	await open("storm")
+	var h := lv.hero
+	var st := lv.storm
+	Input.action_press("move_right")
+	await until(func(): return st.on, 600)
+	await frames(30)
+	await die()
+	check("a fall under the arrows: from the start of the open ground, whole", h.global_position.x < Heir.OPEN.x + 1.0 and h.hp == h.MAX_HP and st.flights == 0, "x %.0f" % h.global_position.x)
+	# with the shield up whenever they come down
+	Input.action_press("move_right")
+	var t := 0
+	for i in 5000:
+		await get_tree().physics_frame
+		nobody()
+		t = i
+		if get_tree().get_nodes_in_group("arrow_rain").any(func(r): return r.falling()):
+			Input.action_press("block")
+		else:
+			Input.action_release("block")
+		if st.done:
+			break
+	check("beneath the shield he comes through", st.done and st.hits == 0, "%d s, %d flights, %d hits, hp %.0f" % [t / 60, st.flights, st.hits, h.hp])
+	check("it was a real walk", st.flights >= 4)
+	let_go()
+	# running, with no shield
+	await open("storm")
+	h = lv.hero
+	st = lv.storm
+	Input.action_press("move_right")
+	for i in 3000:
+		await get_tree().physics_frame
+		nobody()
+		if st.done or h.state == Hero3D.S.DEAD:
+			break
+	check("without it, they find him", st.hits >= 2, "%d hits, hp %.0f" % [st.hits, h.hp])
 	let_go()
 
 

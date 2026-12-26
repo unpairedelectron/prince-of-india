@@ -214,8 +214,14 @@ The owner's idea, approved on 24 December 2026. `data/war_prizes.gd` holds the l
 - One frame in ink, once, on the last cut of Sunset. Nothing flickers.
 - A jump does not take the picture with it.
 
+## The dhal (1.3.0)
+- Whoever carries a shield blocks with it (`shield_hold.gd`), hero, commanders, soldiers and allies; the sword waits behind. Only a man without one, or who has lost it, wards with his blade.
+- Holding BLOCK he can walk, slowly, forward or back. A blow drives the shield in; a parry thrusts it out.
+- Under falling arrows it goes over the head. At most four arrows stick in it, for under two seconds, and fall off as he lowers it.
+- Dewair 1606, before the last standard: open ground under bowmen (`arrow_storm.gd`). Walk beneath the shield, run between flights; close with their men and the bowmen hold their arrows. Not one arrow through gives courage. Label: GAMEPLAY - FICTIONAL.
+
 ## 1.0 and after
-Since 1.1.0 Amar Singh's first chapter follows (`heir.gd`, Dewair 1606): three standards, the charge, the spear, the duel.
+Since 1.1.0 Amar Singh's first chapter follows (`heir.gd`, Dewair 1606): three standards, the walk under the arrows, the charge, the spear, the duel.
 Version 1.0 is the story of Maharana Pratap: six chapters and the Chronicle. After its last page the game announces
 the next legend, Amar Singh (Dewair, 1606), as coming soon. Work on him starts once 1.0 is live; a first draft of a
 chapter is in the git history (commit `b3fab1e`). Named after him in the chapter list: Tanaji, Lakshmibai, Lachit Borphukan.

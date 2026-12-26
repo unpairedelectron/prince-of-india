@@ -153,6 +153,8 @@ func _ready() -> void:
 	add_child(_model)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	_swordsman = _anim.has_animation("cleave")
+	if _swordsman:
+		dhal = ShieldHold.give(_model)
 	if ranged:
 		_arm_ranged()
 	if archetype == "spear":
@@ -606,6 +608,8 @@ func _physics_process(delta: float) -> void:
 	if archetype == "captain" and state not in [S.STAGGER, S.DEAD] and posture > 0.0:
 		posture = maxf(0.0, posture - 3.0 * delta)
 		posture_changed.emit(posture)
+	if dhal:
+		_hold_shield()
 	if _swordsman and not ranged and lance == null:
 		_show_trail()
 	if state not in [S.STAGGER, S.DEAD] and ((global_position.x < ground.x and velocity.x < 0.0) or (global_position.x > ground.y and velocity.x > 0.0)):
@@ -746,6 +750,27 @@ func _choose_attack() -> void:
 			_wind_up("slash")
 
 
+## Behind the shield, if he carries one; else his sword has to do it.
+var dhal: ShieldHold
+
+func ward(speed := 1.0) -> void:
+	if not _swordsman:
+		_act("dodge", 0.03, speed, 0.04)
+	elif dhal and dhal.there():
+		if _anim.current_animation != "guard":
+			_act("guard", 0.06, 0.5, 0.05)
+		dhal.flash(0.45)
+		dhal.jolt(0.9)
+	else:
+		_act("block", 0.03, speed, 0.04)
+
+
+func _hold_shield() -> void:
+	var want := state == S.GUARD or (tricks != null and state == S.TRICK and tricks.now == "stance") or (archetype == "captain" and hold_off > 0.0 and state == S.CHASE)
+	if want != dhal.raised:
+		dhal.raise(want and dhal.there())
+
+
 func _act(a: String, blend := 0.08, speed := 1.0, from := 0.0) -> void:
 	_anim.speed_scale = speed            # no stop() first: it would throw the blend away
 	_anim.play(a, blend)
@@ -853,7 +878,7 @@ func clash(dir: Vector3) -> void:
 		return
 	_stagger = 0.38
 	_go(S.STAGGER)
-	_act("block" if _swordsman else "dodge", 0.03, 1.1, 0.04)
+	ward(1.1)
 
 
 ## Knocked flat by a horse: hurt a little, up again in a moment.
@@ -1051,7 +1076,7 @@ func take_hit(info: Dictionary) -> String:
 		if heavy and state in [S.CHASE, S.IDLE, S.GUARD]:
 			_go(S.GUARD)
 			_answer = 0.2
-			_act("block" if _swordsman else "dodge", 0.03, 1.0, 0.04)
+			ward()
 			velocity.x = info.get("dir", Vector3.ZERO).x * 3.0
 			read_him.emit()
 			return "guarded"
@@ -1065,7 +1090,7 @@ func take_hit(info: Dictionary) -> String:
 	if boss and hold_off > 0.0 and not power:            # nothing gets past the shield while he waits
 		_go(S.GUARD)
 		_answer = 0.3
-		_act("block", 0.03, 1.0, 0.04)
+		ward()
 		return "guarded"
 	if lance and by_blade and heavy:
 		snap_spear(info.get("dir", Vector3.ZERO))
@@ -1084,7 +1109,7 @@ func take_hit(info: Dictionary) -> String:
 				add_posture(3.0 * float(info.get("shake", 1.0)))
 			if broken:
 				return "guarded"
-		_act("block" if _swordsman else "dodge", 0.03, 1.0, 0.04)
+		ward()
 		velocity.x = info.get("dir", Vector3.ZERO).x * 2.2
 		return "guarded"
 	var dmg := float(info.get("damage", 10.0)) * (1.8 if broken else 1.0)

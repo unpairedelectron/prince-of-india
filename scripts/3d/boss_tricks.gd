@@ -186,7 +186,10 @@ func begin(kind: String) -> void:
 			foe._act("guard", 0.08)
 			_shine(IVORY, 1.6)
 		"stance":
-			foe._act("block", 0.08)
+			if foe.dhal and foe.dhal.there():
+				foe._act("guard", 0.10, 0.3, 0.05)
+			else:
+				foe._act("block", 0.08)
 			_shine(RED, 1.35)
 			Audio.sfx("block", 0.05, -8.0, 0.8)
 	began.emit(kind)

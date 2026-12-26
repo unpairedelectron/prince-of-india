@@ -199,7 +199,10 @@ func _on_contact(r: Dictionary) -> void:
 		var res: String = c.take_hit({"damage": damage, "dir": Vector3(dir.x, 0, dir.z).normalized(), "source": shooter,
 			"projectile": kind, "overhead": overhead, "unblockable": kind == "ball"})
 		if res in ["parried", "blocked"]:
-			_glance(pos, r.normal, res == "parried")
+			if res == "blocked" and kind == "arrow" and c._shielded() and c.mount == null:
+				_in_shield(c)
+			else:
+				_glance(pos, r.normal, res == "parried")
 			return
 		if res == "hit":
 			Combat3D.impact(pos, -dir)
@@ -293,6 +296,45 @@ func _pin(man: Foe3D, pos: Vector3) -> void:
 	hold.add_child(self)
 	global_transform = keep
 	tree_exited.connect(hold.queue_free)
+
+
+## Held off by the dhal: it sticks in the leather until he shakes it off.
+const IN_SHIELD := 4
+static var _lodged: Array = []
+
+## He lowers it, or swings: they are shaken off.
+static func shake_off() -> void:
+	for p in _lodged:
+		if is_instance_valid(p):
+			p.create_tween().tween_property(p, "scale", Vector3.ONE * 0.01, 0.10).finished.connect(p.queue_free)
+	_lodged.clear()
+
+
+func _in_shield(man: Hero3D) -> void:
+	_lodged = _lodged.filter(func(p): return is_instance_valid(p))
+	var sk := man.dhal.get_skeleton()
+	Combat3D.sparks(global_position, -vel.normalized(), 5)
+	if _lodged.size() >= IN_SHIELD:
+		_lodged.pop_front().queue_free()
+	_lodged.append(self)
+	_done = true
+	var at := sk.find_bone("LeftForeArm")
+	var hold := BoneAttachment3D.new()
+	hold.bone_idx = at
+	sk.add_child(hold)
+	get_parent().remove_child(self)
+	hold.add_child(self)
+	# its place on the round of the shield, in the arm's own space
+	var rest := sk.get_bone_global_rest(at)
+	var wrist := sk.get_bone_global_rest(sk.find_bone("LeftHand")).origin
+	var spot := (rest.origin + wrist) * 0.5 + Vector3(0.40, randf_range(-0.11, 0.11), randf_range(-0.11, 0.11))
+	var lean := Vector3(-1.0, randf_range(-0.35, 0.35), randf_range(-0.35, 0.35)).normalized()
+	transform = rest.affine_inverse() * Transform3D(Basis.looking_at(lean, Vector3.UP), spot)
+	tree_exited.connect(hold.queue_free)
+	var tw := create_tween()
+	tw.tween_interval(1.6)
+	tw.tween_property(_mesh, "scale", Vector3.ONE * 0.01, 0.2)
+	tw.tween_callback(queue_free)
 
 
 ## Knocked aside by a shield: tumbles away and falls.

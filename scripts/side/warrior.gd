@@ -151,6 +151,32 @@ func act(a: String, blend := 0.08, speed := 1.0, from := 0.0) -> void:
 	_anim.seek(from)
 
 
+## The shield goes up before the blow is there; without one, the sword.
+var dhal: ShieldHold
+var _looked := false
+
+func ward() -> void:
+	if not _looked:
+		_looked = true
+		dhal = ShieldHold.give(_model)
+	if dhal and dhal.there():
+		act("guard", 0.08, 0.5, 0.05)
+		dhal.over = 0.0
+		dhal.flash(0.42)
+	else:
+		act("block", 0.05, 1.0, 0.02)
+
+
+## Arrows are coming down: shield over his head, whatever his legs are doing.
+func cover(seconds: float) -> void:
+	if not _looked:
+		_looked = true
+		dhal = ShieldHold.give(_model)
+	if dhal and dhal.there():
+		dhal.over = 1.0
+		dhal.flash(seconds)
+
+
 func tip() -> Vector3:
 	if _blade.is_empty():
 		return global_position + Vector3(yaw * 0.7, 1.3, 0)

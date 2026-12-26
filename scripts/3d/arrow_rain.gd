@@ -48,6 +48,7 @@ static func make_dark() -> void:
 
 func _ready() -> void:
 	_left = n
+	add_to_group("arrow_rain")
 	make_dark()
 	_flight()
 	_shade = MeshInstance3D.new()
@@ -97,6 +98,11 @@ func _place() -> void:
 		var before := maxf(0.0, warn + _late[k] - _t)
 		var b := Basis.looking_at(_run.normalized(), Vector3.RIGHT).scaled(Vector3.ONE * (1.25 if _t > warn - 0.6 and gone < 1.0 else 0.001))
 		_many.multimesh.set_instance_transform(k, Transform3D(b, _feet[k] - _run * minf(before, 0.6) - Vector3(0, gone * 0.9, 0)))
+
+
+## So close now that whoever stands under it lifts his shield.
+func falling() -> bool:
+	return _t > warn - 0.5 and _t < warn + 0.45
 
 
 func _tone(k: float) -> void:

@@ -4,6 +4,7 @@ extends SideLevel
 ## and Amar Singh is Maharana. Jahangir's army comes into the same pass.
 ##   Act 1 "Three Standards": three pieces of ground, each under an enemy
 ##          standard (GroundHold); take one, his men move up, on to the next.
+##          Before the last lies open ground under their bowmen (ArrowStorm).
 ##   Act 2 "The Charge": to horse at dusk, Mewar's riders beside him.
 ##   Act 3 "The Spear": the commander of the van rides at him (SpearRide).
 ##   Act 4 the duel, on foot, with horsemen tearing through it.
@@ -12,6 +13,7 @@ extends SideLevel
 
 const GROUNDS := [62.0, 156.0, 250.0]
 const GATE_X := 164.0            ## the old post, whose gate his father broke
+const OPEN := Vector2(174.0, 231.0)   ## the slope below the rise: nothing to hide behind
 const MOUNT_X := 292.0
 const RIDE_X := 306.0
 const SPEAR_X := 452.0
@@ -22,7 +24,7 @@ const END := 860.0
 ## What the commander wears: the Salar's clothes in other colours.
 const DYE := {"brocade": Color(0.62, 0.95, 1.10), "cloth": Color(1.45, 1.35, 1.15), "cloak": Color(0.35, 0.50, 0.75)}
 
-## Debug builds and tests can start at "second", "third", "charge", "spear" or "duel".
+## Debug builds and tests can start at "second", "storm", "third", "charge", "spear" or "duel".
 static var start_at := ""
 
 var profile := PackedVector2Array()
@@ -30,6 +32,7 @@ var band: WarBand
 var kit: FortKit
 var horse: Chetak
 var holds: Array[GroundHold] = []
+var storm: ArrowStorm
 var mates: Array[Rider] = []
 var ride: SpearRide
 var boss: Foe3D
@@ -257,9 +260,9 @@ func _people() -> void:
 	band.command("jhala", Vector2(-4.0, WarBand.LEAD.y))        # one of the great chiefs; no name is claimed for him
 	for i in range(1, 5):
 		band.recruit("mewar" if i % 2 else "bhil", Vector2(-6.0, 0) + WarBand.STATION[i])
-	for p in [[34.0, -2.4, "paidal"], [92.0, -2.2, "sipahi"], [124.0, -2.5, "paidal"], [200.0, -2.2, "paidal"], [228.0, -2.5, "sipahi"], [274.0, -2.2, "paidal"]]:
+	for p in [[34.0, -2.4, "paidal"], [92.0, -2.2, "sipahi"], [124.0, -2.5, "paidal"], [274.0, -2.2, "paidal"]]:
 		band.rival(p[0], p[1], p[2])
-	for p in [[24.0, -4.6, "paidal"], [46.0, -5.0, "sipahi"], [84.0, -4.4, "paidal"], [108.0, -4.8, "paidal"], [136.0, -4.4, "sipahi"], [182.0, -4.6, "paidal"], [214.0, -4.6, "sipahi"], [236.0, -4.8, "paidal"],
+	for p in [[24.0, -4.6, "paidal"], [46.0, -5.0, "sipahi"], [84.0, -4.4, "paidal"], [108.0, -4.8, "paidal"], [136.0, -4.4, "sipahi"],
 			[266.0, -4.4, "paidal"], [326.0, -4.6, "sipahi"], [362.0, -5.0, "paidal"], [394.0, -4.6, "sipahi"], [424.0, -4.8, "paidal"]]:
 		band.pair(p[0], p[1], p[2])
 
@@ -269,7 +272,7 @@ func _people() -> void:
 func _grounds() -> void:
 	for p in [[20.0, "minion"], [22.0, "minion"], [24.0, "minion"], [38.0, "minion"], [40.0, "spear"], [42.0, "minion"], [56.0, "minion"], [58.0, "soldier"], [60.0, "minion"], [63.0, "minion"],
 			[92.0, "minion"], [94.0, "minion"], [97.0, "archer"], [118.0, "minion"], [120.0, "soldier"], [122.0, "minion"], [124.0, "minion"], [146.0, "minion"], [149.0, "minion"], [152.0, "alam"], [155.0, "minion"], [158.0, "minion"],
-			[196.0, "minion"], [198.0, "spear"], [200.0, "minion"], [203.0, "minion"], [220.0, "minion"], [222.0, "minion"], [226.0, "archer"], [240.0, "minion"], [243.0, "soldier"], [246.0, "minion"], [249.0, "brute"], [252.0, "minion"]]:
+			[199.0, "minion"], [201.0, "spear"], [202.5, "minion"], [218.0, "minion"], [220.0, "minion"], [236.0, "archer"], [238.0, "minion"], [239.5, "archer"], [240.0, "minion"], [241.0, "spear"], [242.0, "archer"], [243.0, "soldier"], [246.0, "minion"], [249.0, "brute"], [252.0, "minion"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	for i in GROUNDS.size():
 		var g := GroundHold.at(self, GROUNDS[i], -2.5, [
@@ -281,7 +284,10 @@ func _grounds() -> void:
 		checkpoint(GROUNDS[i] - 9.0, y(GROUNDS[i] - 9.0))
 	trigger(GROUNDS[0] - 14.0, func(): hud.objective("Their standard. Stand beside it until it comes down and Mewar's goes up."))
 	trigger(GROUNDS[1] - 16.0, func(): hud.toast("The old post. His father broke this gate.", 3.0))
-	trigger(GROUNDS[2] - 24.0, func(): hud.objective("The last standard, on the rise."))
+	trigger(OPEN.x - 6.0, func():
+		hud.objective("The last standard is on the rise. Their bowmen see every step of the way."))
+	checkpoint(OPEN.x - 3.0, y(OPEN.x - 3.0))
+	checkpoint(OPEN.y + 0.5, y(OPEN.y + 0.5))
 
 
 func _taken() -> void:
@@ -568,7 +574,7 @@ func _boss_down() -> void:
 	hud.caption("BOTH ARMIES CLAIMED THE DAY", "Jahangir's own book calls it his. Mewar's chronicles call it theirs. Later writers mostly call it undecided.\nWhat is certain: the war went on for nine more years.\nHISTORICAL RECORD", 6.0)
 	await wait(3.4)
 	await _at_the_standard()
-	complete("THE SON'S BATTLE", "In 1606 Amar Singh met the army of Jahangir's son Parviz in the pass of Dewair. Both sides said they had won.\n\nHe fought until 1615. Then he made a peace that left the Maharana free of ever going to court himself.\n\nThe three standards, the charge and the duel are invented. Sultan Khan and the spear are told in Mewar's tradition.")
+	complete("THE SON'S BATTLE", "In 1606 Amar Singh met the army of Jahangir's son Parviz in the pass of Dewair. Both sides said they had won.\n\nHe fought until 1615. Then he made a peace that left the Maharana free of ever going to court himself.\n\nThe three standards, the walk under the arrows, the charge and the duel are invented. Sultan Khan and the spear are told in Mewar's tradition.")
 
 
 ## GAMEPLAY - FICTIONAL. The standard goes up in the last light, and the son
@@ -613,6 +619,10 @@ func start() -> void:
 	Audio.play_ambience("pass_air")
 	cam.distance = 8.6
 	cam.lead = 2.2
+	storm = ArrowStorm.over(self, OPEN.x, OPEN.y)
+	storm.through.connect(func(_n):
+		hud.objective("Up the rise! Take the last standard.")
+		band.press_on(5.0))
 	hero.collision_mask |= 1 << 9                         # the ground he will not leave (GroundHold)
 	var skip := start_at if start_at != "" else OS.get_environment("SIDE_START")
 	start_at = ""
@@ -645,10 +655,10 @@ func start() -> void:
 	hud.objective("Three standards stand in the pass. Take the ground under each.")
 
 
-## Test shortcut (start_at, or SIDE_START=second|third|charge|spear|duel).
+## Test shortcut (start_at, or SIDE_START=second|storm|third|charge|spear|duel).
 func _skip_to(to: String) -> void:
 	Audio.play_music("virasat")
-	var x: float = {"second": GROUNDS[1] - 22.0, "third": GROUNDS[2] - 22.0, "charge": MOUNT_X - 2.0}.get(to, SPEAR_X + 6.0)
+	var x: float = {"second": GROUNDS[1] - 22.0, "storm": OPEN.x - 8.0, "third": OPEN.y + 2.0, "charge": MOUNT_X - 2.0}.get(to, SPEAR_X + 6.0)
 	for t in _triggers:
 		if t[0] < x:
 			t[2] = true
@@ -732,6 +742,7 @@ func on_respawn() -> void:
 	band.regroup(cp_pos.x)
 	for g in holds:
 		g.again()
+	storm.again()
 	if _phase == "boss" and is_instance_valid(boss):
 		boss.rally()
 
@@ -782,6 +793,9 @@ func _physics_process(_d: float) -> void:
 		elif holding:
 			dist = 9.4
 			up = 1.9
+		elif storm and storm.on:               # the sky belongs in the picture
+			dist = 9.8
+			up = 2.3
 	cam.lead = lerpf(cam.lead, lead, 0.05)
 	cam.distance = lerpf(cam.distance, dist, 0.05)
 	cam.height = lerpf(cam.height, high, 0.05)

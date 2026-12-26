@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 			var at: float = c[1] - c[0]
 			# his shield is there before the blade is
 			if not _last and _t >= at - 0.07 and _t - delta < at - 0.07:
-				_to.act("block", 0.05, 1.0, 0.02)
+				_to.ward()
 			if not _met and _t >= at:
 				_met = true
 				_blow()
@@ -152,6 +152,8 @@ func _blow() -> void:
 		return
 	Combat3D.sparks(mid, Vector3(-dir, 0.4, 0), 7)
 	Audio.sfx("block", 0.15, -15.0)
+	if _to.dhal:
+		_to.dhal.jolt(0.8)
 	_to.foot.x += dir * 0.14
 
 

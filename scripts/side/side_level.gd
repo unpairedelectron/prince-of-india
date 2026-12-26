@@ -898,8 +898,14 @@ func claim(id: String, from: Foe3D, lying: WarPrize = null) -> void:
 	hero._act("guard", 0.35)
 	await wait(0.4)
 	hud.caption(String(arm.name).to_upper(), arm.line + ".\nGAMEPLAY - FICTIONAL", 2.0)
-	hero._act("cleave" if arm.slot == "sword" else "block", 0.3, 0.6)
+	if arm.slot == "sword" or not hero._shielded():
+		hero._act("cleave" if arm.slot == "sword" else "block", 0.3, 0.6)
+	else:
+		hero.dhal.raise()                    # he tries it: up, and once against the air
+		get_tree().create_timer(0.6, false).timeout.connect(hero.dhal.shove)
 	await wait(1.5)
+	if hero.dhal:
+		hero.dhal.raise(false)
 	hero._play("guard", 0.4)
 	await wait(1.6)
 	hero.set_physics_process(true)

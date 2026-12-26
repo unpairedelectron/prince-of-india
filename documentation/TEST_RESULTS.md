@@ -1,7 +1,16 @@
 # Test results
 
-## 1.2.0 (code 33), 26 Dec 2026: sword animation, painted strokes, two dead ends removed
+## 1.3.0 (code 34), 26 Dec 2026: the dhal does the shielding, the walk under the arrows
 All on Linux, headless or software rendering. **Not tried on any phone yet.**
+- All 39 test files (`newcomer_test` is a bot, below) on the final code, none failed. New: `shield_test` 17; `heir_test` now 28 (the walk under the arrows: with the shield nothing gets through, running without it he is hit four times, a fall starts it again). physics3d's screenshot fails headless, as before.
+- Duels alone, skilled bot, Normal, one run each: all seven won, no fall, 19-43 s.
+- Whole chapters, newcomer bot on Easy (only walks and taps ATTACK, never blocks), one run each: five of seven finished, 1-7 falls. **He still does not beat the Kiladar at Dewair (17 falls) nor the Faujdar at Udaipur (14).**
+- Best time a frame, software renderer, Haldighati, 1.1.0 and this one in turn: 100-102 ms and 101-107 ms. The walk under the arrows was not measured.
+- Package (76856469 bytes): three menu pages and all seven chapters opened from the package's own files with the five download parts of 0.17.0, no errors. The parts are unchanged.
+- Known: the store trailer and store screenshots still show the older look.
+
+## 1.2.0 (code 33), 26 Dec 2026: sword animation, painted strokes, two dead ends removed
+All on Linux, headless or software rendering. **On the owner's phone (owner's report, 26 Dec 2026):** works well.
 - All 38 test files (`newcomer_test` is a bot, below) on the final code, none failed. New: `held_test` 8. `moves_test` now 45: no bone may leap as a new cut begins (at most 16 degrees measured; single leaps of 43 to 93 were measured in 1.1.0). Its count of light arcs was changed, because the blade itself now paints most strokes: the test sends a burst of twelve. physics3d's screenshot fails headless, as before.
 - **Two dead ends found by the bot, both possible in 1.1.0 too:** in the yard of Kumbhalgarh a man running up from the next stretch stood behind the wall, counted as a guard of the yard, and the gate never opened; at Dewair the commander could be drawn out before his duel was called, and it never began. `held_test` sets both up: 1.1.0 fails, this passes. The commanders of Haldighati, the hills, Kumbhalgarh and Udaipur wait behind their line now as well.
 - The roof chase of Udaipur: the torch man needs 1.5 s for a roof, was 1.3. With the new swing the test's good player lost two roofs, not one.
