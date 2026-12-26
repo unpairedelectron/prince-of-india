@@ -68,6 +68,7 @@ func _ready() -> void:
 			hud.great(SunForms.FORMS[which].name, Color(1.0, 0.66, 0.24), 48.0)    # above their heads: the camera is close
 		else:
 			hud.form(which))
+	hero.drawn.connect(func(at: Vector3, secs: float, whole: bool): hud.drawn(at, secs, whole))
 	hero.sunset_began.connect(func(f: Foe3D):
 		cam.close_in(f.global_position.x, 2.8, 5.2)
 		hud.quiet_words()
@@ -616,6 +617,16 @@ func extra(p: Vector3, clip := "idle", model := "res://assets/3d/cast/paidal.glb
 	vis.aabb = AABB(Vector3(-1.5, 0, -1.5), Vector3(3, 2.6, 3))
 	n.add_child(vis)
 	return n
+
+
+## The commander waits on his own ground until the duel is called. If a stray arrow
+## or a long step woke him earlier he used to come out, and the duel never began.
+func _hold_back(who: Foe3D, from: float) -> void:
+	who.ground = Vector2(from, INF)
+
+
+func _let_loose(who: Foe3D) -> void:
+	who.ground = Vector2(-INF, INF)
 
 
 func trigger(x: float, f: Callable) -> void:

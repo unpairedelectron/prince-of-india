@@ -15,6 +15,8 @@ var focus: Node3D                    ## the opponent: the camera frames both men
 var _kick := 0.0
 var _extra := 0.0
 var bounds := Vector2(-INF, INF)     ## camera x limits for the level
+var _foot := NAN                     ## the ground the picture stands on
+var _shake_t := 0.0
 var _give := Vector2.ZERO             ## how far beyond them it is, for his sake
 var _close := 0.0                    ## 0..1: how far it has gone in for a close look
 var _hold := 0.0
@@ -42,6 +44,18 @@ func shake(amount: float) -> void:
 	_shake = maxf(_shake, amount)
 	if amount >= 5.0:
 		_kick = 0.45                 # pushes in on the big blows
+
+
+## A jump does not take the picture with it: it goes up by a third of it, softly,
+## so the man he jumps at stays in view. Stairs, ladders and falls it follows.
+func _ground_line(delta: float) -> float:
+	var y := target.global_position.y
+	if is_nan(_foot) or absf(y - _foot) > 6.0:
+		_foot = y
+	var body := target as CharacterBody3D
+	var up := body != null and not body.is_on_floor() and y > _foot and y - _foot < 2.6 and focus != null
+	_foot = lerpf(_foot, lerpf(_foot, y, 0.12) if up else y, 1.0 - exp(-14.0 * delta))
+	return _foot
 
 
 func _process(delta: float) -> void:
@@ -74,18 +88,20 @@ func _process(delta: float) -> void:
 	_extra = lerpf(_extra, clampf((near - 2) * 0.8, 0.0, 3.0), minf(1.0, 1.5 * delta))
 	_kick = move_toward(_kick, 0.0, 1.6 * delta)
 	var d := distance + _extra - _kick
-	var y := target.global_position.y + height + _extra * 0.25
+	var foot := _ground_line(delta)
+	var y := foot + height + _extra * 0.25
 	var pos := Vector3(_x, y, target.global_position.z + d)
 	if _shake > 0.0:
-		pos += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.02
+		# a swing that dies away, not a rattle
+		_shake_t += delta
+		pos += Vector3(sin(_shake_t * 71.0), sin(_shake_t * 53.0 + 1.0) * 0.8, 0) * _shake * 0.016
 		_shake = maxf(0.0, _shake - 40.0 * delta)
-	var aim := Vector3(_x, target.global_position.y + look_up, target.global_position.z)
+	var aim := Vector3(_x, foot + look_up, target.global_position.z)
 	var real := minf(delta / maxf(Engine.time_scale, 0.05), 0.05)          # it does not slow down with the fight
 	_hold -= real
 	_close = move_toward(_close, 1.0 if _hold > 0.0 else 0.0, real / (0.26 if _hold > 0.0 else 1.1))
 	if _close > 0.0:
 		var k := smoothstep(0.0, 1.0, _close)
-		var foot := target.global_position.y
 		pos = pos.lerp(Vector3(_close_x, foot + 1.45, target.global_position.z + _close_d), k)
 		aim = aim.lerp(Vector3(_close_x, foot + 0.98, target.global_position.z), k)
 	global_position = pos

@@ -1529,6 +1529,7 @@ func _enter_terrace() -> void:
 	if boss:
 		return
 	boss = foe("captain", 522.0, HIGH, -1.0, "Abdullah Khan")
+	_hold_back(boss, ARENA.x + 8.5)
 	boss._model.scale = Vector3.ONE * 1.07
 	boss.max_hp = 500.0
 	boss.hp = 500.0
@@ -1571,6 +1572,7 @@ func _boss_start() -> void:
 	checkpoints.append(cp_pos)
 	cam.bounds = Vector2(ARENA.x + 7.0, ARENA.y - 7.0)
 	hud.show_boss(boss)
+	_let_loose(boss)
 	boss.state = Foe3D.S.CHASE
 	hud.caption("ABDULLAH KHAN", "He holds the fort, and he fights with a mace. Blocking it wears your arm out.\nDODGE the great blow: the mace sticks in the stones, and he is open.", 2.6)
 	_titled = 3.6
@@ -1769,7 +1771,9 @@ func tick(delta: float) -> void:
 			if hx > LADDER_X - 1.6 and _foes(26.0, 80.0) == 0 and band.in_fight() == 0 and hero.state == Hero3D.S.MOVE and hero.is_on_floor():
 				_to_the_ladders()
 		"yard":
-			if _foes(YARD.x, YARD.y) == 0:
+			# up to the wall and no further: whoever comes running from the road stands
+			# behind it, and if he counted, the gate would never open
+			if _foes(YARD.x, YARD.y - 6.0) == 0:
 				band.settle()
 				var way := "TO THE GATE  »" if hx < GATE_X else "«  TO THE GATE"
 				if hud._prompt.text != way:

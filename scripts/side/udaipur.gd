@@ -1308,6 +1308,7 @@ func _enter_terrace() -> void:
 	if boss:
 		return
 	boss = foe("captain", 268.0, LOW, -1.0, "The Faujdar")
+	_hold_back(boss, ARENA.x + 6.5)
 	boss._model.scale = Vector3.ONE * 1.06
 	for mi in boss._model.find_children("*_twin_*", "MeshInstance3D", true, false):
 		(mi as Node3D).visible = false
@@ -1348,6 +1349,7 @@ func _boss_start() -> void:
 	checkpoints.append(cp_pos)
 	cam.bounds = Vector2(ARENA.x + 7.0, ARENA.y - 7.0)
 	hud.show_boss(boss)
+	_let_loose(boss)
 	boss.state = Foe3D.S.CHASE
 	hud.caption("THE FAUJDAR OF UDAIPUR", "The last commander. He stands behind a great steel shield.\nLight cuts ring on it. A HEAVY cut opens him, and so does a blow turned aside.", 2.8)
 	_titled = 3.8

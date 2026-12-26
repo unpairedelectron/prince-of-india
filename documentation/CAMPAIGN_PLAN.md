@@ -207,6 +207,13 @@ The owner's idea, approved on 24 December 2026. `data/war_prizes.gd` holds the l
   earned, and needs a Play Console account and a Play release (`armoury.gd` and `store.gd` of the old 2D game are not used).
 - Label: GAMEPLAY - FICTIONAL.
 
+## How a cut looks (1.2.0)
+- Men and land stay realistic; the light of a sword is drawn, in flat bands of colour with a dark edge. It is painted by the blade itself, never laid over it at a fixed angle.
+- A cut has a rhythm: he gathers, the blade goes through in a flash, the end of it stands. The blade is where it was at the moment of the hit, so blocks and dodges keep their timing.
+- Every cut flows out of the last pose.
+- One frame in ink, once, on the last cut of Sunset. Nothing flickers.
+- A jump does not take the picture with it.
+
 ## 1.0 and after
 Since 1.1.0 Amar Singh's first chapter follows (`heir.gd`, Dewair 1606): three standards, the charge, the spear, the duel.
 Version 1.0 is the story of Maharana Pratap: six chapters and the Chronicle. After its last page the game announces

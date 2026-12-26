@@ -1,7 +1,7 @@
-// The trail behind a blade that has an element in it. UV.x: 0 at the blade, 1 where it was.
-// UV.y: 0 at its inner end, 1 at the outer.
+// The stroke behind a blade. UV.x: 0 at the steel, 1 where it is gone. UV.y: 0 at its inner
+// side, 1 at the outer. COLOR.a: how fast the blade went there.
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 #include "res://shaders/element_noise.gdshaderinc"
 
@@ -12,12 +12,13 @@ uniform vec4 tail : source_color = vec4(0.8, 0.1, 0.0, 1.0);
 uniform float power = 1.0;
 
 void fragment() {
-	float age = UV.x;
-	float y = UV.y;
-	float cut = 0.55 * pow(age, 0.8);
-	float yy = clamp((y - cut) / max(1.0 - cut, 0.001), 0.0, 1.0);
-	float body = smoothstep(0.0, 0.3, yy) * smoothstep(1.0, 0.86, y + age * 0.1) * pow(1.0 - age, 1.1) * step(cut, y);
-	vec2 m = en_matter(kind, age, 1.0 - yy, TIME, 3.0);
-	float edge = exp(-abs(y - 0.80) * 16.0) * pow(1.0 - age, 1.6);
-	ALBEDO = (mix(glow.rgb, tail.rgb, smoothstep(0.1, 0.8, age)) * m.x * 1.2 * body + core.rgb * (m.y * 0.6 * body + edge * 0.7)) * power;
+	float a = UV.x;
+	float y = 1.0 - UV.y;
+	// the outer third belongs to the tongues; at the steel itself the border is whole
+	float rim = kind == 6 ? 0.0 : 0.36 * (1.0 - en_lick(kind, a, y, TIME, 3.0) * smoothstep(0.0, 0.10, a));
+	float side = smoothstep(rim, rim + 0.15, y) * (1.0 - smoothstep(0.25, 1.0, y));
+	float h = side * pow(1.0 - a, 0.7) * COLOR.a;
+	vec4 c = en_paint(kind, h, a, y, TIME, 3.0, core.rgb, glow.rgb, tail.rgb);
+	ALBEDO = c.rgb;
+	ALPHA = c.a * power;
 }

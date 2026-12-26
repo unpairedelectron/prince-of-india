@@ -768,6 +768,7 @@ func _meet_garrison() -> void:
 	if boss:
 		return
 	boss = foe("captain", 371.0, 0.0, -1.0, "The Kiladar")
+	_hold_back(boss, ARENA.x + 7.5)
 	boss.max_hp = 480.0
 	boss.hp = 480.0
 	boss.poise = 0.75
@@ -799,6 +800,7 @@ func _boss_start() -> void:
 	cp_pos = checkpoints[checkpoints.size() - 1]
 	cam.bounds = Vector2(ARENA.x + 6.0, ARENA.y - 6.0)
 	hud.show_boss(boss)
+	_let_loose(boss)
 	boss.state = Foe3D.S.CHASE
 	hud.caption("THE KILADAR", "Commander of the post. He holds his blade back to make you flinch:\nwait for the glint, then parry.", 2.2)
 	hud.objective("Defeat the Kiladar.")

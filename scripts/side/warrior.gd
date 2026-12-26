@@ -147,7 +147,6 @@ func learn(a: String, from: String) -> void:
 
 func act(a: String, blend := 0.08, speed := 1.0, from := 0.0) -> void:
 	_anim.speed_scale = speed
-	_anim.stop(true)
 	_anim.play(a, blend)
 	_anim.seek(from)
 

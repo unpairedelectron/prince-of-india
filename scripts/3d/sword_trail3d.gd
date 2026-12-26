@@ -1,18 +1,23 @@
 class_name SwordTrail3D
 extends MeshInstance3D
-## Motion trail behind a blade: a ribbon between the hilt and tip positions of
-## the last few physics frames, fading out towards the oldest. Drawn in world
-## space (top_level) so it stays where the steel passed.
+## The stroke a blade leaves behind it, as a brush would paint it: broad at the
+## steel, running out to a point where the cut began. It is drawn after the
+## body has moved in the same frame, so its front edge always lies on the blade.
+## Drawn in world space (top_level): it stays where the steel passed.
 
-const MAX_SAMPLES := 9
+const LIFE := 0.15               ## seconds a plain stroke stands
+const LIFE_LIT := 0.30           ## ... and one with an element in it
+const STEPS := 6
+const SLOW := 5.0                ## a point of the blade slower than this (m/s) paints nothing
+const FAST := 13.0
+const LEAP := 1.3                ## moved further than this at once: a new stroke
 
-var color := Color(1, 0.9, 0.6)
-var inner := 0.55            ## how far down the blade the light reaches (1 = only the tip)
-var strength := 0.6
-var _samples: Array = []     ## [hilt, tip] pairs, newest last
-var element := ""            ## "" = plain light; else one of Element.KINDS
+var source := Callable()         ## gives [hilt, tip] in the world
+var on := false                  ## the blade is cutting
+var plain := "steel"             ## the stroke of a blade with nothing in it (Element.PLAIN)
+var element := ""                ## "" = plain; else one of Element.KINDS
+var _samples: Array = []         ## [hilt, along the blade, its length, age, weight], newest last
 var _im := ImmediateMesh.new()
-var _plain: Material
 var _made := {}
 
 
@@ -21,47 +26,68 @@ func _ready() -> void:
 	global_transform = Transform3D.IDENTITY
 	mesh = _im
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.vertex_color_use_as_albedo = true
-	_plain = m
-	material_override = m
+	process_priority = 100               # after the animation of this frame
+	_wear()
 
 
 func take_up(id: String) -> void:
 	if id == element:
 		return
 	element = id
-	if id != "" and not _made.has(id):
+	_wear()
+
+
+func _wear() -> void:
+	var id := element if element != "" else plain
+	if not _made.has(id):
 		_made[id] = Element.material(id, true)
-	material_override = _made[id] if id != "" else _plain
+	material_override = _made[id]
 
 
-func push(hilt: Vector3, tip: Vector3) -> void:
-	_samples.append([hilt, tip])
-	if _samples.size() > (MAX_SAMPLES if element == "" else MAX_SAMPLES + 5):
-		_samples.pop_front()
-	_rebuild()
-
-
-func fade() -> void:
-	if _samples.is_empty():
+func _process(delta: float) -> void:
+	if not on and _samples.is_empty():
 		return
-	_samples.pop_front()
-	_rebuild()
+	var life := LIFE if element == "" else LIFE_LIT
+	for s in _samples:
+		s[3] += delta
+	if on and source.is_valid() and delta > 0.0:
+		var b: Array = source.call()
+		var along: Vector3 = b[1] - b[0]
+		var w := 1.0
+		if not _samples.is_empty():
+			var last: Array = _samples[-1]
+			var way: float = (b[1] as Vector3).distance_to(last[0] + last[1] * last[2])
+			if (b[0] as Vector3).distance_to(last[0]) > LEAP:
+				_samples.clear()
+			w = smoothstep(SLOW, FAST, way / delta)
+		else:
+			w = 0.0
+		if element == "" and _wears_other():
+			_wear()
+		_samples.append([b[0], along.normalized(), along.length(), 0.0, w])
+	while not _samples.is_empty() and _samples[0][3] > life:
+		_samples.pop_front()
+	_rebuild(life)
 
 
-## The path of the tip is curved: joining the samples with straight lines
-## showed as large flat triangles, so points between them are interpolated.
-func _rebuild() -> void:
+func _wears_other() -> bool:
+	return material_override != _made.get(plain)
+
+
+## Between two frames a fast blade turns by as much as forty degrees: the points
+## between are taken along the turn, not along a straight line.
+func _rebuild(life: float) -> void:
 	_im.clear_surfaces()
 	var n := _samples.size()
 	if n < 3:
 		return
-	const STEPS := 5
+	var any := false
+	for s in _samples:
+		any = any or s[4] > 0.02
+	if not any:
+		return
+	var out := 0.62 if element != "" else 0.05
+	var low := 0.22 if element != "" else 0.5
 	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in n - 1:
 		var p: Array = _samples[maxi(i - 1, 0)]
@@ -70,18 +96,15 @@ func _rebuild() -> void:
 		var q: Array = _samples[mini(i + 2, n - 1)]
 		for k in STEPS + (1 if i == n - 2 else 0):
 			var u := float(k) / STEPS
-			var hilt: Vector3 = (a[0] as Vector3).cubic_interpolate(b[0], p[0], q[0], u)
-			var tip: Vector3 = (a[1] as Vector3).cubic_interpolate(b[1], p[1], q[1], u)
-			var age := (i + u) / float(n - 1)
-			if element != "":                 # a broad band that licks out past the point
-				var out := (tip - hilt) * 0.30
-				_im.surface_set_uv(Vector2(1.0 - age, 0.0))
-				_im.surface_add_vertex(hilt.lerp(tip, 0.12))
-				_im.surface_set_uv(Vector2(1.0 - age, 1.0))
-				_im.surface_add_vertex(tip + out)
-				continue
-			_im.surface_set_color(Color(color.r, color.g, color.b, 0.0))
-			_im.surface_add_vertex(hilt.lerp(tip, lerpf(0.97, inner, age)))   # tapers to a point behind
-			_im.surface_set_color(Color(color.r, color.g, color.b, strength * age * age))
-			_im.surface_add_vertex(tip)
+			var hilt := (a[0] as Vector3).cubic_interpolate(b[0], p[0], q[0], u)
+			var dir := (a[1] as Vector3).cubic_interpolate(b[1], p[1], q[1], u).normalized()
+			var long := lerpf(a[2], b[2], u)
+			var age := clampf(lerpf(a[3], b[3], u) / life, 0.0, 1.0)
+			var w := Color(1, 1, 1, lerpf(a[4], b[4], u))
+			_im.surface_set_color(w)
+			_im.surface_set_uv(Vector2(age, 0.0))
+			_im.surface_add_vertex(hilt + dir * long * lerpf(low, 0.85, age))      # runs out to a point
+			_im.surface_set_color(w)
+			_im.surface_set_uv(Vector2(age, 1.0))
+			_im.surface_add_vertex(hilt + dir * long * (1.0 + out * (1.0 - 0.5 * age)))
 	_im.surface_end()

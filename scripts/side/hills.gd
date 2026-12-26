@@ -1010,6 +1010,7 @@ func _meet_salar() -> void:
 	if boss:
 		return
 	boss = foe("captain", 430.0, y(430.0), -1.0, "The Qafila-Salar")
+	_hold_back(boss, ARENA.x + 5.5)
 	boss.max_hp = 480.0
 	boss.hp = 480.0
 	boss.damage = 11.5
@@ -1042,6 +1043,7 @@ func _boss_start() -> void:
 	cp_pos = checkpoints[checkpoints.size() - 1]
 	cam.bounds = Vector2(ARENA.x + 7.0, ARENA.y - 7.0)
 	hud.show_boss(boss)
+	_let_loose(boss)
 	boss.state = Foe3D.S.CHASE
 	hud.caption("THE QAFILA-SALAR", "Captain of the supply column. Light, fast cuts, one after another:\nturn the first aside and he is open.", 1.8)
 	_titled = 2.9

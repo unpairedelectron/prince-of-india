@@ -455,6 +455,42 @@ func prompt(t: String) -> void:
 
 ## Nothing over the picture for some (real) seconds.
 ## Whatever is written across the middle goes: what happens now needs the picture.
+var _ink: ColorRect
+var _ink_tw: Tween
+var inked := 0                         ## for the tests
+
+## Drawn lines towards `at` (a place in the world), for as long as `secs`; with
+## `whole` the picture itself stands in two inks for a moment. The sheet reads
+## the screen, so it is there only while it shows something.
+func drawn(at: Vector3, secs := 0.3, whole := false, strong := 0.75) -> void:
+	inked += 1
+	if _ink == null:
+		_ink = ColorRect.new()
+		_ink.material = ShaderMaterial.new()
+		(_ink.material as ShaderMaterial).shader = preload("res://shaders/ink.gdshader")
+		_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ink.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_ink)
+		move_child(_ink, 0)               # under every button and word
+	var m := _ink.material as ShaderMaterial
+	var size := get_viewport().get_visible_rect().size
+	var cam := get_viewport().get_camera_3d()
+	m.set_shader_parameter("centre", cam.unproject_position(at) / size if cam else Vector2(0.5, 0.5))
+	m.set_shader_parameter("wide", size.x / size.y)
+	m.set_shader_parameter("beat", float(inked % 7))
+	m.set_shader_parameter("lines", strong)
+	m.set_shader_parameter("ink", 1.0 if whole else 0.0)
+	_ink.visible = true
+	if _ink_tw:
+		_ink_tw.kill()
+	_ink_tw = create_tween().set_ignore_time_scale(true)
+	if whole:
+		_ink_tw.tween_interval(0.13)
+		_ink_tw.tween_method(func(k: float): m.set_shader_parameter("ink", k), 1.0, 0.0, 0.10)
+	_ink_tw.tween_method(func(k: float): m.set_shader_parameter("lines", k), strong, 0.0, secs)
+	_ink_tw.tween_callback(_ink.hide)
+
+
 func quiet_words() -> void:
 	_toast_t = 0.0
 	_toast.modulate.a = 0.0

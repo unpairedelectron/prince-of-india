@@ -8,14 +8,19 @@ extends RefCounted
 ## a duel makes many arcs, and new nodes for each would stutter on a phone.
 
 const KINDS := {
-	"sun": {"name": "THE SUN", "kind": 0, "core": Color(1.0, 0.80, 0.38), "glow": Color(1.0, 0.42, 0.06), "tail": Color(0.78, 0.10, 0.01), "sound": 1.0},
-	"sand": {"name": "THE SANDSTORM", "kind": 2, "core": Color(1.0, 0.93, 0.76), "glow": Color(0.88, 0.66, 0.36), "tail": Color(0.48, 0.30, 0.14), "sound": 0.9},
+	"sun": {"name": "THE SUN", "kind": 0, "core": Color(1.0, 0.86, 0.36), "glow": Color(0.98, 0.42, 0.06), "tail": Color(0.74, 0.09, 0.03), "sound": 1.0},
+	"sand": {"name": "THE SANDSTORM", "kind": 2, "core": Color(1.0, 0.84, 0.50), "glow": Color(0.84, 0.54, 0.20), "tail": Color(0.50, 0.25, 0.08), "sound": 0.9},
 	"rain": {"name": "THE MONSOON", "kind": 1, "core": Color(0.90, 0.99, 1.0), "glow": Color(0.16, 0.55, 0.86), "tail": Color(0.03, 0.20, 0.52), "sound": 1.15},
 	"ember": {"name": "THE EMBERS", "kind": 0, "core": Color(1.0, 0.52, 0.36), "glow": Color(0.90, 0.12, 0.05), "tail": Color(0.36, 0.02, 0.08), "sound": 0.85},
 	"stone": {"name": "THE MOUNTAIN", "kind": 3, "core": Color(1.0, 0.74, 0.30), "glow": Color(0.52, 0.40, 0.26), "tail": Color(0.26, 0.15, 0.08), "sound": 0.7},
 	"mist": {"name": "THE LAKE MIST", "kind": 4, "core": Color(0.94, 0.96, 1.0), "glow": Color(0.50, 0.62, 0.84), "tail": Color(0.26, 0.26, 0.56), "sound": 1.05},
 	"storm": {"name": "THE LIGHTNING", "kind": 5, "core": Color(0.94, 0.97, 1.0), "glow": Color(0.38, 0.52, 1.0), "tail": Color(0.24, 0.12, 0.74), "sound": 1.25},
 	"night": {"name": "THE ECLIPSE", "kind": 4, "core": Color(0.60, 0.42, 1.0), "glow": Color(0.20, 0.05, 0.62), "tail": Color(0.07, 0.0, 0.30), "sound": 0.75},
+}
+## Steel with nothing in it; the second for a blow no shield stops.
+const PLAIN := {
+	"steel": {"kind": 6, "core": Color(1.0, 0.98, 0.93), "glow": Color(0.86, 0.88, 0.92), "tail": Color(0.56, 0.62, 0.72)},
+	"red": {"kind": 6, "core": Color(1.0, 0.72, 0.58), "glow": Color(0.95, 0.20, 0.10), "tail": Color(0.50, 0.03, 0.03)},
 }
 ## By the model of the man.
 const OF := {"pratap": "sun", "amar": "sun", "bahlol": "sand", "salar": "rain", "kiladar": "ember", "abdulla": "stone", "faujdar": "mist", "harawal": "storm", "sultan": "night"}
@@ -47,7 +52,7 @@ static func material(id: String, trail := false) -> ShaderMaterial:
 
 
 static func paint(m: ShaderMaterial, id: String) -> void:
-	var k: Dictionary = KINDS[id]
+	var k: Dictionary = KINDS[id] if KINDS.has(id) else PLAIN[id]
 	for p in ["kind", "core", "glow", "tail"]:
 		m.set_shader_parameter(p, k[p])
 
@@ -60,7 +65,7 @@ static func band(deg: float, thick: float) -> ArrayMesh:
 		return _meshes[key]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	var n := int(deg / 9.0) + 2
+	var n := int(deg / 5.0) + 2
 	for i in n + 1:
 		var u := float(i) / n
 		var a := deg_to_rad(deg) * (0.5 - u)
@@ -103,7 +108,7 @@ static func arc(id: String, pos: Vector3, turn: Basis, size := 1.6, deg := 200.0
 	m.set_shader_parameter("progress", 0.0)
 	var tw := mi.create_tween()
 	mi.set_meta("tw", tw)
-	tw.tween_method(func(k: float): m.set_shader_parameter("progress", k), 0.12, 1.0, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(k: float): m.set_shader_parameter("progress", k), 0.0, 1.0, secs * 1.35)
 	tw.tween_callback(func(): mi.visible = false)
 
 

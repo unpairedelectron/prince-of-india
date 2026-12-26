@@ -1,5 +1,16 @@
 # Test results
 
+## 1.2.0 (code 33), 26 Dec 2026: sword animation, painted strokes, two dead ends removed
+All on Linux, headless or software rendering. **Not tried on any phone yet.**
+- All 38 test files (`newcomer_test` is a bot, below) on the final code, none failed. New: `held_test` 8. `moves_test` now 45: no bone may leap as a new cut begins (at most 16 degrees measured; single leaps of 43 to 93 were measured in 1.1.0). Its count of light arcs was changed, because the blade itself now paints most strokes: the test sends a burst of twelve. physics3d's screenshot fails headless, as before.
+- **Two dead ends found by the bot, both possible in 1.1.0 too:** in the yard of Kumbhalgarh a man running up from the next stretch stood behind the wall, counted as a guard of the yard, and the gate never opened; at Dewair the commander could be drawn out before his duel was called, and it never began. `held_test` sets both up: 1.1.0 fails, this passes. The commanders of Haldighati, the hills, Kumbhalgarh and Udaipur wait behind their line now as well.
+- The roof chase of Udaipur: the torch man needs 1.5 s for a roof, was 1.3. With the new swing the test's good player lost two roofs, not one.
+- Duels alone, skilled bot, Normal, one run each: all seven won, one fall in all (Dewair), 17-76 s.
+- Whole chapters, newcomer bot on Easy, one run each: five of seven finished, 1-9 falls. **He does not beat the Kiladar at Dewair (17 falls) nor the Faujdar at Udaipur (14).** 1.1.0, run beside it, finished two of seven; the "six of seven" written below was a lucky round. Single runs differ much.
+- Best time a frame, software renderer, only for comparing: Haldighati 88-89 ms, Chavand 87-95, Udaipur 97-159, as before. Taken without the strokes or the ink frame in the picture; their cost was not measured.
+- Package (76842875 bytes): three menu pages and all seven chapters opened from the package's own files with the five download parts of 0.17.0, no errors. The parts are unchanged.
+- Known: the store trailer and store screenshots still show the older look.
+
 ## 1.1.0 (code 32), 26 Dec 2026: fair fights, forms of the sun, the Six Swords, Amar Singh's first chapter
 All on Linux, headless or software rendering. **Not tried on any phone yet.**
 - All 37 test files (`newcomer_test` is a bot, below) on the final code, none failed. New: `fair_test` 36, `moves_test` 44, `heir_test` 24; `powers_test` now 92, `elephant_test` 63. physics3d's screenshot fails headless, as before.

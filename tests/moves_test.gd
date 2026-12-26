@@ -250,7 +250,10 @@ func _ready() -> void:
 	check("losing, it is in his blade, and he can send it", c.alight() and "wave" in c.tricks.kinds)
 	c.rally()
 	check("after a fall he is as he was", not c.alight() and "wave" not in c.tricks.kinds)
-	check("arcs are used again, not heaped up (%d shown, %d kept)" % [Element.arcs_shown, Element._arcs.size()], Element.arcs_shown > 5 and Element._arcs.size() <= Element.POOL)
+	await _no_jumps()
+	for i in 12:                         # a burst of them, more than are kept
+		Element.arc("sun", Vector3(0, 1.5, 0), Element.lie(1.0, i * 20.0))
+	check("arcs are used again, not heaped up (%d shown, %d kept)" % [Element.arcs_shown, Element._arcs.size()], Element.arcs_shown > Element.POOL and Element._arcs.size() <= Element.POOL)
 	# ---- the last form
 	await clear()
 	c = captain(2.0)
@@ -288,3 +291,27 @@ func until_free() -> void:
 		await get_tree().physics_frame
 		if h.state == Hero3D.S.MOVE:
 			return
+
+
+## One cut flows into the next: no bone may leap from one frame to the next as a
+## new one begins. (Until 1.2.0 the sword arm leapt by 40 to 70 degrees.)
+func _no_jumps() -> void:
+	await clear()
+	h._go(Hero3D.S.MOVE)
+	for i in 30:
+		await get_tree().process_frame
+	var sk: Skeleton3D = h._model.find_children("*", "Skeleton3D", true, false)[0]
+	var worst := 0.0
+	for i in 4:
+		var was := []
+		for b in sk.get_bone_count():
+			was.append(sk.get_bone_pose_rotation(b))
+		h.stamina = h.MAX_ST
+		h._start_attack(i)
+		await get_tree().process_frame
+		for b in sk.get_bone_count():
+			worst = maxf(worst, rad_to_deg(sk.get_bone_pose_rotation(b).angle_to(was[b])))
+		for k in 24:
+			await get_tree().process_frame
+	check("a new cut begins where the last one ended (%.0f degrees at most)" % worst, worst < 25.0)
+	h._go(Hero3D.S.MOVE)

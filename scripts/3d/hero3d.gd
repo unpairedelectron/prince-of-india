@@ -111,7 +111,7 @@ func _ready() -> void:
 	arm()
 	if not _blade.is_empty():
 		_trail = SwordTrail3D.new()
-		_trail.color = Color(1.0, 0.85, 0.55)
+		_trail.source = _blade_now
 		add_child(_trail)
 
 
@@ -160,8 +160,7 @@ func _play(a: String, blend := 0.15, speed := 1.0) -> void:
 
 ## Play a one-off clip from the start (or `from`), whatever was playing.
 func _act(a: String, blend := 0.05, speed := 1.0, from := 0.0) -> void:
-	_anim.speed_scale = speed
-	_anim.stop(true)
+	_anim.speed_scale = speed            # no stop() first: it would throw the blend away
 	_anim.play(a, blend)
 	_anim.seek(from)
 
@@ -264,11 +263,8 @@ func _physics_process(delta: float) -> void:
 	if _trail:
 		var on := state in [S.ATTACK, S.HEAVY, S.SPECIAL]
 		_trail.take_up("sun" if kindled > 0.0 else "")
-		if on:
-			var pts: Array = _blade_now()
-			_trail.push(pts[0], pts[1])
-		else:
-			_trail.fade()
+		# only while the blade cuts: raising it paints nothing
+		_trail.on = on and (_cut == SUNSET or _cut.is_empty() or (_t > _cut.hit - 0.10 and _t < maxf(_cut.cancel, _cut.hit + 0.28)))
 
 
 # ------------------------------------------------------------------ riding
@@ -368,11 +364,7 @@ func _ride_step(delta: float) -> void:
 			# he leans out of the saddle behind the cut
 			_ride.lean = move_toward(_ride.lean, 1.0 if state in [S.ATTACK, S.HEAVY] and _t < _cut.cancel else 0.0, 7.0 * delta)
 	if _trail:
-		if state in [S.ATTACK, S.HEAVY]:
-			var pts: Array = _blade_now()
-			_trail.push(pts[0], pts[1])
-		else:
-			_trail.fade()
+		_trail.on = state in [S.ATTACK, S.HEAVY]
 
 
 func _go(s: S) -> void:
@@ -586,8 +578,6 @@ func _wheel() -> void:
 	_act("slash", 0.04, 0.8, 0.10)
 	_begin_turn("over")
 	Audio.sfx("swing_heavy", 0.1, -3.0, 1.2)
-	if kindled > 0.0:
-		Element.arc("sun", global_position + Vector3(0, 1.0, 0.25), Element.lie(forward().x), 1.75, 330.0, 0.42)
 
 
 func _passing_cut() -> void:
@@ -604,7 +594,6 @@ func _passing_cut() -> void:
 	Audio.sfx("swing_heavy" if dawn else "swing", 0.1, -2.0, 1.1)
 	if dawn:
 		_iframes = maxf(_iframes, 0.25)
-		Element.arc("sun", global_position + Vector3(forward().x * 0.6, 1.15, 0.25), Element.lie(forward().x, 62.0), 2.1, 210.0, 0.34, 1.2)
 		Combat3D.flash(global_position + Vector3(forward().x, 1.3, 0.2), Color(1.0, 0.8, 0.42), 2.0, 0.0, 0.2)
 
 
@@ -632,7 +621,7 @@ func _start_attack(i: int) -> void:
 	_go(S.HEAVY if i >= 2 and _swordsman else S.ATTACK)
 	if _swordsman:
 		_cut = CUTS[i] if mount == null else RIDE_CUT     # one cut from the saddle: down along the flank
-		_act(_cut.clip, 0.05 if i == 0 else 0.08, 1.0, _cut.from)
+		_act(_cut.clip, 0.09 if i < 2 else 0.12, 1.0, _cut.from)
 	else:
 		_play(ATTACKS[i], 0.08, 1.35)
 		var l := _clip_len()
@@ -648,13 +637,6 @@ func _start_attack(i: int) -> void:
 	if i == 3:
 		_begin_turn("round")
 		formed.emit("noon")
-		if kindled > 0.0:
-			Element.arc("sun", global_position + Vector3(0, 1.05, 0.0), Element.lie(forward().x, 78.0), 2.2, 340.0, 0.5, 1.1)
-	elif i == 2 and mount == null and kindled > 0.0:
-		var dx := forward().x
-		get_tree().create_timer(0.24).timeout.connect(func():
-			if state == S.HEAVY and _combo == 2:
-				Element.arc("sun", global_position + Vector3(dx * 0.7, 1.15, 0.25), Element.lie(dx), 1.7, 190.0, 0.3))
 
 
 ## From the saddle: when in the cut the blade reaches a man beside the horse,
@@ -716,8 +698,9 @@ func _st_attack(delta: float) -> void:
 		if is_on_wall() and _can_step(signf(forward().x)):
 			velocity.y = 5.4
 	elif mount == null and _cut.step > 0.0 and room and _t > _cut.hit - 0.14 and _t < _cut.hit + 0.04:
-		velocity.x = forward().x * _cut.step
-		velocity.z = forward().z * _cut.step
+		var push: float = _cut.step * 1.57 * sin(PI * clampf((_t - _cut.hit + 0.14) / 0.18, 0.0, 1.0))   # swells and dies away
+		velocity.x = forward().x * push
+		velocity.z = forward().z * push
 	else:
 		_brake(delta, 24.0)
 	if mount and _t >= POISE_AT and _t < POISE_AT + 0.05:
@@ -739,6 +722,8 @@ func _st_attack(delta: float) -> void:
 		if _cut == WHEEL and is_on_floor() and _t > 0.3 and _t < _cut.len - 0.14:
 			_t = _cut.len - 0.14               # he lands on his feet and is ready
 			_stand_up()
+	if mount == null and _swordsman and _bite <= 0.0 and _cut != CRY and _cut != STOOP:
+		_anim.speed_scale = _flow()
 	_sweep()
 	if _combo == 3 and kindled > 0.0 and not has_meta("sent") and _t >= _cut.hit and mount == null and state == S.HEAVY:
 		set_meta("sent", true)
@@ -764,6 +749,22 @@ func _st_attack(delta: float) -> void:
 			return
 	if _t >= _cut.len:
 		_go(S.MOVE)
+
+
+## A cut is not walked through at one speed. He gathers himself, the blade goes
+## through in a flash, and the end of it stands a moment. The blade is where it
+## always was at `hit`, so nothing about the fight changes.
+const FLASH := 1.9
+
+func _flow() -> float:
+	var hit: float = _cut.hit
+	if _t < hit - 0.05:
+		return maxf(0.3, (hit - 0.05 * FLASH) / (hit - 0.05))
+	if _t < hit + 0.07:
+		return FLASH
+	if _t < _cut.cancel:
+		return lerpf(FLASH, 0.42, smoothstep(0.0, 0.09, _t - hit - 0.07))
+	return 0.95
 
 
 func _blade_now() -> Array:
@@ -1207,8 +1208,17 @@ func _shock() -> void:
 ## and Pratap stands behind him with his blade lowered before he falls.
 const SUNSET := {"clip": "slash", "from": 0.0, "len": 9.0, "hit": 8.0, "cancel": 9.0, "dmg": 0.0, "reach": 0.0, "heavy": true, "step": 0.0}
 const SUNSET_FAR := 6.0
+## clip, where in it he starts, how the light lies, how large, how long it stands
+const SUN_CUTS := [
+	["slash", 0.20, 34.0, 1.5, 0.20],
+	["backcut", 0.18, -46.0, 1.55, 0.15],
+	["slash", 0.20, 12.0, 1.6, 0.11],
+	["backcut", 0.18, 58.0, 1.65, 0.10],
+	["cleave", 0.36, 10.0, 2.1, 0.24],
+]
 signal sunset_began(f: Foe3D)
 signal sunset_over
+signal drawn(at: Vector3, secs: float, whole: bool)     ## lines of speed; `whole`: the frame in ink
 var sunsets := 0
 
 
@@ -1236,44 +1246,66 @@ func _sunset(f: Foe3D) -> void:
 	if dx == 0.0:
 		dx = 1.0
 	rotation.y = atan2(-dx, 0.0)
-	_act("guard", 0.12)
+	# he gathers himself: the sword goes back and stays there
+	_act("cleave", 0.22, 1.0, 0.0)
 	Audio.sfx("nagara", 0.0, -1.0, 0.7)
 	Combat3D.flash(_blade_now()[1], Color(1.0, 0.6, 0.25), 1.6, 0.0, 0.5)
-	await _beat(0.62)
-	var clips := ["slash", "backcut", "slash", "backcut", "cleave"]
-	var tilts := [40.0, -52.0, 0.0, 72.0, 12.0]
-	for i in 5:
+	drawn.emit(global_position + Vector3(0, 1.2, 0), 0.5, false)
+	await _beat(0.22)
+	_anim.speed_scale = 0.08
+	await _beat(0.40)
+	# five cuts, each sooner than the one before, but for the last
+	for i in SUN_CUTS.size():
 		if not is_instance_valid(f) or state != S.SPECIAL:
 			return
+		var c: Array = SUN_CUTS[i]
+		var last := i == SUN_CUTS.size() - 1
+		if last:                              # a breath, with the blade up behind him
+			rotation.y = atan2(-signf(f.global_position.x - global_position.x), 0.0)
+			_act("cleave", 0.14, 0.9, 0.10)
+			await _beat(0.16)
+			_anim.speed_scale = 0.05
+			await _beat(0.22)
+			if not is_instance_valid(f) or state != S.SPECIAL:
+				return
 		# past him to the other side; if there is no ground there, back where he came from
 		var side := dx if i % 2 == 0 else -dx
 		var room := Combat3D.clear_run(self, side, 3.0) if signf(f.global_position.x - global_position.x) == side else 3.0
 		var to := f.global_position.x + side * (1.35 if room > 2.6 and f.global_position.x + side * 1.6 > f.ground.x and f.global_position.x + side * 1.6 < f.ground.y else -1.35)
-		_act(clips[i], 0.02, 1.3, 0.09 if i < 4 else 0.26)
+		_act(c[0], 0.05, 2.1, c[1])
 		rotation.y = atan2(-side, 0.0)
-		var tw := create_tween()
-		tw.tween_property(self, "global_position:x", to, 0.09)
+		create_tween().tween_property(self, "global_position:x", to, 0.11).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		Audio.sfx("swing_heavy", 0.08, 0.0, 1.0 + 0.08 * i)
-		Element.arc("sun", f.global_position + Vector3(0, 1.15, 0.3), Element.lie(side, tilts[i]), 1.7 + 0.12 * i, 215.0, 0.3, 1.1)
-		await _beat(0.10)
+		Combat3D.dust(global_position + Vector3(0, 0.05, 0), 0.9)
+		# the light stands behind the two of them, clear of the ground
+		Element.arc("sun", f.global_position + Vector3(0, float(c[3]) * 0.92, -0.55), Element.lie(side, c[2]), c[3], 235.0, 0.34 if not last else 0.62)
+		await _beat(0.09)
 		if not is_instance_valid(f):
 			return
+		_anim.speed_scale = 0.30              # the end of the cut stands
 		Combat3D.cut_mark(f.global_position + Vector3(0, 1.2, 0.2), Vector3(side, 0.8 - 0.4 * i, 0), 1.6)
 		Element.spray("sun", f.global_position + Vector3(0, 1.2, 0.2), Vector3(side, 0.5, 0), 9)
 		f.flash_hit()
-		f._act("hit" if i % 2 else "hithead", 0.03, 1.2)
+		if last and f._anim.has_animation("kneel"):
+			f._act("kneel", 0.22, 1.5)        # his knees give
+		else:
+			f._act("knock" if f._anim.has_animation("knock") else "hithead", 0.07, 0.8, 0.0)
+			get_tree().create_timer(0.08, false, false, true).timeout.connect(func():
+				if is_instance_valid(f) and f._ending:
+					f._anim.speed_scale = 0.03)     # bent back, his feet still on the ground, and held there by the next cut
 		var reel := f.create_tween()          # each cut throws him the way the blade went
 		var fwd := -f.global_transform.basis.z.x * side
-		reel.tween_property(f._model, "rotation:x", -0.30 * signf(fwd), 0.05)
-		reel.tween_property(f._model, "rotation:x", 0.0, 0.16)
+		reel.tween_property(f._model, "rotation:x", -0.26 * signf(fwd), 0.06).set_ease(Tween.EASE_OUT)
+		reel.tween_property(f._model, "rotation:x", 0.0, 0.30).set_trans(Tween.TRANS_SINE)
 		Audio.sfx("hit", 0.1, 0.0)
-		Combat3D.rumble(4.0, 30)
-		await _beat(0.12 if i < 4 else 0.0)
+		Combat3D.rumble(4.0 if not last else 8.0, 30)
+		if last:
+			drawn.emit(f.global_position + Vector3(0, 1.2, 0), 0.35, true)
+		await _beat(c[4])
 	# he stands with his back to him; for a breath nothing happens
-	rotation.y = atan2(-signf(global_position.x - f.global_position.x), 0.0)
-	_act("cleave", 0.05, 0.7, 0.5)
+	_anim.speed_scale = 0.12
 	Engine.time_scale = 0.3
-	await _beat(0.75)
+	await _beat(0.62)
 	Engine.time_scale = 1.0
 	if is_instance_valid(f) and f.alive():
 		var away := signf(f.global_position.x - global_position.x)
@@ -1284,6 +1316,8 @@ func _sunset(f: Foe3D) -> void:
 		f._ending = false
 		f.take_hit({"damage": 9999.0, "heavy": false, "dir": Vector3(away, 0, 0), "source": self, "power": true})
 		struck.emit(1.5)
+		_play("guard", 0.5)
+		await _beat(0.3)
 	sunset_over.emit()
 	_iframes = 1.0
 	_go(S.MOVE)

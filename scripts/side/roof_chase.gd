@@ -23,7 +23,7 @@ const LOW := [517.8, 558.2, 591.0, 642.6]
 const GUARDS := [546.6, 585.0, 625.0, 670.8]
 const REST := [473.0, 527.0, 566.5, 623.0]        ## where he goes on after a fall
 const LEAD := 6.4                 ## with less than this the man has no time to stop
-const STOPS := 1.3                ## how long it takes to light one
+const STOPS := 1.5                ## how long it takes to light one
 const HALF := 1.16                ## half as long as a low awning
 const BACK := -2.3                ## the man keeps to the back of the roofs
 

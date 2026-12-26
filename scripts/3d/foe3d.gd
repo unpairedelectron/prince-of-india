@@ -45,6 +45,9 @@ const POSTURE_MAX := 100.0
 
 static var _last_windup := -100.0
 const GAP := 0.9
+## A cut is not walked through at one speed: fast through the man, then it lingers.
+const FLOW_FAST := 1.6
+const FLOW_LAST := 0.62
 const BESIDE := 0.75
 ## Two swordsmen never stand closer than this: a blade needs room to land.
 const SPACE := 1.45
@@ -476,6 +479,9 @@ func _physics_process(delta: float) -> void:
 					if _cool <= 0.0 and _may_attack():
 						_choose_attack()
 		S.TELEGRAPH:
+			if _swordsman and lance == null and not (ranged and not has_meta("melee")) and _anim.is_playing():
+				# up quickly, then slower and slower: he gathers himself
+				_anim.speed_scale = CUTS[_cut][0] / (_tele * 0.7) * maxf(0.12, 2.0 - 2.0 * _t / (_tele * 0.7))
 			_brake(delta)
 			var locked := archetype == "musket" and _t > telegraph - 0.3 and not has_meta("melee")
 			if not locked:
@@ -513,17 +519,16 @@ func _physics_process(delta: float) -> void:
 					lance.thrust()
 					_play("guard")
 				elif _swordsman:
-					_act(_cut, 0.0, 1.0, CUTS[_cut][0])
+					_act(_cut, 0.04, FLOW_FAST, CUTS[_cut][0])
 				else:
 					_act("attack1", 0.05, 1.3, 0.25)
 				Audio.sfx("swing_heavy" if CUTS[_cut][4] else "swing", 0.12, -7.0)
-				if alight() and lance == null:
-					var dx := signf(-global_transform.basis.z.x)
-					var tilt: float = {"slash": 48.0, "backcut": -48.0}.get(_cut, 0.0)
-					Element.arc(element, global_position + Vector3(dx * 0.6, 1.2, 0.25), Element.lie(dx, tilt), 1.75, 190.0, 0.3, 0.9)
 		S.ATTACK:
 			var c: Array = CUTS[_cut]
 			var hit_at: float = c[1] - c[0] if _swordsman else 0.18
+			if _swordsman and lance == null and _anim.speed_scale > 0.0:
+				# through him in a flash, and the end of it stands
+				_anim.speed_scale = FLOW_FAST if _t < hit_at + 0.05 else move_toward(_anim.speed_scale, FLOW_LAST, 14.0 * delta)
 			if _t < hit_at and dist > 1.35 and archetype != "minion":
 				velocity.x = -global_transform.basis.z.x * 3.2     # steps in with the cut
 			else:
@@ -742,8 +747,7 @@ func _choose_attack() -> void:
 
 
 func _act(a: String, blend := 0.08, speed := 1.0, from := 0.0) -> void:
-	_anim.speed_scale = speed
-	_anim.stop(true)
+	_anim.speed_scale = speed            # no stop() first: it would throw the blend away
 	_anim.play(a, blend)
 	_anim.seek(from)
 
@@ -801,16 +805,13 @@ func _show_trail() -> void:
 	if state == S.ATTACK:
 		if _trail == null:
 			_trail = SwordTrail3D.new()
-			_trail.color = Color(1.0, 0.45, 0.3) if _unblockable() else Color(0.95, 0.9, 0.8)
-			_trail.inner = 0.8
-			_trail.strength = 0.4
+			_trail.source = func(): return Combat3D.blade_world(_blade)
 			add_child(_trail)
-		_trail.color = Color(1.0, 0.45, 0.3) if _unblockable() else Color(0.95, 0.9, 0.8)
+		_trail.plain = "red" if _unblockable() else "steel"
 		_trail.take_up(element if alight() else "")
-		var pts := Combat3D.blade_world(_blade)
-		_trail.push(pts[0], pts[1])
+		_trail.on = true
 	elif _trail:
-		_trail.fade()
+		_trail.on = false
 
 
 ## Captain only: parries and heavy cuts wear his guard down until it breaks.
@@ -1196,7 +1197,7 @@ func _die(info: Dictionary) -> void:
 	_go(S.DEAD)
 	collision_layer = 0
 	if _trail:
-		_trail.fade()
+		_trail.on = false
 	_act("knock" if _swordsman and info.get("heavy", false) else ("fall" if _swordsman else "death"), 0.06, 1.2, 0.2 if _swordsman and not info.get("heavy", false) else 0.0)
 	if _aim_line:
 		_aim_line.visible = false

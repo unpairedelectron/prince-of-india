@@ -474,6 +474,7 @@ func _act2() -> void:
 	checkpoint(335.0, 0.0)
 	checkpoint(398.0, 0.0)
 	boss = foe("captain", 438.0, 0.0, -1.0, "Bahlol Khan")
+	_hold_back(boss, ARENA.x + 8.5)
 	boss.max_hp = 380.0
 	boss.hp = 380.0
 	boss.damage = 12.0
@@ -537,6 +538,7 @@ func _boss_start() -> void:
 	cp_pos = checkpoints[checkpoints.size() - 1]
 	cam.bounds = Vector2(ARENA.x + 6.0, ARENA.y - 6.0)
 	hud.show_boss(boss)
+	_let_loose(boss)
 	hud.caption("BAHLOL KHAN", "Mughal commander. Watch his blade; parry and strike back.", 1.6)
 	hud.objective("Defeat Bahlol Khan.")
 	Audio.play_music("duel")
