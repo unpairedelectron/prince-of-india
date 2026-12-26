@@ -84,11 +84,11 @@ const EPILOGUE := {"id": "epilogue", "name": "He never bowed", "when": "Mewar, 1
 	["HISTORICAL RECORD", "In 1605 a painter at Chavand finished a set of pictures of music, the Chavand Ragamala. It has outlived the palace."],
 ]}
 
-## After the last page: his story is told, and somebody else's is to come.
-const NEXT := {"id": "next", "name": "The next legend", "when": "Coming soon", "poster": "next", "go": "Main menu", "tale": [
-	["THE STORY OF MAHARANA PRATAP IS COMPLETE", "You rode with him from Haldighati to Chavand. Thank you for playing."],
-	["COMING SOON", "Another king or queen of India who never bowed. The next story is on its way."],
-	["UNTIL THEN", "Mewar stays open. Ride any chapter again, fight its duel again, and win every sun."],
+## After the last page: his story is told, and his son's is to come.
+const NEXT := {"id": "next", "name": "Amar Singh", "when": "The next legend  ·  Coming soon", "poster": "next", "go": "Main menu", "tale": [
+	["THE STORY OF MAHARANA PRATAP IS COMPLETE", "You rode with him from Haldighati to Chavand. Thank you."],
+	["HISTORICAL RECORD", "Dewair, 1606. Pratap is nine years dead. The new emperor, Jahangir, sends an army into the same pass, and Amar Singh goes out to meet it."],
+	["COMING SOON", "The son's war. Bigger battles, harder commanders. And after him, other kings and queens who never bowed."],
 ]}
 
 ## On the map, but never won.

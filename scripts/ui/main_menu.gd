@@ -58,6 +58,7 @@ static var _greeted := false
 
 ## Heroes whose chapters are planned; nothing of them can be played yet.
 const PLANNED := [
+	["Dewair again", "Pratap's son Amar Singh, 1606"],
 	["Sinhagad", "Tanaji and the night climb, 1670"],
 	["Jhansi", "Rani Lakshmibai's leap from the fort, 1858"],
 	["Saraighat", "Lachit Borphukan on the Brahmaputra, 1671"],
@@ -97,7 +98,7 @@ func _on_chapters() -> void:
 	var names := PackedStringArray()
 	for c in PLANNED:
 		names.append("%s (%s)" % [c[0], c[1]])
-	var l := UiKit.label("Planned after Mewar: " + ";  ".join(names), 15, Color(0.9, 0.85, 0.75, 0.75))
+	var l := UiKit.label("Coming after Pratap: " + ";  ".join(names), 15, Color(0.9, 0.85, 0.75, 0.75))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
 	var back := UiKit.button("Back", _close_overlay, 220)
@@ -267,7 +268,7 @@ func _play() -> void:
 func _where() -> String:
 	var i := MewarCampaign.ahead()
 	if i < 0:
-		return "Mewar is won.  The next legend is coming soon"
+		return "Mewar is won.  Coming soon:  Amar Singh"
 	return ("Begin:  %d.  %s" if MewarCampaign.last_won() < 0 else "Next:  %d.  %s") % [i + 1, MewarCampaign.STOPS[i].name]
 
 
@@ -627,7 +628,7 @@ func _on_licences() -> void:
 func _on_credits() -> void:
 	var p := PanelContainer.new()
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 5)
 	p.add_child(v)
 	v.add_child(UiKit.label("Credits", 32, Game.C_GOLD))
 	for line in ["Lead Developer: Shiv Shakti Mishra", "Lead Tester: Ashish Upadhyay", "Engine: Godot Engine 4 (MIT licence)",
@@ -635,7 +636,7 @@ func _on_credits() -> void:
 			"3D characters: MakeHuman (CC0), built with MPFB2. Horse: Quaternius (CC0)",
 			"Map relief: Mapzen Terrain Tiles; SRTM courtesy of the U.S. Geological Survey", "Motion capture: mocap.cs.cmu.edu (CMU Graphics Lab, NSF EIA-0196217)", "Levels, traps, soldiers and bosses are fictional and labelled in-game.",
 			"Historical framing: see the Historical Codex"]:
-		var l := UiKit.label(line, 18)
+		var l := UiKit.label(line, 17)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 1040
 		v.add_child(l)

@@ -433,7 +433,7 @@ func show_boss(f: Foe3D) -> void:
 ## Letterbox bars in/out; controls hidden during cinematics.
 func cinematic(on: bool) -> void:
 	var vs := get_viewport().get_visible_rect().size
-	var h := vs.y * 0.11 if on else 0.0
+	var h := vs.y * 0.135 if on else 0.0        # a title and one line fit into it
 	for i in 2:
 		var b: ColorRect = _bars[i]
 		var tw := create_tween()

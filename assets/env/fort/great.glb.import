@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dwwphbva7bbpr"
-path="res://.godot/imported/great.glb-24e8540a091c6ce90479b01a2781fa6f.scn"
+path="res://.godot/imported/great.glb-dea8d1a5c69e3f7cf0aebc567af01618.scn"
 
 [deps]
 
-source_file="res://assets/env/kumbhal/great.glb"
-dest_files=["res://.godot/imported/great.glb-24e8540a091c6ce90479b01a2781fa6f.scn"]
+source_file="res://assets/env/fort/great.glb"
+dest_files=["res://.godot/imported/great.glb-dea8d1a5c69e3f7cf0aebc567af01618.scn"]
 
 [params]
 

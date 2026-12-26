@@ -3,7 +3,7 @@ vertex in the middle of a face whose baked shade came out dark because of a
 beam-hole beside it. It gets the shade of the face round it."""
 import json, struct, numpy as np
 
-BLOTS = {"assets/env/kumbhal/great.glb": [(1, 5.8, .9), (0, 12.2, .5)], "assets/env/fort/wall.glb": [(-2, 2.8, .2), (2, 2.8, .2), (0, 4.9, 0)]}
+BLOTS = {"assets/env/fort/great.glb": [(1, 5.8, .9), (0, 12.2, .5)], "assets/env/fort/wall.glb": [(-2, 2.8, .2), (2, 2.8, .2), (0, 4.9, 0)]}
 KIND = {5121: np.uint8, 5123: np.uint16, 5126: np.float32}
 
 

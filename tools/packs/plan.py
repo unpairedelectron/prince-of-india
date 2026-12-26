@@ -40,7 +40,7 @@ if sys.argv[1] == "write":
     os.makedirs("build/extras", exist_ok=True)
     json.dump(parts, open("build/extras/plan.json", "w"), indent=1)
     s = open("export_presets.cfg").read()
-    base = "tests/*, tools/*, documentation/*, android/*, assets/ui/store/feature_graphic_1024x500.png, assets/ui/store/adaptive_*, assets/ui/store/icon_192.png"
+    base = "tests/*, assets/env/far.webp, assets/env/ghati_a.webp, assets/env/ghati_b.webp, assets/env/ghati_mid.webp, tools/*, documentation/*, android/*, assets/ui/store/feature_graphic_1024x500.png, assets/ui/store/adaptive_*, assets/ui/store/icon_192.png"
     blocks = re.split(r"(?m)^(?=\[preset\.\d+\]$)", s)
     for i, b in enumerate(blocks):
         if 'platform="Android"' in b:
