@@ -667,7 +667,7 @@ func _man_singh() -> void:
 	checkpoints.append(Vector3(minf(hero.global_position.x, 447.0), 0.3, 0))
 	cp_pos = checkpoints[checkpoints.size() - 1]
 	cinematic(false)
-	hud.objective("Its trunk lashes out: RAISE THE SHIELD. When it trumpets: JUMP.")
+	hud.objective("The trunk: RAISE THE SHIELD. When it trumpets: JUMP.")
 	bout = ElephantDuel.begin(self, chetak, elephant)
 	bout.won.connect(_man_singh_lives)
 

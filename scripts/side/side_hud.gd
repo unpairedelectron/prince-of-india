@@ -73,9 +73,14 @@ func _ready() -> void:
 	tl.add_child(_veer)
 	tl.add_child(bars)
 	_obj = UiKit.label("", 24, C_TITLE)
-	_obj.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_obj.position = Vector2(-320, 18)
-	_obj.custom_minimum_size = Vector2(640, 0)
+	# between the two strength bars, on a second line where the screen is short of room
+	_obj.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_obj.offset_left = 396.0
+	_obj.offset_right = -396.0
+	_obj.offset_top = 16.0
+	_obj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_obj.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_obj.add_theme_constant_override("line_spacing", -6)
 	_obj.add_theme_constant_override("outline_size", 6)
 	_obj.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	_root.add_child(_obj)
@@ -415,7 +420,7 @@ var _great: Label
 var _great_tw: Tween
 
 ## The name of a terrible thing, struck across the picture and gone again.
-func great(t: String, c := Color(1.0, 0.42, 0.24)) -> void:
+func great(t: String, c := Color(1.0, 0.42, 0.24), top := 158.0) -> void:
 	if _great == null:
 		_great = UiKit.label(t, 62, c)
 		_great.add_theme_font_override("font", preload("res://assets/ui/fonts/rozha_one.woff2"))
@@ -425,9 +430,9 @@ func great(t: String, c := Color(1.0, 0.42, 0.24)) -> void:
 		_great.add_theme_constant_override("shadow_offset_y", 4)
 		_great.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_great.set_anchors_preset(Control.PRESET_TOP_WIDE)
-		_great.offset_top = 158.0
-		_great.offset_bottom = 248.0
 		_root.add_child(_great)
+	_great.offset_top = top
+	_great.offset_bottom = top + 90.0
 	_great.text = t
 	_great.add_theme_color_override("font_color", c)
 	_great.pivot_offset = Vector2(_great.size.x * 0.5, 45.0)

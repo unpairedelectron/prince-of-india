@@ -65,7 +65,7 @@ func _ready() -> void:
 	hero.slipped.connect(func(): slowmo(0.35, 0.4))
 	hero.formed.connect(func(which: String):
 		if which == "sunset":
-			hud.great(SunForms.FORMS[which].name, Color(1.0, 0.66, 0.24))
+			hud.great(SunForms.FORMS[which].name, Color(1.0, 0.66, 0.24), 48.0)    # above their heads: the camera is close
 		else:
 			hud.form(which))
 	hero.sunset_began.connect(func(f: Foe3D):

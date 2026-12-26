@@ -1,8 +1,19 @@
 # Test results
 
+## 1.1.0 (code 32), 26 Dec 2026: fair fights, forms of the sun, the Six Swords, Amar Singh's first chapter
+All on Linux, headless or software rendering. **Not tried on any phone yet.**
+- All 37 test files (`newcomer_test` is a bot, below) on the final code, none failed. New: `fair_test` 36, `moves_test` 44, `heir_test` 24; `powers_test` now 92, `elephant_test` 63. physics3d's screenshot fails headless, as before.
+- One earlier run of `elephant_test` ended in an engine crash (signal 11). The addresses lie in Godot's own sound mixing thread. It did not come back in 31 further runs and **is not explained**.
+- Duels alone, skilled bot, Normal: all seven won, no fall, 22-42 s. A later run of the last one (Sultan Khan) took two falls and 101 s.
+- Duels alone, middling bot, Normal: 0-1 falls in five. Abdullah Khan and Sultan Khan were too hard (6-7 falls, not won in time); after their ground wave and riders were made weaker he won all six tries, with 0-7 falls.
+- Whole chapters, newcomer bot who only walks and taps ATTACK: on Easy he finishes six of seven, 3-11 falls. **He does not beat the Faujdar at Udaipur** (14 falls). On Normal he wins no duel. That is meant: nothing is given for falling any more.
+- Best time a frame, software renderer, only for comparing: Haldighati and Chavand 86-94 ms, Udaipur 97-161, Amar Singh's chapter 85-119.
+- Package (76837354 bytes): three menu pages and all seven chapters opened from the package's own files with the five download parts of 0.17.0, no errors. The parts are unchanged.
+- Known: the store trailer still shows the elephant with a sword in its trunk. Store screenshot 1 is new, the others are of 1.0.0.
+
 ## 1.0.0 (code 31), 26 Dec 2026: Maharana Pratap's story, complete
 Six chapters and the Chronicle, a last page announcing Amar Singh as coming soon, a polish pass over every chapter and menu.
-All on Linux, headless or software rendering. **1.0.0 has not been tried on any phone yet.** The owner reported that the build before it, 0.19.0, looks and plays well.
+All on Linux, headless or software rendering. **On the owner's phone (owner's report, 26 Dec 2026):** everything works well.
 - All 34 test files on the final code, none failed: allies 30, asset 35, bow 12, chase 17, chavand 59, combat 28, cry 20, dewair 29, duel again 27, elephant 55, elephant road 17, extras, ford 14, ground 11, hills 53, kumbhalgarh 55, map 37, meta 20, music 34, physics3d 13 (its screenshot fails headless), powers 86, prizes 33, pursuit 15, raft 19, ring 30, robes 24, settings 26, spear 13, stakes, stand 19, standard 11, store 28, suns 19, udaipur 58.
 - Whole chapters, newcomer bot: all six finished, 5/5/4/4/4/4 defeats, 508-675 s. Run before the last changes, which touched only pictures, menu text and package lists.
 - Duels alone, skilled bot, final code: all six won in 29-59 s, at most one defeat.
