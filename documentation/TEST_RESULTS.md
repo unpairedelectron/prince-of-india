@@ -1,5 +1,16 @@
 # Test results
 
+## 1.0.0 (code 31), 26 Dec 2026: Maharana Pratap's story, complete
+Six chapters and the Chronicle, a last page announcing Amar Singh as coming soon, a polish pass over every chapter and menu.
+All on Linux, headless or software rendering. **1.0.0 has not been tried on any phone yet.** The owner reported that the build before it, 0.19.0, looks and plays well.
+- All 34 test files on the final code, none failed: allies 30, asset 35, bow 12, chase 17, chavand 59, combat 28, cry 20, dewair 29, duel again 27, elephant 55, elephant road 17, extras, ford 14, ground 11, hills 53, kumbhalgarh 55, map 37, meta 20, music 34, physics3d 13 (its screenshot fails headless), powers 86, prizes 33, pursuit 15, raft 19, ring 30, robes 24, settings 26, spear 13, stakes, stand 19, standard 11, store 28, suns 19, udaipur 58.
+- Whole chapters, newcomer bot: all six finished, 5/5/4/4/4/4 defeats, 508-675 s. Run before the last changes, which touched only pictures, menu text and package lists.
+- Duels alone, skilled bot, final code: all six won in 29-59 s, at most one defeat.
+- Best time a frame, software renderer, only for comparing: 120-202 ms at six places in three chapters. Other work had just run on the same machine; not compared with 0.19.0 side by side.
+- Package (76286184 bytes): menu, Chronicle and all six chapters opened from the package's own files with the five download parts of 0.17.0, no errors. The parts are unchanged. The download over the network was not repeated for this build.
+- Found and fixed: grey bushes and dark blots on walls and grass, flags growing out of the wrong end, a flat menu, a Credits page as tall as the screen, a dashed line for a chain in Udaipur, cloths cut in half on its parapets, a hard black strip in the water.
+- Trailer (45.9 s) filmed again, two thirds game footage; eight new store screenshots.
+
 ## 0.19.0 (code 30), 26 Dec 2026: film pictures, great attacks, taking ground
 All on Linux, headless or software rendering. **Not tried on any phone yet.**
 - New `ground_test` 11/11: the bowmen answer the cry and hit only enemies; no standard while there is fighting, one when it is quiet, none in a duel. `powers_test` now 86/86: each of the six great attacks catches a man who does nothing, leaves him alive, and its answer spares him at least 45 % of the harm; the stoop; he gets up once in a life, not twice. `map_test` 35/35: the film comes once and a tap ends it.
