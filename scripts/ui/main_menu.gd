@@ -267,7 +267,7 @@ func _play() -> void:
 func _where() -> String:
 	var i := MewarCampaign.ahead()
 	if i < 0:
-		return "Every banner in the story is raised"
+		return "Mewar is won.  The next legend is coming soon"
 	return ("Begin:  %d.  %s" if MewarCampaign.last_won() < 0 else "Next:  %d.  %s") % [i + 1, MewarCampaign.STOPS[i].name]
 
 

@@ -6,6 +6,7 @@ extends Node3D
 
 const HIGH := 3.7
 var _cloth: MeshInstance3D
+var _hoist: Node3D
 var _mat: ShaderMaterial
 
 
@@ -50,8 +51,11 @@ func _make() -> void:
 	_cloth.custom_aabb = AABB(Vector3(-1.0, -1.1, -0.5), Vector3(3.0, 1.9, 1.0))
 	_mat = SideLevel.standard(SideLevel.MEWAR, pm.size)
 	_cloth.material_override = _mat
-	_cloth.position = Vector3(0.86, HIGH - 0.6, 0)
-	add_child(_cloth)
+	_hoist = Node3D.new()                 # it opens from the pole, not from its own middle
+	_hoist.position = Vector3(0.01, HIGH - 0.07, 0)
+	add_child(_hoist)
+	_cloth.position = Vector3(0.85, -0.53, 0)
+	_hoist.add_child(_cloth)
 	visible = false
 
 
@@ -70,7 +74,7 @@ func _bring(level: SideLevel, w: Warrior) -> void:
 	visible = true
 	rotation.z = 1.15
 	position.y += 0.25
-	_cloth.scale = Vector3(0.15, 0.6, 1.0)
+	_hoist.scale = Vector3(0.15, 0.6, 1.0)
 	var tw := create_tween()
 	tw.tween_property(self, "rotation:z", 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_property(self, "position:y", position.y - 0.25, 0.09)
@@ -80,4 +84,4 @@ func _bring(level: SideLevel, w: Warrior) -> void:
 		Audio.sfx("heavy", 0.05, -5.0, 0.8)
 		Audio.sfx("nagara", 0.0, -5.0)
 		level.ground_ours(self))
-	tw.tween_property(_cloth, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_hoist, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

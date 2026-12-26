@@ -41,8 +41,8 @@ static func _card() -> ArrayMesh:
 	return _quad
 
 
-## `h` metres high, its foot at p. `light` 1 is as photographed.
-func add(kind: String, p: Vector3, h: float, light := 1.0, flip := rng.randf() < 0.5) -> void:
+## `h` metres high, its foot at p. `light` white is as photographed.
+func add(kind: String, p: Vector3, h: float, light := Color.WHITE, flip := rng.randf() < 0.5) -> void:
 	var _size: float = _read().size
 	var r: Array = _read().at[kind]
 	var key := [kind in LOW, int(floorf(p.x / CHUNK))]
@@ -50,7 +50,7 @@ func add(kind: String, p: Vector3, h: float, light := 1.0, flip := rng.randf() <
 		_queue[key] = []
 	_queue[key].append([Transform3D(Basis.from_scale(Vector3(h * r[2] / r[3] * rng.randf_range(0.88, 1.18), h, 1.0)), p),
 		Color((r[0] + (r[2] if flip else 0.0)) / _size, r[1] / _size, (-r[2] if flip else r[2]) / _size, r[3] / _size),
-		Color(light, light, light, 0.0 if kind.begins_with("crag") or kind.begins_with("rock") or kind.begins_with("boulder") or kind.begins_with("thor") else 1.0)])
+		Color(light, 0.0 if kind.begins_with("crag") or kind.begins_with("rock") or kind.begins_with("boulder") or kind.begins_with("thor") else 1.0)])
 
 
 func flush() -> void:

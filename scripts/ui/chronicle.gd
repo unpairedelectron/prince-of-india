@@ -3,7 +3,7 @@ extends Control
 ## The page before a chapter: what happened since the last one, and why he
 ## rides now. Every passage says what it rests on. The chapter loads behind it.
 
-## The stop whose page is shown ("epilogue" after the last one).
+## The stop whose page is shown ("epilogue" after the last one, then "next").
 static var stop := ""
 const EVERY := 2.6              ## seconds from one passage to the next
 
@@ -16,6 +16,7 @@ var _shown := 0
 var _wait := 0.6
 var _go: Button
 var _scene := ""
+var _then := ""                 ## the page after this one, where no chapter follows
 var _asked := false
 var _film: Film
 
@@ -30,7 +31,8 @@ func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_preset(PRESET_FULL_RECT)
 	var i := MewarCampaign.index_of(stop)
-	var s: Dictionary = MewarCampaign.STOPS[i] if i >= 0 else MewarCampaign.EPILOGUE
+	var s: Dictionary = MewarCampaign.STOPS[i] if i >= 0 else (MewarCampaign.NEXT if stop == "next" else MewarCampaign.EPILOGUE)
+	_then = s.get("then", "")
 	_scene = s.get("scene", "")
 	var back := ColorRect.new()
 	back.color = Color(0.05, 0.03, 0.07)
@@ -145,6 +147,9 @@ func _loaded() -> bool:
 
 
 func _begin() -> void:
+	if _then != "":
+		open(_then)
+		return
 	if _scene == "":
 		Game.goto(Game.SCENE_MENU)
 		return

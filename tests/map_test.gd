@@ -139,6 +139,13 @@ func stories() -> void:
 	page.queue_free()
 	var last: Dictionary = MewarCampaign.EPILOGUE
 	check("so has the last page", last.tale.size() >= 3 and last.tale.all(func(p): return p[0] in LABELS and str(p[1]).length() > 20) and Poster.files(last.poster).size() == 1 and ResourceLoader.exists(Poster.files(last.poster)[0]))
+	last = MewarCampaign.NEXT
+	check("after it a page says that the next legend is coming", MewarCampaign.EPILOGUE.then == "next" and last.when == "Coming soon" and last.tale.any(func(p): return "king or queen" in p[1]) and ResourceLoader.exists(Poster.files(last.poster)[0]))
+	Chronicle.stop = "next"
+	page = load(Game.SCENE_CHRONICLE).instantiate()
+	add_child(page)
+	check("and it leads home, to nothing that is not there", page._pic.id == "next" and page._scene == "" and page._then == "" and page._go.text == "Main menu")
+	page.queue_free()
 	Game.progress.side_done = {}
 	var order := []
 	while MewarCampaign.ahead() >= 0 and order.size() < 20:
@@ -153,7 +160,7 @@ func stories() -> void:
 		await frames(3)
 		var view := get_viewport().get_visible_rect()
 		var bad := []
-		for s in MewarCampaign.STOPS + [MewarCampaign.EPILOGUE]:
+		for s in MewarCampaign.STOPS + [MewarCampaign.EPILOGUE, MewarCampaign.NEXT]:
 			if s.get("scene", "x") == "":
 				continue
 			Chronicle.stop = s.id

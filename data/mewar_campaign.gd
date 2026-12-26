@@ -78,10 +78,17 @@ const STOPS := [
 ]
 
 ## The page after the last chapter.
-const EPILOGUE := {"id": "epilogue", "name": "He never bowed", "when": "Mewar, 1572 - 1597", "poster": "home", "go": "Close the book", "tale": [
+const EPILOGUE := {"id": "epilogue", "name": "He never bowed", "when": "Mewar, 1572 - 1597", "poster": "home", "go": "Turn the page", "then": "next", "tale": [
 	["HISTORICAL RECORD", "Pratap died at Chavand in January 1597, fifty-six years old. Most of Mewar was his again; Chittor was not. In some twenty-five years as Maharana he never once went to the emperor's court."],
 	["HISTORICAL RECORD", "Amar Singh fought on for eighteen years. The peace he made with Jahangir in 1615 left the Maharana free of attending the court himself."],
 	["HISTORICAL RECORD", "In 1605 a painter at Chavand finished a set of pictures of music, the Chavand Ragamala. It has outlived the palace."],
+]}
+
+## After the last page: his story is told, and somebody else's is to come.
+const NEXT := {"id": "next", "name": "The next legend", "when": "Coming soon", "poster": "next", "go": "Main menu", "tale": [
+	["THE STORY OF MAHARANA PRATAP IS COMPLETE", "You rode with him from Haldighati to Chavand. Thank you for playing."],
+	["COMING SOON", "Another king or queen of India who never bowed. The next story is on its way."],
+	["UNTIL THEN", "Mewar stays open. Ride any chapter again, fight its duel again, and win every sun."],
 ]}
 
 ## On the map, but never won.

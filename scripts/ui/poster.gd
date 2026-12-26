@@ -23,6 +23,7 @@ const ALL := {
 	"chavand": {"hero": 0.43, "air": "embers"},
 	"joust": {"hero": 0.38, "air": "dust"},
 	"home": {"hero": 0.38, "air": "motes"},
+	"next": {"hero": 0.40, "air": "embers"},
 	"faujdar": {"hero": 0.40, "air": "embers"},
 }
 

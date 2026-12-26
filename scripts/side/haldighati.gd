@@ -152,7 +152,7 @@ func _grow(to: PhotoCards, prop: String, p: Vector3, size: float, light := 1.0) 
 	for o in of:
 		n -= o[2]
 		if n < 0:
-			to.add(o[0], p, o[1] * size, light * randf_range(0.86, 1.06))
+			to.add(o[0], p, o[1] * size, Color.WHITE * (light * randf_range(0.86, 1.06)))
 			return
 
 
@@ -232,7 +232,7 @@ func _scenery() -> void:
 	while x < 772.0:                                   # low stones and tufts at the path's near edge
 		var nz := randf_range(3.0, 4.2)
 		if not _in_gorge(x):
-			_cards.add(["rock0", "rock1"].pick_random(), Vector3(x, gy(x, nz) - 0.05, nz), randf_range(0.16, 0.38), 0.72)
+			_cards.add(["rock0", "rock1"].pick_random(), Vector3(x, gy(x, nz) - 0.05, nz), randf_range(0.16, 0.38), Color.WHITE * 0.72)
 		_put("grass%d" % (randi() % 4), x + randf_range(-1, 1), randf_range(3.2, 4.6), Vector3.ONE * randf_range(0.6, 0.95))
 		x += randf_range(5.0, 13.0)
 	x = -40.0
