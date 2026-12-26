@@ -203,6 +203,11 @@ The owner's idea, approved on 24 December 2026. `data/war_prizes.gd` holds the l
   earned, and needs a Play Console account and a Play release (`armoury.gd` and `store.gd` of the old 2D game are not used).
 - Label: GAMEPLAY - FICTIONAL.
 
+## 1.0 and after
+Version 1.0 is the story of Maharana Pratap: six chapters and the Chronicle. After its last page the game announces
+the next legend, Amar Singh (Dewair, 1606), as coming soon. Work on him starts once 1.0 is live; a first draft of a
+chapter is in the git history (commit `b3fab1e`). Named after him in the chapter list: Tanaji, Lakshmibai, Lachit Borphukan.
+
 ## The map
 The land is painted from real elevation data by `tools/map/paint_mewar.py`; places sit at their real
 coordinates (the hills stop is only a general area). The coloured ground around a place shows who holds it in the

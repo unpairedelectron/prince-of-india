@@ -81,8 +81,11 @@ static func part(piece: String) -> ArrayMesh:
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		for s in mi.mesh.get_surface_count():
+			var dye := mi.mesh.surface_get_material(s).resource_name.get_slice(".", 0)
+			if piece.begins_with("house_") and dye in ["neel", "haldi"]:
+				continue                          # washing on the parapet, cut in two by the ledge below it
 			var a := mi.mesh.surface_get_arrays(s)
-			var look: Array = LOOK.get(mi.mesh.surface_get_material(s).resource_name.get_slice(".", 0), LOOK.stone)
+			var look: Array = LOOK.get(dye, LOOK.stone)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 			var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
 			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]

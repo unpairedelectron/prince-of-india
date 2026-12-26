@@ -319,3 +319,12 @@ Search extracts only, on 24 December 2026; no page was opened, and Tod's *Annals
 Found by web search (extracts only): https://en.wikipedia.org/wiki/Bhamashah , https://encyclopediaofjainism.com/?p=117288 ,
 https://www.imaindia.com/executive-briefings/history/bhamashah , https://sandeep-d-bhandari.blogspot.com/2011/05/who-was-bhamashah.html ,
 https://learn.culturalindia.net/?p=475 , https://www.prekshaa.in/node/8935 , https://ritamdigital.com/articles/nation/whats-the-truth-behind-eating-grass-rotis-know-about-the-biggest-secret-of-maharana-pratap-hidden-in-aravalis
+
+## The page about the next legend (1.0.0)
+Search extracts only, on 26 December 2026; no chronicle was opened.
+| Claim in game | Label | Basis, and what to verify |
+|---|---|---|
+| Amar Singh, Pratap's son, met the army of Jahangir at Dewair in 1606 | **Record** (provisional) | The extracts name Prince Parviz as its leader and differ on who won, so the page names no winner. **Check before that story is built** |
+| "Bigger battles, harder commanders" | not a claim | An announcement of a game, labelled COMING SOON |
+
+Found by web search (extracts only): Wikipedia, "Battle of Dewair (1606)" and "Amar Singh I".

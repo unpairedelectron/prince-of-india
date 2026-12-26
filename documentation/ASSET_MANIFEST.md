@@ -32,6 +32,7 @@ The table directly below describes the ORIGINAL 2D game: placeholder art and aud
 | Standards of Mewar and of the Mughal army | assets/env/photo/flags.webp, flag_thread.webp | In the game (0.17.0) | Original, drawn by tools/environment_pipeline/make_flags.py | See HISTORICAL_REFERENCES.md, "The two standards" |
 | Surfaces of the men (cotton, steel, hide, skin), dust, specks | assets/3d/surface/ | In the game (0.18.0) | Original, computed by tools/character_pipeline/make_surfaces.py | - |
 | Menu, chapter and story pictures; the film after Kumbhalgarh | `assets/ui/art/*.webp`, `assets/film/kumbhalgarh.ogv` | 0.19.0. Made with Kling AI from our own directions, see store/realistic_art.md. Art, not scenes of the game | tools/ui/make_art.py |
+| Last page: the next legend | `assets/ui/art/next.webp` | 1.0.0. Original: silhouettes of the game's own models over a painted dusk | tools/teaser/ |
 | Remaining synthesised effects: cannon, collect, dummy, gate, musket, splash, stone, supply, tired, yield | assets/audio/sfx/*.wav | Placeholder (synthesised) | Original | Recorded/licensed foley |
 | All other effects, river and wind | assets/audio/sfx/*.ogg, assets/audio/music/{river,pass_air}.ogg | Edited recordings | See AUDIO_CREDITS.md | Listening pass by a person |
 | Typefaces Rozha One, Mukta 600 | assets/ui/fonts/ | Final | SIL OFL 1.1 (licence files alongside) | - |

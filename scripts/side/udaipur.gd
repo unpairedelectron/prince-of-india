@@ -357,14 +357,36 @@ func _the_barrier() -> void:
 	for x in [14.0, 25.05, 36.35, 47.5]:
 		if x < 15.0:
 			continue
-		var c := FortKit.single("chain")
+		var c := _iron_chain()
 		c.position = Vector3(x, 1.75, -0.45)
-		c.scale = Vector3(0.62, 1, 1)
 		_shore.add_child(c)
 		_chains.append(c)
 	var p := FortKit.single("post")
 	p.position = Vector3(CHAIN_X + 0.5, DECK, -0.55)
 	_shore.add_child(p)
+
+
+## Two metres of it, sagging between the bows: every link turned across the last.
+func _iron_chain() -> Node3D:
+	var link := TorusMesh.new()
+	link.inner_radius = 0.034
+	link.outer_radius = 0.066
+	link.rings = 14
+	link.ring_segments = 6
+	link.material = Projectile3D._mat(Color("6b5a4c"), 0.35, 0.55)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = link
+	mm.instance_count = 19
+	for i in 19:
+		var u := i / 18.0
+		var along := Vector3(1.94, -0.62 * PI * cos(u * PI), 0).normalized()
+		var side := Vector3(0, 0, 1)
+		var b := Basis(along * 1.5, side, along.cross(side)) * Basis(Vector3.RIGHT, 0.45 if i % 2 else 0.45 + PI * 0.5)
+		mm.set_instance_transform(i, Transform3D(b, Vector3(-0.97 + 1.94 * u, -0.62 * sin(u * PI), 0)))
+	var c := MultiMeshInstance3D.new()
+	c.multimesh = mm
+	return c
 
 
 # ------------------------------------------------------------------ the town

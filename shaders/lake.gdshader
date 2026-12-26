@@ -67,7 +67,7 @@ void fragment() {
 		float k = pow(pow(abs(q.x), 3.2) + pow(abs(q.y), 3.2), 1.0 / 3.2);
 		edge = min(edge, (k - 0.86) * hulls[i].w);
 	}
-	if (w.x > quay.x - 0.4) edge = min(edge, abs(w.z - quay.y + 9.0) - 9.0);
+	edge = min(edge, max(abs(w.z - quay.y + 9.0) - 9.0, quay.x - w.x));
 	if (edge < 1.6) {
 		c *= mix(0.42, 1.0, smoothstep(0.0, 1.5, edge));
 		float line = smoothstep(0.30, 0.10, abs(edge - 0.20 - (a.x - 0.5) * 0.7));
