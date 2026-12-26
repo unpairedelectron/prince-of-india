@@ -116,6 +116,7 @@ var _back := 1.6             ## then back over his shoulder for this long
 var _eye: Sprite3D
 var weight := 1.0            ## captain: what catching his blow costs, times this (a mace)
 var sticks := 0.0            ## and if his great blow finds only air, he is held fast for this long
+var element := ""            ## captain: what his blade turns to (Element.KINDS); shown when he is losing
 var tricks: BossTricks       ## captain: what nobody expects of him
 var quiet := false           ## 2.5D: no name label over the head (the HUD shows it)
 
@@ -516,6 +517,10 @@ func _physics_process(delta: float) -> void:
 				else:
 					_act("attack1", 0.05, 1.3, 0.25)
 				Audio.sfx("swing_heavy" if CUTS[_cut][4] else "swing", 0.12, -7.0)
+				if alight() and lance == null:
+					var dx := signf(-global_transform.basis.z.x)
+					var tilt: float = {"slash": 48.0, "backcut": -48.0}.get(_cut, 0.0)
+					Element.arc(element, global_position + Vector3(dx * 0.6, 1.2, 0.25), Element.lie(dx, tilt), 1.75, 190.0, 0.3, 0.9)
 		S.ATTACK:
 			var c: Array = CUTS[_cut]
 			var hit_at: float = c[1] - c[0] if _swordsman else 0.18
@@ -784,6 +789,11 @@ func _play(a: String, speed := 1.0) -> void:
 		_anim.play(a, 0.2)
 
 
+## A commander who is losing, or at his great blow: his element is in his blade.
+func alight() -> bool:
+	return element != "" and (hp < max_hp * BossTricks.LOSING or _unblockable())
+
+
 ## A thin arc of light behind the enemy blade, only while it cuts.
 func _show_trail() -> void:
 	if _blade.is_empty():
@@ -796,6 +806,7 @@ func _show_trail() -> void:
 			_trail.strength = 0.4
 			add_child(_trail)
 		_trail.color = Color(1.0, 0.45, 0.3) if _unblockable() else Color(0.95, 0.9, 0.8)
+		_trail.take_up(element if alight() else "")
 		var pts := Combat3D.blade_world(_blade)
 		_trail.push(pts[0], pts[1])
 	elif _trail:
@@ -898,6 +909,8 @@ func rally() -> void:
 	posture = 0.0
 	broken = false
 	hold_off = 0.0
+	_told_end = false
+	_ending = false
 	_seen = 0
 	_taken = 0
 	_pressure = 0
@@ -1020,6 +1033,8 @@ func take_hit(info: Dictionary) -> String:
 	var by_blade: bool = info.get("source") is Hero3D and not info.has("projectile") and (info.source as Hero3D).mount == null
 	if tricks and by_blade and state == S.TRICK and tricks.baited(info):
 		return "guarded"
+	if info.has("over"):                   # from above, or before he knows it: no shield is there
+		by_blade = false
 	if power:
 		by_blade = false
 		if lance:
@@ -1072,7 +1087,23 @@ func take_hit(info: Dictionary) -> String:
 		velocity.x = info.get("dir", Vector3.ZERO).x * 2.2
 		return "guarded"
 	var dmg := float(info.get("damage", 10.0)) * (1.8 if broken else 1.0)
+	if _ending:
+		return "hit"
+	var was := hp
 	hp -= dmg
+	if archetype == "captain" and quiet and dmg < 5000.0 and not _told_end and hp <= max_hp * END and turning <= 0.0:
+		# he reels: no single blow carries him past this moment
+		_told_end = true
+		hp = maxf(hp, minf(was, max_hp * END * 0.6))
+		posture = 0.0
+		broken = false
+		_chain = []
+		posture_changed.emit(posture)
+		_stagger = 1.5
+		_go(S.STAGGER)
+		_act("hithead", 0.05, 0.6)
+		nearly_done.emit()
+		return "hit"
 	if turning > 0.0 and hp <= turning and dmg < 5000.0:
 		hp = turning
 		turning = 0.0
@@ -1123,6 +1154,27 @@ func take_hit(info: Dictionary) -> String:
 	else:
 		_act("dodge", 0.05, 2.2)
 	return "hit"
+
+
+const END := 0.1                  ## of his strength: from here on the last form ends it
+signal nearly_done
+var _ending := false             ## it is being done
+var _told_end := false
+
+
+func at_end() -> bool:
+	return archetype == "captain" and alive() and not _ending and hp <= max_hp * END + 0.01 and quiet
+
+
+## He is in the middle of it and does nothing any more.
+func hold_for_the_end(_by: Hero3D) -> void:
+	_ending = true
+	_chain = []
+	velocity = Vector3.ZERO
+	_stagger = 30.0
+	_go(S.STAGGER)
+	visible = true
+	_act("hithead", 0.1, 0.5)
 
 
 ## The struck man lights up for an instant, so the eye sees who was hit.

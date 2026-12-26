@@ -20,6 +20,8 @@ var _boss_box: VBoxContainer
 var _boss_bar: HudBar
 var _guard: HudBar               ## how far the commander's guard is worn down
 var _boss_label: Label
+var _boss_style: Label              ## which of the Six Swords he is
+var ending := false                 ## the last form is open: the heart button calls for it
 var _boss: Node3D               ## a commander, or his elephant (has the same few fields)
 var _root: Control
 var _bars: Array = []
@@ -97,6 +99,10 @@ func _ready() -> void:
 	_guard.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_guard.value = 0.0
 	_boss_box.add_child(_boss_label)
+	_boss_style = UiKit.label("", 19, Color("e3c98c"), HORIZONTAL_ALIGNMENT_RIGHT)
+	_boss_style.add_theme_constant_override("outline_size", 6)
+	_boss_style.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_boss_box.add_child(_boss_style)
 	_boss_box.add_child(_boss_bar)
 	_boss_box.add_child(_guard)
 	_root.add_child(_boss_box)
@@ -367,6 +373,44 @@ func toast(t: String, dur := 2.0) -> void:
 	_toast.modulate.a = 1.0
 
 
+var _form: VBoxContainer
+var _form_n: Label
+var _form_name: Label
+var _form_tw: Tween
+var _form_at := {}
+
+## The name of a form he has just used, small, under his own bars. The same one
+## is not written again for a while: the eye belongs to the fight.
+func form(which: String) -> void:
+	var now := Time.get_ticks_msec()
+	if now - int(_form_at.get(which, -99999)) < 6000:
+		return
+	_form_at[which] = now
+	if _form == null:
+		_form = VBoxContainer.new()
+		_form.add_theme_constant_override("separation", -6)
+		_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_form_n = UiKit.label("", 17, Color("f3dfb0"), HORIZONTAL_ALIGNMENT_LEFT)
+		_form_name = UiKit.label("", 34, Color(1.0, 0.74, 0.30), HORIZONTAL_ALIGNMENT_LEFT)
+		_form_name.add_theme_font_override("font", preload("res://assets/ui/fonts/rozha_one.woff2"))
+		for l: Label in [_form_n, _form_name]:
+			l.add_theme_constant_override("outline_size", 8)
+			l.add_theme_color_override("font_outline_color", Color(0.12, 0.03, 0.02, 0.85))
+			_form.add_child(l)
+		_root.add_child(_form)
+	_form_n.text = SunForms.FORMS[which].n
+	_form_name.text = SunForms.FORMS[which].name
+	_form.position = Vector2(6, 104)
+	_form.modulate.a = 0.0
+	if _form_tw:
+		_form_tw.kill()
+	_form_tw = create_tween().set_ignore_time_scale(true)
+	_form_tw.tween_property(_form, "modulate:a", 1.0, 0.12)
+	_form_tw.parallel().tween_property(_form, "position:x", 30.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_form_tw.tween_interval(1.0)
+	_form_tw.tween_property(_form, "modulate:a", 0.0, 0.45)
+
+
 var _great: Label
 var _great_tw: Tween
 
@@ -405,6 +449,15 @@ func prompt(t: String) -> void:
 
 
 ## Nothing over the picture for some (real) seconds.
+## Whatever is written across the middle goes: what happens now needs the picture.
+func quiet_words() -> void:
+	_toast_t = 0.0
+	_toast.modulate.a = 0.0
+	if _cap_tw:
+		_cap_tw.kill()
+	_caption.modulate.a = 0.0
+
+
 func clear_view(seconds: float) -> void:
 	var tw := create_tween().set_ignore_time_scale(true)
 	var over: Array = [_vitals, _boss_box, _pause_btn] + ([_pads] if _pads else [])
@@ -416,6 +469,14 @@ func clear_view(seconds: float) -> void:
 		tw.chain().tween_property(c, "modulate:a", 1.0, 0.4) if c == over[0] else tw.tween_property(c, "modulate:a", 1.0, 0.4)
 
 
+## "SIXTH SWORD  ·  the Sandstorm style", or nothing.
+static func style_of(f: Node3D) -> String:
+	if not f is Foe3D or f.archetype != "captain":
+		return ""
+	var s: Array = Element.SWORDS.get(f.model_path.get_file().get_basename(), [])
+	return "" if s.is_empty() else "%s  ·  %s" % [s[0], s[1]]
+
+
 signal boss_shown(f: Foe3D)
 
 
@@ -424,6 +485,8 @@ func show_boss(f: Node3D) -> void:
 		boss_shown.emit(f)
 	_boss = f
 	_boss_label.text = f.display_name
+	_boss_style.text = style_of(f)
+	_boss_style.visible = _boss_style.text != ""
 	_boss_bar.max_value = f.max_hp
 	_boss_bar.value = f.hp
 	_boss_bar._lost = f.hp
@@ -617,6 +680,30 @@ func _pause() -> void:
 			sc.queue_free()
 			_resume = close
 			c.visible = true)))
+	v.add_child(UiKit.button("Sword forms", func():
+		c.visible = false
+		_resume = Callable()
+		var fc := CenterContainer.new()
+		fc.process_mode = Node.PROCESS_MODE_ALWAYS
+		fc.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var fp := PanelContainer.new()
+		var fv := VBoxContainer.new()
+		fv.add_theme_constant_override("separation", 5)
+		fp.add_child(fv)
+		fc.add_child(fp)
+		fv.add_child(UiKit.label("THE FORMS OF THE SUN", 30, Game.C_GOLD))
+		for k in SunForms.FORMS:
+			var one: Dictionary = SunForms.FORMS[k]
+			fv.add_child(UiKit.label("%s  ·  %s" % [one.n, one.name], 20, Color(1.0, 0.74, 0.30), HORIZONTAL_ALIGNMENT_LEFT))
+			var how := UiKit.label(one.how, 17, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
+			how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			how.custom_minimum_size.x = 860
+			fv.add_child(how)
+		fv.add_child(UiKit.button("Back", func():
+			fc.queue_free()
+			_resume = close
+			c.visible = true))
+		_root.add_child(fc)))
 	v.add_child(UiKit.button("Restart level", func():
 		get_tree().paused = false
 		get_tree().reload_current_scene()))
@@ -647,14 +734,22 @@ func _process(delta: float) -> void:
 		_toast.position.y = low if _toast.modulate.a < 0.05 or low > _toast.position.y else move_toward(_toast.position.y, low, 420.0 * delta)
 	# the special button is dim until courage is full, then it lights up
 	if _btn.has("special"):
-		var g := 1.0 if _veer.full() else 0.38
+		var last := is_instance_valid(hero) and hero is Hero3D and hero.ending() != null
+		if last != ending:
+			ending = last
+			if last:
+				toast("NOW: THE HEART. Finish it.", 3.0)
+		var g := 1.0 if _veer.full() or last else 0.38
 		if _btn["special"].charge != _veer.value / _veer.max_value:
 			_btn["special"].charge = _veer.value / _veer.max_value
 			_btn["special"].queue_redraw()
 		if g != _glow:
 			_glow = g
 			_btn["special"].modulate = Color.WHITE if g >= 1.0 else Color(1, 1, 1, 0.62)
-		_btn["special"].scale = Vector2.ONE * (1.06 + 0.06 * sin(Time.get_ticks_msec() * 0.005) if g >= 1.0 else 1.0)
+		if last:
+			_btn["special"].scale = Vector2.ONE * (1.28 + 0.12 * sin(Time.get_ticks_msec() * 0.012))
+		else:
+			_btn["special"].scale = Vector2.ONE * (1.06 + 0.06 * sin(Time.get_ticks_msec() * 0.005) if g >= 1.0 else 1.0)
 	if _boss_box.visible and not is_instance_valid(_boss):
 		_boss_box.visible = false
 	elif _boss_box.visible:

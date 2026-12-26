@@ -21,6 +21,10 @@ extends Node
 ## tremor  three blows into the ground: JUMP three times
 ## vanish  gone in smoke, and behind him, twice: BLOCK and turn
 ## storm   runs him down three times: DODGE each, then he is spent
+##
+## And his own element is in his blade by then (Element.OF):
+## wave    a crescent of it leaves the blade: BLOCK it, JUMP it, or turn it
+##         back on him with a well-timed shield
 
 const OF := {
 	"bahlol": ["charge", "sand"],
@@ -32,9 +36,11 @@ const OF := {
 }
 const GREAT := {"bahlol": "whirl", "salar": "volley", "kiladar": "fire", "abdulla": "tremor", "faujdar": "vanish", "harawal": "storm"}
 const NAMES := {"whirl": "THE WHIRLWIND", "volley": "THE SKY OF ARROWS", "fire": "THE BURNING OIL", "tremor": "THE EARTH SPLITS",
-	"vanish": "THE MAN OF SMOKE", "storm": "THE STORM"}
+	"vanish": "THE MAN OF SMOKE", "storm": "THE STORM", "wave": ""}
 const LOSING := 0.55             ## of his strength: from here on
 const SAID := {
+	"wave": "The wind of his cut goes on without him. BLOCK or JUMP. Blocked at the last moment, it goes back.",
+	"edge": "This one shook the ground: no shield holds it. JUMP over it.",
 	"whirl": "Get away from the turning blade, or DODGE through it. He is giddy after it.",
 	"volley": "Where the ground turns red, arrows fall. Move, or hold BLOCK.",
 	"fire": "Oil burns where it lands. DODGE out of it at once.",
@@ -96,7 +102,7 @@ func _hard() -> float:
 ## Called while he is free to choose: does he do something now?
 func due(dist: float) -> bool:
 	if great != "" and great not in kinds and foe.hp < foe.max_hp * LOSING:
-		kinds = kinds + [great]
+		kinds = kinds + ([great, "wave"] if foe.element != "" else [great])
 		_great_due = true
 		wait = minf(wait, 0.5)
 	if wait > 0.0 or not _at_it() or foe.hold_off > 0.0 or foe._cut_off():
@@ -127,6 +133,7 @@ func _can(kind: String, dist: float) -> bool:
 		"sand", "stance", "feint": return dist < 2.8
 		"slip": return dist < 3.0 and _room(signf(foe.hero.global_position.x - foe.global_position.x), dist + 1.7)
 		"whirl": return dist < 4.5
+		"wave": return dist > 1.4 and dist < 7.0
 		"fire": return dist > 1.2 and dist < 7.0
 		"vanish": return dist < 5.0
 		"gather": return foe.posture > 25.0 or foe.hp < foe.max_hp * 0.8
@@ -157,8 +164,8 @@ func begin(kind: String) -> void:
 	if _dir == 0.0:
 		_dir = 1.0
 	match kind:
-		"charge", "knife", "gather", "storm", "volley", "fire":
-			foe._act("roll" if kind in ["knife", "volley"] else "guard", 0.1)
+		"charge", "knife", "gather", "storm", "volley", "fire", "wave":
+			foe._act("roll" if kind in ["knife", "volley", "wave"] else "guard", 0.1)
 			foe.velocity.x = -_dir * (6.0 if _room(-_dir, 1.4) else 0.0)
 			Combat3D.dust(foe.global_position + Vector3(0, 0.05, 0), 0.6)
 			Audio.sfx("dodge", 0.1, -6.0)
@@ -190,7 +197,7 @@ func stop() -> void:
 ## The duel begins again: he has everything left, the great thing too.
 func afresh() -> void:
 	stop()
-	kinds = kinds.filter(func(k): return k != great)
+	kinds = kinds.filter(func(k): return k != great and k != "wave")
 	_great_due = false
 	fury = 0.0
 	_wave = NAN
@@ -209,7 +216,11 @@ func answer() -> String:
 		var to := (foe.hero.global_position.x - _wave) * _wave_dir
 		if to > 0.0 and to < 2.0:
 			return "jump"
+	for w in foe.get_tree().get_nodes_in_group("element_wave"):
+		if w.hostile() and foe.hero and absf(w.global_position.x - foe.hero.global_position.x) < 3.2:
+			return "jump" if w.id == "stone" else "block"
 	match now:
+		"wave": return "block" if foe.element != "stone" else "wait"
 		"charge", "storm": return "dodge" if _step == 1 and gap < 2.8 else ("wait" if _step < 1 else "")
 		"sand", "slip", "knife", "vanish", "volley": return "block"
 		"whirl": return "dodge" if _step == 1 and gap < 2.3 else ("away" if gap < 4.0 else "wait")
@@ -266,6 +277,7 @@ func step(delta: float, to: Vector3, dist: float) -> void:
 		"whirl": _whirl(delta, to, dist)
 		"volley": _volley(delta, to)
 		"fire": _fire(delta, to)
+		"wave": _hurl(delta, to)
 		"vanish": _vanish(delta, to)
 		"sand": _sand(delta, to, dist)
 		"slip": _slip(delta, to, dist)
@@ -515,6 +527,53 @@ func _watch_rain(a: ArrowRain) -> void:
 	await get_tree().create_timer(a.warn + 0.4, false).timeout
 	if is_instance_valid(foe) and is_instance_valid(foe.hero) and foe.hero.hp < before - 0.5:
 		caught.emit("volley")
+
+
+## How each style sends its cut on past the point of the sword: how many, how
+## fast (m/s), how far (m), harm (times his damage), wind-up (s).
+const SENDS := {
+	"sand": [2, 7.5, 6.5, 0.9, 0.66],
+	"rain": [4, 10.0, 5.5, 0.4, 0.34],
+	"ember": [2, 8.5, 5.0, 0.7, 0.60],
+	"stone": [1, 7.0, 7.0, 1.3, 0.85],
+	"mist": [2, 8.0, 6.5, 0.9, 0.55],
+	"storm": [1, 17.0, 8.0, 1.2, 0.80],
+	"night": [3, 10.5, 7.5, 0.7, 0.50],
+	"sun": [2, 9.5, 6.5, 0.8, 0.60],
+}
+
+
+## The wind of his blade goes on without it.
+func _hurl(delta: float, to: Vector3) -> void:
+	var how: Array = SENDS[foe.element]
+	foe._brake(delta, 12.0)
+	foe._face(to, delta)
+	var clip: String = "cleave" if foe.element in ["stone", "storm"] else ("slash" if _count % 2 == 0 else "backcut")
+	var top: float = Foe3D.CUTS[clip][0]
+	if _step == 0 and _t > (0.42 if _count == 0 else 0.0):
+		_next()
+		foe._act(clip, 0.08, top / (float(how[4]) * 0.7 * _hard()))
+		_shine(RED if foe.element == "stone" else Element.KINDS[foe.element].glow, 2.0)
+		if _count == 0:
+			Element.spray(foe.element, foe._tip(), Vector3.UP, 14)
+			Audio.sfx("nagara", 0.05, -10.0, float(Element.KINDS[foe.element].sound))
+	elif _step == 1:
+		if foe._anim.current_animation_position >= top - 0.02:
+			foe._anim.pause()
+		if _t > float(how[4]) * _hard():
+			_next()
+			foe._act(clip, 0.0, 1.0, top)
+			var dx := signf(to.x) if absf(to.x) > 0.05 else _dir
+			Element.arc(foe.element, foe.global_position + Vector3(dx * 0.6, 1.2, 0.25), Element.lie(dx, 30.0 if _count % 2 == 0 else -30.0), 1.9, 200.0, 0.3)
+			var w := ElementWave.throw_it(foe, foe.element, dx, foe.damage * float(how[3]), how[2], how[1])
+			w.caught.connect(func(): caught.emit("edge" if foe.element == "stone" else "wave"))
+	elif _step == 2 and _t > (0.18 if int(how[0]) > 2 else 0.45):
+		_count += 1
+		if _count < int(how[0]):
+			_step = 0
+			_t = 0.0
+			return
+		_spent(1.2)
 
 
 ## Two pots of burning oil, the second where he is running to.

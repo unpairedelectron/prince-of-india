@@ -61,6 +61,16 @@ func _ready() -> void:
 		for b in get_tree().get_nodes_in_group("war_band"):
 			b.charge()
 			_his_bowmen(b))
+	hero.slipped.connect(func(): slowmo(0.35, 0.4))
+	hero.formed.connect(func(which: String):
+		if which == "sunset":
+			hud.great(SunForms.FORMS[which].name, Color(1.0, 0.66, 0.24))
+		else:
+			hud.form(which))
+	hero.sunset_began.connect(func(f: Foe3D):
+		cam.close_in(f.global_position.x, 2.8, 5.2)
+		hud.quiet_words()
+		hud.clear_view(3.4))
 	hud.bind(hero)
 	Game.apply_smoothing()
 	cam = SideCamera.new()
@@ -499,6 +509,7 @@ func _give_tricks(f: Foe3D) -> void:
 		return
 	var tr := BossTricks.give(f, own)
 	tr.great = BossTricks.GREAT.get(captain_model, "")
+	f.element = Element.OF.get(captain_model, "")
 	tr.began.connect(func(kind: String):
 		if kind == tr.great:
 			hud.great(BossTricks.NAMES[kind]))
@@ -902,6 +913,8 @@ func _watch_duel(f: Foe3D) -> void:
 	if f.has_meta("filmed"):
 		return
 	f.set_meta("filmed", true)
+	f.max_hp *= float(Game.difficulty().foe_health)
+	f.hp = f.max_hp
 	if duel:
 		duel.begin(f)
 	f.guard_broken.connect(func():
@@ -910,6 +923,7 @@ func _watch_duel(f: Foe3D) -> void:
 		slowmo(0.4, 0.4)
 		cam.close_in((hero.global_position.x + f.global_position.x) * 0.5, 0.6, 5.4)
 		hud.toast("His guard is broken!", 1.5))
+	f.nearly_done.connect(func(): slowmo(0.35, 0.5))
 	f.defeated.connect(func(_f):
 		cam.close_in(lerpf(hero.global_position.x, f.global_position.x, 0.55), 1.75, 4.0)
 		hud.clear_view(1.9))
