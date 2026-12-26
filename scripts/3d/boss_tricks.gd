@@ -394,7 +394,7 @@ func _physics_process(delta: float) -> void:
 	_puff -= delta
 	if _puff <= 0.0:
 		_puff = 0.045
-		Combat3D.dust(Vector3(_wave, foe.global_position.y + 0.1, foe.global_position.z + 0.1), 0.9)
+		Combat3D.dust(Vector3(_wave, foe.global_position.y + 0.1, foe.global_position.z + 0.1), 1.4)
 	if h and not _done and absf(h.global_position.x - _wave) < 0.45:
 		_done = true
 		if h.is_on_floor() and h.global_position.y - foe.global_position.y < 0.35 and h.mount == null:

@@ -13,7 +13,7 @@ const CHUNK := 40.0
 const HEAVY := 1100                          ## triangles: from here on a part is drawn only near the screen
 const HEAVY_CHUNK := 13.0
 const FAR_Z := -13.0                         ## what stands behind this throws no shadow anyone could see
-## colour, and what the shader should make of it (1 stone, 0.5 wood, 0.15 lime-wash, 0 plain)
+## colour, and what the shader should make of it (1 stone, 0.5 wood, 0.15 lime-wash, 0.04 cloth, 0 plain)
 const LOOK := {
 	"stone": [Color(0.51, 0.445, 0.415), 1.0],
 	"trim": [Color(0.62, 0.50, 0.46), 0.9],
@@ -31,12 +31,12 @@ const LOOK := {
 	"lime": [Color(0.79, 0.75, 0.68), 0.15],
 	"floor": [Color(0.60, 0.535, 0.45), 0.15],
 	"door": [Color(0.055, 0.145, 0.155), 0.5],
-	"madder": [Color(0.36, 0.050, 0.032), 0.0],
-	"haldi": [Color(0.66, 0.39, 0.070), 0.0],
-	"neel": [Color(0.075, 0.125, 0.33), 0.0],
+	"madder": [Color(0.36, 0.050, 0.032), 0.04],
+	"haldi": [Color(0.66, 0.39, 0.070), 0.04],
+	"neel": [Color(0.075, 0.125, 0.33), 0.04],
 	"clay": [Color(0.42, 0.195, 0.105), 0.0],
 	"mud": [Color(0.50, 0.335, 0.205), 0.15],
-	"canvas": [Color(0.62, 0.55, 0.43), 0.0],
+	"canvas": [Color(0.62, 0.55, 0.43), 0.04],
 }
 
 static var _parts := {}
@@ -61,6 +61,7 @@ static func material() -> ShaderMaterial:
 			_mat.set_shader_parameter("tex", load("res://assets/env/photo2/wall.jpg"))
 			_mat.set_shader_parameter("nrm", load("res://assets/env/photo2/wall_n.jpg"))
 			_mat.set_shader_parameter("lime_tex", load("res://assets/env/photo2/plaster.jpg"))
+			_mat.set_shader_parameter("cotton", preload("res://assets/3d/surface/men.png"))
 			_mat.set_shader_parameter("photo", 1.0)
 	return _mat
 

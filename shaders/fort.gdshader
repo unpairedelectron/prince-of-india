@@ -2,12 +2,13 @@ shader_type spatial;
 // The fort kit: scripts/side/fort_kit.gd bakes each part's colours and occlusion
 // into the vertex colour, so a part is one surface. Alpha says what it is made
 // of: 1 = dressed stone (textured), 0.5 = wood (grain), 0.15 = lime-wash (stained
-// and patched), 0 = plain.
+// and patched), 0.04 = cloth (creased, weathered), 0 = plain.
 render_mode diffuse_lambert, specular_disabled, cull_disabled;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D nrm : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D lime_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D cotton : filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform float photo = 0.0;       // photographed wall and plaster in place of the painted ones
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float sat = 0.72;        // by moonlight stone has little colour
@@ -40,6 +41,11 @@ void fragment() {
 		float old = texture(tex, UV * 0.16).g, run = texture(tex, UV * vec2(0.55, 0.05)).g;
 		c *= mix(1.0, 0.80 + 0.34 * old + 0.24 * (run - 0.4), lime);
 		c = mix(c, c * vec3(1.0, 0.93, 0.82), lime * smoothstep(0.50, 0.32, old));
+	}
+	if (photo > 0.5 && COLOR.a > 0.02 && COLOR.a < 0.06) {      // tents and hangings: creased, bleached, dusty below
+		float a = texture(cotton, UV * 0.55).r, b = texture(cotton, UV * 0.13 + 0.4).r;
+		c *= mix(0.55, 1.05, a) * mix(0.70, 1.08, b);
+		c = mix(c, vec3(0.20, 0.15, 0.10), 0.45 * smoothstep(1.2, 0.0, high) * b);
 	}
 	// rain-dark at the foot
 	c *= mix(1.0, 0.74 + 0.26 * smoothstep(0.0, 1.5, high), stone);

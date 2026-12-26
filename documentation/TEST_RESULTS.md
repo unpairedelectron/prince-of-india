@@ -1,7 +1,16 @@
 # Test results
 
+## 0.18.0 (code 29), 26 Dec 2026: the men look real
+Cloth, steel, hide and skin of all men, dust, blood specks, tents. No model and no fight changed. All on Linux, headless or software rendering. **Not tried on any phone yet.**
+- Run on 0.18.0, none failed: dewair 29, hills 53, chavand 59, udaipur 58, kumbhalgarh 55 (with a clean save), ring 30, combat 28, powers 43, cry 20, asset 35, map 32, raft 19, elephant road 17, bow 12, chase 17, ford 14, elephant 55, music 34, meta 20, allies 30, duel again 27, store 28, spear 13, robes 24, prizes 33, settings 26, suns 19, stand 19, standard 11, pursuit 15, stakes. Each suite in its default part.
+- After those runs one more fault was found by looking at the pictures: the new skin shading made the war elephants shine like metal. They got a hide of their own. Run again on the final code after that: elephant 55, elephant road 17, kumbhalgarh, ring, asset and robes. The other suites were not run again.
+- Package (77,166,967 bytes): Haldighati, Chavand and Kumbhalgarh opened from the package's own files with the five download parts, no errors.
+- Best time a frame, software renderer, only for comparing, new (two rounds) against old: Haldighati ride 105-108 / 89 ms, its duel 90 / 86; Chavand camp 97-111 / 91, duel 87-96 / 84; Udaipur court 160-218 / 162, duel 95-116 / 107. The lighter picture keeps the plain look. The elephants' hide was not measured.
+- The bots did not play whole chapters again: nothing they meet has changed but the dust of the ground wave.
+- Known: menu and chapter pictures and the trailer still show the men as they were in 0.17.0.
+
 ## 0.17.0 (code 28), 25 Dec 2026: real-looking land everywhere, the two standards, powers and commanders' tricks
-All on Linux, headless or software rendering. **Not tried on any phone yet.**
+All on Linux, headless or software rendering. **On the owner's phone (owner's report, 26 Dec 2026):** everything works well. No other phone tried yet.
 - New `powers_test` 43/43: each of the eight tricks catches a man who does nothing and misses one who gives its answer; the charge stops at a wall; the shield of the sun turns two blows, not three.
 - Run on the final code, none failed: dewair 29, hills 53, chavand 59, udaipur 58, kumbhalgarh 55, ring 30, combat 28, cry 20, asset 35, map 32, raft 19, elephant road 17, bow 12, chase 17, ford 14, elephant 55, music 34, meta 20, allies 30, duel again 27, store 28, spear 13, robes 24, prizes 33, settings 26, suns 19, stand 19, standard 11, pursuit 15, stakes. Each suite in its default part.
 - Whole chapters, newcomer bot: all six finished, 6/5/6/4/5/6 defeats, 521-701 s. Duels alone, skilled bot: all six won in 29-55 s, at most one defeat.

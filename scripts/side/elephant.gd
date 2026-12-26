@@ -53,6 +53,10 @@ func _ready() -> void:
 	_model = (load("res://assets/3d/elephant/elephant.glb") as PackedScene).instantiate()
 	add_child(_model)
 	PaintedLook.apply(_model)
+	for mi in _model.find_children("*", "MeshInstance3D", true, false):      # his hide is not a man's skin, and his gear has no thread to show
+		for i in (mi as MeshInstance3D).mesh.get_surface_count():
+			var what := (mi as MeshInstance3D).mesh.surface_get_material(i).resource_name.get_slice(".", 0)
+			(mi as MeshInstance3D).get_surface_override_material(i).set_shader_parameter("kind", 4 if what == "skin" else 0)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	for a in ["idle", "walk", "charge"]:
 		_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR

@@ -8,6 +8,7 @@ extends RefCounted
 static var _painted: Shader = preload("res://shaders/painted.gdshader")
 static var _hair: Shader = preload("res://shaders/painted_hair.gdshader")
 static var _cloak: Shader = preload("res://shaders/cloak.gdshader")
+static var _surf: Texture2D = preload("res://assets/3d/surface/men.png")
 static var _cache := {}
 static var live := false           ## rim light, reflections and relief: set by a level before it dresses anybody
 
@@ -46,6 +47,8 @@ static func _apply_mesh(mi: MeshInstance3D) -> void:
 			m.set_shader_parameter("vertex_tint", (fmt & Mesh.ARRAY_FORMAT_COLOR) != 0)
 			m.set_shader_parameter("metal", {"metal": 1.0, "cuirass": 0.5, "mail": 0.45}.get(kind, 0.0))
 			m.set_shader_parameter("weave", {"cloth": 0.5, "brocade": 0.6, "mail": 1.6, "cuirass": 1.0}.get(kind, 0.0))
+			m.set_shader_parameter("surf", _surf)
+			m.set_shader_parameter("kind", {"cloth": 1, "brocade": 1, "metal": 2, "skin": 3}.get(kind, 0))
 			if kind == "eye":
 				m.set_shader_parameter("rim_strength", 0.0)
 			if kind != "cloak":

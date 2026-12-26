@@ -5,6 +5,7 @@ extends RefCounted
 
 static var _spark_mat: StandardMaterial3D
 static var _smoke_mat: StandardMaterial3D
+static var _drop_mat: StandardMaterial3D
 
 
 static func _world() -> Node:
@@ -36,20 +37,24 @@ static func _mat_spark() -> StandardMaterial3D:
 static func _mat_smoke() -> StandardMaterial3D:
 	if _smoke_mat == null:
 		_smoke_mat = StandardMaterial3D.new()
-		_smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX      # grey at night, golden at dusk
+		_smoke_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		_smoke_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+		_smoke_mat.roughness = 1.0
 		_smoke_mat.vertex_color_use_as_albedo = true
 		_smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		_smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 1))
-		g.set_color(1, Color(1, 1, 1, 0))
-		var t := GradientTexture2D.new()
-		t.gradient = g
-		t.fill = GradientTexture2D.FILL_RADIAL
-		t.fill_from = Vector2(0.5, 0.5)
-		t.fill_to = Vector2(1.0, 0.5)
-		_smoke_mat.albedo_texture = t
+		_smoke_mat.albedo_texture = preload("res://assets/3d/surface/puff.png")
+		_smoke_mat.particles_anim_h_frames = 2
+		_smoke_mat.particles_anim_v_frames = 2
 	return _smoke_mat
+
+
+static func _mat_drop() -> StandardMaterial3D:
+	if _drop_mat == null:
+		_drop_mat = _mat_smoke().duplicate()
+		_drop_mat.albedo_texture = preload("res://assets/3d/surface/drop.png")
+	return _drop_mat
 
 
 static var _pool := {}            ## look key -> Array of CPUParticles3D, reused
@@ -87,6 +92,18 @@ static func _burst(key: String, pos: Vector3, amount: int, life: float, mesh_siz
 		p.color_ramp = color
 		p.scale_amount_min = 0.6
 		p.scale_amount_max = 1.2
+		if mat == _smoke_mat or mat == _drop_mat:       # each its own shape, turned its own way
+			p.anim_offset_max = 1.0
+			p.angle_max = 360.0 if mat == _drop_mat else 40.0
+			p.angle_min = -p.angle_max
+		if mat == _smoke_mat:                           # a cloud opens as it goes
+			p.angular_velocity_max = 25.0
+			p.angular_velocity_min = -25.0
+			var c := Curve.new()
+			c.max_value = 2.0
+			c.add_point(Vector2(0, 0.45), 0, 4.0)
+			c.add_point(Vector2(1, 1.8))
+			p.scale_amount_curve = c
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		w.add_child(p)
 		list.append(p)
@@ -120,9 +137,10 @@ static func sparks(pos: Vector3, dir := Vector3.UP, amount := 22, strong := fals
 
 ## A blade biting cloth and flesh: dark-red dust (no gore), plus a small puff.
 static func impact(pos: Vector3, dir: Vector3) -> void:
-	_burst("impact", pos, 10, 0.4, 0.06, _mat_spark(), _ramp(Color(0.55, 0.08, 0.05, 0.9), Color(0.3, 0.05, 0.03, 0)),
-		Vector2(1.5, 3.5), dir, 50.0)
-	dust(pos, 0.5)
+	_burst("impact", pos, 9, 0.38, 0.13, _mat_drop(), _ramp(Color(0.34, 0.03, 0.02, 0.95), Color(0.22, 0.02, 0.01, 0.0)),
+		Vector2(1.2, 3.6), dir, 38.0)
+	_burst("cloth", pos, 5, 0.5, 0.30, _mat_smoke(), _ramp(Color(0.62, 0.54, 0.42, 0.34), Color(0.62, 0.54, 0.42, 0)),
+		Vector2(0.3, 1.2), dir, 60.0, Vector3(0, -0.4, 0), 1.5)
 
 
 ## Wood chips from a struck stake.
@@ -155,7 +173,7 @@ static func cut_mark(pos: Vector3, sweep: Vector3, size: float) -> void:
 
 ## Ground dust (footfalls, landings, arrows hitting earth).
 static func dust(pos: Vector3, size := 1.0) -> void:
-	_burst("dust%d" % int(size * 10.0), pos, int(8 * size) + 4, 0.8, 0.25 * size, _mat_smoke(), _ramp(Color(0.78, 0.68, 0.52, 0.55), Color(0.78, 0.68, 0.52, 0)),
+	_burst("dust%d" % int(size * 10.0), pos, int(8 * size) + 4, 1.0, 0.36 * size, _mat_smoke(), _ramp(Color(0.80, 0.66, 0.47, 0.62), Color(0.78, 0.66, 0.50, 0)),
 		Vector2(0.4, 1.4 * size), Vector3.UP, 80.0, Vector3(0, 0.3, 0), 1.5)
 
 
