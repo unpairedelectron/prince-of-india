@@ -52,7 +52,6 @@ func _ready() -> void:
 	hero.model_path = path if ResourceLoader.exists(path) else "res://assets/3d/characters/shivaji.glb"
 	add_child(hero)
 	hero._model.scale = Vector3.ONE * 0.93
-	dress_hero()
 	PaintedLook.apply(hero._model)
 	hero.cloak = PaintedLook.cloak_of(hero._model)
 	hero.global_position = cp_pos
@@ -83,11 +82,6 @@ func _exit_tree() -> void:
 
 ## Override: build the level (terrain, props, foes, triggers).
 func build() -> void:
-	pass
-
-
-## Override: what this hero carries that his model lacks (before he is painted).
-func dress_hero() -> void:
 	pass
 
 
@@ -459,7 +453,6 @@ const CAST := {"spear": "paidal", "minion": "paidal", "archer": "paidal", "muske
 
 
 var captain_model := "bahlol"
-var captain_style := ""          ## how he fights (BossTricks.OF), if not as his model does
 
 
 func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
@@ -504,12 +497,11 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 ## What this commander does that nobody expects, and the words for it the first
 ## time it catches the hero.
 func _give_tricks(f: Foe3D) -> void:
-	var style := captain_style if captain_style != "" else captain_model
-	var own: Array = BossTricks.OF.get(style, [])
+	var own: Array = BossTricks.OF.get(captain_model, [])
 	if own.is_empty():
 		return
 	var tr := BossTricks.give(f, own)
-	tr.great = BossTricks.GREAT.get(style, "")
+	tr.great = BossTricks.GREAT.get(captain_model, "")
 	tr.began.connect(func(kind: String):
 		if kind == tr.great:
 			hud.great(BossTricks.NAMES[kind]))

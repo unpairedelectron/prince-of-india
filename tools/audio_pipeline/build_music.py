@@ -558,18 +558,7 @@ def farewell():
     p.record(-22)
 
 
-def virasat():
-    """What a son inherits. The battle layer over farewell.ogg: his father's tune, now with the drums under it."""
-    p = Piece("virasat", 62, 54, 18)
-    f = "_fight"
-    p.made(drums(p.sa, 54, 18, ["Dha - te te Dhin - na ge", "Dha ge na te Dhin - te na"], p.room), -24, f, wet=.24, high=3100, dip=3)
-    p.add(p.beat(["X - - x X - x -", "X - x - X - x x"], 38, 74), TAIKO, -23, f, wet=.38, low=36, high=800)
-    p.add(p.pick(["S, S, P, S, g, S, P, S,", "D,, D,, g, D,, S, D,, g, D,,", "P,, P,, R, P,, g, P,, R, P,,", "S, S, P, S, g, R, P, R,"], step=.5, vel=58), CELLI_SHORT, -27, f, pan=.2, wet=.32, high=1700, human=.009)
-    p.add(p.pad(["S P", "D, g", "P, R", "S g", "S P", "D, g", "P, R", "S P", "S P"], vel=56), VIOLAS, -30, f, pan=-.2, wet=.46, high=2100, human=.03)
-    p.record(-22, -23)
-
-
-ALL = dict(virasat=virasat, mewar=mewar, ghati=ghati, dawn=dawn, varsha=varsha, raat=raat, sanjh=sanjh, duel=duel, farewell=farewell)
+ALL = dict(mewar=mewar, ghati=ghati, dawn=dawn, varsha=varsha, raat=raat, sanjh=sanjh, duel=duel, farewell=farewell)
 if __name__ == "__main__":
     for n in sys.argv[1:] or ALL:
         rng = np.random.default_rng(sum(map(ord, n)))
