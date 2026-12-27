@@ -52,6 +52,7 @@ func _ready() -> void:
 	hero = Hero3D.new()
 	var path := "res://assets/3d/cast/%s.glb" % hero_id
 	hero.model_path = path if ResourceLoader.exists(path) else "res://assets/3d/characters/shivaji.glb"
+	hero.robe = robe()
 	add_child(hero)
 	hero._model.scale = Vector3.ONE * 0.93
 	dress_hero()
@@ -106,6 +107,11 @@ func build() -> void:
 ## Override: what this hero carries that his model lacks (before he is painted).
 func dress_hero() -> void:
 	pass
+
+
+## Override: what he wears here, if not the robe chosen on the map.
+func robe() -> String:
+	return ""
 
 
 ## Override: open somewhere else than at the beginning (the level's start_at).
@@ -781,7 +787,7 @@ func ground_ours(_g: GroundTaken) -> void:
 	var quiet: bool = get("_phase") != "boss"        # a duel has begun meanwhile: nobody comes near him
 	hud.toast("THE GROUND IS OURS." + ("  His men bind a wound." if quiet else ""), 2.4)
 	if hero.state != Hero3D.S.DEAD and quiet:
-		hero.hp = minf(Hero3D.MAX_HP, hero.hp + 12.0)
+		hero.hp = minf(hero.MAX_HP, hero.hp + 12.0)
 		hero.health_changed.emit(hero.hp, hero.MAX_HP)
 		hero.veer = minf(Hero3D.MAX_VEER, hero.veer + 15.0)
 		hero.veer_changed.emit(hero.veer, Hero3D.MAX_VEER)
@@ -1045,6 +1051,7 @@ func complete(caption: String, body: String) -> void:
 		if level_id != "":
 			suns.append_array(_suns()))
 	hud.end_card(caption, body, suns)
+	RewardCard.show_on(hud._root, Gear.unseen().filter(func(id): return id == Gear.reward_of(level_id)))
 	finished.emit(true)
 
 

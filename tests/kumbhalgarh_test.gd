@@ -348,7 +348,7 @@ func _duel() -> void:
 	check("the garrison is spared, to a man", lv.garrison.size() == 6 and lv.garrison.all(func(w): return is_instance_valid(w) and not w.fallen))
 	check("the great lamp burns", lv._lamp_fire.size() == 2 and lv._lamp_fire[0].scale.x > 2.0)
 	check("the fort is won, and the mace is his", lv._done and MewarCampaign.won("kumbhalgarh") and WarPrizes.owned("khan_gurz"))
-	check("it breaks a guard 15% sooner, and does nothing else", is_equal_approx(hero._shake_k, 1.15) and is_equal_approx(hero._cut_k, 1.0) and is_equal_approx(hero._tire_k, 1.0))
+	check("it is a look, and changes nothing else", lv.hero._cut_k == 1.0 and lv.hero._block_k == 1.0)
 	check("then the road goes on", CampaignMap.just_won == "kumbhalgarh")
 	lv.queue_free()
 	await frames(3)

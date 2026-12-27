@@ -1257,15 +1257,15 @@ func _unhorse(d: float) -> void:
 
 func _meet(x: float, _d := 1.0) -> void:
 	boss = foe("captain", x, y(x), -signf(x - hero.global_position.x + 0.01) if hero else -1.0, "The Harawal-Sardar")
-	boss.max_hp = 500.0
-	boss.hp = 500.0
-	boss.damage = 11.5
+	boss.max_hp = 625.0              # by now he fights with what the others left him (Gear)
+	boss.hp = 625.0
+	boss.damage = 14.4
 	boss.speed = 2.9
 	boss.reach = 2.45                 # an axe on a long shaft
 	boss.weight = 1.35
 	boss.poise = 0.80
 	boss.telegraph *= 1.04
-	boss.turning = 250.0
+	boss.turning = 312.5
 	boss.strings = [
 		[["slash"], ["cleave"], ["slash", "backcut"], ["backcut~"], ["slash", "cleave"]],
 		[["slash", "backcut", "cleave"], ["cleave~"], ["backcut", "slash~"], ["slash", "slash", "backcut"], ["cleave", "backcut"]]]

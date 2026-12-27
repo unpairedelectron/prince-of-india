@@ -1,6 +1,6 @@
 extends Node
 ## Arms taken from commanders: they drop, Pratap takes them up (walked there by
-## the player or not), they are saved, seen in his hands, and do what they say.
+## the player or not), they are saved, seen in his hands, and change nothing but that.
 ## Run: godot --headless --path . --fixed-fps 60 res://tests/prizes_test.tscn
 
 var _ok := 0
@@ -121,7 +121,7 @@ func _ready() -> void:
 	check("then Bahlol's men come over", await until(func(): return lv.khan_men.any(func(w): return is_instance_valid(w) and w._laid != null), 900))
 	check("and he can go on", await until(func(): return lv._phase == "elephant", 1200))
 	var tegha := measure()
-	check("cuts are 12% harder", absf(tegha[0] / own[0] - 1.12) < 0.005, "%.1f, was %.1f" % [tegha[0], own[0]])
+	check("it is a look: cuts are as hard as before", absf(tegha[0] - own[0]) < 0.01, "%.1f, was %.1f" % [tegha[0], own[0]])
 	check("blocks cost the same", absf(tegha[1] - own[1]) < 0.01)
 
 	# --- the Kiladar's shield: the player does nothing
@@ -139,7 +139,7 @@ func _ready() -> void:
 	check("and the victory is kept, before the ride begins", await until(func(): return MewarCampaign.won("dewair"), 600) and lv.chase == null)
 	hero.set_physics_process(false)
 	var both := measure()
-	check("blocks cost 15% less", absf(both[1] / own[1] - 0.85) < 0.005, "%.1f, was %.1f" % [both[1], own[1]])
+	check("so is the shield: blocks cost the same", absf(both[1] - own[1]) < 0.01, "%.1f, was %.1f" % [both[1], own[1]])
 
 	# --- the captain of the column: his shamshir
 	var tired := func(h: Hero3D) -> float:
@@ -162,28 +162,14 @@ func _ready() -> void:
 	await until(func(): return lv._done, 1500)
 	hero.set_physics_process(false)
 	var after: float = tired.call(hero)
-	check("cuts tire him 15% less", absf(after / before - 0.85) < 0.005, "%.1f, was %.1f" % [after, before])
+	check("and the shamshir: cuts tire him the same", absf(after - before) < 0.01, "%.1f, was %.1f" % [after, before])
 	WarPrizes.carry("khan_tegha")
 
-	# --- the Faujdar's shield: a little longer to turn a blow
-	var turned := func(h: Hero3D, late: float) -> bool:
-		h.hp = 100.0
-		h.stamina = 100.0
-		h._iframes = 0.0
-		h.state = Hero3D.S.BLOCK
-		h._block_t = late
-		var word: String = h.take_hit({"damage": 10.0, "dir": -h.forward()})
-		Engine.time_scale = 1.0
-		h.state = Hero3D.S.MOVE
-		return word == "parried" and h.stamina >= 100.0
-	var late := Hero3D.PARRY * 1.08
-	var early: bool = turned.call(hero, Hero3D.PARRY * 0.9)
-	var was_late: bool = turned.call(hero, late)
+	# --- the Faujdar's shield
 	Game.progress.arms_won.append("faujdar_dhal")
 	WarPrizes.carry("faujdar_dhal")
 	hero.arm()
 	check("the steel shield is on his arm, and only it", seen(hero._model, "_steel_") and not seen(hero._model, "_gilt_") and not seen(hero._model, "_shield_"))
-	check("it gives him longer to turn a blow", early and not was_late and turned.call(hero, late))
 	Game.progress.arms_won.erase("faujdar_dhal")
 	WarPrizes.carry("kiladar_dhal")
 

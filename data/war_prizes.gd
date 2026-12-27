@@ -1,31 +1,25 @@
 class_name WarPrizes
 extends RefCounted
 ## Arms Pratap can carry: his own, and what he has taken from the commanders he
-## beat. GAMEPLAY - FICTIONAL. Won in the chapters, never sold. The gains stay
-## small (10-15%), because every duel must be winnable with his own sword and a
-## fair fight with a better one. Chosen on the campaign map.
+## beat. GAMEPLAY - FICTIONAL. They change what is seen in his hands and nothing
+## else: what makes him stronger is Gear. Chosen on the campaign map.
 
-## mesh: part of the model that shows it. cut: his cuts, times this.
-## tire: what each cut costs his stamina, times this.
-## block: what a caught blow costs his stamina, times this.
-## timing: how early a block still turns the blow aside (a parry), times this.
-## far: how far his cuts reach, times this.
-## shake: how much his cuts shake a commander's guard, times this.
+## mesh: part of the model that shows it.
 const ARMS := {
-	"talwar": {"slot": "sword", "name": "Pratap's talwar", "line": "The sword he rode out with", "mesh": "_weapon_"},
-	"khan_tegha": {"slot": "sword", "name": "Bahlol Khan's tegha", "line": "Broad and heavy: cuts strike 12% harder", "mesh": "_tegha_",
-		"cut": 1.12, "from": "_weapon_", "ask": "Take up his sword"},
-	"salar_shamshir": {"slot": "sword", "name": "The Salar's shamshir", "line": "Light in the hand: cuts tire him 15% less", "mesh": "_shamshir_",
-		"tire": 0.85, "from": "_weapon_", "ask": "Take up his sword"},
-	"khan_gurz": {"slot": "sword", "name": "Abdullah Khan's gurz", "line": "Heavy head: breaks a guard 15% sooner", "mesh": "_gurz_",
-		"shake": 1.15, "head": true, "from": "_weapon_", "ask": "Take up his mace"},
-	"sardar_tabar": {"slot": "sword", "name": "The Sardar's tabar", "line": "An axe on a long shaft: cuts reach 12% farther", "mesh": "_tabar_",
-		"far": 1.12, "head": true, "from": "_weapon_", "ask": "Take up his axe"},
-	"dhal": {"slot": "shield", "name": "Pratap's dhal", "line": "The shield he rode out with", "mesh": "_shield_"},
-	"kiladar_dhal": {"slot": "shield", "name": "The Kiladar's gilt dhal", "line": "Well made: blocks tire him 15% less", "mesh": "_gilt_",
-		"block": 0.85, "from": "_shield_", "ask": "Take up his shield"},
-	"faujdar_dhal": {"slot": "shield", "name": "The Faujdar's steel dhal", "line": "Broad and bright: 15% more time to turn a blow", "mesh": "_steel_",
-		"timing": 1.15, "from": "_shield_", "ask": "Take up his shield"},
+	"talwar": {"slot": "sword", "name": "His talwar", "line": "The sword he rode out with", "mesh": "_weapon_"},
+	"khan_tegha": {"slot": "sword", "name": "The broad tegha", "line": "A look: broad and heavy", "mesh": "_tegha_",
+		"from": "_weapon_", "ask": "Take up his sword"},
+	"salar_shamshir": {"slot": "sword", "name": "The curved shamshir", "line": "A look: slim, deeply curved", "mesh": "_shamshir_",
+		"from": "_weapon_", "ask": "Take up his sword"},
+	"khan_gurz": {"slot": "sword", "name": "The flanged gurz", "line": "A look: a mace", "mesh": "_gurz_",
+		"head": true, "from": "_weapon_", "ask": "Take up his mace"},
+	"sardar_tabar": {"slot": "sword", "name": "The long tabar", "line": "A look: an axe on a long shaft", "mesh": "_tabar_",
+		"head": true, "from": "_weapon_", "ask": "Take up his axe"},
+	"dhal": {"slot": "shield", "name": "His dhal", "line": "The shield he rode out with", "mesh": "_shield_"},
+	"kiladar_dhal": {"slot": "shield", "name": "The gilt dhal", "line": "A look: gilded", "mesh": "_gilt_",
+		"from": "_shield_", "ask": "Take up his shield"},
+	"faujdar_dhal": {"slot": "shield", "name": "The steel dhal", "line": "A look: broad and bright", "mesh": "_steel_",
+		"from": "_shield_", "ask": "Take up his shield"},
 }
 const OWN := {"sword": "talwar", "shield": "dhal"}
 

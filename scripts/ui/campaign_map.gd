@@ -86,6 +86,7 @@ func _ready() -> void:
 		_raise_banner()
 	_wash()
 	Audio.play_music("mewar")
+	RewardCard.show_on(self, Gear.unseen())
 
 
 func _standing() -> String:

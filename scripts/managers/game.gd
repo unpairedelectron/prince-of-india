@@ -84,6 +84,8 @@ const FRESH := {
 	"arms_won": [],          # taken from commanders (WarPrizes)
 	"sword": "talwar",
 	"shield": "dhal",
+	"gear": {},              # place -> the piece he wears there (Gear)
+	"gear_seen": [],         # rewards he has been shown
 }
 
 var progress: Dictionary = FRESH.duplicate(true)

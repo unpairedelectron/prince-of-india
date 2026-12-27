@@ -492,12 +492,12 @@ func _meet(x: float) -> void:
 	_dye(boss._model)
 	for m in boss._model.find_children("*_shield_*", "MeshInstance3D", true, false):
 		(m as Node3D).visible = false                      # the first spear broke it
-	boss.max_hp = 480.0
-	boss.hp = 480.0
-	boss.damage = 10.0
+	boss.max_hp = 648.0              # by now he fights with what the others left him (Gear)
+	boss.hp = 648.0
+	boss.damage = 13.5
 	boss.speed = 3.2
 	boss.poise = 0.80
-	boss.turning = 270.0
+	boss.turning = 364.5
 	boss.strings = [
 		[["slash", "backcut"], ["cleave"], ["slash~", "slash"], ["backcut", "cleave~"]],
 		[["slash", "backcut", "slash~"], ["cleave~", "backcut"], ["backcut", "slash", "cleave"], ["slash", "slash", "backcut~"]]]

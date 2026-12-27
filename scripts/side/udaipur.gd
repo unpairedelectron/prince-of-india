@@ -1312,14 +1312,14 @@ func _enter_terrace() -> void:
 	boss._model.scale = Vector3.ONE * 1.06
 	for mi in boss._model.find_children("*_twin_*", "MeshInstance3D", true, false):
 		(mi as Node3D).visible = false
-	boss.max_hp = 520.0
-	boss.hp = 520.0
-	boss.damage = 12.0
+	boss.max_hp = 598.0              # by now he fights with what the others left him (Gear)
+	boss.hp = 598.0
+	boss.damage = 13.8
 	boss.speed = 2.6
 	boss.telegraph *= 1.12
 	boss.poise = 0.78
 	boss.guards = 5                   # a broad shield: light cuts ring on it until a heavy one breaks through
-	boss.turning = 260.0
+	boss.turning = 299.0
 	boss.strings = [
 		[["slash"], ["backcut", "slash"], ["cleave"], ["slash", "backcut"], ["slash~"]],
 		[["slash", "backcut", "slash"], ["backcut", "cleave"], ["slash~", "backcut", "slash"], ["backcut", "slash", "backcut", "cleave"]]]

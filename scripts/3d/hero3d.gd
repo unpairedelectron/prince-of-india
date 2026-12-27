@@ -22,19 +22,19 @@ const ACCEL := 22.0
 const GRAVITY := 18.0
 const JUMP := 6.2
 const PARRY := 0.22               ## a block this fresh turns the blow aside
-const MAX_HP := 100.0
+const STRENGTH := 100.0
 const MAX_ST := 100.0
 const MAX_VEER := 100.0
 
 var model_path := "res://assets/3d/characters/shivaji.glb"
 var state := S.MOVE
-var hp := MAX_HP
+var robe := ""                  ## "" for the one chosen on the map
+var MAX_HP := STRENGTH          ## with what he wears (Gear)
+var hp := STRENGTH
 var stamina := MAX_ST
 var _cut_k := 1.0               ## what he carries: his cuts, times this
 var _block_k := 1.0             ## and what a caught blow costs him
-var _tire_k := 1.0              ## and what a cut costs him
-var _shake_k := 1.0             ## and how hard it shakes a commander's guard
-var _far_k := 1.0
+var _taken_k := 1.0             ## and what a blow does to him
 var _parry_k := 1.0            ## a better shield: more time to turn a blow
 var hidden := false             ## in tall grass: watchers see him only from close by
 var _push_t := 0.0
@@ -100,7 +100,7 @@ func _ready() -> void:
 	_model.rotation.y = PI    # MakeHuman faces +Z after glTF export; Godot forward is -Z
 	add_child(_model)
 	if model_path.ends_with("cast/pratap.glb"):
-		Robes.dress(_model)
+		Robes.dress(_model, robe if robe != "" else Robes.worn())
 	_dress(false)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	_swordsman = _anim.has_animation("cleave")
@@ -168,29 +168,31 @@ func be_at_peace() -> void:
 ## keeps its own, and gains nothing from them.
 func arm() -> void:
 	var tag := {"sword": "_weapon_", "shield": "_shield_"}
-	_cut_k = 1.0
-	_block_k = 1.0
-	_tire_k = 1.0
-	_shake_k = 1.0
-	_parry_k = 1.0
-	_far_k = 1.0
 	for slot in tag:
 		var a: Dictionary = WarPrizes.ARMS[WarPrizes.carried(slot)]
 		if _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false).is_empty():
 			continue
 		tag[slot] = a.mesh
-		_cut_k *= float(a.get("cut", 1.0))
-		_block_k *= float(a.get("block", 1.0))
-		_tire_k *= float(a.get("tire", 1.0))
-		_shake_k *= float(a.get("shake", 1.0))
-		_far_k *= float(a.get("far", 1.0))
-		_parry_k *= float(a.get("timing", 1.0))
 	for id in WarPrizes.ARMS:
 		var a: Dictionary = WarPrizes.ARMS[id]
 		for mi in _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false):
 			(mi as Node3D).visible = tag[a.slot] == a.mesh
 	_blade = Combat3D.blade_of(_model, tag.sword)
 	_last_blade = []
+	outfit()
+
+
+## What he wears makes itself felt. Can be called again in the middle of a fight.
+func outfit() -> void:
+	_cut_k = Gear.sum("cut")
+	_block_k = Gear.sum("block")
+	_parry_k = Gear.sum("timing")
+	_taken_k = Gear.sum("taken")
+	var most := STRENGTH * Gear.sum("health")
+	if not is_equal_approx(most, MAX_HP):
+		hp *= most / MAX_HP
+		MAX_HP = most
+		health_changed.emit(hp, MAX_HP)
 
 
 func _play(a: String, blend := 0.15, speed := 1.0) -> void:
@@ -611,7 +613,7 @@ func _wheel() -> void:
 	_combo = 1
 	wheels += 1
 	formed.emit("wheel")
-	_use_stamina(10.0 * _tire_k)
+	_use_stamina(10.0)
 	_go(S.ATTACK)
 	_cut = WHEEL
 	velocity.y = maxf(velocity.y, 2.4)
@@ -627,7 +629,7 @@ func _passing_cut() -> void:
 	_combo = 1
 	var dawn := answer_t > 0.0
 	answer_t = 0.0
-	_use_stamina(8.0 * _tire_k)
+	_use_stamina(8.0)
 	_go(S.ATTACK)
 	_cut = DAWN if dawn else PASS
 	formed.emit("sunrise")
@@ -659,7 +661,7 @@ func _start_attack(i: int) -> void:
 		return
 	_combo = i
 	_buf = ""
-	_use_stamina((14.0 if i >= 2 else 8.0) * _tire_k)
+	_use_stamina(14.0 if i >= 2 else 8.0)
 	_go(S.HEAVY if i >= 2 and _swordsman else S.ATTACK)
 	if _swordsman:
 		_cut = CUTS[i] if mount == null else RIDE_CUT     # one cut from the saddle: down along the flank
@@ -705,7 +707,7 @@ func _time_to_meet() -> float:
 
 func _start_heavy() -> void:
 	if _swordsman:
-		_use_stamina(8.0 * _tire_k)
+		_use_stamina(8.0)
 		_start_attack(2)
 		return
 	_use_stamina(20.0)
@@ -824,7 +826,7 @@ func _sweep() -> void:
 	if _blade.is_empty():
 		if not _hit_done and _t >= _cut.hit:
 			_hit_done = true
-			_strike(_cut.reach * _far_k, 75.0, _cut.dmg, _cut.heavy)
+			_strike(_cut.reach, 75.0, _cut.dmg, _cut.heavy)
 		return
 	var now: Array = _blade_now()
 	var early := 0.12 if mount else 0.07
@@ -832,7 +834,7 @@ func _sweep() -> void:
 	if _t >= _cut.hit - early and _t <= _cut.hit + late:
 		var was: Array = _last_blade if not _last_blade.is_empty() else now
 		for f in get_tree().get_nodes_in_group("foe3d"):
-			if not f.alive() or f in _struck or not _in_reach(f, _cut.reach * _far_k + (0.5 if not _cut.has("round") else 0.0), 180.0 if _cut.has("round") else 100.0):
+			if not f.alive() or f in _struck or not _in_reach(f, _cut.reach + (0.5 if not _cut.has("round") else 0.0), 180.0 if _cut.has("round") else 100.0):
 				continue
 			var top: Vector3 = f.global_position + Vector3(0, 1.75, 0)
 			var foot: Vector3 = f.global_position + Vector3(0, 0.3, 0)
@@ -860,7 +862,7 @@ func _sweep() -> void:
 			_feel(0.07, 3.0, 25)
 	elif _t > _cut.hit + late and not _hit_done:
 		_hit_done = true
-		_strike(_cut.reach * _far_k - 0.2, 180.0 if _cut.has("round") else 60.0, _cut.dmg, _cut.heavy)
+		_strike(_cut.reach - 0.2, 180.0 if _cut.has("round") else 60.0, _cut.dmg, _cut.heavy)
 	_last_blade = now
 
 
@@ -904,7 +906,7 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 			if _swordsman:
 				_act("hit", 0.04, 0.7)
 		return
-	var blow := {"damage": dmg * _cut_k * (3.0 if mount != null else 1.0) * (1.2 if kindled > 0.0 else 1.0), "heavy": heavy, "dir": d, "source": self, "shake": _shake_k}
+	var blow := {"damage": dmg * _cut_k * (3.0 if mount != null else 1.0) * (1.2 if kindled > 0.0 else 1.0), "heavy": heavy, "dir": d, "source": self}
 	if _cut.has("over") or (_cut == WHEEL and _over_t <= 0.0):
 		blow["over"] = true                   # not to be caught on a shield
 		if _cut == WHEEL:
@@ -1553,7 +1555,7 @@ func take_hit(info: Dictionary) -> String:
 			velocity.z = -from_dir.normalized().z * 1.5
 			return "blocked"
 	Audio.sfx("hurt", 0.1, -3.0)
-	hp = maxf(0.0, hp - float(info.get("damage", 10.0)) * float(Game.difficulty().damage))
+	hp = maxf(0.0, hp - float(info.get("damage", 10.0)) * float(Game.difficulty().damage) * _taken_k)
 	health_changed.emit(hp, MAX_HP)
 	_iframes = 0.6
 	if hp <= 0.0:

@@ -311,7 +311,7 @@ func duel() -> void:
 	check("and is his", WarPrizes.owned("sardar_tabar"))
 	Game.progress.sword = "sardar_tabar"
 	h.arm()
-	check("with it his cuts reach farther", h._far_k > 1.1 and h._far_k < 1.15 and h._cut_k == 1.0)
+	check("it is a look: he cuts as before", h._cut_k == 1.0 and not h._model.find_children("*_tabar_*", "MeshInstance3D", true, false).is_empty())
 	Game.progress.sword = "talwar"
 
 

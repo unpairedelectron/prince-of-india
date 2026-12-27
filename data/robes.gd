@@ -20,6 +20,8 @@ const ROBES := {
 	"sun": {"name": "Night and sun", "line": "Black and gold, for all eighteen suns", "suns": 18,
 		"coat": Color(0.022, 0.017, 0.030), "turban": Color(0.78, 0.50, 0.10), "sash": Color(0.70, 0.44, 0.10), "cloak": Color(0.66, 0.285, 0.025)},
 }
+## The Regalia of the Sun (Gear): all in gold, worn in the ring only.
+const REGALIA := {"coat": Color(0.62, 0.36, 0.050), "turban": Color(0.90, 0.62, 0.16), "sash": Color(0.42, 0.030, 0.030), "cloak": Color(0.80, 0.42, 0.045)}
 ## The model's own colours for these parts, as tailor.py painted them.
 const OWN := {"coat": 0.1575, "turban": 0.908, "sash": 0.527, "cloak": 0.506}
 
@@ -51,12 +53,16 @@ static func picture(id: String) -> Texture2D:
 
 
 static func dress(model: Node, id := worn()) -> void:
-	if not ROBES[id].has("coat"):
+	if not _palette(id).has("coat"):
 		return
 	for mi: MeshInstance3D in model.find_children("pratap_*", "MeshInstance3D", true, false):
 		var n := String(mi.name)
 		if n.contains("brocade") or n.contains("cloth") or n.contains("cloak"):
 			mi.mesh = _dye(mi.mesh as ArrayMesh, id, n.contains("cloak"))
+
+
+static func _palette(id: String) -> Dictionary:
+	return REGALIA if id == "regalia" else ROBES[id]
 
 
 static func _dye(mesh: ArrayMesh, id: String, cloak: bool) -> ArrayMesh:
@@ -69,7 +75,7 @@ static func _dye(mesh: ArrayMesh, id: String, cloak: bool) -> ArrayMesh:
 		var a := mesh.surface_get_arrays(i)
 		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
 		for k in c.size():
-			c[k] = _new(c[k], ROBES[id], cloak)
+			c[k] = _new(c[k], _palette(id), cloak)
 		a[Mesh.ARRAY_COLOR] = c
 		var eight := (mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS) != 0
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if eight else 0)
