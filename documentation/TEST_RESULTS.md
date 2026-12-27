@@ -1,5 +1,40 @@
 # Test results
 
+## 1.3.1 (code 35), 27 Dec 2026: checkpoints on disk, rewards, gold, armoury
+All on Linux, headless or software rendering. **Not tried on any phone yet.**
+- All 43 test files on the final code, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `resume_test` 485 checks, `gear_test` 30,
+  `gold_test` 51. `chavand_test`, `kumbhalgarh_test` and `prizes_test` were changed on purpose: captured arms have no bonuses any more.
+- **App killed with `kill -9`:** 174 times in the middle of the seven chapters, every record came back as written (before gold existed; four of the seven runs ended at the
+  limit of 40 kills, still in the duel). 30 times while buying in the armoury: gold left plus gold spent was always what had been given.
+- **Old saves:** one as 1.3.0 wrote it, one with three and one with five chapters won, damaged values. Rewards and gold for those chapters arrive, once. The owner's real save was not at hand.
+- **Tries per commander**, bot, mean; "gold" is rewards plus what the gold of one run through the story buys (assumed 170 a chapter from men), as the game suggests it. Help after three falls
+  always refused. 13 stands for not beaten in 12 tries, * for a mean with such a fight in it.
+
+| Difficulty, player | Gear | Fights each | 1 | 2 | 3 | 4 | 5 | 6 | 7 | In 3 tries or fewer |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Easy, average or beginner | none, rewards or gold | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 100% |
+| Normal, average | none | 10 | 1.1 | 1.5 | 1.9 | 2.6 | 1.6 | 2.1 | 5.5* | 85% |
+| **Normal, average** | **rewards** | 10 | 1.0 | 1.2 | 1.6 | 1.4 | 1.2 | 1.5 | 1.6 | **100%** |
+| Normal, average | gold | 10 | 1.0 | 1.3 | 1.3 | 1.2 | 1.0 | 1.0 | 1.2 | 100% |
+| Normal, beginner | none | 10 | 1.4 | 1.8 | 5.8 | 4.5 | 3.4 | 7.9* | 11.6* | 52% |
+| Normal, beginner | rewards | 10 | 1.6 | 1.7 | 2.8 | 2.3 | 1.6 | 2.4 | 2.6 | 88% |
+| Normal, beginner | gold | 10 | 1.4 | 2.7 | 2.5 | 1.4 | 1.4 | 2.9 | 1.6 | 90% |
+| Hard, average | none | 2 | 1.5 | 1.5 | 6.0 | 6.0 | 10.5* | 13* | 13* | 42% |
+| Hard, average | rewards | 2 | 1.5 | 1.0 | 2.5 | 2.0 | 1.5 | 2.0 | 3.0 | 92% |
+| Hard, average | gold | 2 | 1.5 | 1.0 | 1.0 | 1.5 | 1.0 | 2.0 | 2.0 | 100% |
+| Hard, beginner | none | 2 | 4.5 | 3.5 | 7.5 | 8.0* | 13* | 13* | 13* | 21% |
+| Hard, beginner | rewards | 2 | 4.5 | 2.5 | 5.5 | 7.5* | 3.5 | 4.5 | 4.0 | 57% |
+| Hard, beginner | gold | 2 | 6.5 | 2.0 | 2.0 | 2.5 | 4.0 | 3.5 | 3.5 | 64% |
+
+- Two fights a cell say little; differences of less than one try mean nothing there. **A bot is not a person.**
+- **Blocking still matters:** a bot that only taps ATTACK, with rewards and gold gear on Normal, lost 11 of 14 fights (12 tries each).
+- Gold from men in one run, measured with the newcomer on Easy: 181 Haldighati, 124 hills, 226 Chavand. The other four runs did not finish: the newcomer never blocks and did not beat
+  the commanders of Dewair and Kumbhalgarh; Udaipur and Amar Singh's chapter were cut off by the time limit.
+- **An engine crash, found and probably dealt with:** 2 of the first 434 bot fights ended with signal 11 in Godot's sound thread, at the same address as a crash seen in a run of the evening before.
+  It fits a known fault of the engine (godotengine/godot#124217). The game now waits for the sound thread once a frame. 175 fights since then, no crash; at that rate one would expect fewer than one, so **this is no proof**.
+- Package (76897204 bytes): menu, map, armoury and all seven chapters opened from the package's own files with the five download parts of 0.17.0, no errors. The parts are unchanged.
+- Not measured: the time a frame takes on a phone.
+
 ## 1.3.0 (code 34), 26 Dec 2026: the dhal does the shielding, the walk under the arrows
 All on Linux, headless or software rendering. **Not tried on any phone yet.**
 - All 39 test files (`newcomer_test` is a bot, below) on the final code, none failed. New: `shield_test` 17; `heir_test` now 28 (the walk under the arrows: with the shield nothing gets through, running without it he is hit four times, a fall starts it again). physics3d's screenshot fails headless, as before.
