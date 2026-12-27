@@ -5,7 +5,7 @@ For 1.3.1 (code 35). **YOU** marks what needs your Google account, your key or y
 | Item | State |
 |---|---|
 | Android version | Built for Android 16 (API 36), which Play asks of new apps since 31 August 2026; runs from Android 7 |
-| Bundle | `.aab`, arm64 and armv7, filed as a game; permissions: internet, vibration |
+| Bundle | `.aab`, arm64 and armv7, filed as a game; **all seven chapters inside**; permission: vibration only |
 | For sale | Nothing. The billing plugin is not in the build. Gold in the game comes from playing only. A design for later: `BILLING_DESIGN.md` |
 | Back, calls, app switching | Back pauses a fight; leaving the game pauses it |
 | Weaker phones | Settings > Picture; "Automatic" lowers the 3D picture when a phone cannot keep up |
@@ -43,9 +43,8 @@ Then upload that file. Play signs the app itself afterwards (Play App Signing).
 4. Testing > Closed testing: upload the bundle, add 12 or more testers by email. After 14 days: apply for production.
 
 ## Data safety answers
-Data collected: **none**. Data shared: **none**. The only connection fetches chapters 2 to 7 from a public
-GitHub release. These files hold pictures, models and music and no program code. Internet addresses seen by
-GitHub are not received by us. Answer again if analytics, ads or accounts are ever added.
+Data collected: **none**. Data shared: **none**. The bundle holds every chapter, downloads nothing and does not ask
+for the internet permission. Answer again if analytics, ads, accounts or purchases are ever added.
 
 ## Content rating answers
 Fighting with swords and bows against human characters; no blood, no gore (a blow raises pale dust); the beaten fall or kneel. No sexual
@@ -64,5 +63,5 @@ Preset "Android" makes the same bundle signed, if the key is given by `GODOT_AND
 ## Still open before a public launch
 - Phones other than the S24 Ultra, above all a cheap one with 3-4 GB of memory.
 - An academic check of the points marked in `HISTORICAL_REFERENCES.md`.
-- The download depends on the GitHub release `extras` staying public. Never remove its files while a version uses them.
+- The small test APK (not the bundle) still downloads chapters 2 to 7 from the GitHub release `extras`. Keep its files while anyone uses such an APK.
 - English only.

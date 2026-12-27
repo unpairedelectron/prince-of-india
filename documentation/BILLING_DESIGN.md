@@ -76,7 +76,7 @@ read; to be tried with a test purchase. Until then: an item leaves only if Play 
 |---|---|---|
 | Payments profile | None | **YOU:** needed before a product can be made; name, address and bank account. Google shows some of these to buyers: look at the preview before you confirm |
 | App content / listing | Nothing for sale | "In-app purchases" is shown by Play with the price range |
-| Permission | internet, vibration | plus `com.android.vending.BILLING`, brought in by the library |
+| Permission | vibration | plus `com.android.vending.BILLING`, brought in by the library |
 | Data safety | Nothing collected, nothing shared | **Look again at "Purchase history"** (Google: "Information about purchases or transactions a user has made" [6]). Without a server nothing reaches us from the game, but the order list in the Play Console does. Google's pages read here do not settle this case and makers of other billing tools answer it differently, so answer it with the form's own help text open. If in doubt, declare it: *collected, not shared, for app functionality* |
 | Content rating | No purchases | Fill in the questionnaire again: digital purchases yes, random items no |
 | Audience 13 and over | - | Stays. Do not add younger ages with purchases |

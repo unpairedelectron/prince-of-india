@@ -176,6 +176,16 @@ func _ready() -> void:
 	check("the download card counts the chapters right (%s)" % number, card.find_children("*", "Label", true, false).any(func(l): return l.text.begins_with(number + " more chapters")))
 	Extras.state = was
 	card.queue_free()
+	# everything is inside: an earlier version's downloads go, and nothing else does
+	DirAccess.make_dir_recursive_absolute(Extras.DIR)
+	for f in ["ajeya-0-0123456789.pck", "ajeya-1-0123456789.pck.part", "other.txt"]:
+		FileAccess.open(Extras.DIR + f, FileAccess.WRITE).store_string("x")
+	Extras._clear()
+	check("old downloads are cleared away, other files stay", Array(DirAccess.get_files_at(Extras.DIR)) == ["other.txt"])
+	DirAccess.remove_absolute(Extras.DIR + "other.txt")
+	Extras._clear()
+	check("and the empty folder goes", not DirAccess.dir_exists_absolute(Extras.DIR))
+	Extras._clear()                          # and without a folder nothing happens
 	# nothing that a rating board could take for blood
 	for c: Color in [Combat3D.GRIT, ArrowRain.THEIRS]:
 		check("not the colour of blood: %s" % c.to_html(false), c.v > 0.8 and c.h > 0.07 and c.h < 0.17)

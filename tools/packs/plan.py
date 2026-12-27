@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Which files come later. The rest is in the Android package.
+"""Which files come later in the small test APK. The Play bundle holds everything.
 
   plan.py write   sorts the files into parts (build/extras/plan.json) and puts
-                  them on the exclude list of the Android presets
+                  them on the exclude list of the APK presets (not of the bundles)
   plan.py seal    after make_parts.gd: sizes and SHA-256 into data/extras.json;
                   the parts get names with their content in them
 """
@@ -44,7 +44,7 @@ if sys.argv[1] == "write":
     blocks = re.split(r"(?m)^(?=\[preset\.\d+\]$)", s)
     for i, b in enumerate(blocks):
         if 'platform="Android"' in b:
-            blocks[i] = re.sub(r'(?m)^exclude_filter=.*$', 'exclude_filter="%s"' % ", ".join([base] + later()), b)
+            blocks[i] = re.sub(r'(?m)^exclude_filter=.*$', 'exclude_filter="%s"' % ", ".join([base] + ([] if "gradle_build/export_format=1" in b else later())), b)
     open("export_presets.cfg", "w").write("".join(blocks))
     print(len(later()), "files in", len(parts), "parts")
 else:

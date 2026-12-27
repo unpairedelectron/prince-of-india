@@ -1,5 +1,6 @@
 extends Node
-## The later chapters' pictures, models and music. The Android package holds the
+## The later chapters' pictures, models and music. The version for Google Play has
+## everything inside and never downloads. Only the small test APK holds just the
 ## menu, Haldighati and the endless ring; what the other six chapters need comes
 ## once over the network, in parts, and stays on the device. Every part is checked
 ## against its SHA-256 before it is used, and a dropped connection costs one part
@@ -33,6 +34,7 @@ func _ready() -> void:
 	parts = d.parts
 	base_url = d.url
 	if ResourceLoader.exists(d.probe):
+		_clear()
 		return
 	state = WAITING
 	DirAccess.make_dir_recursive_absolute(DIR)
@@ -80,6 +82,16 @@ func start() -> void:
 	_at = 0
 	_next()
 	changed.emit()
+
+
+## All is inside: what an earlier version downloaded only takes up room.
+func _clear() -> void:
+	if not DirAccess.dir_exists_absolute(DIR):
+		return
+	for f in DirAccess.get_files_at(DIR):
+		if f.begins_with("ajeya-") and (f.ends_with(".pck") or f.ends_with(".pck.part")):
+			DirAccess.remove_absolute(DIR + f)
+	DirAccess.remove_absolute(DIR)           # goes only if it is empty now
 
 
 ## What is not in the list any more, or was cut short, is of no use.
