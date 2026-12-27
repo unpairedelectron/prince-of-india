@@ -12,7 +12,7 @@ extends SideLevel
 ##   Act 5 "The River": the grain goes down the flooded stream on a raft (RaftRide).
 ##   After it, some years on: the hidden camp and Bhamashah's gift (HiddenCamp).
 ## GAMEPLAY - FICTIONAL: the raid, the column, its captain and the duel.
-## HISTORICAL RECORD: the army at Gogunda short of grain, and the Bhils at
+## INSPIRED BY HISTORY (no source opened yet): the army at Gogunda short of grain, and the Bhils at
 ## Mewar's side (documentation/HISTORICAL_REFERENCES.md).
 
 const EDGE := 126.0              ## where the high path looks down on the road

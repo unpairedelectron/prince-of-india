@@ -232,7 +232,7 @@ coordinates (the hills stop is only a general area). The coloured ground around 
 game. It is not a record of historical borders.
 
 ## Rules
-- Story cards keep the labels HISTORICAL RECORD, TRADITIONAL ACCOUNT, GAMEPLAY - FICTIONAL.
+- Story cards keep the labels INSPIRED BY HISTORY, TRADITIONAL ACCOUNT, GAMEPLAY - FICTIONAL.
 - The hero never kills men who have surrendered.
 - Pratap's son Amar Singh killing the commander at Dewair, and 36,000 men surrendering, are popular claims
   found on general websites. Find an academic source before either is shown as fact.

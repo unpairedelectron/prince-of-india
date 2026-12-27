@@ -35,7 +35,7 @@ A painted map of Mewar shows what has been won back. Three suns to earn in every
 swords and shields to carry, and an endless ring for those who want more.
 
 HISTORY, CLEARLY LABELLED
-The game says what is historical record, what is tradition and what is invented for play, and a
+The game says what is inspired by history, what is tradition and what is invented for play, and a
 Historical Codex tells more. The wars were between kingdoms and empires; no enemy stands for a faith
 or a people.
 

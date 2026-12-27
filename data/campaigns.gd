@@ -14,7 +14,7 @@ extends RefCounted
 ## accounts and invented gameplay apart (see documentation/HISTORICAL_REFERENCES.md).
 ## Every soldier and every boss the player fights is a fictional composite.
 
-const H := "HISTORICAL RECORD"
+const H := "INSPIRED BY HISTORY"
 const T := "TRADITIONAL ACCOUNT"
 const F := "GAMEPLAY - FICTIONAL"
 

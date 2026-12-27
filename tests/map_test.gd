@@ -115,7 +115,7 @@ func _ready() -> void:
 ## The story pages and the menu: every chapter has its passages, each with a
 ## label, and the campaign leads from one to the next.
 func stories() -> void:
-	const LABELS := ["HISTORICAL RECORD", "TRADITIONAL ACCOUNT", "GAMEPLAY - FICTIONAL"]
+	const LABELS := ["INSPIRED BY HISTORY", "TRADITIONAL ACCOUNT", "GAMEPLAY - FICTIONAL"]
 	var good := true
 	for s in MewarCampaign.STOPS:
 		if s.scene == "":
@@ -124,6 +124,9 @@ func stories() -> void:
 		for f in Poster.files(s.get("poster", s.id)):
 			good = good and ResourceLoader.exists(f)
 	check("every chapter has a story with labels, and a picture", good)
+	var front: GDScript = load("res://scripts/ui/main_menu.gd")
+	var all: String = str(MewarCampaign.STOPS) + str(MewarCampaign.EPILOGUE) + str(MewarCampaign.NEXT) + str(front.get_script_constant_map().GALLERY)
+	check("nothing is called a historical record while no source has been opened", not "HISTORICAL RECORD" in all and "INSPIRED BY HISTORY" in all)
 	Game.progress.erase("films")
 	Chronicle.stop = "udaipur"
 	var page: Control = load(Game.SCENE_CHRONICLE).instantiate()

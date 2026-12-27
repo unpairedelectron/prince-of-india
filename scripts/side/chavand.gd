@@ -11,7 +11,7 @@ extends SideLevel
 ##   Act 4 its commander, first from the saddle and then on foot, at sunrise.
 ##   The end: some years later, a walk through Chavand in peace.
 ## GAMEPLAY - FICTIONAL: the ride, the pass, the camp, its commander and the duel.
-## HISTORICAL RECORD: Akbar sent Jagannath Kachhwaha into Mewar in December 1584;
+## INSPIRED BY HISTORY (no source opened yet): Akbar sent Jagannath Kachhwaha into Mewar in December 1584;
 ## he did not take Pratap. Chavand was his capital from 1585; he died there in
 ## January 1597 (documentation/HISTORICAL_REFERENCES.md).
 
@@ -1310,7 +1310,7 @@ func _boss_down() -> void:
 	await claim("sardar_tabar", boss)
 	await wait(0.6)
 	cinematic(true)
-	hud.caption("THEY DID NOT TAKE HIM", "For about a year Jagannath Kachhwaha's army hunted him through these hills. Then it went home without him,\nand no great army came against him again while he lived.\nHISTORICAL RECORD, as later histories tell it", 5.4)
+	hud.caption("THEY DID NOT TAKE HIM", "For about a year Jagannath Kachhwaha's army hunted him through these hills. Then it went home without him,\nand no great army came against him again while he lived.\nINSPIRED BY HISTORY, as later histories tell it", 5.4)
 	for w in band.men:
 		w.hail(2.0)
 	hero._act("cleave", 0.25, 0.7)
@@ -1425,8 +1425,8 @@ func _come_home() -> void:
 	cinematic(false)
 	hud.objective("Walk through Chavand.")
 	for t in [[912.0, "THE FIELDS", "The hill villages sow again. Little by little he has won back most of Mewar.\nTRADITIONAL ACCOUNT, from the chronicles of Mewar"],
-			[935.0, "THE HOUSE ON THE HILL", "A palace of stone goes up here, course by course. Its ruins still stand.\nHISTORICAL RECORD"],
-			[960.0, "CHITTOR", "One fort he never won back. Chittor stayed in the emperor's hands to the end of his life.\nHISTORICAL RECORD"]]:
+			[935.0, "THE HOUSE ON THE HILL", "A palace of stone goes up here, course by course. Its ruins still stand.\nINSPIRED BY HISTORY"],
+			[960.0, "CHITTOR", "One fort he never won back. Chittor stayed in the emperor's hands to the end of his life.\nINSPIRED BY HISTORY"]]:
 		trigger(t[0], func(): hud.caption(t[1], t[2], 4.6))
 	trigger(AFTER.y - 6.5, _the_end)
 
@@ -1472,7 +1472,7 @@ func _the_end() -> void:
 	tw.tween_interval(0.5)
 	tw.tween_property(hero, "rotation:y", 0.0, 1.6).set_trans(Tween.TRANS_SINE)        # toward the temple
 	_view = "far"
-	hud.caption("MAHARANA PRATAP, 1540 - 1597", "He died here at Chavand in January 1597. After him Mewar fought on under Amar Singh.\nIn twenty-five years as Maharana he never bowed to the emperor.\nHISTORICAL RECORD", 7.0)
+	hud.caption("MAHARANA PRATAP, 1540 - 1597", "He died here at Chavand in January 1597. After him Mewar fought on under Amar Singh.\nIn twenty-five years as Maharana he never bowed to the emperor.\nINSPIRED BY HISTORY", 7.0)
 	await wait(9.4)
 	hud.last_page = "epilogue"
 	complete("HE NEVER BOWED", "Jagannath Kachhwaha's campaign of 1584-85 did not take him, and no great army came after it while he lived. Chavand was his capital until he died there in January 1597. Chittor was never won back.\n\nThe ride, the fight at the pass, the bow at the ford, the camp, its commander and the duel are invented.")

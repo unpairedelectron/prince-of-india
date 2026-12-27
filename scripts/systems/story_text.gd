@@ -4,7 +4,7 @@ extends RefCounted
 ## player can tell documented history, traditional accounts and fictional
 ## gameplay apart. Sources: documentation/HISTORICAL_REFERENCES.md
 
-const HISTORY := "HISTORICAL RECORD"
+const HISTORY := "INSPIRED BY HISTORY"
 const TRADITION := "TRADITIONAL ACCOUNT"
 const FICTION := "GAMEPLAY - FICTIONAL"
 

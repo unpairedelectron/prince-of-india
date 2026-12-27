@@ -4,7 +4,7 @@ extends Node3D
 ## Nobody fights here. The player walks Pratap past the hearth and his men to
 ## where Bhamashah waits with the fortune of his house; then fires are lit on
 ## one hill after another.
-## HISTORICAL RECORD: Kumbhalgarh fell to Shahbaz Khan in April 1578.
+## INSPIRED BY HISTORY (no source opened yet): Kumbhalgarh fell to Shahbaz Khan in April 1578.
 ## TRADITIONAL ACCOUNT, and labelled so: the bread of grass seed, the gift.
 ## GAMEPLAY - FICTIONAL: this camp, who is in it, the fires on the hills.
 
@@ -226,7 +226,7 @@ func open() -> void:
 	lv.cam._x = WALK.x + 2.0
 	lv._block(WALK.x - 2.5)
 	lv._block(WALK.y + 1.2)
-	lv.hud.caption("THE HIDDEN CAMP", "In April 1578 Kumbhalgarh fell to Shahbaz Khan. The Rana lives in the forest now, and moves from valley to valley.\nHISTORICAL RECORD", 4.6)
+	lv.hud.caption("THE HIDDEN CAMP", "In April 1578 Kumbhalgarh fell to Shahbaz Khan. The Rana lives in the forest now, and moves from valley to valley.\nINSPIRED BY HISTORY", 4.6)
 	lv.create_tween().tween_property(lv.hud.fade, "color:a", 0.0, 1.8)
 	await lv.wait(5.4)
 	lv.cinematic(false)

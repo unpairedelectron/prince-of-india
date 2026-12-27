@@ -8,7 +8,7 @@ extends SideLevel
 ##   Act 2 "The Charge": to horse at dusk, Mewar's riders beside him.
 ##   Act 3 "The Spear": the commander of the van rides at him (SpearRide).
 ##   Act 4 the duel, on foot, with horsemen tearing through it.
-## HISTORICAL RECORD: the battle, and that both armies claimed it. The name of
+## INSPIRED BY HISTORY (no source opened yet): the battle, and that both armies claimed it. The name of
 ## Sultan Khan and the spear: TRADITIONAL ACCOUNT. The rest is the game's.
 
 const GROUNDS := [62.0, 156.0, 250.0]
@@ -571,7 +571,7 @@ func _boss_down() -> void:
 	await wait(2.4)
 	won()
 	cinematic(true)
-	hud.caption("BOTH ARMIES CLAIMED THE DAY", "Jahangir's own book calls it his. Mewar's chronicles call it theirs. Later writers mostly call it undecided.\nWhat is certain: the war went on for nine more years.\nHISTORICAL RECORD", 6.0)
+	hud.caption("BOTH ARMIES CLAIMED THE DAY", "Jahangir's own book calls it his. Mewar's chronicles call it theirs. Later writers mostly call it undecided.\nWhat is certain: the war went on for nine more years.\nINSPIRED BY HISTORY", 6.0)
 	await wait(3.4)
 	await _at_the_standard()
 	complete("THE SON'S BATTLE", "In 1606 Amar Singh met the army of Jahangir's son Parviz in the pass of Dewair. Both sides said they had won.\n\nHe fought until 1615. Then he made a peace that left the Maharana free of ever going to court himself.\n\nThe three standards, the walk under the arrows, the charge and the duel are invented. Sultan Khan and the spear are told in Mewar's tradition.")

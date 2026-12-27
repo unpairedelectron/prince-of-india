@@ -7,7 +7,9 @@
 > provisional until a person has checked it against an academic source.
 
 How the game uses history: every story card and gallery entry carries one of three labels:
-**HISTORICAL RECORD**, **TRADITIONAL ACCOUNT**, or **GAMEPLAY - FICTIONAL**.
+**INSPIRED BY HISTORY**, **TRADITIONAL ACCOUNT**, or **GAMEPLAY - FICTIONAL**. Up to 1.3.0 the first of them read
+HISTORICAL RECORD. It was changed because no source has been opened; "Record" in the tables below means what we believe
+to be on record, not what has been checked. The list for an expert is `HISTORY_REVIEW.md`.
 
 ## Facts used in Mission 1 and the gallery
 | Claim in game | Label | Notes / sources |
@@ -194,7 +196,7 @@ release, and correct the story cards in `data/campaigns.gd` where needed. Days a
 marked.
 
 Rules carried over from the Mewar missions:
-- Every card is labelled HISTORICAL RECORD, TRADITIONAL ACCOUNT or GAMEPLAY - FICTIONAL.
+- Every card is labelled INSPIRED BY HISTORY, TRADITIONAL ACCOUNT or GAMEPLAY - FICTIONAL.
 - Every enemy soldier and **every boss is a fictional composite**. No named historical person is an opponent
   (Afzal Khan, Shaista Khan, Hugh Rose, Ram Singh and others are named in story cards only).
 - Opponents are armies of states and empires. No faction is identified with a faith or a community, and no faith
