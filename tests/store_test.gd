@@ -54,6 +54,37 @@ func _ready() -> void:
 	check("two broken ones do not stop the game", true)
 	Game.save_game()
 
+	# all of it comes back after a restart, from a save as 1.3.0 wrote it
+	var old := {"side_done": {"haldighati": true}, "arms_won": ["khan_tegha"], "sword": "khan_tegha", "coins": 123,
+		"suns": {"haldighati": [true, true, false]}, "duels": {"haldighati": 41.5}, "stand": {"rounds": 4, "men": 40},
+		"robe": "kesariya", "films": {"kumbhalgarh": true}, "powers": {"cry": true}, "cried": true, "tricks_told": ["sand"]}
+	old = JSON.parse_string(JSON.stringify(old))      # numbers as a file gives them
+	_write(Game.SAVE_PATH, JSON.stringify({"version": 1, "settings": {}, "progress": old}))
+	Game.progress = Game.FRESH.duplicate(true)
+	Game.load_game()
+	var lost := old.keys().filter(func(k): return Game.progress.get(k) != old[k])
+	check("suns, robe, best times and the ring's record survive a restart %s" % [lost], lost.is_empty() and MewarCampaign.suns_in_all() == 2 and LongStand.best().men == 40)
+	Game.save_game()
+	Game.progress = Game.FRESH.duplicate(true)
+	Game.load_game()
+	check("and the next one", MewarCampaign.suns_in_all() == 2 and DuelAgain.best("haldighati") == 41.5)
+	_write(Game.SAVE_PATH, JSON.stringify({"version": 1, "progress": {"suns": "many", "arms_won": 3, "side_done": {"hills": true}, "coins": 7.0}}))
+	Game.progress = Game.FRESH.duplicate(true)
+	Game.load_game()
+	check("a won chapter whose suns were lost has its first one back", MewarCampaign.suns("hills") == [true, false, false])
+	check("a value of the wrong kind is left out, the rest is kept", Game.progress.suns is Dictionary and Game.progress.arms_won is Array and MewarCampaign.won("hills") and Game.progress.coins == 7)
+	var unlisted := []
+	var written := RegEx.create_from_string("Game\\.progress(?:\\[\"|\\.)([a-z_0-9]+)(?:\"\\])?\\s*(?:=[^=]|\\+=)")
+	for dir in ["scripts/managers", "scripts/side", "scripts/3d", "scripts/ui", "scripts/environments", "data"]:
+		for file in DirAccess.get_files_at("res://" + dir):
+			if file.ends_with(".gd"):
+				for m in written.search_all(FileAccess.get_file_as_string("res://%s/%s" % [dir, file])):
+					if not Game.FRESH.has(m.get_string(1)):
+						unlisted.append(m.get_string(1))
+	check("everything the game writes into the save is read back %s" % [unlisted], unlisted.is_empty())
+	Game.reset_progress()
+	check("starting anew leaves nothing behind", MewarCampaign.suns_in_all() == 0 and Game.FRESH.side_done.is_empty())
+
 	# Back
 	check("Android does not close the game on Back by itself", not get_tree().quit_on_go_back)
 	Haldighati.start_at = "duel"

@@ -54,7 +54,10 @@ const DIFFICULTY := {
 func difficulty() -> Dictionary:
 	return DIFFICULTY.get(settings.get("difficulty", "normal"), DIFFICULTY.normal)
 
-var progress := {
+## Everything that is kept between two starts of the app, as it is for a new
+## player. A value that is not listed here is NOT read back from the save, so
+## whatever writes a new one into `progress` has to add it (store_test looks).
+const FRESH := {
 	"missions_unlocked": ["gogunda"],
 	"current_mission": "",
 	"checkpoint": -1,
@@ -67,11 +70,21 @@ var progress := {
 	"owned_weapons": ["talwar"],
 	"premium": [],
 	"meta": {},
-	"side_done": {},
+	"side_done": {},         # chapters won
+	"suns": {},              # chapter -> [won, never fell, the deed]
+	"duels": {},             # chapter -> his fastest duel, seconds
+	"stand": {},             # the longest stand in the ring (LongStand)
+	"robe": "blue",
+	"films": {},             # seen once
+	"powers": {},            # which of his great powers he has used (SideHud)
+	"cried": false,
+	"tricks_told": [],       # commanders' tricks explained once
 	"arms_won": [],          # taken from commanders (WarPrizes)
 	"sword": "talwar",
 	"shield": "dhal",
 }
+
+var progress: Dictionary = FRESH.duplicate(true)
 
 var picture: Picture
 
@@ -206,23 +219,26 @@ func load_game() -> void:
 				settings[k] = parsed.settings[k]
 	if parsed.has("progress") and typeof(parsed.progress) == TYPE_DICTIONARY:
 		for k in parsed.progress:
-			if progress.has(k):
+			if FRESH.has(k) and _same_kind(parsed.progress[k], FRESH[k]):
 				progress[k] = parsed.progress[k]
 	progress.checkpoint = int(progress.checkpoint)
-	if typeof(progress.side_done) != TYPE_DICTIONARY:
-		progress.side_done = {}
-	if typeof(progress.arms_won) != TYPE_ARRAY:
-		progress.arms_won = []
-	if typeof(progress.stars) != TYPE_DICTIONARY:
-		progress.stars = {}
 	if not _valid_hero(progress.hero):
 		progress.hero = "pratap"
 	progress.coins = int(progress.coins)
-	for k in ["owned_weapons", "premium"]:
-		if typeof(progress[k]) != TYPE_ARRAY:
-			progress[k] = []
 	if not "talwar" in progress.owned_weapons:
 		progress.owned_weapons.append("talwar")
+	# up to 1.3.0 the suns were lost whenever the app started. The first one is
+	# for winning the chapter, and that was kept: it is given back.
+	for id in progress.side_done:
+		if typeof(progress.suns.get(id)) != TYPE_ARRAY or progress.suns[id].size() != 3:
+			progress.suns[id] = [true, false, false]
+
+
+## A damaged or hand-made save must not put a word where a list belongs. JSON
+## knows only one kind of number.
+func _same_kind(a: Variant, b: Variant) -> bool:
+	var number := [TYPE_INT, TYPE_FLOAT]
+	return typeof(a) == typeof(b) or (typeof(a) in number and typeof(b) in number)
 
 
 func has_continue() -> bool:
@@ -230,24 +246,7 @@ func has_continue() -> bool:
 
 
 func reset_progress() -> void:
-	progress = {
-		"missions_unlocked": ["gogunda"],
-		"current_mission": "",
-		"checkpoint": -1,
-		"collectibles": [],
-		"missions_completed": [],
-		"stars": {},
-		"hero": "pratap",
-		"coins": 0,
-		"weapon": "talwar",
-		"owned_weapons": ["talwar"],
-		"premium": [],
-		"meta": {},
-		"side_done": {},
-		"arms_won": [],
-		"sword": "talwar",
-		"shield": "dhal",
-	}
+	progress = FRESH.duplicate(true)
 	save_game()
 
 
