@@ -86,6 +86,9 @@ const FRESH := {
 	"shield": "dhal",
 	"gear": {},              # place -> the piece he wears there (Gear)
 	"gear_seen": [],         # rewards he has been shown
+	"gold": 0,
+	"paid": {},              # chapter -> [won, sun, sun, sun]: what has brought its gold (Gear.settle)
+	"bought": [],            # gear from the armoury
 }
 
 var progress: Dictionary = FRESH.duplicate(true)
@@ -249,6 +252,8 @@ func load_game() -> void:
 	for id in progress.side_done:
 		if typeof(progress.suns.get(id)) != TYPE_ARRAY or progress.suns[id].size() != 3:
 			progress.suns[id] = [true, false, false]
+	progress.gold = maxi(int(progress.gold), 0)
+	Gear.settle()
 
 
 ## A damaged or hand-made save must not put a word where a list belongs. JSON

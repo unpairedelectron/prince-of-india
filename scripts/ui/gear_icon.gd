@@ -19,7 +19,8 @@ func _draw() -> void:
 	var r := minf(size.x, size.y) * 0.5
 	var c := size * 0.5
 	var tint: Color = {"sandstorm": Color("e8b45a"), "mistlight": Color("bfe3ee"), "nightrain": Color("8fa9d8"), "thunderhide": Color("b9a0e0"),
-		"embergate": Color("f0854a"), "mountain": Color("e06a55"), "regalia": Color("ffcf5e")}.get(id, Color("e3c98c"))
+		"embergate": Color("f0854a"), "mountain": Color("e06a55"), "regalia": Color("ffcf5e"),
+		"quilted": Color("d9c39a"), "riveted": Color("b9c0c8"), "folded": Color("d5d9de"), "weighted": Color("d8dde2"), "longbreath": Color("d9704a"), "flask": Color("6fb0c9"), "drum": Color("c98a52")}.get(id, Color("e3c98c"))
 	var line := Color(Game.C_GOLD, 0.95)
 	if not lit:
 		tint = Color(0.45, 0.42, 0.42)
@@ -58,5 +59,34 @@ func _draw() -> void:
 		"heart":                                     # a hill with the sun over it
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-0.68, 0.46) * r, c + Vector2(-0.16, -0.30) * r, c + Vector2(0.10, 0.04) * r, c + Vector2(0.28, -0.14) * r, c + Vector2(0.68, 0.46) * r]), tint)
 			HudBar.sun(self, c + Vector2(0.26, -0.42) * r, r * 0.24, line)
+		"ring":                                      # a chakram
+			draw_arc(c, r * 0.50, 0, TAU, 40, tint, r * 0.17, true)
+			draw_arc(c, r * 0.60, 0, TAU, 40, line, w * 0.8, true)
+			for k in 8:
+				draw_circle(c + Vector2.from_angle(k * PI * 0.25) * r * 0.50, r * 0.045, Color(0.05, 0.04, 0.09, 0.8), true, -1.0, true)
+		"sash":                                      # a tied cloth with two ends
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-0.68, -0.34) * r, c + Vector2(0.68, -0.34) * r, c + Vector2(0.60, -0.04) * r, c + Vector2(-0.60, -0.04) * r]), tint)
+			for d in [-1.0, 1.0]:
+				draw_colored_polygon(PackedVector2Array([c + Vector2(0, -0.12) * r, c + Vector2(0.14 * d, -0.06) * r, c + Vector2(0.40 * d, 0.58) * r, c + Vector2(0.12 * d, 0.62) * r]), tint.darkened(0.12))
+			draw_circle(c + Vector2(0, -0.17) * r, r * 0.16, line, true, -1.0, true)
+		"flask":
+			draw_circle(c + Vector2(0, 0.16) * r, r * 0.44, tint, true, -1.0, true)
+			draw_rect(Rect2(c + Vector2(-0.13, -0.56) * r, Vector2(0.26, 0.34) * r), tint)
+			draw_rect(Rect2(c + Vector2(-0.19, -0.66) * r, Vector2(0.38, 0.13) * r), line)
+			draw_arc(c + Vector2(0, 0.16) * r, r * 0.30, 0.4, 2.2, 12, Color(1, 1, 1, 0.55), w, true)
+		"drum":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-0.60, -0.26) * r, c + Vector2(0.60, -0.26) * r, c + Vector2(0.28, 0.54) * r, c + Vector2(-0.28, 0.54) * r]), tint)
+			for k in 5:
+				var x := -0.56 + k * 0.28
+				draw_line(c + Vector2(x, -0.24) * r, c + Vector2(x * 0.5, 0.52) * r, Color(0.05, 0.04, 0.09, 0.6), w * 0.8, true)
+			draw_colored_polygon(_oval(c + Vector2(0, -0.28) * r, Vector2(0.62, 0.20) * r), Color("f3e3c0") if lit else Color(0.6, 0.57, 0.54))
+			draw_polyline(_oval(c + Vector2(0, -0.28) * r, Vector2(0.62, 0.20) * r), line, w, true)
 		_:
 			HudBar.sun(self, c, r * 0.72, tint, Color(0.42, 0.16, 0.05))
+
+
+func _oval(at: Vector2, d: Vector2) -> PackedVector2Array:
+	var o := PackedVector2Array()
+	for k in 28:
+		o.append(at + Vector2(cos(k * TAU / 28.0) * d.x, sin(k * TAU / 28.0) * d.y))
+	return o

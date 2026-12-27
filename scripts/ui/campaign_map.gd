@@ -20,6 +20,7 @@ var _box: VBoxContainer
 var _title: VBoxContainer
 var _pins: Array[Button] = []
 var _back: Button
+var _shop: Button                ## the armoury, with the gold he has
 var places: Array = []          ## the stops, then Chittor
 var chosen := 0
 var raise := 1.0                ## 0..1 while a new banner goes up
@@ -73,6 +74,10 @@ func _ready() -> void:
 	add_child(_panel)
 	_back = UiKit.button("Main menu", func(): Game.goto(Game.SCENE_MENU), 200)
 	add_child(_back)
+	_shop = UiKit.button("", _armoury, 236)
+	_shop.name = "Armoury"
+	add_child(_shop)
+	_shop_words()
 	resized.connect(_layout)
 	_layout()
 	for i in MewarCampaign.STOPS.size():
@@ -86,7 +91,27 @@ func _ready() -> void:
 		_raise_banner()
 	_wash()
 	Audio.play_music("mewar")
-	RewardCard.show_on(self, Gear.unseen())
+	var card := RewardCard.show_on(self, Gear.unseen())
+	if card:
+		card.over.connect(_shop.grab_focus)
+
+
+## A page lies over the map: "back" is meant for that.
+func _covered() -> bool:
+	return get_children().any(func(c): return (c is RewardCard or c is ArmouryPage) and not c.is_queued_for_deletion())
+
+
+func _shop_words() -> void:
+	_shop.text = "Armoury  %d" % Gear.gold()
+
+
+func _armoury() -> void:
+	var p := ArmouryPage.new()
+	p.name = "ArmouryPage"
+	p.closed.connect(func():
+		_shop_words()
+		_shop.grab_focus())
+	add_child(p)
 
 
 func _standing() -> String:
@@ -120,6 +145,7 @@ func _layout() -> void:
 	_panel.custom_minimum_size = Vector2(PANEL_W, 0)
 	_panel.size = Vector2(PANEL_W, 0)
 	_back.position = Vector2(48 + edge.left, size.y - 88)
+	_shop.position = Vector2(48 + edge.left + 216, size.y - 88)
 	_place_panel.call_deferred()
 
 
@@ -429,12 +455,12 @@ func _raise_banner() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_cancel"):
+	if e.is_action_pressed("ui_cancel") and not _covered():
 		Game.goto(Game.SCENE_MENU)
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not _covered():
 		Game.goto(Game.SCENE_MENU)
 
 

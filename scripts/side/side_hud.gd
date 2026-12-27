@@ -40,6 +40,8 @@ var climbing := false
 var peace := false
 var last_page := ""                ## the page of the story that follows, instead of the map
 var _vitals: Control
+var _gold: GoldCount             ## seen only for a moment after it has grown
+var _gold_tw: Tween
 var only: Array = []               ## at the gun: nothing to press but these
 var _horse := ""
 var _cine := false
@@ -60,6 +62,10 @@ func _ready() -> void:
 	tl.position = Vector2(26 + edge.left, 16)
 	tl.add_theme_constant_override("separation", 7)
 	_vitals = tl
+	_gold = GoldCount.new()
+	_gold.position = Vector2(34 + edge.left, 86)
+	_gold.modulate.a = 0.0
+	_root.add_child(_gold)
 	_root.add_child(tl)
 	_veer = HudBar.Courage.new(62.0)
 	_hp = HudBar.new(Color("c0392b"), 300, 20)
@@ -365,6 +371,16 @@ func _dust_in_eyes(seconds: float) -> void:
 	var tw := _veil.create_tween()
 	tw.tween_interval(seconds * 0.45)
 	tw.tween_property(_veil, "modulate:a", 0.0, seconds * 0.55)
+
+
+func gold(total: int) -> void:
+	_gold.set_to(total)
+	if _gold_tw:
+		_gold_tw.kill()
+	_gold.modulate.a = 0.0 if _cine or _ended else 1.0
+	_gold_tw = create_tween()
+	_gold_tw.tween_interval(2.2)
+	_gold_tw.tween_property(_gold, "modulate:a", 0.0, 0.6)
 
 
 func objective(t: String) -> void:

@@ -1056,6 +1056,11 @@ func deed_done() -> bool:
 	return hero.guards_broken > 0
 
 
+## The ring again pays no gold.
+func pays() -> bool:
+	return start_at != "stand"
+
+
 ## In the ring he may wear the Regalia of the Sun.
 func robe() -> String:
 	return "regalia" if start_at == "stand" and Gear.wears("regalia") else ""

@@ -7,12 +7,17 @@ extends RefCounted
 ## before; nothing adds up. A commander beaten for the first time leaves a piece
 ## (`chapter`): it is his as long as that chapter is won, so it can neither be
 ## lost nor given twice, and whoever won before there was any gear has it too.
+## The others are bought in the armoury (`price`, in gold) and are his for good.
 ## No piece touches a blow that cannot be blocked: those are still dodged.
 
 ## cut: his cuts, times this. taken: what a blow does to him, times this.
 ## block: what a caught blow costs his stamina, times this.
 ## timing: how long a fresh block still turns the blow aside, times this.
 ## health: his strength, times this.
+## tire: what a cut costs his stamina, times this.
+## chakram: what the thrown ring does, times this.
+## sun: how fast courage fills, times this.
+## drink: once in each try at a commander, this much strength when he is badly hurt.
 const ALL := {
 	"sandstorm": {"place": "blade", "name": "Sandstorm Blade", "line": "15% more damage", "chapter": "haldighati", "cut": 1.15},
 	"nightrain": {"place": "mail", "name": "Nightrain Mail", "line": "15% less damage taken", "chapter": "hills", "taken": 0.85},
@@ -21,6 +26,13 @@ const ALL := {
 	"mistlight": {"place": "blade", "name": "Mistlight Blade", "line": "30% more damage in all", "chapter": "udaipur", "cut": 1.30},
 	"thunderhide": {"place": "mail", "name": "Thunderhide Mail", "line": "25% less damage taken in all", "chapter": "chavand", "taken": 0.75},
 	"regalia": {"place": "regalia", "name": "Regalia of the Sun", "line": "Gold in the ring. It adds no strength", "chapter": "heir"},
+	"quilted": {"place": "mail", "name": "Quilted Coat", "line": "8% less damage taken", "price": 150, "taken": 0.92},
+	"weighted": {"place": "ring", "name": "Weighted Chakram", "line": "The chakram strikes 40% harder", "price": 200, "chakram": 1.4},
+	"longbreath": {"place": "sash", "name": "Long-Breath Sash", "line": "Cuts tire him 15% less", "price": 250, "tire": 0.85},
+	"flask": {"place": "flask", "name": "Water Flask", "line": "Badly hurt by a commander, he drinks once: 25 health", "price": 300, "drink": 25.0},
+	"drum": {"place": "drum", "name": "War-Drum Charm", "line": "Courage fills 20% faster", "price": 350, "sun": 1.2},
+	"folded": {"place": "blade", "name": "Folded Blade", "line": "22% more damage", "price": 450, "cut": 1.22},
+	"riveted": {"place": "mail", "name": "Riveted Mail", "line": "20% less damage taken", "price": 500, "taken": 0.80},
 }
 ## What the pieces change, in the words of the reward page: [key, words, more is better].
 const EFFECTS := [["cut", "Damage of his cuts", true], ["taken", "Damage he takes", false], ["block", "What a block costs", false],
@@ -28,7 +40,9 @@ const EFFECTS := [["cut", "Damage of his cuts", true], ["taken", "Damage he take
 
 
 static func owned(id: String) -> bool:
-	return ALL.has(id) and MewarCampaign.won(ALL[id].get("chapter", ""))
+	if not ALL.has(id):
+		return false
+	return MewarCampaign.won(ALL[id].chapter) if ALL[id].has("chapter") else id in Game.progress.get("bought", [])
 
 
 ## The piece he wears in a place, "" for none.
@@ -102,7 +116,70 @@ static func worth(id: String) -> float:
 	if not ALL.has(id):
 		return 0.0
 	var a: Dictionary = ALL[id]
-	return float(a.get("cut", 1.0)) * float(a.get("health", 1.0)) * float(a.get("timing", 1.0)) / (float(a.get("taken", 1.0)) * float(a.get("block", 1.0)))
+	return float(a.get("cut", 1.0)) * float(a.get("health", 1.0)) * float(a.get("timing", 1.0)) * float(a.get("chakram", 1.0)) * float(a.get("sun", 1.0)) \
+			/ (float(a.get("taken", 1.0)) * float(a.get("block", 1.0)) * float(a.get("tire", 1.0)))
+
+
+# ------------------------------------------------------------------ gold
+
+## What men and deeds are worth. A fight in the ring or a duel fought again pays
+## nothing: neither can be worked for gold.
+const PAY := {"minion": 2, "soldier": 5, "archer": 5, "spear": 5, "brute": 15, "boss": 40}
+const PAY_CHAPTER := 150         ## for a chapter won, once
+const PAY_SUN := 50              ## for each of its suns, once
+
+
+static func gold() -> int:
+	return maxi(int(Game.progress.get("gold", 0)), 0)
+
+
+## Pays what a chapter and its suns are worth and have not brought yet. What was
+## paid is noted next to the gold, so it may be called as often as one likes; and
+## whoever won chapters before there was gold gets theirs. The caller saves.
+static func settle() -> void:
+	var paid: Dictionary = Game.progress.get("paid", {})
+	for s in MewarCampaign.STOPS:
+		if not MewarCampaign.won(s.id):
+			continue
+		var had: Array = paid[s.id] if paid.get(s.id) is Array and paid[s.id].size() == 4 else [false, false, false, false]
+		var now: Array = [true] + MewarCampaign.suns(s.id)
+		for i in 4:
+			if now[i] and not had[i]:
+				Game.progress["gold"] = gold() + (PAY_CHAPTER if i == 0 else PAY_SUN)
+				had[i] = true
+		paid[s.id] = had
+	Game.progress["paid"] = paid
+
+
+## He has something at least as good for the same place.
+static func beaten(id: String) -> bool:
+	return ALL.keys().any(func(o): return o != id and ALL[o].place == ALL[id].place and owned(o) and worth(o) >= worth(id))
+
+
+## Paid, his, and on him if it is better than what he wears: all in one writing
+## to disk, so there is no moment with the gold gone and nothing for it.
+static func buy(id: String) -> bool:
+	if not ALL.has(id) or not ALL[id].has("price") or owned(id) or beaten(id) or gold() < ALL[id].price:
+		return false
+	Game.save_together(func():
+		var mine: Array = Game.progress.get("bought", [])
+		mine.append(id)
+		Game.progress["bought"] = mine
+		Game.progress["gold"] = gold() - int(ALL[id].price)
+		if worth(id) >= worth(worn(ALL[id].place)):
+			wear(id))
+	return true
+
+
+## What helps most against a commander, first. The first of these he can pay for
+## and has nothing better than is what the game suggests.
+const ADVICE := ["riveted", "folded", "flask", "quilted", "longbreath", "drum", "weighted"]
+
+static func advice() -> String:
+	for id in ADVICE:
+		if not owned(id) and not beaten(id) and gold() >= ALL[id].price:
+			return id
+	return ""
 
 
 ## "15%" as the page shows it.

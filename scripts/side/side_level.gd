@@ -46,6 +46,7 @@ func _ready() -> void:
 	add_child(hud)
 	build()
 	duel = DuelAgain.take(self)
+	_pays = duel == null and pays()
 	back_in = Halfway.take(self) if duel == null else {}
 	if env == null:
 		build_environment()
@@ -143,6 +144,98 @@ func _place() -> String:
 	return "" if a == "" else "%s %.1f" % [a, cp_pos.x]
 
 
+# ------------------------------------------------------------------ gold
+
+var _pays := true
+var _purse := 0                  ## from men beaten since he was last put on record
+var _spoils := 0                 ## from their commander: he does not come back
+var _brings := 0                 ## what this march has brought, for the last page
+var _banked_x := -INF
+var _first_gold := 0             ## for the chapter and its suns
+
+
+## Override: a fight that can be had over and over pays nothing.
+func pays() -> bool:
+	return true
+
+
+func _earn(n: int) -> void:
+	if hero.state == Hero3D.S.DEAD or _done:
+		return
+	_purse += n
+	hud.gold(Gear.gold() + _purse + _spoils)
+
+
+## What is in the purse becomes his where he is put on record, in the same
+## writing to disk: men beaten after that are there again if he falls or the app
+## is closed, and so is their gold. Never lost, never had twice.
+func _bank(now := false) -> void:
+	if not now and (cp_pos.x <= _banked_x or hero.state == Hero3D.S.DEAD):
+		return
+	_banked_x = cp_pos.x
+	var n := _purse + _spoils
+	if n == 0 or duel:
+		return
+	_purse = 0
+	_spoils = 0
+	_brings += n
+	Game.progress["gold"] = Gear.gold() + n
+	Game.save_game()
+
+
+## For the last page.
+func _brought() -> String:
+	if not _pays:
+		return ""
+	return "\n\nGold:  +%d.  He has %d." % [_brings + _first_gold, Gear.gold()]
+
+
+# ------------------------------------------------------------------ help against a commander
+
+const AID := 40.0                ## what the free help gives, once in each try
+const BADLY := 0.3               ## when he takes it: this much of his strength is left
+var _rival: Foe3D
+var _help := false               ## the player has taken the help for this commander
+var _drunk := false
+var _aided := false
+
+
+## The flask he has bought, and the help the player has accepted. Only against a
+## commander, once each in a try, and only when he is badly hurt.
+func _sip() -> void:
+	if duel or not is_instance_valid(_rival) or not _rival.alive() or not _rival.is_physics_processing() or hero.state == Hero3D.S.DEAD or not hero.input_enabled or hero.hp > hero.MAX_HP * BADLY:
+		return
+	var flask := Gear.sum("drink") if Gear.worn("flask") != "" else 0.0
+	if _help and not _aided:
+		_aided = true
+		_mend(AID, "HELP:  his wound is bound")
+	elif flask > 0.0 and not _drunk:
+		_drunk = true
+		_mend(flask, "He drinks from the flask")
+
+
+func _mend(by: float, words: String) -> void:
+	hero.hp = minf(hero.MAX_HP, hero.hp + by)
+	hero.health_changed.emit(hero.hp, hero.MAX_HP)
+	hud.toast("%s.  +%d" % [words, roundi(by)], 2.0)
+	Audio.sfx("checkpoint", 0.05, -8.0)
+
+
+func take_help() -> void:
+	_help = true
+	_remember_help()
+
+
+## Falls against a commander and the help outlast the app too.
+func _remember_help() -> void:
+	var r := Halfway.of(level_id)
+	if duel or _noted == "" or r.is_empty():
+		return
+	r["lost"] = _lost
+	r["help"] = _help
+	Game.save_game()
+
+
 var _down := false
 
 ## A checkpoint is on disk as soon as he reaches it; a fall as soon as he falls:
@@ -161,15 +254,18 @@ func _note() -> void:
 	if here == "" or here == _noted or not (whole or not back_in.is_empty()) or Halfway.behind(level_id, act(), back_in):
 		return
 	_noted = here
+	_bank(true)
 	var also := {}
 	for k in kept():
 		also[k] = get_indexed(k)
-	Halfway.put(level_id, {"act": act(), "x": cp_pos.x, "hp": hero.hp, "fell": fell, "kept": also})
+	Halfway.put(level_id, {"act": act(), "x": cp_pos.x, "hp": hero.hp, "fell": fell, "kept": also, "lost": _lost, "help": _help})
 	Game.save_game()
 
 
 func _bring_back() -> void:
 	fell = int(back_in.get("fell", 0))
+	_lost = int(back_in.get("lost", 0))
+	_help = back_in.get("help", false) == true
 	for k in kept():
 		if (back_in.kept as Dictionary).has(k):
 			var v: Variant = back_in.kept[k]
@@ -566,6 +662,8 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 	if arch == "captain":
 		_give_tricks(f)
 		f.reach = 2.1
+	elif _pays:
+		f.defeated.connect(func(_f): _earn(int(Gear.PAY.get(arch, 5))))
 	if arch == "spear" and not _spear_told:
 		f.levels_spear.connect(func():
 			if not _spear_told and f.alive():
@@ -733,6 +831,8 @@ func _process(delta: float) -> void:
 	if hero.global_position.y < -12.0 and hero.state != Hero3D.S.DEAD:
 		_on_hero_died()
 	_note()
+	_bank()
+	_sip()
 	_spawn_near(hx)
 	_fetch(hx, delta)
 	_watch_standard(hx)
@@ -904,6 +1004,9 @@ func on_death() -> void:
 		hero.revive(cp_pos)
 		hero.rotation.y = -PI * 0.5
 		_as_it_was()
+		_purse = 0                       # they are all back, and their gold with them
+		_drunk = false
+		_aided = false
 		on_respawn()
 		_say_what_works())
 	tw.tween_property(hud.fade, "color:a", 0.0, 0.5)
@@ -922,6 +1025,9 @@ func _say_what_works() -> void:
 		return
 	hud.toast(WORKS[_lost % WORKS.size()], 3.4)
 	_lost += 1
+	_remember_help()
+	if _lost % 3 == 0 and not _help:
+		HelpCard.ask(self, b)
 
 
 ## Override: reset level state after a respawn.
@@ -1015,6 +1121,7 @@ func _watch_duel(f: Foe3D) -> void:
 	if f.has_meta("filmed"):
 		return
 	f.set_meta("filmed", true)
+	_rival = f
 	f.max_hp *= float(Game.difficulty().foe_health)
 	f.hp = f.max_hp
 	if duel:
@@ -1027,6 +1134,7 @@ func _watch_duel(f: Foe3D) -> void:
 		hud.toast("His guard is broken!", 1.5))
 	f.nearly_done.connect(func(): slowmo(0.35, 0.5))
 	f.defeated.connect(func(_f):
+		_spoils += Gear.PAY.boss if _pays else 0
 		cam.close_in(lerpf(hero.global_position.x, f.global_position.x, 0.55), 1.75, 4.0)
 		hud.clear_view(1.9))
 
@@ -1047,10 +1155,13 @@ func complete(caption: String, body: String) -> void:
 	var suns := []
 	Game.save_together(func():
 		Halfway.clear(level_id)
+		_bank(true)
+		var was := Gear.gold()
 		won()
 		if level_id != "":
-			suns.append_array(_suns()))
-	hud.end_card(caption, body, suns)
+			suns.append_array(_suns())
+		_first_gold += Gear.gold() - was)
+	hud.end_card(caption, body + _brought(), suns)
 	RewardCard.show_on(hud._root, Gear.unseen().filter(func(id): return id == Gear.reward_of(level_id)))
 	finished.emit(true)
 
@@ -1077,6 +1188,7 @@ func _suns() -> Array:
 	var all: Dictionary = Game.progress.get("suns", {})
 	all[level_id] = kept
 	Game.progress["suns"] = all
+	Gear.settle()
 	Game.save_game()
 	new_robes = Robes.opened(before, MewarCampaign.suns_in_all())
 	return out
@@ -1093,6 +1205,7 @@ func won() -> void:
 	done[level_id] = true
 	Game.progress["side_done"] = done
 	CampaignMap.just_won = level_id
+	Gear.settle()
 	Game.save_game()
 	Meta.add_stat("level")
 	Meta.gain_xp(300)
