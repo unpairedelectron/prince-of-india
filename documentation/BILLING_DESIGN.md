@@ -18,7 +18,7 @@ money. This page is for the owner to decide on. Prices and names are proposals. 
 | `golden_strokes` | Strokes of Gold | A second colour for the sword strokes and sun forms, a gold frame on the map | No, looks only | Rs 99 |
 
 **The Armourer's Chest** is the only one that touches combat, and it holds nothing of its own. One run through the story
-brings about 2,800 to 3,300 gold; the armoury costs 2,200 in all. The page must say so where it is sold: "Everything in it
+brings about 2,600 to 3,300 gold (reckoned from measured chapters, not from one played-through story); the armoury costs 2,200 in all. The page must say so where it is sold: "Everything in it
 can also be bought with gold you earn." Gold already spent on a piece is given back when the chest is bought, so nobody pays twice.
 
 Not to be sold: gold itself, extra tries, healing in a fight, the help after three falls, chapters, or any of the seven

@@ -197,15 +197,33 @@ Suite: `tests/hills_test.tscn` (PART=watch, road, run or duel runs one part).
 The owner's idea, approved on 24 December 2026. `data/war_prizes.gd` holds the list, `scripts/side/war_prize.gd` the piece on the ground.
 | From | Piece | What it does |
 |---|---|---|
-| Bahlol Khan | Khan's tegha, a broad sword | cuts 12% harder |
-| The Qafila-Salar, captain of the column (0.6.0) | his shamshir, a light curved sword | a cut costs 15% less stamina |
-| The Kiladar of Dewair | his gilt shield | a blocked blow costs 15% less |
+| Bahlol Khan | the broad tegha | a look (up to 1.3.0: cuts 12% harder) |
+| The Qafila-Salar, captain of the column (0.6.0) | the curved shamshir | a look |
+| The Kiladar of Dewair | the gilt dhal | a look |
 
 - It stays where he fell; walk to it and take it. It is kept from then on, and seen in Pratap's hand.
 - Chosen with "Change arms" on the campaign map. The codex lists what has been taken.
 - Every chapter can be won with what he starts with. **Nothing is for sale.** Anything sold later must not beat what is
   earned, and needs a Play Console account and a Play release (`armoury.gd` and `store.gd` of the old 2D game are not used).
 - Label: GAMEPLAY - FICTIONAL.
+
+## Rewards, gold and the armoury (1.3.1)
+All of it GAMEPLAY - FICTIONAL, names too. One list, `data/gear.gd` (class `Gear`): what a piece does, where it is worn, what it costs.
+- **One piece for each place on him; nothing adds up.** A commander's first defeat leaves a piece, his as long as the chapter is won
+  (so it is not stored, cannot be lost, and old saves have it). `RewardCard` shows it with before and after.
+- Captured arms change only what is seen in his hands.
+- **Gold:** small soldier 2, trained 5, great 15, commander 40; chapter 150 and each sun 50, once. Not in the ring, not in a duel fought again.
+- What men bring goes into a purse (`SideLevel._purse`) and becomes his where he is put on record (`Halfway`), in the same write to disk.
+  After a fall, or when the app was closed, the men since then are there again and so is their gold.
+- **Armoury** on the map (`ArmouryPage`): seven pieces, 2,200 gold in all. What is weaker than something he has is not sold.
+- Great blows still go through every shield and must be dodged.
+- **After three falls** to one commander `HelpCard` offers free help for that fight (40 health, once in each try, when he is badly hurt) and
+  one thing he can pay for. It costs no sun. Refused, it asks again after three more.
+- The commanders of Udaipur, Chavand and Amar Singh's chapter are 15, 25 and 35% stronger than in 1.3.0, for all this.
+- Real money: only a design, `BILLING_DESIGN.md`.
+
+## Going on after the app was closed (1.3.1)
+`scripts/side/halfway.gd`: one record for each chapter begun, written at every checkpoint and every act. The map offers "Go on where he was".
 
 ## How a cut looks (1.2.0)
 - Men and land stay realistic; the light of a sword is drawn, in flat bands of colour with a dark edge. It is painted by the blade itself, never laid over it at a fixed angle.

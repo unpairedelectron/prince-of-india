@@ -34,6 +34,10 @@ Six tell the story of Pratap. In the seventh his son Amar Singh takes up the shi
 A painted map of Mewar shows what has been won back. Three suns to earn in every chapter, captured
 swords and shields to carry, and an endless ring for those who want more.
 
+STRONGER WITH EVERY VICTORY
+Every commander you beat leaves a reward that helps against the next one. Gold from playing buys more in the
+armoury. And if one of them is too much for you, the game offers help. You need not take it.
+
 HISTORY, CLEARLY LABELLED
 The game says what is inspired by history, what is tradition and what is invented for play, and a
 Historical Codex tells more. The wars were between kingdoms and empires; no enemy stands for a faith

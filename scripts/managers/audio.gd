@@ -139,7 +139,19 @@ func tension(k: float) -> void:
 
 
 func _process(delta: float) -> void:
+	# Godot 4.5.2 throws a player's old volume away two frames after it was changed,
+	# even if the sound thread is still reading it: the game closes, rarely, with
+	# signal 11 (godotengine/godot#124217). Whoever gets this lock has waited for
+	# the sound thread to finish the piece it is on, so nothing old is in use.
+	AudioServer.lock()
+	AudioServer.unlock()
 	_mix(delta)
+
+
+## Every change of volume is a chance for the fault above: none without need.
+func _loud(p: AudioStreamPlayer, db: float) -> void:
+	if absf(p.volume_db - db) > 0.05:
+		p.volume_db = db
 
 
 func _mix(delta: float) -> void:
@@ -153,11 +165,11 @@ func _mix(delta: float) -> void:
 			d.fight.stop()
 			continue
 		var k: float = sqrt(d.gain) * Game.settings.music_volume
-		d.base.volume_db = MUSIC_DB + linear_to_db(maxf(k * (1.0 - 0.2 * _heat), 0.0001))
+		_loud(d.base, MUSIC_DB + linear_to_db(maxf(k * (1.0 - 0.2 * _heat), 0.0001)))
 		if d.up or not d.fight.playing:
-			d.fight.volume_db = MUSIC_DB + linear_to_db(maxf(k * _heat, 0.0001))
+			_loud(d.fight, MUSIC_DB + linear_to_db(maxf(k * _heat, 0.0001)))
 		else:
-			d.fight.volume_db = minf(d.fight.volume_db, MUSIC_DB + linear_to_db(maxf(k, 0.0001)))
+			_loud(d.fight, minf(d.fight.volume_db, MUSIC_DB + linear_to_db(maxf(k, 0.0001))))
 
 
 func play_ambience(track: String) -> void:
@@ -181,7 +193,7 @@ func near_river(k: float) -> void:
 		return
 	if not _river.playing:
 		_play_loop(_river, MUSIC_DIR + "river.ogg", Game.settings.sfx_volume, -40.0)
-	_river.volume_db = linear_to_db(k * k * 0.35 * maxf(Game.settings.sfx_volume, 0.001))
+	_loud(_river, linear_to_db(k * k * 0.35 * maxf(Game.settings.sfx_volume, 0.001)))
 
 
 func _play_loop(player: AudioStreamPlayer, path: String, vol: float, base_db: float) -> void:

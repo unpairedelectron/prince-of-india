@@ -1,12 +1,12 @@
 # Google Play release guide - AJEYA
-For 1.0.0 (code 31). **YOU** marks what needs your Google account, your key or your decision.
+For 1.3.1 (code 35). **YOU** marks what needs your Google account, your key or your decision.
 
 ## Where it stands
 | Item | State |
 |---|---|
 | Android version | Built for Android 16 (API 36), which Play asks of new apps since 31 August 2026; runs from Android 7 |
 | Bundle | `.aab`, arm64 and armv7, filed as a game; permissions: internet, vibration |
-| For sale | Nothing. The billing plugin is not in the build |
+| For sale | Nothing. The billing plugin is not in the build. Gold in the game comes from playing only. A design for later: `BILLING_DESIGN.md` |
 | Back, calls, app switching | Back pauses a fight; leaving the game pauses it |
 | Weaker phones | Settings > Picture; "Automatic" lowers the 3D picture when a phone cannot keep up |
 | Listing, icon, wide picture, screenshots, privacy text | `documentation/store/` and `assets/ui/store/` |
