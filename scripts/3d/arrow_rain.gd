@@ -62,6 +62,8 @@ func _ready() -> void:
 	Audio.sfx("bow", 0.1, -8.0)
 
 
+const THEIRS := Color(1.0, 0.56, 0.06)      ## where their arrows will fall: amber, and never red, which on sand looks like blood
+
 ## The rest of the flight: it falls beside the lane, sticks there and is gone
 ## with it. One drawing for all of them, and it harms nobody.
 const MORE := 34
@@ -106,7 +108,7 @@ func falling() -> bool:
 
 
 func _tone(k: float) -> void:
-	(_shade.material_override as StandardMaterial3D).albedo_color = Color(0.10, 0.07, 0.03, 0.55 * k) if ours else Color(0.42, 0.05, 0.02, 0.72 * k)
+	(_shade.material_override as StandardMaterial3D).albedo_color = Color(0.10, 0.07, 0.03, 0.55 * k) if ours else Color(THEIRS, 0.80 * k)
 
 
 func _physics_process(delta: float) -> void:

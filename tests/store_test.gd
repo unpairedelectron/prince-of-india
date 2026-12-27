@@ -145,5 +145,8 @@ func _ready() -> void:
 	check("the download card counts the chapters right (%s)" % number, card.find_children("*", "Label", true, false).any(func(l): return l.text.begins_with(number + " more chapters")))
 	Extras.state = was
 	card.queue_free()
+	# nothing that a rating board could take for blood
+	for c: Color in [Combat3D.GRIT, ArrowRain.THEIRS]:
+		check("not the colour of blood: %s" % c.to_html(false), c.v > 0.8 and c.h > 0.07 and c.h < 0.17)
 	print("RESULT %d/%d passed" % [ok, n])
 	get_tree().quit()

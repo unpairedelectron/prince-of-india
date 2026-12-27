@@ -48,7 +48,7 @@ GitHub release. These files hold pictures, models and music and no program code.
 GitHub are not received by us. Answer again if analytics, ads or accounts are ever added.
 
 ## Content rating answers
-Fighting with swords and bows against human characters; no blood, no gore; the beaten fall or kneel. No sexual
+Fighting with swords and bows against human characters; no blood, no gore (a blow raises pale dust); the beaten fall or kneel. No sexual
 content, gambling, chat, location, or purchases. Real historical persons and events, labelled.
 
 ## Building

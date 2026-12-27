@@ -57,6 +57,7 @@ static func _mat_drop() -> StandardMaterial3D:
 	return _drop_mat
 
 
+const GRIT := Color(0.93, 0.84, 0.66, 0.95)      ## the dust of a blow
 static var _pool := {}            ## look key -> Array of CPUParticles3D, reused
 static var _flare_tex: ImageTexture
 
@@ -136,9 +137,10 @@ static func sparks(pos: Vector3, dir := Vector3.UP, amount := 22, strong := fals
 	flash(pos, Color(1.0, 0.8, 0.45), 1.5 if strong else 0.8, 0.0, 0.14)
 
 
-## A blade biting cloth and flesh: dark-red dust (no gore), plus a small puff.
+## A blow that lands: pale grit and dust beaten out of cloth and mail. Never red:
+## it must not be taken for blood (store_test looks at these colours).
 static func impact(pos: Vector3, dir: Vector3) -> void:
-	_burst("impact", pos, 9, 0.38, 0.13, _mat_drop(), _ramp(Color(0.34, 0.03, 0.02, 0.95), Color(0.22, 0.02, 0.01, 0.0)),
+	_burst("impact", pos, 9, 0.38, 0.13, _mat_drop(), _ramp(GRIT, Color(GRIT, 0.0)),
 		Vector2(1.2, 3.6), dir, 38.0)
 	_burst("cloth", pos, 5, 0.5, 0.30, _mat_smoke(), _ramp(Color(0.62, 0.54, 0.42, 0.34), Color(0.62, 0.54, 0.42, 0)),
 		Vector2(0.3, 1.2), dir, 60.0, Vector3(0, -0.4, 0), 1.5)
