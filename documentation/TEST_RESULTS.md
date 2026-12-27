@@ -34,6 +34,11 @@ All on Linux, headless or software rendering. **Not tried on any phone yet.**
   It fits a known fault of the engine (godotengine/godot#124217). The game now waits for the sound thread once a frame. 175 fights since then, no crash; at that rate one would expect fewer than one, so **this is no proof**.
 - After the bot fights only the words on Haldighati changed; all 43 test files ran again, none failed.
 - Package (76897196 bytes): menu, map, armoury and all seven chapters opened from the package's own files with the five download parts of 0.17.0, no errors. The parts are unchanged.
+- **Every chapter inside the Play bundle:** `ajeya-unsigned.aab` is 135013202 bytes. bundletool 1.17.1 accepts it and gives a download of 108.8 to 110.8 MB for a phone.
+  Only permission: vibration. An APK cut from this bundle (110861042 bytes, arm64, test key) opened menu, map, armoury and all seven chapters from its own files,
+  without download parts and without errors, and removed two old parts put there before. All 43 test files on the final code, none failed. In the run before it one check of `heir_test`
+  (arrows find a man without a shield, a matter of chance) failed once; 19 repeats alone passed.
+- Not tried: the bundle as Google Play delivers it, in several pieces. The closed test will be the first time.
 - Not measured: the time a frame takes on a phone.
 
 ## 1.3.0 (code 34), 26 Dec 2026: the dhal does the shielding, the walk under the arrows
