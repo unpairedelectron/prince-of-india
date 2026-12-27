@@ -10,15 +10,15 @@ the Tuzuk-i-Jahangiri; Shyamaldas, *Vir Vinod*; the Amar Kavya and the Raj Prash
 
 A label may go back to HISTORICAL RECORD only when a named source has been opened and says it.
 
-## The outcome of Haldighati: two neutral wordings (proposal, not in the game)
+## The outcome of Haldighati: the neutral wording (chosen by the owner, 27 Dec 2026)
 
-The game now says that the imperial army "held the field" (map, after winning) and "kept the field" (story page before
-the hills). Neither has been checked. Until an expert has decided, one of these could stand in both places:
+Up to the first 1.3.1 test build the game said that the imperial army "held the field" (map, after winning) and "kept the field" (story
+page before the hills). Neither had been checked. Both places now say:
 
-1. "The Rana was not taken. He got away to the hills, and the war for Mewar went on."
-2. "Who had the better of that day is argued over to this day. The Rana was not captured, and he did not give up."
+"Who had the better of that day is argued over to this day. The Rana was not captured, and he did not give up."
 
-The first tells only what followed. The second says openly that there is an argument. Neither names a winner.
+(On the story page with "Haldighati:" in front.) It names no winner. **An expert still has to look at it.** The earlier 2D game, which the menu
+does not offer, keeps its old sentence (No. 136).
 
 ## A. Historical Codex
 
@@ -77,14 +77,14 @@ The first tells only what followed. The second says openly that there is an argu
 |---|---|---|---|---|---|
 | 47 | Map, label (haldighati), mewar_campaign.gd:14 | label | INSPIRED BY HISTORY (the duel, the elephant, the umbrella: TRADITIONAL ACCOUNT) | Name (Man Singh, Bida), seat (Sadri or Delwara), and the umbrella itself | |
 | 48 | Map, before (haldighati), mewar_campaign.gd:15 | - | Akbar's army under Man Singh waits at the pass. Ride with Chetak, break the line, face Bahlol Khan, then Man Singh on his war elephant, and stand under the royal umbrella when they close in. | Did he exist, and where did he die (Haldighati or Dewair)?; Name (Man Singh, Bida), seat (Sadri or Delwara), and the umbrella itself; Tradition; no witness of 1576 is known to us to name the horse | |
-| 49 | Map, after winning (haldighati), mewar_campaign.gd:16 | - | The imperial army held the field that day, but it never held the Rana. He got away to the hills, and men gathered to his banner. | **PRIORITY.** Who held the field at Haldighati, and in what words. Publicly argued over in Rajasthan; Tod's banner; no cloth of 1576 survives | |
+| 49 | Map, after winning (haldighati), mewar_campaign.gd:16 | - | Who had the better of that day is argued over to this day. The Rana was not captured, and he did not give up. | **PRIORITY.** Who held the field at Haldighati, and in what words. Publicly argued over in Rajasthan; Tod's banner; no cloth of 1576 survives | |
 | 50 | Story page (haldighati), mewar_campaign.gd:19 | INSPIRED BY HISTORY | Chittor fell to Akbar in 1568. Four years later Pratap was made Maharana of Mewar, in the hill town of Gogunda. | When and how Mewar lost and held them again | |
 | 51 | Story page (haldighati), mewar_campaign.gd:20 | INSPIRED BY HISTORY | Most of the great houses of Rajputana made their peace with the emperor. Four times his envoys came to Pratap. He would not go to court. | Role of Amber and the other houses; wording sensitive to their descendants; Terms of the peace: the Maharana excused from court, his heir not | |
 | 52 | Story page (haldighati), mewar_campaign.gd:21 | INSPIRED BY HISTORY | In June 1576 an imperial army under Man Singh of Amber marched on Mewar. The Rana waited for it at a narrow pass of yellow earth: Haldighati. | Role of Amber and the other houses; wording sensitive to their descendants | |
 | 53 | Map, label (hills), mewar_campaign.gd:25 | label | GAMEPLAY - FICTIONAL (the hunger at Gogunda, and the Bhils: INSPIRED BY HISTORY) | When and how Mewar lost and held them again | |
 | 54 | Map, before (hills), mewar_campaign.gd:26 | - | The army at Gogunda waits for grain that must come by the hill roads. Go with Rana Punja's Bhils, strike the column, and vanish. | **PRIORITY.** Bhil or Solanki Rajput: publicly disputed. Is the wording fair to both?; When and how Mewar lost and held them again | |
 | 55 | Map, after winning (hills), mewar_campaign.gd:27 | - | The army at Gogunda was short of grain, and went back that autumn. The hills stayed with the Rana. | When and how Mewar lost and held them again | |
-| 56 | Story page (hills), mewar_campaign.gd:30 | INSPIRED BY HISTORY | The imperial army kept the field at Haldighati. The Rana got away to the hills. | **PRIORITY.** Who held the field at Haldighati, and in what words. Publicly argued over in Rajasthan | |
+| 56 | Story page (hills), mewar_campaign.gd:30 | INSPIRED BY HISTORY | Haldighati: who had the better of that day is argued over to this day. The Rana was not captured, and he did not give up. | **PRIORITY.** Who held the field at Haldighati, and in what words. Publicly argued over in Rajasthan | |
 | 57 | Story page (hills), mewar_campaign.gd:31 | TRADITIONAL ACCOUNT | Chetak carried him out of the battle, wounded, and died when he was safe. | Tradition; no witness of 1576 is known to us to name the horse | |
 | 58 | Story page (hills), mewar_campaign.gd:32 | INSPIRED BY HISTORY | The army lay at Gogunda through the rains, waiting for grain that had to come over the hill roads. Little came. And the Bhils, who knew those hills, stood with Pratap. | When and how Mewar lost and held them again | |
 | 59 | Map, label (dewair), mewar_campaign.gd:36 | label | INSPIRED BY HISTORY (the fort's look, its commander, the duel and the ride: GAMEPLAY - FICTIONAL) |  | |

@@ -13,7 +13,7 @@ const STOPS := [
 	{"id": "haldighati", "line": "Ride with Chetak against an empire", "name": "Haldighati", "at": Vector2(73.698, 24.892), "holder": "mughal", "when": "18 June 1576",
 		"scene": "res://scenes/side/haldighati.tscn", "go": "Ride out", "prize": "khan_tegha", "deed": "Break a commander's guard", "tag": "INSPIRED BY HISTORY  (the duel, the elephant, the umbrella: TRADITIONAL ACCOUNT)",
 		"text": "Akbar's army under Man Singh waits at the pass. Ride with Chetak, break the line, face Bahlol Khan, then Man Singh on his war elephant, and stand under the royal umbrella when they close in.",
-		"won": "The imperial army held the field that day, but it never held the Rana. He got away to the hills, and men gathered to his banner.",
+		"won": "Who had the better of that day is argued over to this day. The Rana was not captured, and he did not give up.",
 		"army": "With you now: Mewar's swordsmen, Bhil archers, and men who served Bahlol Khan.",
 		"tale": [
 			["INSPIRED BY HISTORY", "Chittor fell to Akbar in 1568. Four years later Pratap was made Maharana of Mewar, in the hill town of Gogunda."],
@@ -27,7 +27,7 @@ const STOPS := [
 		"won": "The army at Gogunda was short of grain, and went back that autumn. The hills stayed with the Rana.",
 		"army": "With you now: Mewar's swordsmen, and Rana Punja's Bhil archers.",
 		"tale": [
-			["INSPIRED BY HISTORY", "The imperial army kept the field at Haldighati. The Rana got away to the hills.", "ring"],
+			["INSPIRED BY HISTORY", "Haldighati: who had the better of that day is argued over to this day. The Rana was not captured, and he did not give up.", "ring"],
 			["TRADITIONAL ACCOUNT", "Chetak carried him out of the battle, wounded, and died when he was safe.", "haldighati"],
 			["INSPIRED BY HISTORY", "The army lay at Gogunda through the rains, waiting for grain that had to come over the hill roads. Little came. And the Bhils, who knew those hills, stood with Pratap.", "hills"],
 		]},
