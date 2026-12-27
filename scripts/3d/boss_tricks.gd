@@ -44,7 +44,7 @@ const SAID := {
 	"wave": "The wind of his cut goes on without him. BLOCK or JUMP. Blocked at the last moment, it goes back.",
 	"edge": "This one shook the ground: no shield holds it. JUMP over it.",
 	"whirl": "Get away from the turning blade, or DODGE through it. He is giddy after it.",
-	"volley": "Where the ground turns red, arrows fall. Move, or hold BLOCK.",
+	"volley": "Where the ground glows amber, arrows fall. Move, or hold BLOCK.",
 	"fire": "Oil burns where it lands. DODGE out of it at once.",
 	"tremor": "Three blows into the ground. JUMP over each of them.",
 	"vanish": "He comes out of the smoke behind you. Hold BLOCK and turn.",
