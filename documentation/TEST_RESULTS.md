@@ -32,7 +32,8 @@ All on Linux, headless or software rendering. **Not tried on any phone yet.**
   the commanders of Dewair and Kumbhalgarh; Udaipur and Amar Singh's chapter were cut off by the time limit.
 - **An engine crash, found and probably dealt with:** 2 of the first 434 bot fights ended with signal 11 in Godot's sound thread, at the same address as a crash seen in a run of the evening before.
   It fits a known fault of the engine (godotengine/godot#124217). The game now waits for the sound thread once a frame. 175 fights since then, no crash; at that rate one would expect fewer than one, so **this is no proof**.
-- Package (76897204 bytes): menu, map, armoury and all seven chapters opened from the package's own files with the five download parts of 0.17.0, no errors. The parts are unchanged.
+- After the bot fights only the words on Haldighati changed; all 43 test files ran again, none failed.
+- Package (76897196 bytes): menu, map, armoury and all seven chapters opened from the package's own files with the five download parts of 0.17.0, no errors. The parts are unchanged.
 - Not measured: the time a frame takes on a phone.
 
 ## 1.3.0 (code 34), 26 Dec 2026: the dhal does the shielding, the walk under the arrows
