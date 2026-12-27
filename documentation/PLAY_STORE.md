@@ -43,7 +43,7 @@ Then upload that file. Play signs the app itself afterwards (Play App Signing).
 4. Testing > Closed testing: upload the bundle, add 12 or more testers by email. After 14 days: apply for production.
 
 ## Data safety answers
-Data collected: **none**. Data shared: **none**. The only connection fetches chapters 2 to 6 from a public
+Data collected: **none**. Data shared: **none**. The only connection fetches chapters 2 to 7 from a public
 GitHub release. These files hold pictures, models and music and no program code. Internet addresses seen by
 GitHub are not received by us. Answer again if analytics, ads or accounts are ever added.
 

@@ -237,7 +237,7 @@ func _ready() -> void:
 		_crash_notice.call_deferred()
 
 
-## In the corner, as long as chapters 2 to 7 are not on the device.
+## In the corner, as long as the later chapters are not on the device.
 func _offer_the_rest(edge: float) -> void:
 	if not Extras.asked and Extras.state == Extras.WAITING and not CrashGuard.previous_crashed:
 		Game.goto.call_deferred(Extras.SCENE)
@@ -253,7 +253,8 @@ func _offer_the_rest(edge: float) -> void:
 	var tell := func():
 		if is_instance_valid(more):
 			more.visible = not Extras.ready()
-			more.text = "Downloading chapters 2 to 7" if Extras.state == Extras.LOADING else "Get chapters 2 to 7  (%s)" % Extras.mb(Extras.total() - Extras.done())
+			var which := "chapters 2 to %d" % MewarCampaign.STOPS.size()
+			more.text = "Downloading " + which if Extras.state == Extras.LOADING else "Get %s  (%s)" % [which, Extras.mb(Extras.total() - Extras.done())]
 	tell.call()
 	Extras.changed.connect(tell)
 

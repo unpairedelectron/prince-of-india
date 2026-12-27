@@ -1,4 +1,4 @@
-# Chapters 2 to 6 by download
+# Chapters 2 to 7 by download
 The Android package holds the menu, Haldighati and the endless ring. `scripts/managers/extras.gd` fetches the rest
 from the address in `data/extras.json`, checks each part's SHA-256 and mounts it. Parts hold pictures, models and
 music only, never scripts. The editor and the browser version have everything from the start.

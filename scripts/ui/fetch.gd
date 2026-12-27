@@ -24,7 +24,7 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 14)
 	p.add_child(v)
 	v.add_child(UiKit.label("The rest of the story", 36, Game.C_GOLD))
-	v.add_child(UiKit.label("Five more chapters, from the Aravalli hills to Chavand.\nThey are downloaded once and stay on this device.", 20))
+	v.add_child(UiKit.label("Six more chapters, from the Aravalli hills to Dewair in 1606.\nThey are downloaded once and stay on this device.", 20))
 	_bar = UiKit.bar(Game.C_SAFFRON, 620, 18)
 	_bar.max_value = 1.0
 	_bar.step = 0.001

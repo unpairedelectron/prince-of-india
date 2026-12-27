@@ -1,6 +1,6 @@
 extends Node
 ## The later chapters' pictures, models and music. The Android package holds the
-## menu, Haldighati and the endless ring; what the other five chapters need comes
+## menu, Haldighati and the endless ring; what the other six chapters need comes
 ## once over the network, in parts, and stays on the device. Every part is checked
 ## against its SHA-256 before it is used, and a dropped connection costs one part
 ## at most. In the editor and in the browser everything is there from the start.

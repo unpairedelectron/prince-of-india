@@ -9,8 +9,8 @@ Sword duels and mounted battles: the story of Maharana Pratap of Mewar.
 
 Haldighati, 18 June 1576. Maharana Pratap of Mewar rides out against the army of an empire.
 
-AJEYA, "the unconquered", tells his years of war and return in six chapters, from the yellow pass of
-Haldighati to his last capital at Chavand.
+AJEYA, "the unconquered", tells his years of war and return, from the yellow pass of Haldighati to his
+last capital at Chavand, and the first battle of the son who came after him: seven chapters in all.
 
 DUELS THAT ASK FOR A COOL HEAD
 Light cuts and heavy ones, a shield that turns a blow if you raise it at the right moment, a step aside.
@@ -40,7 +40,7 @@ Historical Codex tells more. The wars were between kingdoms and empires; no enem
 or a people.
 
 FAIR
-Free. No ads, nothing to buy, no account. The first chapter plays at once; the other five are
+Free. No ads, nothing to buy, no account. The first chapter plays at once; the other six are
 downloaded once inside the game (about 37 MB) and then need no connection.
 
 **Category:** Action. **Tags:** Action, Fighting, Single player, Offline, Stylised.

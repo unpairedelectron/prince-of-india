@@ -133,5 +133,17 @@ func _ready() -> void:
 		menu.notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 		await frames(2)
 		check("%s opens, and Back closes it" % page, there and not is_instance_valid(menu._overlay))
+	# the words on the download card
+	menu.queue_free()
+	var was := Extras.state
+	Extras.state = Extras.WAITING
+	var card: Node = load(Extras.SCENE).instantiate()
+	add_child(card)
+	await frames(2)
+	var later: int = MewarCampaign.STOPS.filter(func(s): return Extras.lacks(s.scene)).size()
+	var number: String = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"][later]
+	check("the download card counts the chapters right (%s)" % number, card.find_children("*", "Label", true, false).any(func(l): return l.text.begins_with(number + " more chapters")))
+	Extras.state = was
+	card.queue_free()
 	print("RESULT %d/%d passed" % [ok, n])
 	get_tree().quit()
