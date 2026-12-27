@@ -966,6 +966,92 @@ func on_death() -> void:
 		super()
 
 
+func kept() -> Array[String]:
+	return ["hero:guards_broken"]
+
+
+func act() -> String:
+	if ring is LongStand:
+		return ""
+	match _phase:
+		"ride", "foot":
+			return _phase if cp_pos.x > 50.0 else ""
+		"boss":
+			return "duel" if not _walls.is_empty() and is_instance_valid(boss) and boss.alive() else ""
+		"elephant":
+			return "elephant" if bout else ""
+		"ring":
+			return "ring" if ring and ring.fighting else ""
+		"escape":
+			return "escape" if chetak.target_speed > 9.0 else ""
+	return ""
+
+
+## He comes back to a chapter begun: to the charge, the ghati, or what follows the duel.
+func _go_on(to: String) -> void:
+	var x: float = back_in.x
+	if to == "foot":
+		x = maxf(x, DISMOUNT_X + 2.0)
+	elif to != "ride":
+		x = clampf(x, ARENA.x + 6.0, 560.0)
+	for t in _triggers:
+		if t[0] < x or (to not in ["ride", "foot"] and t[0] < STREAM.x - 20.0):
+			t[2] = true
+	_pending = _pending.filter(func(p): return p[0] > x + 6.0 and to in ["ride", "foot"])
+	for w in _line:
+		if is_instance_valid(w):
+			w.queue_free()
+	_line.clear()
+	for r in band._rivals:
+		if r[0] < x + 4.0:
+			r[4] = true
+	chetak.global_position = Vector3(x, y(x) + 0.3, 0)
+	chetak.obstacles = _stakes.duplicate()
+	chetak.refused.connect(_on_refused)
+	cp_pos = Vector3(x, y(x) + 0.2, 0)
+	if to == "ride":
+		chetak.set_dir(1.0)
+		chetak.mount(hero)
+		hud.set_riding(true)
+		cam.target = chetak
+		cam._x = x
+		Audio.play_music("ghati")
+		_phase = "ride"
+		chetak.target_speed = 10.0
+		chetak.can_rein = true
+		return
+	hero.global_position = cp_pos
+	hero.rotation.y = -PI * 0.5
+	hud.set_riding(false)
+	cam._x = x
+	chetak.trample = false
+	chetak.global_position.x = x - 26.0
+	_muster(x - 1.0)
+	if to == "foot":
+		if x > ARENA.x - 14.0:
+			_khan_men()
+		_phase = "foot"
+		Audio.play_music("ghati")
+		hud.objective("Fight through the ghati. Hakim Khan and his men are beside you.")
+		return
+	boss.queue_free()
+	boss = null
+	_khan_men()
+	for m in _khan_flags:
+		SideLevel.turn_flag(m, 1.0)
+	for i in khan_men.size():
+		khan_men[i].foot.x = x - 3.0 - i
+		khan_men[i].face(1.0)
+	band.men.append_array(khan_men)
+	match to:
+		"elephant":
+			_man_singh()
+		"ring":
+			_ring()
+		_:
+			_escape()
+
+
 func deed_done() -> bool:
 	return hero.guards_broken > 0
 
@@ -988,7 +1074,11 @@ func start() -> void:
 		chetak.global_position = Vector3(-6, 0.4, 0)
 		chetak.mount(hero)
 		hud.set_riding(true)
-		_debug_skip(skip)
+		if back_in.is_empty() or skip == "duel":
+			_debug_skip(skip)
+		else:
+			chetak.dismount(chetak.global_position)
+			_go_on(skip)
 		return
 	chetak = Chetak.new()
 	add_child(chetak)

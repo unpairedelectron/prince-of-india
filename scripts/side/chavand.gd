@@ -815,7 +815,7 @@ func _begin_hold() -> void:
 	band.limit = HOLD.y - 6.0
 	band.may_help = true
 	_phase = "hold"
-	_attack(0)
+	_attack(_wave_n)
 
 
 func _attack(n: int) -> void:
@@ -1478,6 +1478,32 @@ func _the_end() -> void:
 	complete("HE NEVER BOWED", "Jagannath Kachhwaha's campaign of 1584-85 did not take him, and no great army came after it while he lived. Chavand was his capital until he died there in January 1597. Chittor was never won back.\n\nThe ride, the fight at the pass, the bow at the ford, the camp, its commander and the duel are invented.")
 
 
+func kept() -> Array[String]:
+	return ["lit", "burnt", "_wave_n"]
+
+
+func act() -> String:
+	match _phase:
+		"ride":
+			return "ride" if cp_pos.x > 50.0 else ""
+		"hold":
+			return "pass"
+		"ford":
+			return "ford"
+		"camp":
+			return "camp"
+		"joust", "boss":
+			return "duel"
+		"after":
+			return "after"
+	return ""
+
+
+## Each attack at the pass is a place of its own.
+func _place() -> String:
+	return super() + (" %d" % _wave_n if _phase == "hold" else "")
+
+
 func deed_done() -> bool:
 	return burnt == 0
 
@@ -1516,13 +1542,27 @@ func start() -> void:
 ## Test shortcut (start_at, or SIDE_START=pass|camp|duel|after).
 func _skip_to(to: String) -> void:
 	var x: float = {"pass": HOLD.x + 4.0, "ford": HOLD.y + 8.0, "camp": HOLD.y + 8.0, "duel": ARENA.x - 5.0, "after": ARENA.x + 6.0}.get(to, 0.0)
+	if to in ["ride", "camp"]:
+		x = at(x)
 	for t in _triggers:
 		if t[0] < x:
 			t[2] = true
-	_pending = _pending.filter(func(p): return p[0] > x + 3.0 and to in ["pass", "ford", "camp"])
+	_pending = _pending.filter(func(p): return p[0] > x + 3.0 and to in ["ride", "pass", "ford", "camp"])
 	for b in BEACONS:
-		_beacons[b] = true
-	lit = 2
+		if b < x:
+			_beacons[b] = true
+	if to == "ride":
+		cp_pos = Vector3(x, y(x) + 0.2, 0)
+		_saddle()
+		cam.target = bay
+		cam._x = x
+		Audio.play_music("raat")
+		_phase = "ride"
+		bay.target_speed = 9.6
+		bay.can_rein = true
+		return
+	if back_in.is_empty():
+		lit = 2
 	hero.global_position = Vector3(x, y(x) + 0.1, 0)
 	cp_pos = hero.global_position
 	cam._x = x
@@ -1533,7 +1573,8 @@ func _skip_to(to: String) -> void:
 	match to:
 		"pass":
 			Audio.play_music("raat")
-			_villages(0)
+			inside = _wave_n
+			_villages(_wave_n)
 			_begin_hold()
 		"ford":
 			inside = 3

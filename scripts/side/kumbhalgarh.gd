@@ -1685,6 +1685,31 @@ func _light_the_lamp() -> void:
 	await wait(3.6)
 
 
+func kept() -> Array[String]:
+	return ["woken"]
+
+
+func act() -> String:
+	match _phase:
+		"foot":
+			return "foot" if cp_pos.x > 20.0 else ""
+		"climb":
+			return "climb"
+		"wall":
+			return "wall"
+		"yard":
+			return "gate"
+		"elephant":
+			return "elephant"
+		"road":
+			return "guns"
+		"gun", "charge":
+			return "gun"
+		"boss":
+			return "duel"
+	return ""
+
+
 func deed_done() -> bool:
 	return not woken
 
@@ -1718,6 +1743,8 @@ func start() -> void:
 func _skip_to(to: String) -> void:
 	Audio.play_music("raat")
 	var x: float = {"climb": LADDER_X - 5.0, "wall": WALK.x + 6.0, "gate": YARD.x + 3.0, "elephant": YARD.y, "guns": YARD.y, "gun": GUN_X - 6.0, "duel": ARENA.x - 2.0}.get(to, 0.0)
+	if to in ["foot", "wall", "guns"]:
+		x = at(x)
 	for t in _triggers:
 		if t[0] < x:
 			t[2] = true

@@ -1460,6 +1460,27 @@ func _light_the_lamps() -> void:
 	await wait(6.4)
 
 
+func kept() -> Array[String]:
+	return ["overboard"]
+
+
+func act() -> String:
+	match _phase:
+		"boats":
+			return "boats"
+		"landing", "gate":
+			return "ghat"
+		"roofs":
+			return "roofs"
+		"court", "together":
+			return "court"
+		"chase":
+			return "chase"
+		"boss":
+			return "duel"
+	return ""
+
+
 func deed_done() -> bool:
 	return overboard >= 4
 
@@ -1495,6 +1516,8 @@ func start() -> void:
 func _skip_to(to: String) -> void:
 	Audio.play_music("sanjh")
 	var x: float = {"boats": 8.0, "ghat": 50.6, "roofs": 97.8, "awning": 126.8, "court": 186.6, "chase": 230.0, "duel": ARENA.x - 4.0}.get(to, 6.0)
+	if to in ["boats", "ghat", "roofs"]:
+		x = at(x)
 	for t in _triggers:
 		if t[0] < x:
 			t[2] = true
@@ -1513,6 +1536,7 @@ func _skip_to(to: String) -> void:
 	cam._x = x + 2.0
 	if to == "boats":
 		_bump()
+		_pending = _pending.filter(func(p): return p[0] > x + 3.0)
 		return
 	_phase = {"ghat": "landing", "roofs": "roofs", "awning": "roofs", "court": "roofs", "duel": "through"}.get(to, "landing")
 	if to == "ghat":

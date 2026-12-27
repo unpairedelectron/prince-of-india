@@ -923,6 +923,23 @@ func _surrender() -> void:
 	await wait(1.6)
 
 
+func kept() -> Array[String]:
+	return ["hero:parries", "alarm"]
+
+
+func act() -> String:
+	match _phase:
+		"road", "ram", "gate", "break":
+			return "gate" if cp_pos.x > 40.0 else ""
+		"yard":
+			return "yard"
+		"boss":
+			return "duel"
+		"road_east":
+			return "road"
+	return ""
+
+
 func deed_done() -> bool:
 	return hero.parries >= 8
 
@@ -959,6 +976,10 @@ func start() -> void:
 func _skip_to(to: String) -> void:
 	Audio.play_music("dawn")
 	var x: float = {"gate": 168.0, "yard": YARD.x + 7.0, "duel": ARENA.x + 1.0}.get(to, 0.0)
+	if to == "gate" and not back_in.is_empty():          # the ram and the waves begin at its first yard
+		x = minf(back_in.x, 168.0)
+	elif to == "yard":
+		x = at(x)
 	for t in _triggers:
 		if t[0] < x and t[0] != 150.0:
 			t[2] = true
@@ -989,6 +1010,13 @@ func _skip_to(to: String) -> void:
 			hero.global_position.x = x
 			cam.bounds.x = ARENA.x
 			_meet_garrison()
+		elif x > YARD.x + 8.0:
+			hero.global_position.x = x
+			cp_pos.x = x
+			cam._x = x
+			band.regroup(x)
+			if x >= ARENA.x - 18.0:
+				_meet_garrison()
 
 
 func tick(delta: float) -> void:

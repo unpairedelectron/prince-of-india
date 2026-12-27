@@ -71,6 +71,8 @@ const FRESH := {
 	"premium": [],
 	"meta": {},
 	"side_done": {},         # chapters won
+	"halfway": {},           # chapter -> where he is in it (Halfway)
+	"last_in": "",           # the chapter he was in last
 	"suns": {},              # chapter -> [won, never fell, the deed]
 	"duels": {},             # chapter -> his fastest duel, seconds
 	"stand": {},             # the longest stand in the ring (LongStand)
@@ -185,7 +187,20 @@ func set_setting(key: String, value) -> void:
 
 # ---------------------------------------------------------------- save / load
 
+var _held := false
+
+## What belongs together is written once: a phone that dies in between has all of
+## it on disk, or none.
+func save_together(what: Callable) -> void:
+	_held = true
+	what.call()
+	_held = false
+	save_game()
+
+
 func save_game() -> void:
+	if _held:
+		return
 	var data := {"version": SAVE_VERSION, "settings": settings, "progress": progress}
 	# beside the old one first: a phone that dies while writing must not take the progress with it
 	var f := FileAccess.open(SAVE_PATH + ".new", FileAccess.WRITE)

@@ -80,7 +80,8 @@ func _ready() -> void:
 			_fresh = i
 	just_won = ""
 	var next := MewarCampaign.next_index()
-	choose(_fresh if _fresh >= 0 else maxi(next, 0))
+	var half := MewarCampaign.index_of(Halfway.last())
+	choose(_fresh if _fresh >= 0 else half if half >= 0 else maxi(next, 0))
 	if _fresh >= 0:
 		_raise_banner()
 	_wash()
@@ -152,19 +153,25 @@ func choose(i: int) -> void:
 	if s.scene != "":
 		if WarPrizes.any_won():
 			_box.add_child(_carrying())
-		var on := MewarCampaign.after(i) if is_won else -1
+		var half := not Halfway.of(s.id).is_empty()
+		if half:                       # he was in the middle of it
+			go = UiKit.button("Go on where he was", func(): Halfway.open(s), 0)
+			go.name = "GoOn"
+			go.add_theme_stylebox_override("normal", UiKit.theme().get_stylebox("hover", "Button"))
+			_box.add_child(go)
+		var on := MewarCampaign.after(i) if is_won and not half else -1
 		if on >= 0:                    # the march goes on: from a won place straight to the next chapter
 			var turn: bool = s.id == "chavand" and places[on].id == "heir"      # his father's last page comes first
 			go = UiKit.button("Read the last page" if turn else "Next:  %d.  %s" % [on + 1, places[on].name], func(): Chronicle.open("epilogue" if turn else places[on].id), 0)
 			go.name = "Next"
 			go.add_theme_stylebox_override("normal", UiKit.theme().get_stylebox("hover", "Button"))
 			_box.add_child(go)
-		elif is_won and i == MewarCampaign.STOPS.size() - 1 and MewarCampaign.finished():
+		elif is_won and not half and i == MewarCampaign.STOPS.size() - 1 and MewarCampaign.finished():
 			go = UiKit.button("Read the last page", func(): Chronicle.open("next"), 0)
 			go.name = "Next"
 			go.add_theme_stylebox_override("normal", UiKit.theme().get_stylebox("hover", "Button"))
 			_box.add_child(go)
-		var ride := UiKit.button(s.get("again", "Ride again") if is_won else s.get("go", "Ride out"), func():
+		var ride := UiKit.button("From the start" if half else s.get("again", "Ride again") if is_won else s.get("go", "Ride out"), func():
 			if is_won:                 # he knows the story by now
 				Audio.stop_all_loops()
 				Game.goto(s.scene)

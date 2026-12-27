@@ -1200,6 +1200,25 @@ func _clear_stage() -> void:
 	hero.hidden = false
 
 
+func kept() -> Array[String]:
+	return ["seen", "freed"]
+
+
+func act() -> String:
+	match _phase:
+		"path":
+			return "ambush" if cp_pos.x > 30.0 else ""
+		"road":
+			return "road"
+		"flight", "bridge":
+			return "vanish"
+		"boss":
+			return "duel"
+		"raft", "camp":
+			return _phase
+	return ""
+
+
 func deed_done() -> bool:
 	return seen == 0
 
@@ -1244,7 +1263,9 @@ func _skip_to(to: String) -> void:
 		_to_the_camp()
 		return
 	Audio.play_music("varsha")
-	var x: float = {"ambush": EDGE - 9.0, "vanish": 254.0, "duel": BRIDGE.y + 5.0}.get(to, 0.0)
+	var x: float = {"ambush": EDGE - 9.0, "vanish": 254.0, "duel": BRIDGE.y + 5.0, "road": EDGE + 3.0}.get(to, 0.0)
+	if not back_in.is_empty() and to in ["ambush", "road"]:
+		x = back_in.x if to == "ambush" else at(x)
 	for t in _triggers:
 		if t[0] < x:
 			t[2] = true
@@ -1260,6 +1281,13 @@ func _skip_to(to: String) -> void:
 	match to:
 		"ambush":
 			_phase = "path"
+		"road":
+			_phase = "road"
+			for g in freed:
+				ponies[g] = []
+			_set_ponies()
+			_man_machans()
+			hud.objective("Down to the road! Beat the guards, and the Bhils will lead the ponies away.")
 		"vanish":
 			_phase = "road"
 			freed = 3

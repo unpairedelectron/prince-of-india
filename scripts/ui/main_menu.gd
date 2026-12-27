@@ -92,7 +92,11 @@ func _on_chapters() -> void:
 		var card := _ChapterCard.new(i, i == next)
 		card.pressed.connect(func():
 			Audio.sfx("ui", 0.02, -6.0)
-			Chronicle.open(s.id))
+			if Halfway.of(s.id).is_empty():
+				Chronicle.open(s.id)
+			else:                      # the map asks whether he goes on or begins again
+				Game.progress["last_in"] = s.id
+				Game.goto(Game.SCENE_MAP))
 		grid.add_child(card)
 		if first == null or i == next:
 			first = card
@@ -261,13 +265,16 @@ func _offer_the_rest(edge: float) -> void:
 
 ## A new Rana begins the story; one on the way opens the map, where he left off.
 func _play() -> void:
-	if MewarCampaign.last_won() < 0:
+	if MewarCampaign.last_won() < 0 and Halfway.last() == "":
 		Chronicle.open(MewarCampaign.STOPS[0].id)
 	else:
 		Game.goto(Game.SCENE_MAP)
 
 
 func _where() -> String:
+	if Halfway.last() != "":
+		var half := MewarCampaign.index_of(Halfway.last())
+		return "Go on:  %d.  %s" % [half + 1, MewarCampaign.STOPS[half].name]
 	var i := MewarCampaign.ahead()
 	if i < 0:
 		return "Both stories are told. More legends are coming."

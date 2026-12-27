@@ -32,6 +32,7 @@ var new_robes: Array = []        ## what the suns of this chapter have opened
 var fell := 0                    ## how often the hero was struck down
 var duel: DuelAgain              ## set when only the duel is fought again
 var whole := true                ## played from its beginning, not from a test shortcut
+var back_in := {}                ## the record he goes on from (Halfway), if he does
 
 
 func _ready() -> void:
@@ -45,6 +46,7 @@ func _ready() -> void:
 	add_child(hud)
 	build()
 	duel = DuelAgain.take(self)
+	back_in = Halfway.take(self) if duel == null else {}
 	if env == null:
 		build_environment()
 	hero = Hero3D.new()
@@ -78,7 +80,14 @@ func _ready() -> void:
 	cam = SideCamera.new()
 	cam.target = hero
 	add_child(cam)
+	if not back_in.is_empty():
+		set_start(back_in.act)
+		_bring_back()
 	start()
+	if not back_in.is_empty():       # a level opened at an act counts its own things anew
+		_bring_back()
+		whole = true
+		_noted = _place()
 
 
 func _exit_tree() -> void:
@@ -102,6 +111,66 @@ func dress_hero() -> void:
 ## Override: open somewhere else than at the beginning (the level's start_at).
 func set_start(_to: String) -> void:
 	pass
+
+
+## Override: where in the chapter he is, in the words set_start() knows. "" while
+## there is no place to come back to: what was noted before stands.
+func act() -> String:
+	return ""
+
+
+## Override: what has to be the same when he comes back, as property paths.
+func kept() -> Array[String]:
+	return []
+
+
+## Where an act begins, or his checkpoint in it if he comes back to that.
+func at(x: float) -> float:
+	return maxf(x, float(back_in.get("x", x)))
+
+
+var _noted := ""
+
+
+func _place() -> String:
+	var a := act()
+	return "" if a == "" else "%s %.1f" % [a, cp_pos.x]
+
+
+var _down := false
+
+## A checkpoint is on disk as soon as he reaches it; a fall as soon as he falls:
+## closing the game does not undo it. He begins again whole, as after any fall.
+func _note() -> void:
+	var fallen := hero.state == Hero3D.S.DEAD
+	if fallen and not _down and not duel and not _done and _noted != "" and not Halfway.of(level_id).is_empty():
+		var r := Halfway.of(level_id)
+		r.fell = fell + 1
+		r.hp = hero.MAX_HP
+		Game.save_game()
+	_down = fallen
+	if duel or _done or level_id == "" or hero.state == Hero3D.S.DEAD:
+		return
+	var here := _place()
+	if here == "" or here == _noted or not (whole or not back_in.is_empty()) or Halfway.behind(level_id, act(), back_in):
+		return
+	_noted = here
+	var also := {}
+	for k in kept():
+		also[k] = get_indexed(k)
+	Halfway.put(level_id, {"act": act(), "x": cp_pos.x, "hp": hero.hp, "fell": fell, "kept": also})
+	Game.save_game()
+
+
+func _bring_back() -> void:
+	fell = int(back_in.get("fell", 0))
+	for k in kept():
+		if (back_in.kept as Dictionary).has(k):
+			var v: Variant = back_in.kept[k]
+			var now: Variant = get_indexed(k)
+			set_indexed(k, bool(v) if now is bool else int(v) if now is int else v)
+	hero.hp = clampf(float(back_in.get("hp", hero.MAX_HP)), 1.0, hero.MAX_HP)
+	hero.health_changed.emit(hero.hp, hero.MAX_HP)
 
 
 ## His men stand down.
@@ -657,6 +726,7 @@ func _process(delta: float) -> void:
 				hud.toast("Checkpoint", 1.2)
 	if hero.global_position.y < -12.0 and hero.state != Hero3D.S.DEAD:
 		_on_hero_died()
+	_note()
 	_spawn_near(hx)
 	_fetch(hx, delta)
 	_watch_standard(hx)
@@ -712,7 +782,7 @@ func ground_ours(_g: GroundTaken) -> void:
 	hud.toast("THE GROUND IS OURS." + ("  His men bind a wound." if quiet else ""), 2.4)
 	if hero.state != Hero3D.S.DEAD and quiet:
 		hero.hp = minf(Hero3D.MAX_HP, hero.hp + 12.0)
-		hero.health_changed.emit(hero.hp, Hero3D.MAX_HP)
+		hero.health_changed.emit(hero.hp, hero.MAX_HP)
 		hero.veer = minf(Hero3D.MAX_VEER, hero.veer + 15.0)
 		hero.veer_changed.emit(hero.veer, Hero3D.MAX_VEER)
 	var b: Variant = get("band")
@@ -968,8 +1038,13 @@ func complete(caption: String, body: String) -> void:
 	if _done:
 		return
 	_done = true
-	won()
-	hud.end_card(caption, body, _suns() if level_id != "" else [])
+	var suns := []
+	Game.save_together(func():
+		Halfway.clear(level_id)
+		won()
+		if level_id != "":
+			suns.append_array(_suns()))
+	hud.end_card(caption, body, suns)
 	finished.emit(true)
 
 

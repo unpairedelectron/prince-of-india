@@ -607,6 +607,23 @@ func _may_advance() -> bool:
 
 # ------------------------------------------------------------------ running it
 
+func kept() -> Array[String]:
+	return ["rides_taken"]
+
+
+func act() -> String:
+	match _phase:
+		"march":
+			return "march" if cp_pos.x > 20.0 else ""
+		"charge":
+			return "charge"
+		"spear":
+			return "spear"
+		"boss":
+			return "duel"
+	return ""
+
+
 func deed_done() -> bool:
 	return rides_taken <= 2
 
@@ -658,7 +675,9 @@ func start() -> void:
 ## Test shortcut (start_at, or SIDE_START=second|storm|third|charge|spear|duel).
 func _skip_to(to: String) -> void:
 	Audio.play_music("virasat")
-	var x: float = {"second": GROUNDS[1] - 22.0, "storm": OPEN.x - 8.0, "third": OPEN.y + 2.0, "charge": MOUNT_X - 2.0}.get(to, SPEAR_X + 6.0)
+	var x: float = {"second": GROUNDS[1] - 22.0, "storm": OPEN.x - 8.0, "third": OPEN.y + 2.0, "charge": MOUNT_X - 2.0, "march": 0.0}.get(to, SPEAR_X + 6.0)
+	if to == "march":
+		x = at(x)
 	for t in _triggers:
 		if t[0] < x:
 			t[2] = true
