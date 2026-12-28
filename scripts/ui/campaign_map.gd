@@ -73,7 +73,7 @@ func _ready() -> void:
 	_box.add_theme_constant_override("separation", 7)
 	_panel.add_child(_box)
 	add_child(_panel)
-	_back = UiKit.button("Main menu", func(): Game.goto(Game.SCENE_MENU), 200)
+	_back = UiKit.button("Main menu", func(): Game.goto(Game.SCENE_MENU), 164)
 	add_child(_back)
 	_shop = UiKit.button("", _armoury, 236)
 	_shop.name = "Armoury"
@@ -156,8 +156,8 @@ func _layout() -> void:
 	_panel.custom_minimum_size = Vector2(PANEL_W, 0)
 	_panel.size = Vector2(PANEL_W, 0)
 	_back.position = Vector2(48 + edge.left, size.y - 88)
-	_shop.position = Vector2(48 + edge.left + 216, size.y - 88)
-	_ring.position = Vector2(48 + edge.left + 468, size.y - 88)
+	_ring.position = Vector2(48 + edge.left + 176, size.y - 88)
+	_shop.position = Vector2(48 + edge.left, size.y - 162)       # two rows: Chavand, the southernmost, stays free
 	_place_panel.call_deferred()
 
 
@@ -507,6 +507,8 @@ class _Marks extends Control:
 		var fs := 25 if on or is_next else 22
 		var w := f.get_string_size(s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var q := p + (Vector2(-w - 27, 9) if s.get("side", 1) < 0 else Vector2(27, 9))
+		if q.x < 12.0:                               # a narrow screen: under its mark instead of cut off
+			q = Vector2(12.0, p.y + 40.0)
 		draw_string_outline(f, q, s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 9, Color(INK, 0.85))
 		draw_string(f, q, s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("fff4d8") if on or is_next or mine else Color("ead9b8"))
 

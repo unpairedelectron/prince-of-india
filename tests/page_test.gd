@@ -92,6 +92,12 @@ func _map() -> void:
 		for i in MewarCampaign.STOPS.size():
 			m.choose(i)
 			await whole("the map, %s%s" % [MewarCampaign.STOPS[i].id, ", all won" if won else ""], m)
+		var under := []
+		for b: Control in m._pins:
+			for other: Control in [m._shop, m._ring, m._back]:
+				if other.get_global_rect().grow(6.0).intersects(Rect2(b.get_global_rect().get_center() + Vector2(-20, -6), Vector2(130, 44))):
+					under.append("%s under %s" % [m._pins.find(b), other.name])
+		check("%s: no button of the map lies on a place" % shape, under.is_empty(), str(under))
 		for page: String in ["_armoury", "_arena", "_arms"]:
 			var had := m.get_children()
 			m.call(page)

@@ -45,10 +45,10 @@ void fragment() {
 		vec3 h = w + m * ((town_z - w.z) / m.z);
 		vec2 uv = vec2((h.x - town_at.x - slide) / town_at.y, 1.0 - (h.y - town_at.z) / town_at.w);
 		float along = uv.x;                                   // the shore is this picture and the same turned round
-		if (uv.x > 1.0) uv.x = 2.0 - uv.x;
-		if (along > 0.0 && along < 2.0 && uv.y > 0.0 && uv.y < 0.985) {
+		uv.x = uv.x > 1.0 ? abs(2.0 - uv.x) : abs(uv.x);
+		if (along > -0.17 && along < 2.17 && uv.y > 0.0 && uv.y < 0.985) {
 			vec4 t = texture(town, uv);
-			c = mix(c, t.rgb * town_tint, t.a * 0.86 * smoothstep(0.0, 0.05, along) * smoothstep(2.0, 1.95, along));
+			c = mix(c, t.rgb * town_tint, t.a * 0.86 * smoothstep(-0.17, -0.12, along) * smoothstep(2.17, 2.12, along));
 		}
 	}
 	float f = 0.10 + 0.90 * pow(1.0 - clamp(dot(-v, n), 0.0, 1.0), 3.0);

@@ -17,7 +17,7 @@ const ROBES := {
 		"coat": Color(0.012, 0.155, 0.150), "turban": Color(0.80, 0.50, 0.10), "sash": Color(0.62, 0.20, 0.03), "cloak": Color(0.030, 0.050, 0.200)},
 	"anar": {"name": "Pomegranate", "line": "Dark red, with an ivory turban", "suns": 13,
 		"coat": Color(0.200, 0.014, 0.042), "turban": Color(0.80, 0.72, 0.56), "sash": Color(0.66, 0.42, 0.11), "cloak": Color(0.100, 0.020, 0.060)},
-	"sun": {"name": "Night and sun", "line": "Black and gold, for all eighteen suns", "suns": 18,
+	"sun": {"name": "Night and sun", "line": "Black and gold, for eighteen suns", "suns": 18,
 		"coat": Color(0.022, 0.017, 0.030), "turban": Color(0.78, 0.50, 0.10), "sash": Color(0.70, 0.44, 0.10), "cloak": Color(0.66, 0.285, 0.025)},
 }
 ## The Regalia of the Sun (Gear): all in gold, worn in the ring only.

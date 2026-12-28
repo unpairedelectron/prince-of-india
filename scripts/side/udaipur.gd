@@ -257,12 +257,16 @@ func _the_lake() -> void:
 	var far: Texture2D = load("res://assets/env/photo2/hills_wet.webp")
 	for i in 5:
 		_strip(far, -560 + i * 400.0, -46.0, -430, 400, 0.44, 0.40, i % 2 == 1, -50, Color("e9d3ad"), Color("dd9a80"), Color("5a4a7c"), 0.55)
-	for i in 2:                                 # its second half is the first turned round: one long shore
-		_strip(town, TOWN.x + TOWN.y * (0.5 + i), -1.0, -128, TOWN.y, 0.14, 0.16, i == 1, -40, Color("eed6b0"), Color("e3a184"), Color("5c4c7e"), 0.16)
+	for i in range(-1, 3):                      # turned round to either side: one long shore, and the palace whole, with two towers
+		_strip(town, TOWN.x + TOWN.y * (0.5 + i), -1.0, -128, TOWN.y, 0.14, 0.16, absi(i) == 1, -40, Color("eed6b0"), Color("e3a184"), Color("5c4c7e"), 0.16)
 	var wood: Texture2D = load("res://assets/env/photo2/wood.webp")
-	var shore := scenery.row(wood, TOWN.x - 170.0, TOWN.x - 4.0, -127.0, 58.0, func(_x): return -1.6, 0.24, 0.20, -39, Color("eed6b0"), 0.16)
-	shore += scenery.row(wood, TOWN.x + TOWN.y * 2.0 - 3.0, TOWN.x + TOWN.y * 2.0 + 170.0, -127.0, 58.0, func(_x): return -1.6, 0.24, 0.20, -39, Color("eed6b0"), 0.16)
-	for s in shore:
+	var shore := scenery.row(wood, TOWN.x - 196.0, TOWN.x - 24.0, -127.0, 58.0, func(_x): return -1.6, 0.24, 0.20, -39, Color("eed6b0"), 0.16)
+	(shore[-1].material_override as ShaderMaterial).set_shader_parameter("ends", 0.16)      # it thins out towards the palace
+	shore[-1].position.x -= 5.0
+	var beyond := scenery.row(wood, TOWN.x + TOWN.y * 2.0 + 22.0, TOWN.x + TOWN.y * 2.0 + 195.0, -127.0, 58.0, func(_x): return -1.6, 0.24, 0.20, -39, Color("eed6b0"), 0.16)
+	(beyond[0].material_override as ShaderMaterial).set_shader_parameter("ends", 0.16)
+	beyond[0].position.x += 5.0
+	for s in shore + beyond:
 		s.reparent(_shore, false)
 		_strips.append([s.material_override, Color("eed6b0"), Color("e3a184"), Color("5c4c7e")])
 	var mi := MeshInstance3D.new()

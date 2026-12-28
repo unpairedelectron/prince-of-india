@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="AJEYA: Legends Who Never Bowed"
-config/version="1.9.2"
+config/version="1.9.3"
 config/quit_on_go_back=false
 config/description="2.5D sword-fighting game about Indian legends. Seven chapters: Maharana Pratap from Haldighati (1576) to Chavand, and his son Amar Singh at Dewair (1606)."
 run/main_scene="res://scenes/menus/main_menu.tscn"
