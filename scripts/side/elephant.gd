@@ -35,7 +35,6 @@ var ours := false                ## Mewar has it: saffron on the pole, and Prata
 var instead_of_jump := Callable()
 var _t := 0.0
 var _struck := false
-var _step_t := 0.0
 var _model: Node3D
 var _anim: AnimationPlayer
 var _neck: Node3D
@@ -44,6 +43,9 @@ var _brow: Node3D
 var _tip: Node3D
 var _duck := 0.0
 var _driver_ride: RidePose
+var gait: ElephantGait
+var down := false                  ## it has fallen
+var _slope := NAN
 
 
 static func bring(lv: SideLevel, at: float, facing := -1.0, mewar := false) -> Elephant:
@@ -82,6 +84,8 @@ func _ready() -> void:
 		lord = _man("salar", 1.0)
 		_tint(lord, {"brocade": Color(1.35, 0.62, 0.42), "cloth": Color(1.25, 0.60, 0.40), "cloak": Color(1.5, 0.7, 0.4)})
 	_standard()
+	gait = ElephantGait.onto(self)
+	gait.trod.connect(_tread)
 	_anim.play("idle")
 	_stand()
 
@@ -234,18 +238,57 @@ func leave() -> void:
 	Audio.sfx("trumpet", 0.05, 0.0)
 
 
-func _stand() -> void:
-	position = Vector3(x, level.ground_at(x, 0.0) if absf(z) < 2.0 else level.ground_at(x, z), z)
-	rotation.y = yaw
+## It stands on the slope as the slope is, not level above it.
+func _stand(delta := 0.0) -> void:
+	var h := heading()
+	var fore := _ground(x + h.x * 1.18, z + h.z * 1.18)
+	var hind := _ground(x - h.x * 1.30, z - h.z * 1.30)
+	var want_ := -atan2(fore - hind, 2.48)
+	_slope = want_ if is_nan(_slope) or delta == 0.0 else lerpf(_slope, want_, minf(1.0, 6.0 * delta))
+	position = Vector3(x, lerpf(hind, fore, 1.30 / 2.48), z)
+	rotation = Vector3(_slope, yaw, 0)
 	_seat_men()
 
 
+func _ground(gx: float, gz: float) -> float:
+	return level.ground_at(gx, 0.0 if absf(gz) < 2.0 else gz)
+
+
+## The men on it give way to its movement, a little late.
 func _seat_men() -> void:
+	var rock := gait._roll.x * 1.4 if gait else 0.0
+	var nod := gait._nod.x * 0.8 + _slope * 0.4 if gait else 0.0
 	if driver:
 		driver.global_position = _neck.global_position - Vector3(0, 0.90, 0) - heading() * 0.08
-		driver.global_rotation = Vector3(0, yaw, 0)
+		driver.global_rotation = Vector3(nod, yaw, -rock)
 	lord.global_position = _howdah.global_position + Vector3(0, -0.10 - _duck * 0.95, 0)
-	lord.global_rotation = Vector3(_duck * 0.35, yaw, 0)
+	lord.global_rotation = Vector3(_duck * 0.35 + nod, yaw, -rock)
+
+
+## Its strength is gone: it goes down on its knees and does not get up.
+func sink() -> void:
+	down = true
+	want = 0.0
+	goal = NAN
+	clip = ""
+	_anim.speed_scale = 0.6
+	_anim.play("idle", 0.25)
+	Audio.sfx("trumpet", 0.03, 1.0, 0.78)
+	gait.sink()
+
+
+func rise() -> void:
+	down = false
+	hp = max_hp
+	gait.rise()
+	_stand()
+
+
+## An arrow has found it.
+func smart(k := 1.0) -> void:
+	gait.jolt(k)
+	if clip == "" and not down and randf() < 0.6:
+		Audio.sfx("trumpet", 0.12, -8.0, 1.12)
 
 
 func _physics_process(delta: float) -> void:
@@ -267,27 +310,25 @@ func _physics_process(delta: float) -> void:
 	if not is_nan(goal) and (goal - x) * signf(sin(yaw)) <= speed * 0.35:
 		goal = NAN
 		want = 0.0
-	speed = move_toward(speed, want if clip == "" else 0.0, (3.4 if want > speed else 5.0) * delta)
+	speed = move_toward(speed, want if clip == "" and not down else 0.0, (3.4 if want > speed else 5.0) * delta)
 	x += heading().x * speed * delta
 	z += heading().z * speed * delta
-	if clip == "":
-		var a := "charge" if speed > 3.6 else ("walk" if speed > 0.25 else "idle")
+	if clip == "" and not down:
+		var a := "charge" if speed > 3.6 else "idle"           # head, trunk and ears; the legs are ElephantGait's
 		if _anim.current_animation != a:
 			_anim.play(a, 0.35)
-		_anim.speed_scale = clampf(speed / (5.6 if a == "charge" else 1.9), 0.6, 1.5) if a != "idle" else 1.0
-		if a != "idle":
-			_step_t -= delta
-			if _step_t <= 0.0:
-				_step_t = _anim.current_animation_length / _anim.speed_scale / (2.0 if a == "charge" else 4.0)
-				_tread(a == "charge")
-	_stand()
+		_anim.speed_scale = clampf(speed / 5.6, 0.6, 1.5) if a != "idle" else 1.0 + 0.25 * speed
+	_stand(delta)
+	gait.tick(delta)
 
 
-func _tread(hard: bool) -> void:
+## A foot comes down: heard, felt, and seen in the dust.
+func _tread(at: Vector3, front: bool) -> void:
 	var far := absf(x - level.cam.global_position.x)
 	if far > 40.0:
 		return
-	Audio.sfx("elephant_step", 0.06, (0.0 if hard else -3.0) - far * 0.22)
-	Combat3D.dust(global_position + heading() * randf_range(-1.0, 1.3) + Vector3(0, 0.05, randf_range(-0.4, 0.6)), 1.3 if hard else 0.9)
+	var hard := clampf(speed / 7.0, 0.0, 1.0)
+	Audio.sfx("elephant_step", 0.08, (-3.0 if front else -5.0) + 3.0 * hard - far * 0.22)
+	Combat3D.dust(at + Vector3(0, 0.05, 0.1), lerpf(0.9, 1.5, hard))
 	if far < 18.0:
-		Combat3D.rumble(2.6 if hard else 1.2)
+		Combat3D.rumble(lerpf(1.3 if front else 0.8, 2.6, hard))

@@ -44,6 +44,9 @@ var _how := ""                    ## "", "step", "over" or "fall"
 var _gone := -1.0                 ## when the arrow left
 var _full := false
 var _sent := 0
+var tilt := 0.0                   ## he aims higher or lower himself: the thumb slides on ATTACK, or the up and down keys
+var _dots: MultiMeshInstance3D
+const TILT := 0.45                ## as far as that goes, in radians
 
 
 static func give(h: Hero3D) -> HeroBow:
@@ -212,6 +215,7 @@ static func _root(up: PackedInt32Array, i: int) -> int:
 
 ## The hero goes over to something else: the string goes home.
 func went(s: int) -> void:
+	_show_way(Vector3.ZERO, 0.0)
 	if hold.bent():
 		hold.loose()
 	hold.over_head = 0.0
@@ -291,6 +295,7 @@ func start(how := "") -> void:
 	_gone = -1.0
 	_full = false
 	_turn_to(mark())
+	tilt = 0.0
 	if how != "":
 		if how == "fall":
 			hero.velocity.y = maxf(hero.velocity.y, 2.8)
@@ -299,6 +304,66 @@ func start(how := "") -> void:
 		hold.draw = maxf(hold.draw, 0.25)
 	hold.bend(0.20)
 	Audio.sfx("dodge", 0.1, -20.0, 1.7)
+
+
+## Up is above the line he would take by himself.
+func _wanted_tilt() -> float:
+	var y := 0.0
+	if hero.input_enabled:
+		y = Input.get_axis("move_down", "move_up")
+		for b in get_tree().get_nodes_in_group("attack_button"):
+			var s: float = -b.slide.y
+			if absf(s) > 0.35:                   # a thumb that only rests is not aiming
+				y += signf(s) * (absf(s) - 0.35) * 0.75
+	return clampf(y, -1.0, 1.0) * TILT
+
+
+func _tilted(v: Vector3) -> Vector3:
+	return v.rotated(Vector3.BACK, tilt * signf(v.x)) if absf(tilt) > 0.01 else v
+
+
+## The way the arrow would take, in points of light that grow fainter.
+func _show_way(v: Vector3, k: float) -> void:
+	if _dots == null:
+		if k <= 0.0:
+			return
+		_dots = MultiMeshInstance3D.new()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE * 0.19
+		mm.mesh = q
+		mm.instance_count = 24
+		_dots.multimesh = mm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.albedo_texture = Kumbhalgarh.halo()
+		m.disable_fog = true
+		m.no_depth_test = true
+		_dots.material_override = m
+		_dots.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_dots.top_level = true
+		add_child(_dots)
+	_dots.visible = k > 0.0
+	if k <= 0.0:
+		return
+	var at := from()
+	var f := mark()
+	var stop := FAR if f == null else absf(f.global_position.x - at.x) - 0.1
+	_dots.global_transform = Transform3D(Basis(), Vector3.ZERO)
+	_dots.custom_aabb = AABB(at - Vector3(14, 8, 2), Vector3(28, 16, 4))
+	for i in 24:
+		var t := (0.8 + i * 0.42) / maxf(1.0, absf(v.x))
+		var p := at + v * t + Vector3.DOWN * 4.9 * t * t
+		var seen := absf(p.x - at.x) < stop and p.y > hero.global_position.y - 0.4
+		var s := 1.0 - 0.022 * i
+		_dots.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * s), p + Vector3(0, 0, 0.12)))
+		var c := hero._glint() if _full else Color(1.0, 0.95, 0.85)
+		c.a = (k * (1.0 if _full else 0.75) * (1.0 - i / 28.0)) if seen else 0.0
+		_dots.multimesh.set_instance_color(i, c)
 
 
 func _turn_to(f: Foe3D) -> void:
@@ -319,7 +384,10 @@ func _draw(delta: float) -> void:
 	var f := mark()
 	if _gone < 0.0:
 		_turn_to(f)
-	var v := _way(f, HARD if t >= FULL else SPEED)
+	if _gone < 0.0 and _how == "":
+		tilt = lerpf(tilt, _wanted_tilt(), minf(1.0, 14.0 * delta))
+	var v := _tilted(_way(f, HARD if t >= FULL else SPEED))
+	_show_way(v, smoothstep(0.12, 0.32, t) if _gone < 0.0 and _how == "" and hero._held("attack") else 0.0)
 	hold.pitch = clampf(atan2(v.y, absf(v.x)), -0.7, 0.7)
 	_walk(delta)
 	if _gone >= 0.0:
@@ -345,7 +413,7 @@ func _draw(delta: float) -> void:
 		Audio.sfx("parry", 0.0, -15.0, 1.6)
 	if t >= READY and (_how != "" or not hero._held("attack")):
 		var great := _full or _how != ""
-		loose(v if not great else _way(f, HARD), great, _how == "over", "b_line" in stars and _full)
+		loose(v if not great else _tilted(_way(f, HARD)), great, _how == "over", "b_line" in stars and _full)
 		_gone = t
 		hero._cut = DRAW.duplicate()                # what else can be struck in a level asks for the moment of the blow
 		hero._cut.hit = t

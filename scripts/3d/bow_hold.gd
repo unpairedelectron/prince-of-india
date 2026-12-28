@@ -18,6 +18,12 @@ var _rate := 3.0
 var _arrow: Node3D
 var _line: Array[MeshInstance3D] = []
 var _b := {}
+var _limbs: Array[ShaderMaterial] = []
+var _bent := 0.0             ## how far the limbs are drawn
+var _bent_v := 0.0
+var _hum := 0.0              ## the string sings after the shot
+var _kick := 0.0             ## and the bow jumps forward in his fist
+var _held_t := 0.0
 
 
 static func give(model: Node) -> BowHold:
@@ -36,6 +42,10 @@ func _ready() -> void:
 			"RightArm", "RightForeArm", "RightHand", "RightFingerBase", "RightHandFinger1"]:
 		_b[n] = sk.find_bone(n)
 	bow = Foe3D.make_bow()
+	for i in (bow as MeshInstance3D).mesh.get_surface_count():
+		var m := (bow as MeshInstance3D).mesh.surface_get_material(i).duplicate() as ShaderMaterial
+		(bow as MeshInstance3D).set_surface_override_material(i, m)
+		_limbs.append(m)
 	add_child(bow)
 	for i in 2:
 		var s := MeshInstance3D.new()
@@ -58,11 +68,35 @@ func bend(seconds := 0.6, up := 0.06) -> void:
 
 ## The arrow is gone: the string is home at once, the arms come down after it.
 func loose() -> void:
+	if draw > 0.5 and _goal > 0.0:
+		_hum = 1.0
+		_kick = 1.0
 	_goal = 0.0
 	_rate = 2.6
 	if _arrow:
 		_arrow.visible = false
 		_string(Vector3(0, 0, Foe3D.STRING_Z))
+
+
+## The limbs follow the string while he draws; let go, they fly back past their
+## rest and settle, and the string hums between them.
+func _spring_home(delta: float) -> void:
+	var want := smoothstep(0.35, 1.0, draw) if _goal > 0.0 else 0.0
+	if _goal > 0.0:
+		_bent = want
+		_bent_v = 0.0
+	else:
+		var n := clampi(ceili(delta / 0.005), 1, 12)
+		for i in n:
+			_bent_v += (-_bent * 5200.0 - _bent_v * 34.0) * minf(delta, 0.06) / n
+			_bent += _bent_v * minf(delta, 0.06) / n
+	_held_t = _held_t + delta if draw >= 1.0 else 0.0
+	_hum = move_toward(_hum, 0.0, 2.6 * delta)
+	_kick = lerpf(_kick, 0.0, 1.0 - exp(-9.0 * delta))
+	for m in _limbs:
+		m.set_shader_parameter("limb", clampf(_bent, -0.25, 1.1))
+	if _goal <= 0.0:
+		_string(Vector3(0, 0, Foe3D.STRING_Z + 0.105 * _bent * 0.6 + 0.030 * _hum * _hum * sin(_hum * 190.0)))
 
 
 func bent() -> bool:
@@ -71,6 +105,7 @@ func bent() -> bool:
 
 func _process_modification_with_delta(delta: float) -> void:
 	draw = move_toward(draw, _goal, _rate * delta)
+	_spring_home(delta)
 	var sk := get_skeleton()
 	if sk == null or _b.is_empty() or _b.LeftHand < 0:
 		return
@@ -110,11 +145,15 @@ func _process_modification_with_delta(delta: float) -> void:
 	var fore := (sk.get_bone_global_pose(_b.LeftHand).origin - sk.get_bone_global_pose(_b.LeftForeArm).origin).normalized()
 	var held := _frame(fore, fore.cross(Vector3.RIGHT))
 	var aimed := _frame(Vector3(0, sin(pitch), cos(pitch)), Vector3(-0.16, 1, 0))
-	bow.transform = Transform3D(Basis(held.slerp(aimed, up)), grip)
+	# the string has thrown its arrow: the bow goes on after it, and its top tips forward
+	var jump := _kick * up
+	bow.transform = Transform3D(Basis(held.slerp(aimed, up)) * Basis(Vector3.RIGHT, -0.38 * jump), grip + Vector3(0, sin(pitch), cos(pitch)) * 0.05 * jump)
 	_close(sk, "Left", 1.0)
 	if _goal > 0.0 and up > 0.0:
 		var home := bow.transform * Vector3(0, 0, Foe3D.STRING_Z)
 		var nock := home.lerp(_cheek(sk), back)
+		if draw >= 1.0:                            # held at full draw, even his arm trembles
+			nock += Vector3(sin(_held_t * 47.0), sin(_held_t * 39.0 + 1.0), 0) * 0.0045 * smoothstep(0.4, 1.6, _held_t)
 		_reach(sk, _b.RightArm, _b.RightForeArm, _b.RightHand, nock + (nock - grip).normalized() * 0.08, Vector3(-0.6, -0.12, -0.9), up)
 		_close(sk, "Right", 0.8 * up)
 		_string(bow.transform.affine_inverse() * nock)
@@ -185,6 +224,6 @@ static func _reach(sk: Skeleton3D, upper: int, lower: int, hand: int, to: Vector
 ## The string runs from both tips to where it is held, in the bow's own space.
 func _string(at: Vector3) -> void:
 	for i in 2:
-		var tip := Vector3(0, Foe3D.TIP.y * (1.0 if i == 0 else -1.0), Foe3D.TIP.z)
+		var tip := Vector3(0, Foe3D.TIP.y * (1.0 if i == 0 else -1.0) * (1.0 - 0.115 * _bent), Foe3D.TIP.z + 0.105 * _bent)
 		var l := tip.distance_to(at)
 		_line[i].transform = Transform3D(Basis(Quaternion(Vector3.UP, (tip - at) / l)) * Basis.from_scale(Vector3(1, l, 1)), (tip + at) / 2.0)

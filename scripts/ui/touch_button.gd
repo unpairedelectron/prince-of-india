@@ -9,6 +9,9 @@ var caption := ""
 var charge := -1.0               ## 0..1: a ring that fills, for what must first be earned; below 0 there is none
 var stock := Vector2i.ZERO      ## so many left of so many: a ring of marks; none when zero
 var _was_pressed := false
+var slide := Vector2.ZERO        ## how far the thumb has gone from where it came down, in radii
+var _thumb := -1
+var _from := Vector2.ZERO
 ## Asset-pack icon per glyph: [icon name, rotation]. "block" and "dodge" keep
 ## procedural glyphs: the pack's shield icon carries a cross emblem that does not
 ## fit a Mewar dhal, and there is no dodge icon.
@@ -29,6 +32,25 @@ func configure(r: float, g: String, act: String, passby := false) -> void:
 	shape_visible = false
 	visibility_mode = TouchScreenButton.VISIBILITY_ALWAYS
 	queue_redraw()
+
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		if e.pressed and _thumb < 0 and is_visible_in_tree() and e.position.distance_to(global_position) < radius * 1.05:
+			_thumb = e.index
+			_from = e.position
+			slide = Vector2.ZERO
+		elif not e.pressed and e.index == _thumb:
+			_thumb = -1
+			slide = Vector2.ZERO
+	elif e is InputEventScreenDrag and e.index == _thumb:
+		slide = (e.position - _from) / maxf(1.0, radius)
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_PAUSED, NOTIFICATION_EXIT_TREE, NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		_thumb = -1
+		slide = Vector2.ZERO
 
 
 func _process(_d: float) -> void:

@@ -13,7 +13,7 @@ const HEAD := Bhala.LEN * 0.5 + 0.34      ## from the middle to the point
 const CHANGE := 0.10
 const STANDING := ["idle", "guard", "walk", "jog", "run", "sprint"]
 const BONES := ["Hips", "LowerBack", "Spine1", "Neck", "Head", "LeftArm", "LeftForeArm", "LeftHand", "LeftFingerBase", "LeftHandFinger1",
-	"RightArm", "RightForeArm", "RightHand", "RightFingerBase", "RightHandFinger1"]
+	"RightArm", "RightForeArm", "RightHand", "RightFingerBase", "RightHandFinger1", "LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"]
 
 var hero: Hero3D
 var spear: Node3D
@@ -38,6 +38,18 @@ var _streaks: Array = []
 var _due: Array = []
 var slack := 0.0                 ## for the tests: how far a palm is from the shaft it should hold
 var _next := 0
+var _wood: Array[ShaderMaterial] = []
+var _lunge := 0.0                ## -1 gathered on the back leg, 1 out over the front knee
+var _back := 0.0                 ## thrown back by a shield
+var _back_v := 0.0
+var _tip := Vector3.INF          ## the point has weight: it comes after the shaft
+var _tip_v := Vector3.ZERO
+var _butt := Vector3.ZERO
+var _butt_v := Vector3.ZERO
+var _press := 0.0                ## how much the shaft bows under a thrust that has met something
+var _press_v := 0.0
+var _hair := Vector3.ZERO
+var _hair_v := Vector3.ZERO
 
 
 static func give(h: Hero3D) -> BhalaHold:
@@ -61,6 +73,10 @@ func _ready() -> void:
 	spear = Node3D.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = Bhala.model()
+	for i in mi.mesh.get_surface_count():        # this one bends by itself, not with every spear there is
+		var m := mi.mesh.surface_get_material(i).duplicate() as ShaderMaterial
+		mi.set_surface_override_material(i, m)
+		_wood.append(m)
 	spear.add_child(mi)
 	spear.visible = false
 	add_child(spear)
@@ -71,6 +87,83 @@ func show_it(on: bool) -> void:
 	spear.visible = on
 	push = 0.0
 	_mode = ""
+	_tip = Vector3.INF
+	_back = 0.0
+
+
+## The point has met something. A man gives a little and the shaft bows; a raised
+## shield throws the whole spear back into his hands.
+func met(shield: bool, heavy: bool) -> void:
+	_press_v += 3.6 if heavy else 2.4
+	if shield:
+		_back_v -= 5.4
+		_tip_v += Vector3(0, 4.5, 0)
+	else:
+		_back_v -= 1.0
+		_tip_v += Vector3(0, -1.2, 0)
+
+
+## Springs, in small steps so that a slow phone sees the same as a fast one.
+func _give_way(delta: float) -> void:
+	var t := spear.global_transform
+	var tip := t * Vector3(0, 0, -HEAD)
+	var butt := t * Vector3(0, 0, Bhala.LEN * 0.5)
+	if _tip == Vector3.INF or _tip.distance_to(tip) > 2.5:
+		_tip = tip
+		_tip_v = Vector3.ZERO
+		_butt = butt
+		_butt_v = Vector3.ZERO
+	var n := clampi(ceili(delta / 0.006), 1, 10)
+	var dt := minf(delta, 0.06) / n
+	var from := _tip
+	for i in n:
+		_tip_v += ((tip - _tip) * 1500.0 - _tip_v * 17.0) * dt
+		_tip += _tip_v * dt
+		_butt_v += ((butt - _butt) * 2600.0 - _butt_v * 26.0) * dt
+		_butt += _butt_v * dt
+		_press_v += (-_press * 1100.0 - _press_v * 20.0) * dt
+		_press += _press_v * dt
+		_back_v += (-_back * 170.0 - _back_v * 19.0) * dt
+		_back += _back_v * dt
+	var b := t.basis.orthonormalized().inverse()
+	var off := (b * (_tip - tip)).limit_length(0.30)
+	var tail := (b * (_butt - butt)).limit_length(0.12)
+	# the tassel hangs down, and streams behind the point when it flies
+	var pull := b * (Vector3(0, -0.17, 0) - (_tip - from) / maxf(delta, 0.001) * 0.020)
+	pull = pull.limit_length(0.24)
+	for i in n:
+		_hair_v += ((pull - _hair) * 150.0 - _hair_v * 9.0) * dt
+		_hair += _hair_v * dt
+	for m in _wood:
+		m.set_shader_parameter("whip", Vector2(off.x, off.y))
+		m.set_shader_parameter("tail_whip", Vector2(tail.x, tail.y))
+		m.set_shader_parameter("buckle", clampf(_press, -0.10, 0.10))
+		m.set_shader_parameter("swing", _hair + Vector3(off.x, off.y, 0) * 0.0)
+
+
+## His legs go with the thrust: back on the rear leg to gather it, then a long
+## step, the front knee bent, the rear leg straight behind it.
+func _step_in(sk: Skeleton3D, k: float) -> void:
+	if absf(k) < 0.02 or _b.LeftUpLeg < 0 or _b.RightFoot < 0:
+		return
+	var out := maxf(k, 0.0)
+	var back := maxf(-k, 0.0)
+	var lf := sk.get_bone_global_pose(_b.LeftFoot)
+	var rf := sk.get_bone_global_pose(_b.RightFoot)
+	var ground := 0.09
+	lf.origin = lf.origin.lerp(Vector3(0.10, maxf(ground, 0.0) + 0.14 * sin(PI * out), 0.46), out).lerp(Vector3(0.10, ground, 0.22), back * 0.8)
+	rf.origin = rf.origin.lerp(Vector3(-0.13, ground + 0.03, -0.46), out).lerp(Vector3(-0.13, ground, -0.30), back * 0.8)
+	rf.basis = Basis(Vector3.RIGHT, 0.45 * out) * rf.basis
+	var hips := sk.get_bone_global_pose(_b.Hips)
+	hips.origin += Vector3(0, -0.15 * out - 0.07 * back, 0.16 * out - 0.12 * back)
+	hips.basis = Basis(Vector3.RIGHT, 0.20 * out - 0.06 * back) * hips.basis
+	sk.set_bone_global_pose(_b.Hips, hips)
+	for l in [["Left", lf], ["Right", rf]]:
+		var foot: int = _b[l[0] + "Foot"]
+		BowHold._reach(sk, _b[l[0] + "UpLeg"], _b[l[0] + "Leg"], foot, l[1].origin, Vector3(0.12 if l[0] == "Left" else -0.12, 0, 1), 1.0)
+		var g := sk.get_bone_global_pose(foot)
+		g.basis = (l[1] as Transform3D).basis
+		sk.set_bone_global_pose(foot, g)
 
 
 ## From the rear hand to the point, in the world.
@@ -108,7 +201,7 @@ func _reached() -> float:
 		return -smoothstep(0.0, hit - 0.06, t)
 	if t < hit:
 		return lerpf(-1.0, 1.0, (t - hit + 0.06) / 0.06)
-	return 1.0 - smoothstep(hit + 0.11, float(hero._cut.cancel) + 0.08, t)
+	return 1.0 - smoothstep(hit + 0.13, float(hero._cut.cancel) + 0.08, t)
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -124,6 +217,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	_t += delta
 	var want := _reached() if mode == "thrust" else 0.0
 	push = move_toward(push, want, (40.0 if not is_nan(drive) else 60.0 if mode == "thrust" else 9.0) * delta)
+	_lunge = move_toward(_lunge, push if mode == "thrust" and hero.mount == null and hero.is_on_floor() and hero._turning == "" else 0.0, (26.0 if mode == "thrust" else 7.0) * delta)
+	_step_in(sk, _lunge)
 	var hand := _palm(sk, "Right")
 	var side := 0.0
 	var both := 0.0
@@ -170,7 +265,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		dir = _from_dir.slerp(dir, w).normalized() if _from_dir.dot(dir) > -0.99 else dir
 	_was_rear = rear - low
 	_was_dir = dir
-	_choke = move_toward(_choke, _room(), 9.0 * delta)
+	_choke = move_toward(_choke, _room(), (16.0 if mode == "thrust" else 7.0) * delta)
 	var ahead := GRIP - _choke + HEAD
 	if hero.is_on_floor() and not whirl and hero._turning != "over":    # neither end goes into the earth
 		var lowest := (0.06 - rear.y) / ahead
@@ -187,6 +282,10 @@ func _process_modification_with_delta(delta: float) -> void:
 		_take_hold(sk, "Right", rear, Vector3(-0.7, -0.4, -0.8), 1.0)
 		if mode != "follow":
 			_close(sk, "Right")
+	if absf(_back) > 0.004 and mode != "follow":           # the blow has come back up the shaft
+		rear += dir * clampf(_back, -0.32, 0.1)
+		dir = _tilted(dir, dir.y - _back * 0.5)
+		_take_hold(sk, "Right", rear, Vector3(-0.7, -0.4, -0.8), 1.0)
 	var fore := rear + dir * lerpf(0.46, 0.34, maxf(push, 0.0))
 	if mode == "follow":                       # the left hand helps where it can get to
 		both = clampf((0.70 - sk.get_bone_global_pose(_b.LeftArm).origin.distance_to(fore)) / 0.14, 0.0, 1.0)
@@ -200,6 +299,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		if both > 0.5:
 			_close(sk, "Left")
 	spear.transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.97 else Vector3.FORWARD), rear + dir * (GRIP - _choke))
+	_give_way(delta)
 	var from := rear - dir * Bhala.LEN
 	slack = _palm(sk, "Right").distance_to(Geometry3D.get_closest_point_to_segment(_palm(sk, "Right"), from, rear + dir * 2.0))
 	if both > 0.99:
@@ -207,7 +307,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	if not _due.is_empty() and (push > 0.95 or _mode != "thrust"):
 		var l := line()
 		var along: Vector3 = (l[1] - l[0]).normalized()
-		streak(l[0] + along * 0.55 + Vector3(0, 0, 0.10), signf(along.x), asin(clampf(along.y, -0.95, 0.95)), _due[0], _due[1], _due[2], _due[3])
+		var start: Vector3 = l[0] + along * 0.55 + Vector3(0, 0, 0.10)
+		var long: float = _due[0] if _due[0] > 0.0 else start.distance_to(l[1]) + 0.12      # to the point and no further
+		var f := hero._nearest_foe(4.0)
+		if _due[0] <= 0.0 and f and (f.global_position.x - start.x) * along.x > 0.0:
+			long = clampf(absf(f.global_position.x - start.x) - 0.10, 0.5, long)
+		streak(start, signf(along.x), asin(clampf(along.y, -0.95, 0.95)), long, _due[1], _due[2], _due[3])
 		_due = []
 
 
@@ -216,7 +321,7 @@ func _room() -> float:
 	var f := hero._nearest_foe(3.2)
 	if f == null or (f.global_position.x - hero.global_position.x) * hero.forward().x < 0.0:
 		return 0.0
-	return clampf(2.55 - absf(f.global_position.x - hero.global_position.x) / 0.93, 0.0, 0.85)
+	return clampf(2.72 + 0.16 * maxf(_lunge, 0.0) - absf(f.global_position.x - hero.global_position.x) / 0.93, 0.0, 1.05)
 
 
 func _tilted(d: Vector3, y: float) -> Vector3:
@@ -334,6 +439,7 @@ static func _brush(st: SurfaceTool, x0: float, x1: float, y: float, wide: float,
 			st.add_vertex(Vector3(lerpf(x0, x1, u), y * (0.35 + 0.65 * u) * 0.5 + float(v[1]) * wide * full, z))
 
 
-## Asked for now, painted when the spear is out: exactly along the shaft.
+## Asked for now, painted when the spear is out: exactly along the shaft; `long`
+## of 0: as far as the point.
 func paint(long: float, wide: float, lit: bool, secs := 0.16) -> void:
 	_due = [long, wide, lit, secs]

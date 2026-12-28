@@ -6,9 +6,12 @@ extends Node3D
 ##   carts and mantlets across the road: ATTACK, and the trunk breaks them
 ##   men who run at its feet: ATTACK, and it sweeps them aside
 ##   torches held out at it: JUMP makes it trumpet, and they run
-##   archers on the rocks: hold BLOCK
-## It walks by itself. A mistake costs it some of its courage, never the way:
-## whoever does nothing at all still comes to the top, on a frightened animal.
+##   archers on the ridge and behind the wall send flights of fire arrows:
+##   hold BLOCK, and Pratap's dhal covers its brow
+## It walks by itself. Every arrow that gets through and every mistake costs it
+## strength. When that is gone it goes down on its knees, and the stretch begins
+## again with a fresh animal; each time it falls the next flight hurts less, so
+## nobody stays on this hill for ever.
 ## How it fared decides who still waits at the bend below the guns.
 
 signal over
@@ -16,21 +19,29 @@ signal over
 const FROM := 640.0
 const TO := 830.0
 const START := 654.0
-const TOP := 802.0
-const HEART := 6
+const TOP := 807.0
+const HEART := 6                  ## its strength in six parts: what is told of it afterwards
+const STRENGTH := 100.0
+const ARROW := 4.6                ## what one arrow takes
+const COST := {"rush": 13.0, "bar": 10.0, "fire": 9.0}
+const EASED := [1.0, 0.8, 0.55, 0.35, 0.2, 0.1]
 const PACE := 2.6
 const REACH := 5.4                ## from its middle: what the trunk sweeps away
 const BRISK := 1.9                ## its movements, faster than in the duel at Haldighati
 const PATIENCE := 4.5             ## seconds before a bar until it goes through by itself
 ## [what, where]
-const WAY := [["rush", 670.0], ["bar", 684.0], ["bows", 694.0], ["bar", 709.0], ["fire", 723.0], ["rush", 736.0], ["bar", 747.0], ["bows", 756.0],
-	["fire", 771.0], ["rush", 782.0], ["bar", 792.0]]
+const WAY := [["rush", 668.0], ["bar", 681.0], ["bows", 687.0], ["bar", 703.0], ["fire", 715.0], ["bows", 720.0], ["rush", 738.0], ["bar", 748.0], ["bows", 754.0],
+	["fire", 771.0], ["bows", 776.0], ["rush", 790.0], ["bar", 799.0]]
 const RAMP := [Vector2(FROM - 10.0, 24.0), Vector2(666.0, 24.0), Vector2(684.0, 25.6), Vector2(696.0, 26.0), Vector2(720.0, 29.0), Vector2(738.0, 29.6),
 	Vector2(762.0, 32.6), Vector2(778.0, 33.2), Vector2(796.0, 36.0), Vector2(TO + 10.0, 36.0)]
 
 var lv: Kumbhalgarh
 var ele: Elephant
-var heart := HEART
+var heart: int:                   ## how it fared, 0..6
+	get: return clampi(ceili(ele.hp / ele.max_hp * HEART), 0, HEART) if ele else _left
+var _left := HEART
+var rain: FireRain
+var floored := false              ## it has fallen, and he is on his feet beside it
 var going := false
 var falls := 0
 var hurts := {"rush": 0, "bar": 0, "bows": 0, "fire": 0}
@@ -41,7 +52,6 @@ var _men: Array[Warrior] = []     ## of the rush or the fire that is on now
 var _lit: Array = []              ## their torches
 var _bowmen: Array = []           ## [man, index]
 var _ours: Array[Warrior] = []
-var _shafts: Array = []
 var _raining := false
 var _wait := 0.0
 var _clock := 0.0
@@ -51,6 +61,8 @@ var _asked := ""                  ## what the elephant was told to do
 var _reached := 0.0
 var _told := {}
 var _backing := false
+var _rains := 0
+var _view: Tween
 
 
 static func plan(level: Kumbhalgarh) -> ElephantRoad:
@@ -153,14 +165,14 @@ func open() -> void:
 	ele.blow.connect(_blow)
 	ele.settled.connect(func(): _asked = "" if _asked != "trumpet" else _asked)
 	for i in 4:
-		_ours.append(Warrior.enlist(lv, ["mewar", "bhil", "mewar", "mewar"][i], Vector2(START - 4.8 - i * 1.25, [-1.0, 0.7, -0.4, 1.1][i]), 1.0, i < 2))
-	for i in WAY.size():
-		if WAY[i][0] == "bows":
-			for k in 2:
-				var bx: float = WAY[i][1] + 11.0 + k * 3.0
-				_bowmen.append([Warrior.enlist(lv, "paidal", Vector2(bx, -5.4 - k), -1.0, false, true), i])
+		_ours.append(Warrior.enlist(lv, ["mewar", "bhil", "bhil", "mewar"][i], Vector2(START - 4.8 - i * 1.25, [-1.0, 0.7, -0.4, 1.1][i]), 1.0, i < 2, i in [1, 2]))
 	_man_the_bar(1)
 	_lamp()
+	ele.display_name = "The elephant's strength"
+	ele.max_hp = STRENGTH
+	ele.hp = STRENGTH
+	rain = FireRain.over(lv, ele, covered)
+	rain.struck.connect(_burnt)
 	_mount()
 	lv.cam.target = ele
 	lv.cam.focus = null
@@ -206,11 +218,39 @@ func _mount() -> void:
 
 func go() -> void:
 	going = true
-	_count()
+	lv.hud.show_boss(ele)
+	lv.hud.objective("Hold BLOCK against the fire arrows, or the elephant falls.")
 
 
-func _count() -> void:
-	lv.hud.objective("Up the hill on the elephant.  Its courage: %d of %d" % [heart, HEART])
+## The dhal is up, and he sits where it helps.
+func covered() -> bool:
+	return lv.hero.mount == ele and lv.hero.state == Hero3D.S.BLOCK
+
+
+## Whoever has fallen with it once is hit less hard the next time.
+func _eased() -> float:
+	return EASED[mini(falls, EASED.size() - 1)] * float({"easy": 0.7, "hard": 1.25}.get(Game.settings.get("difficulty", "normal"), 1.0))
+
+
+func _pays(k: float) -> void:
+	if ele.down:
+		return
+	ele.hp = maxf(0.0, ele.hp - k * _eased())
+	ele.gait.tired = smoothstep(0.45, 0.1, ele.hp / ele.max_hp)
+	if ele.hp <= 0.0:
+		_goes_down()
+	elif ele.hp < ele.max_hp * 0.4 and not _told.has("weak"):
+		_told["weak"] = true
+		lv.hud.toast("It is weak now. Without the shield over it, it falls.", 2.8)
+
+
+## An arrow has got through to it.
+func _burnt(_at: Vector3) -> void:
+	if not going:
+		return
+	ele.smart(0.55)
+	Combat3D.rumble(2.0, 30)
+	_pays(ARROW)
 
 
 ## A swing or a cry with nothing near stops it for nothing: now and then only,
@@ -267,8 +307,11 @@ func _passes(what: String) -> void:
 
 func _loses(what: String, say: String) -> void:
 	hurts[what] += 1
-	heart = maxi(0, heart - 1)
-	_count()
+	if COST.has(what):
+		ele.smart(1.0)
+		_pays(COST[what])
+	if not going:
+		return
 	lv.cam.shake(4.0)
 	if hurts[what] <= 2:
 		lv.hud.toast(say, 2.4)
@@ -279,14 +322,13 @@ func _physics_process(delta: float) -> void:
 		return
 	_clock += delta
 	_march()
-	_watch_arrows()
 	if not going:
 		return
 	var hero := lv.hero
 	if hero.state == Hero3D.S.DEAD:
 		ele.want = 0.0
 		return
-	var pace := PACE
+	var pace := PACE * (1.0 - 0.22 * ele.gait.tired)
 	var say := ""
 	if at < WAY.size():
 		var gap: float = WAY[at][1] - ele.x
@@ -296,11 +338,15 @@ func _physics_process(delta: float) -> void:
 				say = _fire(gap)
 				if gap < 9.0:
 					pace = 1.5
+				if _raining and gap < 6.5:
+					pace = 0.0
 			"bar":
 				say = _bar(gap, delta)
 				if gap < 4.3:
 					pace = 0.0
 			"bows":
+				if gap < 13.0:
+					_line_up(at)
 				if gap < 0.0:
 					_volley(at)
 					at += 1
@@ -335,7 +381,7 @@ func _enter(n: int, far: float) -> void:
 ## They run at its legs with their swords.
 func _rush(gap: float, delta: float) -> String:
 	if _men.is_empty():
-		if gap < 9.0:
+		if gap < 9.0 and not _raining:
 			_enter(4, ele.x + 17.0)
 			_wait = 0.0
 			Audio.sfx("war_cry", 0.08, -8.0)
@@ -456,6 +502,8 @@ func _man_the_bar(i: int) -> void:
 func _bar(gap: float, delta: float) -> String:
 	if gap < 24.0:
 		_man_the_bar(at)
+	if _raining:
+		return ""
 	if gap >= 5.2:
 		return "The road is barred" if gap < 12.0 else ""
 	_wait = maxf(_wait, 0.0) + delta
@@ -548,60 +596,197 @@ func _fly(n: Node3D) -> void:
 
 # ------------------------------------------------------------------ arrows
 
+## They step up on the ridge and hold their arrows into the fire.
+func _line_up(i: int) -> void:
+	if _bowmen.any(func(m): return m[1] == i):
+		return
+	for k in 4:
+		var bx: float = WAY[i][1] + 12.5 + k * 2.1
+		var w := Warrior.enlist(lv, "paidal" if k != 2 else "sipahi", Vector2(bx, -6.2 - 0.7 * (k % 2)), -1.0, false, true)
+		_bowmen.append([w, i])
+
+
+## How many come in this flight, and how many of them at the animal.
+func _flight(i: int) -> int:
+	var n := 0
+	for k in i:
+		if WAY[k][0] == "bows":
+			n += 1
+	return n
+
+
 func _volley(i: int) -> void:
 	_raining = true
-	lv.hud.prompt("SHIELD UP!  HOLD BLOCK")
+	_rains += 1
+	var mine := _rains
+	var no := _flight(i)
+	lv.hud.prompt("FIRE ARROWS!  HOLD BLOCK")
 	Audio.sfx("warn", 0.03, -5.0)
-	var men: Array = _bowmen.filter(func(m): return m[1] == i and is_instance_valid(m[0]))
-	for m in men:
-		m[0].bend(lv.hero.global_position + Vector3(4.0, 1.0, 0), 0.6)
-		m[0]._holding = 3.6
-	await lv.wait(1.0)
-	Audio.sfx("arrow_volley", 0.05, -5.0)
-	var hp := lv.hero.hp
-	for k in 9:
-		var hero := lv.hero
-		if not going or hero.state == Hero3D.S.DEAD or men.is_empty():
+	_step_back(true)
+	var men: Array = _bowmen.filter(func(m): return m[1] == i and is_instance_valid(m[0])).map(func(m): return m[0])
+	for w: Warrior in men:
+		w.bend(w.bow_at() + Vector3(-6.0, 5.2, 1.0), 0.8)
+		w._holding = 5.5
+		var f := FortKit.flame(0.36)
+		w.add_child(f)
+		f.global_position = w.bow_at() + Vector3(-0.35, 0.55, 0)
+		f.add_child(Kumbhalgarh._glow(1.6, Color(1.0, 0.45, 0.14), 0.4))
+		var tw := f.create_tween()
+		tw.tween_interval(1.25)
+		tw.tween_callback(f.queue_free)
+	await lv.wait(1.05)
+	var before := rain.hits
+	var many: int = [16, 20, 24, 28][mini(no, 3)]
+	for k in many:
+		if not going or mine != _rains or lv.hero.state == Hero3D.S.DEAD:
 			break
-		var w: Warrior = men[k % men.size()][0]
-		w.face(hero.global_position.x - w.foot.x)
-		var from := w.bow_at()
-		var at_him := k % 3 == 1
-		var to := hero.global_position + Vector3(ele.speed * 0.5, 1.15, 0)
-		if not at_him:
-			to = Vector3(ele.x + randf_range(3.0, 7.0), 0, [-2.6, 2.4, 1.2][k % 3])
-			to.y = lv.ground_at(to.x, to.z)
-		var p := Projectile3D.fire(lv, "arrow", from, Combat3D.ballistic(from, to, 26.0, 9.8), (7.0 if falls == 0 else 2.0) if at_him else 0.0, null)
-		p.overhead = true
-		p.friendly = not at_him
-		_shafts.append(p)
-		await lv.wait(0.2)
-	await lv.wait(0.8)
-	for m in men:
-		if is_instance_valid(m[0]):
-			_run_off(m[0], 0.3)
+		var from: Vector3
+		if k < 4 and k < men.size() and is_instance_valid(men[k]):
+			from = (men[k] as Warrior).bow_at()
+			(men[k] as Warrior)._hold.loose()
+		else:                                         # the rest come from behind the wall
+			from = Vector3(ele.x + randf_range(6.0, 20.0), lv.y(ele.x) + 6.0, -26.0)
+		if k % 5 == 0:
+			Audio.sfx("arrow_volley", 0.08, -6.0)
+		var long := randf_range(1.75, 2.25)
+		match k % 5:
+			0, 2:
+				rain.shoot(from, "beast", [Vector3(-0.80, 2.55, 0.4), Vector3(-0.86, 2.3, -0.8), Vector3(-0.30, 3.25, 1.1), Vector3(-0.55, 2.95, -1.05), Vector3(-0.50, 2.9, 1.8),
+					Vector3(-0.88, 2.0, 0.1)][randi() % 6] + Vector3(randf_range(-0.1, 0.1), randf_range(-0.2, 0.1), randf_range(-0.2, 0.2)), long)
+			3 when k % 2 == 1:
+				rain.shoot(from, "man", Vector3.ZERO, long, 6.0 * _eased())
+			_:
+				var g := Vector3(ele.x + randf_range(-3.0, 9.0), 0, [-3.4, 2.3, -2.4, 2.9][randi() % 4] + randf_range(-0.5, 0.5))
+				g.y = lv.ground_at(g.x, g.z)
+				rain.shoot(from, "ground", g, long)
+		await lv.wait(0.10 if k < 4 else 0.085)
+	while rain and rain.flying() > 0 and mine == _rains:
+		await get_tree().physics_frame
+	if mine != _rains or ele == null:
+		return
+	_step_back(false)
 	_raining = false
+	_answer(men)
 	if not going:
 		return
-	if lv.hero.hp < hp - 0.5:
-		_loses("bows", "Arrows from the rocks. Hold BLOCK until they stop.")
+	var through := rain.hits - before
+	if through > 2:
+		_loses("bows", "Fire arrows. Hold BLOCK until the last of them is down.")
+		if going and ele.clip == "" and _asked == "":
+			ele.act("struck", 0.15, 1.7)
 	else:
 		_passes("bows")
 
 
-## Those that missed do not stay about.
-func _watch_arrows() -> void:
-	for s in _shafts:
-		if is_instance_valid(s) and s.global_position.x < ele.x - 9.0:
-			s.queue_free()
-	_shafts = _shafts.filter(func(s): return is_instance_valid(s) and not s.is_queued_for_deletion())
+## The picture opens, so that one sees them come.
+func _step_back(on: bool) -> void:
+	if _view:
+		_view.kill()
+	_view = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+	_view.tween_property(lv.cam, "distance", 15.6 if on else 13.0, 0.9)
+	_view.tween_property(lv.cam, "look_up", 3.7 if on else 2.7, 0.9)
+
+
+## His two archers send something back, and the ridge empties.
+func _answer(men: Array) -> void:
+	men = men.filter(func(w): return is_instance_valid(w) and not w.fallen)
+	if men.is_empty():
+		return
+	var mark: Variant = men[0]
+	for w in _ours:
+		if is_instance_valid(w) and w._hold:
+			w.face(1.0)
+			w.bend(mark.global_position + Vector3(0, 3.0, 0), 0.4)
+			w._holding = 0.9
+	await lv.wait(0.55)
+	for w in _ours:
+		if is_instance_valid(w) and w._hold:
+			w._hold.loose()
+			if is_instance_valid(mark):
+				var p := Projectile3D.fire(lv, "arrow", w.bow_at(), Combat3D.ballistic(w.bow_at(), mark.global_position + Vector3(0, 1.2, 0), 27.0, 9.8), 0.0, null)
+				p.collides = false
+				p.life = 0.75
+				Audio.sfx("bow", 0.1, -8.0)
+	await lv.wait(0.62)
+	for w in men:
+		if is_instance_valid(w):
+			if w == mark and going:
+				w.fall(false, 1.0)
+			else:
+				_run_off(w, randf_range(0.1, 0.5))
+
+
+# ------------------------------------------------------------------ it goes down
+
+func _goes_down() -> void:
+	going = false
+	floored = true
+	_rains += 1
+	_raining = false
+	_step_back(false)
+	_asked = ""
+	lv.hud.prompt("")
+	lv.hud._boss_box.visible = false
+	lv.cinematic(true)
+	ele.sink()
+	for w in _men:
+		if is_instance_valid(w):
+			_run_off(w, 0.5)
+	_men.clear()
+	await lv.wait(0.55)
+	if ele == null:
+		return
+	var hero := lv.hero
+	if hero.mount == ele:                        # clear of it as the knees touch the ground
+		var from := hero.global_position
+		hero.dismount(from)
+		hero.rotation.y = -PI * 0.5
+		hero.set_physics_process(false)
+		hero._act("air", 0.12)
+		var to := Vector3(ele.x + 5.6, lv.y(ele.x + 5.6), 0)
+		var leap := create_tween()
+		leap.tween_method(func(k: float): hero.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 1.3, 0), 0.0, 1.0, 0.72)
+		leap.tween_callback(func():
+			hero.set_physics_process(true)
+			hero.velocity = Vector3.ZERO
+			hero.rotation.y = PI * 0.5              # he looks back at it
+			Combat3D.dust(to + Vector3(0, 0.05, 0), 1.2)
+			Audio.sfx("land", 0.05, -2.0))
+	Audio.sfx("dodge", 0.05, -3.0)
+	await lv.wait(1.0)
+	lv.hud.caption("IT CAN GO NO FURTHER", "Too many arrows. Hold BLOCK when the fire comes down:\nPratap's dhal has to cover it.", 3.0)
+	await lv.wait(2.6)
+	var tw := create_tween()
+	tw.tween_property(lv.hud.fade, "color:a", 1.0, 0.6)
+	await tw.finished
+	if ele == null:
+		return
+	lv.cinematic(false)
+	again()
+	var up := create_tween()
+	up.tween_property(lv.hud.fade, "color:a", 0.0, 0.6)
 
 
 # ------------------------------------------------------------------ after a fall
 
-## On its neck again, where it stood; what was broken stays broken.
+## On its neck again, a little before the place; what was broken stays broken.
+## A flight of arrows that felled it or him is flown again.
 func again() -> void:
 	falls += 1
+	floored = false
+	_rains += 1
+	rain.clear()
+	ele.rise()
+	ele.gait.tired = 0.0
+	ele.clip = ""
+	ele.speed = 0.0
+	_told.erase("weak")
+	for m in _bowmen:
+		if is_instance_valid(m[0]):
+			m[0].queue_free()
+	_bowmen.clear()
+	if at > 0 and WAY[at - 1][0] == "bows" and ele.x < WAY[at - 1][1] + 14.0:
+		at -= 1
 	for w in _men:
 		if is_instance_valid(w):
 			w.queue_free()
@@ -619,7 +804,8 @@ func again() -> void:
 	lv.cam.target = ele
 	lv.hud.prompt("")
 	going = true
-	_count()
+	lv.hud.show_boss(ele)
+	_step_back(false)
 
 
 ## Everyone and everything of it leaves the stage.
@@ -637,9 +823,12 @@ func close() -> void:
 	for w in all:
 		if is_instance_valid(w):
 			w.queue_free()
-	for s in _shafts:
-		if is_instance_valid(s):
-			s.queue_free()
+	_rains += 1
+	_left = heart
+	lv.hud._boss_box.visible = false
+	rain.clear()
+	rain.queue_free()
+	rain = null
 	ele.queue_free()
 	ele = null
 	visible = false

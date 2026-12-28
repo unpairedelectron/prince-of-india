@@ -579,8 +579,11 @@ func forward() -> Vector3:
 func _st_move(delta: float) -> void:
 	var dir := _move_input()
 	var mag := minf(1.0, dir.length())
-	var speed := RUN if mag > 0.7 and not at_peace else WALK
-	var want := dir.normalized() * speed * mag if mag > 0.05 else Vector3.ZERO
+	# the further the thumb, the faster, without a step between walking and running
+	var speed := lerpf(WALK * 0.6, WALK, clampf((mag - 0.2) / 0.3, 0.0, 1.0))
+	if not at_peace:
+		speed = lerpf(speed, RUN, smoothstep(0.5, 0.88, mag))
+	var want := dir.normalized() * speed if mag > 0.05 else Vector3.ZERO
 	velocity.x = move_toward(velocity.x, want.x, ACCEL * delta)
 	velocity.z = move_toward(velocity.z, want.z, ACCEL * delta)
 	_face(dir, delta)
@@ -890,7 +893,7 @@ func _show_thrust() -> void:
 	var up: float = 0.04 + float(_cut.thrust)
 	var lit := kindled > 0.0
 	var big: bool = _cut.heavy
-	spear.paint(3.3 if big else 2.8, 0.40 if big else 0.26, lit)
+	spear.paint(3.3 if lit else 0.0, (0.40 if big else 0.26) if lit else 0.24 if big else 0.16, lit)
 	if lit:
 		Element.spray("gale", global_position + Vector3(dx, 1.1 + up, 0.1) + Vector3(dx, up, 0) * 1.2, Vector3(forward().x, 0.2, 0), 7)
 
@@ -1131,11 +1134,17 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 	var blow := {"damage": dmg * _cut_k * (3.0 if mount != null else 1.0) * (1.2 if kindled > 0.0 else 1.0), "heavy": heavy, "dir": d, "source": self}
 	if with_bhala():
 		blow.damage *= NEAR_K if absf(f.global_position.x - global_position.x) < NEAR else FAR_K
+		blow["push"] = 1.35
 	if _cut.has("over") or (_cut in [WHEEL, HAIL] and _over_t <= 0.0):
 		blow["over"] = true                   # not to be caught on a shield
 		if _cut in [WHEEL, HAIL]:
 			_over_t = 5.0
 	var res: String = f.take_hit(blow)
+	if with_bhala():
+		var end: Vector3 = spear.line()[1]
+		if _cut.has("thrust"):                 # what is struck is struck at the point
+			at = Vector3(clampf(end.x, minf(global_position.x, f.global_position.x - d.x * 0.18), maxf(global_position.x, f.global_position.x - d.x * 0.18)), clampf(end.y, f.global_position.y + 0.8, f.global_position.y + 1.6), end.z + 0.1)
+			spear.met(res == "guarded", heavy)
 	if res == "guarded":
 		# steel meets steel: sparks, a clang, and our blade is thrown back
 		contacts_steel += 1

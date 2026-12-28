@@ -7,10 +7,10 @@ var ok := 0
 var n := 0
 
 
-func check(what: String, good: bool) -> void:
+func check(what: String, good: bool, note := "") -> void:
 	n += 1
 	ok += int(good)
-	print(("ok   " if good else "FAIL ") + what)
+	print(("ok   " if good else "FAIL ") + what + ("" if note == "" else "  (" + note + ")"))
 
 
 func frames(k: int) -> void:
@@ -43,6 +43,8 @@ func _pad(hud: SideHud) -> void:
 	check("thumb at rest does not move him", Input.get_axis("move_left", "move_right") == 0.0)
 	_drag(st.home + Vector2(st.radius, 0))
 	check("slide right runs right", Input.get_axis("move_left", "move_right") > 0.95)
+	_touch(st.home, false)
+	_touch(st.home, true)
 	_drag(st.home + Vector2(-st.radius * 0.35, 0))
 	var half := Input.get_axis("move_left", "move_right")
 	check("half a slide left walks left (%.2f)" % half, half < -0.3 and half > -0.7)
@@ -52,11 +54,25 @@ func _pad(hud: SideHud) -> void:
 	check("letting go stops him", Input.get_axis("move_left", "move_right") == 0.0)
 	_touch(st.home + Vector2(st.radius * 1.4, -st.radius * 1.2), true)
 	check("pad comes to the thumb", st.position != st.home and Input.get_axis("move_left", "move_right") == 0.0)
-	_drag(st.position + Vector2(st.radius, 0))
+	var there := st.position
+	_drag(there + Vector2(st.radius * 2.0, 0))
+	check("a thumb that slides past the rim takes the pad with it", st.position.x > there.x + st.radius * 0.9 and st.value() == 1.0, "%.0f to %.0f of %.0f, %.2f" % [there.x, st.position.x, st.radius, st.value()])
+	_drag(there + Vector2(st.radius * 0.4, 0))
+	check("so that he turns round at once", st.value() < -0.4, "%.2f" % st.value())
+	var last := 0.0
+	var smooth := true
+	for i in 60:
+		_drag(st.position + Vector2(st.radius * 0.72 * i / 59.0, 0))
+		smooth = smooth and st.value() >= last - 0.001 and (st.value() - last < 0.05 or last == 0.0)
+		last = st.value()
+	check("the further the thumb, the faster, with no step in between", smooth and last == 1.0)
 	hud.cinematic(true)
 	check("a cutscene stops him and hides the pad", Input.get_axis("move_left", "move_right") == 0.0 and not st.visible)
-	_touch(st.home, false)
 	hud.cinematic(false)
+	_drag(st.position + Vector2(st.radius * 0.5, 0))
+	check("the thumb that stayed down through it moves him again", Input.get_axis("move_left", "move_right") > 0.4)
+	_touch(st.home, false)
+	check("and lets go of him", Input.get_axis("move_left", "move_right") == 0.0)
 	hud.set_riding(true)
 	var horse: Chetak = hud.hero.get_parent().chetak
 	hud.hero.mount = horse

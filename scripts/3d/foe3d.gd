@@ -240,22 +240,47 @@ const TIP := Vector3(0, 0.4505, STRING_Z)
 ## The stave of a recurve bow, one shared mesh, its grip at the origin.
 static func make_bow() -> Node3D:
 	if _bow == null:
-		var stave := SurfaceTool.new()
-		stave.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var seg := 9
+		_bow = ArrayMesh.new()
+		# a composite bow: thick at the grip, thin and broad where it bends, the
+		# ears turned forward again beyond the nocks
 		var r := 0.55
-		var span := deg_to_rad(110.0)
-		var prev := Vector3.ZERO
-		for i in seg + 1:
-			var a := -span / 2.0 + span * i / seg
-			var p := Vector3(0, sin(a) * r, cos(a) * r - r)       # arc bulging toward the front (-z)
-			p.z = -p.z * 0.6
-			if i > 0:
-				stave.append_from(_rod(0.012, prev.distance_to(p)), 0,
-					Transform3D(Basis(Quaternion(Vector3.UP, (p - prev).normalized())), (prev + p) / 2.0))
-			prev = p
-		stave.set_material(_plain(Color(0.35, 0.2, 0.1)))
-		_bow = stave.commit()
+		var line: Array = []                         # [where, half its width, half its thickness, kind]
+		for i in 25:
+			var a := deg_to_rad(110.0) * (i / 24.0 - 0.5)
+			var u := absf(i / 12.0 - 1.0)
+			var p := Vector3(0, sin(a) * r, (r - cos(a) * r) * 0.6)
+			line.append([p, lerpf(0.016, 0.0125, u) + 0.006 * sin(PI * u), lerpf(0.017, 0.008, minf(1.0, u * 1.6)), 1 if u < 0.13 else 2 if absf(u - 0.30) < 0.05 or absf(u - 0.88) < 0.05 else 0])
+		for k in [1.0, 2.0, 3.0]:
+			for end in [-1.0, 1.0]:
+				var q := [Vector3(0, end * (0.4505 + 0.026 * k), STRING_Z - 0.006 * k * k), 0.0105 - 0.0022 * k, 0.0085 - 0.0015 * k, 2 if k == 3.0 else 0]
+				if end < 0.0:
+					line.push_front(q)
+				else:
+					line.push_back(q)
+		for kind in 3:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			const N := 8
+			for i in line.size() - 1:
+				if int(line[i][3]) != kind:
+					continue
+				var ring := func(m: int, k: int) -> Array:
+					var up: Vector3 = ((line[mini(m + 1, line.size() - 1)][0] as Vector3) - line[maxi(m - 1, 0)][0]).normalized()
+					var out := up.cross(Vector3.RIGHT).normalized()
+					var c := cos(TAU * k / N)
+					var s := sin(TAU * k / N)
+					return [(line[m][0] as Vector3) + Vector3.RIGHT * c * line[m][1] + out * s * line[m][2], (Vector3.RIGHT * c + out * s).normalized()]
+				for k in N:
+					for v in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]:
+						var o: Array = ring.call(v[0], v[1])
+						st.set_color(Color.WHITE)
+						st.set_normal(o[1])
+						st.set_uv2(Vector2.ZERO)
+						st.add_vertex(o[0])
+			var m := Bhala._mat([Color("7a2a17"), Color("2e1a12"), Color("d3a550")][kind], [0.0, 0.0, 0.75][kind], [0.38, 0.85, 0.32][kind])
+			m.set_shader_parameter("bow", 1.0)
+			st.set_material(m)
+			st.commit(_bow)
 	var bow := MeshInstance3D.new()
 	bow.mesh = _bow
 	return bow
@@ -1171,8 +1196,9 @@ func take_hit(info: Dictionary) -> String:
 		_aim_line.visible = false
 	_chain = []
 	var d: Vector3 = info.get("dir", Vector3.ZERO)
-	velocity.x = d.x * (5.0 if heavy else 2.5)
-	velocity.z = d.z * (5.0 if heavy else 2.5)
+	var shove := (5.0 if heavy else 2.5) * float(info.get("push", 1.0))      # the weight that was behind it
+	velocity.x = d.x * shove
+	velocity.z = d.z * shove
 	# a cut into an opening does not close it
 	_stagger = maxf(0.9 if heavy else 0.42, (_stagger - _t) if state == S.STAGGER else 0.0)
 	_go(S.STAGGER)

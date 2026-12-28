@@ -30,43 +30,94 @@ static func give(h: Hero3D) -> Bhala:
 	return b
 
 
-## Shaft, leaf-shaped head, brass collar and a tuft of red below it.
+## A lacquered shaft with brass rings and a cord grip, a long leaf-shaped head
+## with a ridge, and under it a red tassel of loose hair.
 static func model() -> ArrayMesh:
 	if _mesh:
 		return _mesh
 	_mesh = ArrayMesh.new()
-	var turn := Basis(Vector3.RIGHT, -PI * 0.5)            # a cylinder's top looks along -Z
-	for p in [[0.013, 0.017, LEN, 0.0, Color("5d3d24"), 0.0], [0.024, 0.024, 0.09, LEN * 0.5 - 0.02, Color("c79b4a"), 0.7], [0.034, 0.010, 0.11, LEN * 0.5 - 0.12, Color("8e1c12"), 0.0], [0.014, 0.010, 0.10, -LEN * 0.5, Color("9a9da3"), 0.7]]:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var c := CylinderMesh.new()
-		c.top_radius = p[0]
-		c.bottom_radius = p[1]
-		c.height = p[2]
-		c.radial_segments = 7
-		c.rings = 1
-		st.append_from(c, 0, Transform3D(turn, Vector3(0, 0, -p[3])))
-		st.set_material(Projectile3D._mat(p[4], p[5], 0.6 if p[5] == 0.0 else 0.35))
-		st.commit(_mesh)
-	var head := SurfaceTool.new()                          # a flat leaf with a ridge
+	var h := LEN * 0.5
+	_turned([[h, 0.020], [h * 0.4, 0.0205], [-h * 0.3, 0.021], [-h, 0.017]], Color("6e4527"), 0.0, 0.42, 6)
+	_turned([[0.10, 0.0235], [0.09, 0.0245], [-0.80, 0.0245], [-0.81, 0.0235]], Color("3a1c14"), 0.0, 0.85, 3)      # the cord his hands hold
+	_turned([[h + 0.07, 0.013], [h + 0.05, 0.024], [h - 0.02, 0.030], [h - 0.06, 0.024], [h - 0.09, 0.021]], Color("d3a550"), 0.8, 0.3, 1)
+	_turned([[h * 0.52, 0.0245], [h * 0.52 - 0.05, 0.0245]], Color("d3a550"), 0.8, 0.3, 1)
+	_turned([[-h + 0.12, 0.022], [-h, 0.024], [-h - 0.09, 0.006]], Color("a9acb2"), 0.8, 0.35, 1)
+	var hair := SurfaceTool.new()
+	hair.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 22:
+		var a := TAU * i / 22.0
+		var o := Vector3(cos(a), sin(a), 0)
+		var side := Vector3(-sin(a), cos(a), 0) * 0.0075
+		var long := 0.17 + 0.05 * absf(sin(i * 2.3))
+		var root := Vector3(0, 0, -h + 0.07) + o * 0.024
+		var pts := []
+		for k in 4:
+			var u := k / 3.0
+			pts.append([root + o * (0.020 * sin(u * PI * 0.8)) + Vector3(0, 0, long * u), side * (1.0 - 0.75 * u), u * u * long / 0.2])
+		var tone := Color(0.8 + 0.35 * absf(sin(i * 1.7)), 0.9, 0.9)
+		for k in 3:
+			for v in [[k, -1], [k + 1, -1], [k + 1, 1], [k, -1], [k + 1, 1], [k, 1]]:
+				hair.set_color(tone)
+				hair.set_normal(o)
+				hair.set_uv2(Vector2(absf(sin(i * 3.1)), pts[v[0]][2]))
+				hair.add_vertex(pts[v[0]][0] + pts[v[0]][1] * v[1])
+	hair.set_material(_mat(Color("a81f14"), 0.0, 0.75))
+	hair.commit(_mesh)
+	var head := SurfaceTool.new()                          # a leaf, thick along its ridge
 	head.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var z0 := LEN * 0.5 + 0.02
-	var edge := [[0.0, 0.012], [0.08, 0.043], [0.17, 0.036], [0.34, 0.0]]
+	head.set_smooth_group(-1)
+	var z0 := h + 0.05
+	var edge := [[0.0, 0.010, 0.012], [0.05, 0.026, 0.013], [0.11, 0.043, 0.012], [0.17, 0.040, 0.010], [0.24, 0.025, 0.007], [0.31, 0.0, 0.0]]
 	for i in edge.size() - 1:
 		for sx in [-1.0, 1.0]:
 			for sy in [-1.0, 1.0]:
-				var a := Vector3(0, sy * 0.011 * (1.0 - edge[i][0] * 2.6), -z0 - edge[i][0])
-				var b := Vector3(0, sy * 0.011 * (1.0 - edge[i + 1][0] * 2.6), -z0 - edge[i + 1][0])
+				var a := Vector3(0, sy * edge[i][2], -z0 - edge[i][0])
+				var b := Vector3(0, sy * edge[i + 1][2], -z0 - edge[i + 1][0])
 				var c := Vector3(sx * edge[i + 1][1], 0, -z0 - edge[i + 1][0])
 				var d := Vector3(sx * edge[i][1], 0, -z0 - edge[i][0])
-				for v in ([a, b, c, a, c, d] if sx * sy < 0.0 else [a, c, b, a, d, c]):
-					head.add_vertex(v)
-	head.generate_normals()
-	var steel := Projectile3D._mat(Color("c9ccd2"), 0.85, 0.28)
-	steel.cull_mode = BaseMaterial3D.CULL_DISABLED
-	head.set_material(steel)
+				for t in ([[a, b, c], [a, c, d]] if sx * sy < 0.0 else [[a, c, b], [a, d, c]]):
+					var n: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()
+					if n.y * sy < 0.0:
+						n = -n
+					for v in t:
+						head.set_color(Color.WHITE)
+						head.set_normal(n)
+						head.set_uv2(Vector2.ZERO)
+						head.add_vertex(v)
+	head.set_material(_mat(Color("d6dae0"), 0.8, 0.24))
 	head.commit(_mesh)
 	return _mesh
+
+
+static func _mat(c: Color, metal: float, rough: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/flex.gdshader")
+	m.set_shader_parameter("albedo", c)
+	m.set_shader_parameter("metal", metal)
+	m.set_shader_parameter("rough", rough)
+	return m
+
+
+## A piece turned on a lathe: [how far along, how thick], from the point back,
+## cut into `rings` between each two so that it can bend.
+static func _turned(line: Array, c: Color, metal: float, rough: float, rings: int) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const N := 9
+	for i in line.size() - 1:
+		for r in rings:
+			var a: Array = [lerpf(line[i][0], line[i + 1][0], float(r) / rings), lerpf(line[i][1], line[i + 1][1], float(r) / rings)]
+			var b: Array = [lerpf(line[i][0], line[i + 1][0], float(r + 1) / rings), lerpf(line[i][1], line[i + 1][1], float(r + 1) / rings)]
+			for k in N:
+				var p := Vector3(cos(TAU * k / N), sin(TAU * k / N), 0)
+				var q := Vector3(cos(TAU * (k + 1) / N), sin(TAU * (k + 1) / N), 0)
+				for v in [[p, a], [p, b], [q, b], [p, a], [q, b], [q, a]]:
+					st.set_color(Color.WHITE)
+					st.set_normal(v[0])
+					st.set_uv2(Vector2.ZERO)
+					st.add_vertex(v[0] * v[1][1] + Vector3(0, 0, -v[1][0]))
+	st.set_material(_mat(c, metal, rough))
+	st.commit(_mesh)
 
 
 func lift(at: Vector3) -> void:

@@ -222,7 +222,7 @@ func _fire(p: Vector3, size := 0.85, basket := true) -> Node3D:
 
 static var _halo: GradientTexture2D
 
-static func _glow(size: float, c: Color, a: float) -> Sprite3D:
+static func halo() -> GradientTexture2D:
 	if _halo == null:
 		_halo = GradientTexture2D.new()
 		_halo.fill = GradientTexture2D.FILL_RADIAL
@@ -235,8 +235,12 @@ static func _glow(size: float, c: Color, a: float) -> Sprite3D:
 		g.add_point(0.35, Color(1, 1, 1, 0.34))
 		g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
 		_halo.gradient = g
+	return _halo
+
+
+static func _glow(size: float, c: Color, a: float) -> Sprite3D:
 	var s := Sprite3D.new()
-	s.texture = _halo
+	s.texture = halo()
 	s.pixel_size = size / 64.0
 	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	s.shaded = false

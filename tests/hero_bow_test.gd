@@ -320,6 +320,37 @@ func _ready() -> void:
 			break
 	check("THE POLE STAR ends the duel, and he is himself again", "pole" in forms and not f.alive() and h.state == Hero3D.S.MOVE and Engine.time_scale == 1.0, str(forms))
 
+	# --- the bow bends, sings and jumps; the thumb aims it
+	await clear()
+	Input.action_press("attack")
+	await frames(45)
+	check("drawn, the limbs bend with the string", h.bow.hold._bent > 0.95, "%.2f" % h.bow.hold._bent)
+	var dots: MultiMeshInstance3D = h.bow._dots
+	check("the way of the arrow is shown", dots != null and dots.visible)
+	Input.action_release("attack")
+	var over := 0.0
+	var still := 0.0
+	for i in 60:
+		await get_tree().physics_frame
+		over = minf(over, h.bow.hold._bent)
+		still = absf(h.bow.hold._bent)
+	check("let go, they fly back past their rest and settle", over < -0.05 and still < 0.02, "%.2f, %.3f" % [over, still])
+	check("and the points of light are gone", not dots.visible)
+	await clear()
+	f = await man("soldier", 5.0)
+	var high := [0.0, 0.0, 0.0]
+	for i in 3:
+		h.bow.refill()
+		Input.action_press("attack")
+		if i:
+			Input.action_press("move_up" if i == 1 else "move_down")
+		await frames(45)
+		high[i] = h.bow.hold.pitch
+		for a in ["move_up", "move_down", "attack"]:
+			Input.action_release(a)
+		await frames(50)
+	check("up and down aim it higher and lower", high[1] > high[0] + 0.3 and high[2] < high[0] - 0.3, str(high))
+
 	# --- no arrow of his stays about
 	await clear()
 	f = await man("captain", 4.0)

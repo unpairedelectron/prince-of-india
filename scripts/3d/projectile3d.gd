@@ -34,6 +34,9 @@ var _hit: Array = []           ## chakram: foes already cut
 var _back := false
 var _t := 0.0
 var _mesh: Node3D
+var _spin_axis := Vector3.BACK      ## a spent one tumbles
+var _spin := 0.0
+var _bounced := false
 
 
 static func fire(parent: Node, k: String, from: Vector3, v: Vector3, dmg: float, by: Node) -> Projectile3D:
@@ -193,6 +196,8 @@ func _chakram_mesh() -> Node3D:
 func _orient() -> void:
 	if kind == "chakram" or vel.length() < 0.01:
 		return
+	if has_meta("spent"):                    # it no longer flies: it turns over and over
+		return
 	var up := Vector3.UP if absf(vel.normalized().dot(Vector3.UP)) < 0.98 else Vector3.RIGHT
 	look_at(global_position + vel, up)
 
@@ -207,6 +212,11 @@ func _physics_process(delta: float) -> void:
 	if life <= 0.0:
 		queue_free()
 		return
+	if has_meta("spent"):
+		rotate(_spin_axis, _spin * delta)
+	elif kind == "arrow" and _t < 0.8 and _mesh:      # the shaft bends round the bow and swims after its point
+		_mesh.rotation.y = 0.075 * exp(-4.5 * _t) * sin(_t * 62.0)
+		_mesh.rotation.x = 0.050 * exp(-4.5 * _t) * cos(_t * 62.0)
 	if kind == "chakram":
 		_chakram_steer(delta)
 		_mesh.rotate_y(28.0 * delta)
@@ -245,8 +255,7 @@ func _on_contact(r: Dictionary) -> void:
 		if c is Hero3D or c is Foe3D:
 			global_position = pos + dir * 0.4   # tumble past bodies
 		else:
-			Combat3D.dust(pos, 0.25)
-			_stop_in(null, pos)
+			_lie_down(pos, r.normal)
 		return
 	if c is Hero3D:
 		var res: String = c.take_hit({"damage": damage, "dir": Vector3(dir.x, 0, dir.z).normalized(), "source": shooter,
@@ -279,6 +288,12 @@ func _on_contact(r: Dictionary) -> void:
 			blow["over"] = true
 		if power:
 			blow["power"] = true
+		if by_hand and heavy and pos.y - c.global_position.y > 1.52:      # aimed at the head by his own hand
+			blow["damage"] = damage * 1.3
+			Combat3D.flash(pos, Color(1.0, 0.85, 0.5), 1.4, 0.0, 0.12)
+			Audio.sfx("parry", 0.04, -8.0, 1.3)
+		if by_hand and heavy:
+			blow["push"] = 1.5
 		var res: String = c.take_hit(blow)
 		if by_hand and is_instance_valid(shooter) and shooter.bow:
 			shooter.bow.home(c, res, self)
@@ -315,6 +330,38 @@ func _on_contact(r: Dictionary) -> void:
 	_stop_in(null, pos)
 
 
+## One little hop, then it lies flat where it is and is gone after a while.
+func _lie_down(pos: Vector3, normal: Vector3) -> void:
+	if not _bounced and vel.length() > 2.0:
+		_bounced = true
+		global_position = pos + normal * 0.04
+		vel = vel.bounce(normal) * 0.32
+		_spin *= 0.6
+		Audio.sfx("spike", 0.2, -22.0, 1.5)
+		return
+	_done = true
+	global_position = pos + normal * 0.03
+	var z := global_basis.z
+	z = z.slide(normal)
+	z = z.normalized() if z.length() > 0.1 else Vector3.RIGHT.slide(normal).normalized()
+	var flat := Basis(normal.cross(z).normalized(), normal, z)
+	var tw := create_tween()
+	tw.tween_property(self, "global_basis", flat, 0.10)
+	tw.tween_interval(1.6)
+	tw.tween_property(_mesh, "scale", Vector3.ONE * 0.01, 0.3)
+	tw.tween_callback(queue_free)
+
+
+## It has struck, and the shaft quivers.
+func shiver(k := 0.13) -> void:
+	if _mesh == null:
+		return
+	var tw := create_tween()
+	tw.tween_method(func(t: float):
+		_mesh.rotation.x = k * exp(-5.5 * t) * sin(t * 75.0)
+		_mesh.rotation.y = k * 0.5 * exp(-5.5 * t) * cos(t * 68.0), 0.0, 1.0, 0.9)
+
+
 const IN_FIGHTER := 0.5         ## seconds in a man who goes on fighting
 
 ## Arrow lodges where it struck: in a man it is pinned to his body, so it goes
@@ -343,6 +390,7 @@ func _stop_in(body: Node, pos: Vector3) -> void:
 					_drop_out())
 	else:
 		global_position = pos + vel.normalized() * 0.12
+	shiver()
 	var tw := create_tween()
 	tw.tween_interval(2.5 if body else 4.0)
 	tw.tween_property(_mesh, "scale", Vector3.ONE * 0.01, 0.35)
@@ -368,6 +416,8 @@ func _drop_out() -> void:
 	level.add_child(self)
 	global_transform = at
 	vel = Vector3(-signf(vel.x) * 1.2, 1.4, randf_range(0.2, 0.8))
+	_spin_axis = Vector3.BACK
+	_spin = signf(vel.x) * -randf_range(5.0, 9.0)
 	gravity = 9.8
 	drag = 0.4
 	life = 2.0
@@ -449,6 +499,7 @@ func _in_shield(man: Hero3D) -> void:
 	var lean := Vector3(-1.0, randf_range(-0.35, 0.35), randf_range(-0.35, 0.35)).normalized()
 	transform = rest.affine_inverse() * Transform3D(Basis.looking_at(lean, Vector3.UP), spot)
 	tree_exited.connect(hold.queue_free)
+	shiver(0.10)
 	var tw := create_tween()
 	tw.tween_interval(1.6)
 	tw.tween_property(_mesh, "scale", Vector3.ONE * 0.01, 0.2)
@@ -460,7 +511,10 @@ func _glance(pos: Vector3, normal: Vector3, parried: bool) -> void:
 	_dim()
 	Combat3D.sparks(pos, normal, 14 if parried else 8, parried)
 	var side := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
-	vel = (normal * 4.0 + side * 3.0 + Vector3.UP * (5.0 if parried else 2.5))
+	vel = normal * randf_range(2.2, 3.6) + side * 1.6 + Vector3.UP * (5.0 if parried else randf_range(2.6, 3.8))
+	_spin_axis = Vector3(randf_range(-0.3, 0.3), randf_range(-0.4, 0.4), 1.0).normalized()
+	_spin = randf_range(13.0, 24.0) * (-1.0 if vel.x > 0.0 else 1.0)
+	_mesh.rotation = Vector3.ZERO
 	gravity = 9.8
 	drag = 0.4
 	life = 2.0

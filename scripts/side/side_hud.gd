@@ -236,6 +236,8 @@ func _build_touch() -> void:
 		_pads.add_child(b)
 		b.configure(s[4] * k, s[1], s[2])
 		b.position = br + (s[3] - br) * k
+		if s[0] == "attack":
+			b.add_to_group("attack_button")          # HeroBow aims by it
 		_btn[s[0]] = b
 	_name_swap()
 	if _stick == null:
@@ -244,7 +246,7 @@ func _build_touch() -> void:
 	_stick.radius = 105.0 * k
 	_stick.ladder = climbing
 	_stick.home = bl + Vector2(135, -135) * k
-	_stick.zone = Rect2(0, vs.y * 0.38, vs.x * 0.42, vs.y * 0.62)
+	_stick.zone = Rect2(0, vs.y * 0.30, vs.x * 0.45, vs.y * 0.70)
 	_stick.release()
 	_show_buttons(true)
 

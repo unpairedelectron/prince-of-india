@@ -122,6 +122,31 @@ func _ready() -> void:
 	check("and round to the sword again", h.held == "talwar" and sword.visible)
 	await hold("bhala")
 
+	# --- it has weight
+	h.take("bhala")
+	await clear()
+	var most := 0.0
+	for i in 40:
+		if i == 2:
+			Input.action_press("attack")
+		if i == 5:
+			Input.action_release("attack")
+		await get_tree().physics_frame
+		var o: BhalaHold = h.spear
+		most = maxf(most, (o.spear.global_transform * Vector3(0, 0, -BhalaHold.HEAD)).distance_to(o._tip))
+	check("a thrust makes the shaft whip", most > 0.03, "%.2f m" % most)
+	await frames(90)
+	var rest: float = (h.spear.spear.global_transform * Vector3(0, 0, -BhalaHold.HEAD)).distance_to(h.spear._tip)
+	check("and it comes to rest", rest < 0.03, "%.3f m" % rest)
+	h.spear.met(true, true)
+	var thrown := 0.0
+	for i in 30:
+		await get_tree().physics_frame
+		thrown = minf(thrown, h.spear._back)
+	check("a shield throws it back into his hands", thrown < -0.08, "%.2f m" % thrown)
+	await frames(60)
+	check("and he has it forward again", absf(h.spear._back) < 0.02)
+
 	# --- how he holds it
 	await clear()
 	var axis: Array = h.spear.line()
