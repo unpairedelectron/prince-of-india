@@ -312,7 +312,7 @@ func duel() -> void:
 	check("and is his", WarPrizes.owned("sardar_tabar"))
 	Game.progress.sword = "sardar_tabar"
 	h.arm()
-	check("Attack +6, Defence -6", is_equal_approx(h._cut_k, 1.06) and h._taken_k > 1.05 and not h._model.find_children("*_tabar_*", "MeshInstance3D", true, false).is_empty())
+	check("Attack +12, and nothing the worse for it", is_equal_approx(h._cut_k, 1.12) and h._taken_k <= 1.0 and h._tire_k <= 0.9 and not h._model.find_children("*_tabar_*", "MeshInstance3D", true, false).is_empty())
 	Game.progress.sword = "talwar"
 
 

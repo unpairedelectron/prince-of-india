@@ -102,21 +102,8 @@ func _draw() -> void:
 				pts.append(Vector2(-s * 0.7 + f * s * 1.6, s * 0.7 - f * s * 1.6) + Vector2(-1, -1) * f * f * 6.0)
 			draw_polyline(pts, c, 5.0)
 			draw_line(Vector2(-s * 0.95, s * 0.35), Vector2(-s * 0.35, s * 0.95), c, 5.0)
-		"bhala":
-			draw_line(Vector2(-s, s), Vector2(s * 0.45, -s * 0.45), c, 4.5, true)
-			draw_colored_polygon(PackedVector2Array([Vector2(s * 1.15, -s * 1.15), Vector2(s * 0.76, -s * 0.30), Vector2(s * 0.40, -s * 0.40), Vector2(s * 0.30, -s * 0.76)]), c)
-			draw_circle(Vector2(s * 0.30, -s * 0.30), s * 0.17, Color(0.78, 0.22, 0.14, c.a), true, -1.0, true)
-		"bow":
-			var bend := PackedVector2Array()
-			for i in 13:                       # two limbs that turn back at the tips
-				var f := i / 6.0 - 1.0
-				bend.append(Vector2(s * 0.62 - f * f * s * 1.05 + pow(absf(f), 6.0) * s * 0.42, f * s * 1.12).rotated(-PI * 0.25))
-			draw_polyline(bend, c, 5.0, true)
-			var nock := Vector2(-s * 0.55, 0).rotated(-PI * 0.25)
-			draw_line(bend[0], nock, Color(c, c.a * 0.8), 1.5, true)
-			draw_line(bend[12], nock, Color(c, c.a * 0.8), 1.5, true)
-			draw_line(nock, Vector2(s * 1.15, 0).rotated(-PI * 0.25), c, 3.0, true)
-			draw_colored_polygon(PackedVector2Array([Vector2(s * 1.5, 0).rotated(-PI * 0.25), Vector2(s * 1.05, s * 0.22).rotated(-PI * 0.25), Vector2(s * 1.05, -s * 0.22).rotated(-PI * 0.25)]), c)
+		"bhala", "bow":
+			draw_arm(self, glyph, s, c)
 		"talwar":
 			var arc := PackedVector2Array()
 			for i in 9:
@@ -180,3 +167,23 @@ func _draw() -> void:
 		var fs := int(radius * 0.32)
 		var w := f.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
 		draw_string(f, Vector2(-w * 0.5, fs * 0.35), caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, c)
+
+
+## The spear or the bow about the middle; the arms page draws them too.
+static func draw_arm(on: CanvasItem, what: String, s: float, c: Color) -> void:
+	match what:
+		"bhala":
+			on.draw_line(Vector2(-s, s), Vector2(s * 0.45, -s * 0.45), c, 4.5, true)
+			on.draw_colored_polygon(PackedVector2Array([Vector2(s * 1.15, -s * 1.15), Vector2(s * 0.76, -s * 0.30), Vector2(s * 0.40, -s * 0.40), Vector2(s * 0.30, -s * 0.76)]), c)
+			on.draw_circle(Vector2(s * 0.30, -s * 0.30), s * 0.17, Color(0.78, 0.22, 0.14, c.a), true, -1.0, true)
+		"bow":
+			var bend := PackedVector2Array()
+			for i in 13:                       # two limbs that turn back at the tips
+				var f := i / 6.0 - 1.0
+				bend.append(Vector2(s * 0.62 - f * f * s * 1.05 + pow(absf(f), 6.0) * s * 0.42, f * s * 1.12).rotated(-PI * 0.25))
+			on.draw_polyline(bend, c, 5.0, true)
+			var nock := Vector2(-s * 0.55, 0).rotated(-PI * 0.25)
+			on.draw_line(bend[0], nock, Color(c, c.a * 0.8), 1.5, true)
+			on.draw_line(bend[12], nock, Color(c, c.a * 0.8), 1.5, true)
+			on.draw_line(nock, Vector2(s * 1.15, 0).rotated(-PI * 0.25), c, 3.0, true)
+			on.draw_colored_polygon(PackedVector2Array([Vector2(s * 1.5, 0).rotated(-PI * 0.25), Vector2(s * 1.05, s * 0.22).rotated(-PI * 0.25), Vector2(s * 1.05, -s * 0.22).rotated(-PI * 0.25)]), c)

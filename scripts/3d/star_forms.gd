@@ -16,7 +16,7 @@ const FORMS := {
 
 
 static func bow_open(level_id: String) -> bool:
-	return StormForms.reached(level_id) >= 3
+	return StormForms.reached(level_id) >= 3 and Premium.owns("bow")
 
 
 static func open(level_id: String) -> Array:

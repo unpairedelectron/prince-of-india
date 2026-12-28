@@ -1313,8 +1313,8 @@ func _enter_terrace() -> void:
 	boss._model.scale = Vector3.ONE * 1.06
 	for mi in boss._model.find_children("*_twin_*", "MeshInstance3D", true, false):
 		(mi as Node3D).visible = false
-	boss.max_hp = 598.0              # by now he fights with what the others left him (Gear)
-	boss.hp = 598.0
+	boss.max_hp = 640.0              # by now he fights with what the others left him (Gear, WarPrizes)
+	boss.hp = 640.0
 	boss.damage = 13.8
 	boss.speed = 2.6
 	boss.telegraph *= 1.12

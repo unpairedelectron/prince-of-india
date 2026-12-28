@@ -25,7 +25,7 @@ static func reached(level_id: String) -> int:
 
 
 static func bhala_open(level_id: String) -> bool:
-	return reached(level_id) >= 2
+	return reached(level_id) >= 2 and Premium.owns("bhala")
 
 
 static func open(level_id: String) -> Array:

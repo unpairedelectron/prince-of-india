@@ -195,23 +195,33 @@ Suite: `tests/hills_test.tscn` (PART=watch, road, run or duel runs one part).
 
 ## Arms taken from commanders (0.5.1)
 The owner's idea, approved on 24 December 2026. `data/war_prizes.gd` holds the list, `scripts/side/war_prize.gd` the piece on the ground.
-| From | Piece | What it does |
-|---|---|---|
-| Bahlol Khan | the Broad Tegha | Attack +3, Defence -3 |
-| The Qafila-Salar, captain of the column (0.6.0) | the Crescent Shamshir | Attack -3, Stamina +6 |
-| The Kiladar of Dewair | the Gilded Dhal | Guard +6, Defence -3 |
-| Abdullah Khan | the Flanged Gurz | Attack +4, Stamina -6 |
-| The Faujdar | the Bright Steel Dhal | Defence +3, Stamina -6 |
-| The Harawal-Sardar | the Long Tabar | Attack +6, Defence -6 |
+| Chapter | From | Piece | Attack | Force | Defence | Guard | Stamina |
+|---|---|---|---|---|---|---|---|
+| - | his own | the First Talwar | 0 | 0 | 0 | 0 | 0 |
+| 1 | Bahlol Khan | the Broad Tegha | +4 | +6 | | | |
+| 2 | The Qafila-Salar, captain of the column | the Crescent Shamshir | +5 | +6 | | | +8 |
+| 4 | Abdullah Khan | the Flanged Gurz | +8 | +16 | | | +8 |
+| 6 | The Harawal-Sardar | the Long Tabar | +12 | +18 | | | +10 |
+| - | his own | the First Dhal | 0 | 0 | 0 | 0 | 0 |
+| 3 | The Kiladar of Dewair | the Gilded Dhal | | | +2 | +10 | |
+| 5 | The Faujdar | the Bright Steel Dhal | | | +6 | +12 | +5 |
 
-Since 1.8.2 (from 1.3.1 to 1.8.1 they were a look only). One point is one part in a hundred. Each gives something and asks something, so the First Talwar and
-the First Dhal, even in all things, stay a fair choice. A sword counts only while it is in his hand, not beside the spear or the bow. What makes him stronger is
-the armoury. Names, tales, points and the attack pattern are on the arms page (`arms_page.gd`); its numbers are worked out from what the fight uses.
+One point is one part in a hundred. **Force** is how much a blow wears down a commander's guard.
+
+The rules since 1.8.4 (`prizes_test` holds them):
+- The First Talwar and the First Dhal are the measure. **No piece takes anything away**, and the next one of a kind is nowhere worse than the one before. (In 1.8.2 and
+  1.8.3 each piece also cost something, and the owner was right that nobody would pick them.)
+- So the pieces themselves leave no choice between them. The choice is **practice**: every piece taken brings two steps, twelve in all, to be put into any of the five
+  lines, at most six in one, and moved as often as one likes. A step is worth Attack 1, Force 2, Defence 1, Guard 2 or Stamina 2. It counts with every weapon.
+- Sword, shield, practice and the armoury all work together: the points of the arms and of practice are added up, and the armoury's piece multiplies that.
+- **Spear and bow keep up:** each has the points of the best blade he has won, whichever he carries, and a little of its own: the bhala Attack +4 and Stamina +6, the bow Attack +4 and
+  Force +6. What sets them apart is how they fight: the reach of the one, the distance and the ten arrows of the other.
+- Names, tales, points and the pattern of attack are on the arms page (`arms_page.gd`: Blades, Shields, Spear and bow, Practice). Its numbers are worked out from what the fight uses.
 
 - It stays where he fell; walk to it and take it. It is kept from then on, and seen in Pratap's hand.
 - Chosen with "Change arms" on the campaign map. The codex lists what has been taken.
-- Every chapter can be won with what he starts with. **Nothing is for sale.** Anything sold later must not beat what is
-  earned, and needs a Play Console account and a Play release (`armoury.gd` and `store.gd` of the old 2D game are not used).
+- Every chapter can be won with what he starts with. **Nothing is for sale yet**; the spear and the bow are to be (`BILLING_DESIGN.md`, `data/premium.gd`). Selling needs a
+  Play Console account and a Play release (`armoury.gd` and `store.gd` of the old 2D game are not used).
 - Label: GAMEPLAY - FICTIONAL.
 
 ## Rewards, gold and the armoury (1.3.1)

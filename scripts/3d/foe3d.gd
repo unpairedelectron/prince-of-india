@@ -877,6 +877,12 @@ func is_open() -> bool:
 var was_open := false              ## as the last arrow reached him
 
 
+## How hard a blow shakes him: its own kind, and Pratap's force.
+func _shaken_by(info: Dictionary) -> float:
+	var by: Variant = info.get("source")
+	return float(info.get("shake", 1.0)) * (by._force_k if is_instance_valid(by) and by is Hero3D else 1.0)
+
+
 ## Captain only: parries and heavy cuts wear his guard down until it breaks.
 func add_posture(v: float) -> bool:
 	if archetype != "captain" or broken:
@@ -1145,7 +1151,7 @@ func take_hit(info: Dictionary) -> String:
 			_t = held
 			_answer = 0.3
 			if _seen < 2:
-				add_posture(3.0 * float(info.get("shake", 1.0)))
+				add_posture(3.0 * _shaken_by(info))
 			if broken:
 				return "guarded"
 		ward()
@@ -1208,7 +1214,7 @@ func take_hit(info: Dictionary) -> String:
 		if broken:
 			_act("hit", 0.03, 0.6)
 			return "hit"
-		if add_posture((16.0 if heavy else 6.0) * float(info.get("shake", 1.0))):
+		if add_posture((16.0 if heavy else 6.0) * _shaken_by(info)):
 			return "hit"
 		if (state in [S.TELEGRAPH, S.ATTACK] and _unblockable() and not power) or (state == S.TRICK and tricks.steady() and not power):
 			return "absorbed"

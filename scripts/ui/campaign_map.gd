@@ -269,7 +269,7 @@ func _prize(id: String, is_won: bool) -> Control:
 	row.add_theme_constant_override("separation", 12)
 	row.add_child(_picture(id, 78))
 	var a: Dictionary = WarPrizes.ARMS[id]
-	var l := _para(("Still to be taken: " if is_won else "To be won: ") + "%s.\n%s." % [a.name, WarPrizes.in_short(id)], 17, Color("ffe2a6"))
+	var l := _para(("Still to be taken: " if is_won else "To be won: ") + "%s.\n%s." % [a.name, WarPrizes.in_short(id).replace("   ", ", ")], 17, Color("ffe2a6"))
 	l.custom_minimum_size.x = PANEL_W - 46 - 90
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(l)
@@ -299,7 +299,15 @@ func _carrying() -> Button:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_picture(WarPrizes.carried("sword"), 64))
 	row.add_child(_picture(WarPrizes.carried("shield"), 64))
-	row.add_child(UiKit.label("Arms and robe" if Robes.open("kesariya") else "Change arms", 20, Color("f3e3c0")))
+	var words := VBoxContainer.new()
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", -4)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(UiKit.label("Arms and robe" if Robes.open("kesariya") else "Change arms", 20, Color("f3e3c0")))
+	var left := WarPrizes.steps_left()
+	if left > 0:
+		words.add_child(UiKit.label("%d practice to place" % left, 15, Game.C_SAFFRON))
+	row.add_child(words)
 	b.add_child(row)
 	return b
 

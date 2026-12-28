@@ -1,5 +1,27 @@
 # Test results
 
+## 1.8.4 (code 44), 28 Dec 2026: every new arm is a step up
+- **No arm takes anything away any more.** The First Talwar and the First Dhal are nought in everything; each next blade and shield is nowhere worse than the one before (`prizes_test`, 65 checks,
+  `kumbhalgarh_test` and `chavand_test` measure it in the fight). New line **Force**: how much a blow wears down a commander's guard.
+- **Practice:** two steps for each piece taken, put where the player likes and moved at will; at most six in one line. A spoilt save gives no more than is due.
+- **Spear and bow** are as good as his best blade and a little more, and have cards on the arms page. The question whether they are his is built (`data/premium.gd`) and switched off:
+  **nothing can be bought, everybody has both** (`BILLING_DESIGN.md`).
+- The last three commanders were given 7, 6 and 12 in a hundred more strength, because he now comes to them better armed.
+- Commander fights by the average bot on Normal, armed as a player is who wins chapter after chapter, his steps shared between Attack, Defence and Stamina. Tries on average, share won within three:
+
+| | Hills | Dewair | Kumbhalgarh | Udaipur | Chavand | Amar Singh | within three |
+|---|---|---|---|---|---|---|---|
+| Sword | 1.0 | 1.3 | 1.3 | 1.0 | 1.0 | 1.2 | 21 of 21 |
+| Sword, none of the taken arms | - | - | - | 1.2 | 1.0 | 1.2 | 12 of 12 |
+| Spear | 1.0 | 1.2 | 1.8 | 1.2 | 1.0 | 1.0 | 28 of 28 |
+| Bow with ten arrows, then the sword | - | 1.0 | 1.2 | 1.0 | 1.2 | 1.2 | 20 of 20 |
+
+  Three to four fights each, so a rough picture. The last three columns are with the stronger commanders. With the taken arms he had on average 28 and 25 health more left at the end at Amar Singh's
+  battle and at Udaipur; at Chavand 25 less, which is chance in so few fights. The spear now ends fights a little sooner than the sword.
+- **Hammering without blocking does not win:** a bot that does nothing else won 1 of 10 fights in thirteen tries, with every arm he can have by then (before the last three were made stronger).
+- All 49 test files, none failed (`physics3d`: the four known picture errors).
+- No APK made of this state. Not tried on a phone.
+
 ## 1.8.3 (code 43), 28 Dec 2026: the button of the final blow
 - **The final blow has a button of its own**, large and red: it shows when a commander has a tenth of his strength left, is dim and says GO TO HIM while he is out of reach, and a press
   in the middle of a cut is remembered for two seconds. For five seconds ordinary cuts cannot end him, so nobody loses it by striking on (`moves_test`). It used to share the sun button.

@@ -97,6 +97,8 @@ const FRESH := {
 	"gold": 0,
 	"paid": {},              # chapter -> [won, sun, sun, sun]: what has brought its gold (Gear.settle)
 	"bought": [],            # gear from the armoury
+	"practice": {},          # where he put what he learnt from the arms he took (WarPrizes)
+	"owned_iap": [],         # bought for money: nothing yet, there is no billing (Premium)
 }
 
 var progress: Dictionary = FRESH.duplicate(true)

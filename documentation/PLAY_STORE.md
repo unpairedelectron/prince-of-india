@@ -1,5 +1,5 @@
 # Google Play release guide - AJEYA
-For 1.8.3 (code 43). **YOU** marks what needs your Google account, your key or your decision.
+For 1.8.4 (code 44). **YOU** marks what needs your Google account, your key or your decision.
 
 ## Where it stands
 | Item | State |

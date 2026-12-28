@@ -33,6 +33,7 @@ var MAX_HP := STRENGTH          ## with what he wears (Gear)
 var hp := STRENGTH
 var stamina := MAX_ST
 var _arms_on: Array = []        ## the arms in his hands now (WarPrizes)
+var _force_k := 1.0             ## and how hard they shake a commander's guard (Foe3D)
 var _cut_k := 1.0               ## what he carries: his cuts, times this
 var _block_k := 1.0             ## and what a caught blow costs him
 var _tire_k := 1.0              ## and what a cut costs him
@@ -186,6 +187,8 @@ func arm() -> void:
 		tag[slot] = a.mesh
 		if slot == "shield" or not (with_bhala() or with_bow()):      # a sword at his side does nothing
 			_arms_on.append(WarPrizes.carried(slot))
+	if with_bhala() or with_bow():
+		_arms_on.append(held)
 	for id in WarPrizes.ARMS:
 		var a: Dictionary = WarPrizes.ARMS[id]
 		for mi in _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false):
@@ -305,6 +308,7 @@ func empty_hands() -> void:
 ## What he wears makes itself felt. Can be called again in the middle of a fight.
 func outfit() -> void:
 	_cut_k = Gear.sum("cut") * WarPrizes.factor("attack", _arms_on)
+	_force_k = WarPrizes.factor("force", _arms_on)
 	_block_k = Gear.sum("block") * WarPrizes.factor("guard", _arms_on)
 	_parry_k = Gear.sum("timing")
 	_taken_k = Gear.sum("taken") * WarPrizes.factor("defence", _arms_on)

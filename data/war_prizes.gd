@@ -1,41 +1,59 @@
 class_name WarPrizes
 extends RefCounted
 ## Arms Pratap can carry: his own, and what he has taken from the commanders he
-## beat. GAMEPLAY - FICTIONAL. Each of the taken ones gives something and asks
-## something for it, so none is simply the best; what makes him stronger is Gear.
-## Chosen on the campaign map.
+## beat. GAMEPLAY - FICTIONAL. Chosen on the campaign map.
+##
+## The rules, and prizes_test holds them:
+## - The First Talwar and the First Dhal are the measure: nought in everything.
+## - No piece takes anything away. The next one of a kind is nowhere worse than
+##   the one before it, and better in all.
+## - What a player leans to he chooses himself: every piece taken brings two
+##   steps of PRACTICE, to be put where he likes, and moved as often as he likes.
+## - The spear and the bow keep up: they are as good as the best blade he has won.
 
 ## mesh: part of the model that shows it. line: a few words; tale: for ArmsPage.
-## attack, defence, guard, stamina: points, see POINTS.
+## attack, force, defence, guard, stamina: points, see POINTS.
 const ARMS := {
 	"talwar": {"slot": "sword", "name": "The First Talwar", "line": "The sword he rode out with", "mesh": "_weapon_",
-		"tale": "The first talwar he rode out with: a curved, single-edged blade, keen to the point and light in the turn. It favours nothing and fails at nothing."},
+		"tale": "The first talwar he rode out with: a curved, single-edged blade, keen to the point and light in the turn. Every other blade is measured against it."},
 	"khan_tegha": {"slot": "sword", "name": "The Broad Tegha", "line": "Taken from Bahlol Khan at Haldighati", "mesh": "_tegha_",
-		"tale": "Won from Bahlol Khan at Haldighati. A wide, heavy blade that bites deep, and is slow to come back between him and the next blow.",
-		"attack": 3, "defence": -3, "from": "_weapon_", "ask": "Take up his sword"},
+		"tale": "Won from Bahlol Khan at Haldighati. A wide blade with its weight far forward: it bites deeper than the first talwar, and is felt through a raised guard.",
+		"attack": 4, "force": 6, "from": "_weapon_", "ask": "Take up his sword"},
 	"salar_shamshir": {"slot": "sword", "name": "The Crescent Shamshir", "line": "Taken from the Qafila-Salar in the hills", "mesh": "_shamshir_",
-		"tale": "Won from the Qafila-Salar in the hills. Slender and deeply curved, it draws through a cut and never drags at the arm. What it spares in weight it lacks in force.",
-		"attack": -3, "stamina": 6, "from": "_weapon_", "ask": "Take up his sword"},
+		"tale": "Won from the Qafila-Salar in the hills. Slender and deeply curved, it draws through a cut and hardly pulls at the arm. With this one he can fight long.",
+		"attack": 5, "force": 6, "stamina": 8, "from": "_weapon_", "ask": "Take up his sword"},
 	"khan_gurz": {"slot": "sword", "name": "The Flanged Gurz", "line": "Taken from Abdullah Khan at Kumbhalgarh", "mesh": "_gurz_",
-		"tale": "Won from Abdullah Khan at Kumbhalgarh. A mace with an iron head, made to be felt through armour. Every swing has to be paid for in breath.",
-		"attack": 4, "stamina": -6, "head": true, "from": "_weapon_", "ask": "Take up his mace"},
+		"tale": "Won from Abdullah Khan at Kumbhalgarh. A mace with a flanged iron head, made to be felt through armour. No guard stands up to it for long.",
+		"attack": 8, "force": 16, "stamina": 8, "head": true, "from": "_weapon_", "ask": "Take up his mace"},
 	"sardar_tabar": {"slot": "sword", "name": "The Long Tabar", "line": "Taken from the Harawal-Sardar at Chavand", "mesh": "_tabar_",
-		"tale": "Won from the Harawal-Sardar at Chavand. An axe on a long shaft, the hardest hitter of them all. Whoever swings it leaves himself open.",
-		"attack": 6, "defence": -6, "head": true, "from": "_weapon_", "ask": "Take up his axe"},
+		"tale": "Won from the Harawal-Sardar at Chavand. An axe on a long shaft that swings with its own weight. The hardest hitter of them all.",
+		"attack": 12, "force": 18, "stamina": 10, "head": true, "from": "_weapon_", "ask": "Take up his axe"},
 	"dhal": {"slot": "shield", "name": "The First Dhal", "line": "The shield he rode out with", "mesh": "_shield_",
-		"tale": "The first dhal he rode out with: round, domed and bossed, close on the forearm. It covers him well and weighs on nothing else."},
+		"tale": "The first dhal he rode out with: round, domed and bossed, close on the forearm. Every other shield is measured against it."},
 	"kiladar_dhal": {"slot": "shield", "name": "The Gilded Dhal", "line": "Taken from the Kiladar of Dewair", "mesh": "_gilt_",
-		"tale": "Won from the Kiladar of Dewair. Its deep gilded dome sheds the weight of a caught blow. It is a shield to stand behind, not to move with, and more gets past its rim.",
-		"guard": 6, "defence": -3, "from": "_shield_", "ask": "Take up his shield"},
+		"tale": "Won from the Kiladar of Dewair. A blow slides off its deep gilded dome, so that he can stand behind it longer.",
+		"defence": 2, "guard": 10, "from": "_shield_", "ask": "Take up his shield"},
 	"faujdar_dhal": {"slot": "shield", "name": "The Bright Steel Dhal", "line": "Taken from the Faujdar at Udaipur", "mesh": "_steel_",
-		"tale": "Won from the Faujdar at Udaipur. Broad, polished steel between him and harm. The arm that carries it tires sooner.",
-		"defence": 3, "stamina": -6, "from": "_shield_", "ask": "Take up his shield"},
+		"tale": "Won from the Faujdar at Udaipur. Broad, polished steel between him and harm, and so well hung that the arm behind it stays fresh.",
+		"defence": 6, "guard": 12, "stamina": 5, "from": "_shield_", "ask": "Take up his shield"},
 }
-## One point is one part in a hundred. [key, name, more of it, less of it]
-const POINTS := [["attack", "Attack", "His cuts strike %d%% harder", "His cuts strike %d%% softer"],
-	["defence", "Defence", "Blows hurt him %d%% less", "Blows hurt him %d%% more"],
-	["guard", "Guard", "A caught blow costs %d%% less stamina", "A caught blow costs %d%% more stamina"],
-	["stamina", "Stamina", "His cuts tire him %d%% less", "His cuts tire him %d%% more"]]
+## For both hands. Their points come on top of those of the best blade he has won.
+const LONG := {
+	"bhala": {"slot": "long", "name": "The Bhala", "line": "The long spear", "attack": 4, "stamina": 6,
+		"tale": "The long spear. He reaches a man before that man reaches him, and at its full length it is strongest. Close in, it is weaker than a sword."},
+	"bow": {"slot": "long", "name": "The Bow", "line": "Ten arrows for a fight", "attack": 4, "force": 6,
+		"tale": "Ten arrows for a fight, and no more. Keep them for the moment when his guard is down: then they go deepest."},
+}
+## One point is one part in a hundred. [key, name, what it does]
+const POINTS := [["attack", "Attack", "His blows strike %d%% harder"],
+	["force", "Force", "His blows wear a commander's guard down %d%% more"],
+	["defence", "Defence", "Blows hurt him %d%% less"],
+	["guard", "Guard", "A caught blow costs %d%% less stamina"],
+	["stamina", "Stamina", "His blows tire him %d%% less"]]
+## What one step of practice is worth in each.
+const STEP := {"attack": 1, "force": 2, "defence": 1, "guard": 2, "stamina": 2}
+const STEPS_EACH := 2            ## steps that a piece taken brings
+const STEPS_MOST := 6            ## in one thing
 const OWN := {"sword": "talwar", "shield": "dhal"}
 
 
@@ -74,22 +92,78 @@ static func picture(id: String) -> Texture2D:
 	return load("res://assets/ui/arms/%s.webp" % id)
 
 
-## What the arms he has in his hands do together, as one of Hero3D's factors.
+static func about(id: String) -> Dictionary:
+	return LONG[id] if LONG.has(id) else ARMS[id]
+
+
+## The points of one piece. The spear and the bow are kept as good as the best
+## blade he has won, whichever he carries.
+static func points(id: String, point: String) -> int:
+	var n := int(about(id).get(point, 0))
+	if LONG.has(id):
+		var best := 0
+		for s in in_slot("sword"):
+			best = maxi(best, int(ARMS[s].get(point, 0)))
+		n += best
+	return n
+
+
+## What the arms he has in his hands and his practice do together, as one of
+## Hero3D's factors.
 static func factor(point: String, ids: Array) -> float:
-	var n := 0
+	var n: int = practised(point) * STEP[point]
 	for id in ids:
-		n += int(ARMS[id].get(point, 0))
-	return 1.0 + (n if point == "attack" else -n) / 100.0
+		n += points(id, point)
+	return 1.0 + (n if point in ["attack", "force"] else -n) / 100.0
 
 
-static func signed(n: int) -> String:
-	return "+%d" % n if n >= 0 else "\u2212%d" % -n
+# ------------------------------------------------------------------ practice
+
+## All the steps he has: two for every piece taken.
+static func steps() -> int:
+	return ARMS.keys().filter(func(id): return not id in OWN.values() and owned(id)).size() * STEPS_EACH
 
 
-## "Attack +3   Defence -3", or that it is even in all things.
+## How many of them are in one thing. What a save says is never taken for more
+## than he can have.
+static func practised(point: String) -> int:
+	var all: Dictionary = Game.progress.get("practice", {})
+	var left := steps()
+	for p in POINTS:
+		var had: Variant = all.get(p[0], 0)
+		var n := clampi(int(had) if had is int or had is float else 0, 0, mini(STEPS_MOST, left))
+		if p[0] == point:
+			return n
+		left -= n
+	return 0
+
+
+static func steps_left() -> int:
+	var n := steps()
+	for p in POINTS:
+		n -= practised(p[0])
+	return n
+
+
+## One step more or less in one thing. On disk at once.
+static func practise(point: String, by: int) -> bool:
+	var n := practised(point) + by
+	if n < 0 or n > STEPS_MOST or (by > 0 and steps_left() < by):
+		return false
+	var all := {}
+	for p in POINTS:
+		all[p[0]] = practised(p[0])
+	all[point] = n
+	Game.progress["practice"] = all
+	Game.save_game()
+	return true
+
+
+## "Attack +5   Stamina +8", or that it is the first of its kind.
 static func in_short(id: String) -> String:
 	var out := PackedStringArray()
 	for p in POINTS:
-		if ARMS[id].has(p[0]):
-			out.append("%s %s" % [p[1], signed(ARMS[id][p[0]])])
-	return "Even in all things" if out.is_empty() else "   ".join(out)
+		var n := points(id, p[0])
+		if n > 0:
+			out.append("%s +%d" % [p[1], n])
+	return "The one he began with" if out.is_empty() else "   ".join(out)

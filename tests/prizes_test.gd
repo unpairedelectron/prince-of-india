@@ -1,6 +1,7 @@
 extends Node
 ## Arms taken from commanders: they drop, Pratap takes them up (walked there by
-## the player or not), they are saved, seen in his hands, and change nothing but that.
+## the player or not), they are saved, seen in his hands, and do what the page
+## says: each next one more than the last, and none of them anything less.
 ## Run: godot --headless --path . --fixed-fps 60 res://tests/prizes_test.tscn
 
 var _ok := 0
@@ -86,6 +87,8 @@ func fresh() -> void:
 	Game.progress.arms_won = []
 	Game.progress.sword = "talwar"
 	Game.progress.shield = "dhal"
+	Game.progress.hand = "talwar"
+	Game.progress.practice = {}
 
 
 func _ready() -> void:
@@ -121,8 +124,24 @@ func _ready() -> void:
 	check("then Bahlol's men come over", await until(func(): return lv.khan_men.any(func(w): return is_instance_valid(w) and w._laid != null), 900))
 	check("and he can go on", await until(func(): return lv._phase == "elephant", 1200))
 	var tegha := measure()
-	check("Attack +3: it cuts 3% harder", absf(tegha[0] - own[0] * 1.03) < 0.01, "%.1f, was %.1f" % [tegha[0], own[0]])
-	check("Defence -3: a blow does him 3% more harm", is_equal_approx(hero._taken_k, 1.03))
+	check("Attack +4: it cuts 4% harder", absf(tegha[0] - own[0] * 1.04) < 0.01, "%.1f, was %.1f" % [tegha[0], own[0]])
+	check("a blow does him no more harm than before", is_equal_approx(hero._taken_k, 1.0) and is_equal_approx(hero._tire_k, 1.0))
+	var lord := lv.foe("captain", hero.global_position.x + 1.5, hero.global_position.y)
+	lord.set_physics_process(false)
+	var shaken := func(k: float) -> float:
+		hero._force_k = k
+		lord.posture = 0.0
+		lord.broken = false
+		lord.state = Foe3D.S.STAGGER
+		lord._pressure = 0
+		lord.take_hit({"damage": 1.0, "heavy": true, "dir": Vector3.RIGHT, "source": hero, "shake": 1.0})
+		return lord.posture
+	var plain: float = shaken.call(1.0)
+	var hard: float = shaken.call(WarPrizes.factor("force", ["khan_tegha"]))
+	check("Force +6: it wears a commander's guard down 6% more", plain > 0.0 and absf(hard - plain * 1.06) < 0.01, "%.2f, was %.2f" % [hard, plain])
+	hero.outfit()
+	check("and that is what is in his hand", is_equal_approx(hero._force_k, 1.06))
+	lord.queue_free()
 	check("blocks cost the same", absf(tegha[1] - own[1]) < 0.01)
 
 	# --- the Kiladar's shield: the player does nothing
@@ -140,7 +159,7 @@ func _ready() -> void:
 	check("and the victory is kept, before the ride begins", await until(func(): return MewarCampaign.won("dewair"), 600) and lv.chase == null)
 	hero.set_physics_process(false)
 	var both := measure()
-	check("Guard +6: a caught blow costs 6% less; Defence adds up with the sword's", absf(both[1] - own[1] * 0.94) < 0.01 and is_equal_approx(hero._taken_k, 1.06), "%.1f, was %.1f" % [both[1], own[1]])
+	check("Guard +10, Defence +2: a caught blow costs 10% less, any other hurts 2% less", absf(both[1] - own[1] * 0.90) < 0.01 and is_equal_approx(hero._taken_k, 0.98), "%.1f, was %.1f" % [both[1], own[1]])
 
 	# --- the captain of the column: his shamshir
 	var tired := func(h: Hero3D) -> float:
@@ -163,7 +182,7 @@ func _ready() -> void:
 	await until(func(): return lv._done, 1500)
 	hero.set_physics_process(false)
 	var after: float = tired.call(hero)
-	check("Stamina +6: cuts tire him 6% less", absf(after - before * 0.94) < 0.01, "%.1f, was %.1f" % [after, before])
+	check("Stamina +8: cuts tire him 8% less", absf(after - before * 0.92) < 0.01, "%.1f, was %.1f" % [after, before])
 	WarPrizes.carry("khan_tegha")
 
 	# --- the Faujdar's shield
@@ -171,17 +190,60 @@ func _ready() -> void:
 	WarPrizes.carry("faujdar_dhal")
 	hero.arm()
 	check("the steel shield is on his arm, and only it", seen(hero._model, "_steel_") and not seen(hero._model, "_gilt_") and not seen(hero._model, "_shield_"))
-	check("Defence +3 and -3 even out, Stamina -6 is felt", is_equal_approx(hero._taken_k, 1.0) and is_equal_approx(hero._tire_k, 1.06), "%.2f %.2f" % [hero._taken_k, hero._tire_k])
+	check("Defence +6, Stamina +5", is_equal_approx(hero._taken_k, 0.94) and is_equal_approx(hero._tire_k, 0.95), "%.2f %.2f" % [hero._taken_k, hero._tire_k])
 	hero.give_bhala([])
 	hero.take("bhala")
-	check("with the spear in his hands the sword at his side does nothing, the shield does", hero.with_bhala() and is_equal_approx(hero._cut_k, 1.0) and is_equal_approx(hero._taken_k, 0.97), "%.2f %.2f" % [hero._cut_k, hero._taken_k])
+	check("the spear is as good as his best blade, and Attack +4, Stamina +6 of its own", hero.with_bhala() and is_equal_approx(hero._cut_k, 1.09) and is_equal_approx(hero._force_k, 1.06) and is_equal_approx(hero._tire_k, 0.81) and is_equal_approx(hero._taken_k, 0.94), "%.2f %.2f %.2f" % [hero._cut_k, hero._tire_k, hero._taken_k])
+	hero.give_bow([])
+	hero.take("bow")
+	check("the bow too, with Attack +4 and Force +6", hero.with_bow() and is_equal_approx(hero._cut_k, 1.09) and is_equal_approx(hero._force_k, 1.12), "%.2f %.2f" % [hero._cut_k, hero._force_k])
 	hero.take("talwar")
-	check("back in his hand it cuts harder again", is_equal_approx(hero._cut_k, 1.03))
+	check("back in his hand it cuts harder again", is_equal_approx(hero._cut_k, 1.04))
 	for id in WarPrizes.ARMS:
 		var a: Dictionary = WarPrizes.ARMS[id]
 		var n: Array = WarPrizes.POINTS.map(func(p): return int(a.get(p[0], 0)))
-		if not (n == [0, 0, 0, 0] if id in WarPrizes.OWN.values() else n.max() > 0 and n.min() < 0) or String(a.tale).length() < 60:
-			check("%s gives something and asks something" % id, false, str(n))
+		if n.min() < 0 or (n.max() > 0) == (id in WarPrizes.OWN.values()) or String(a.tale).length() < 60:
+			check("%s: his own are the measure, the others only add" % id, false, str(n))
+	# in the order in which they are won: nowhere worse, somewhere better
+	for slot in ["sword", "shield"]:
+		var last: Array = [0, 0, 0, 0, 0]
+		for s in MewarCampaign.STOPS:
+			if WarPrizes.ARMS.get(s.get("prize", ""), {}).get("slot", "") != slot:
+				continue
+			var now: Array = WarPrizes.POINTS.map(func(p): return WarPrizes.points(s.prize, p[0]))
+			check("%s is better than the one before it, and nowhere worse" % WarPrizes.ARMS[s.prize].name, range(5).all(func(i): return now[i] >= last[i]) and now != last, "%s after %s" % [now, last])
+			last = now
+	for id in WarPrizes.LONG:
+		check("the %s is never behind any blade he has" % id, WarPrizes.in_slot("sword").all(func(s): return WarPrizes.POINTS.all(func(p): return WarPrizes.points(id, p[0]) >= WarPrizes.points(s, p[0]))))
+
+	# --- practice: two steps for each piece, wherever he likes
+	Game.progress.practice = {}
+	var had := WarPrizes.steps()
+	check("two steps for every piece taken", had == Game.progress.arms_won.size() * 2 and WarPrizes.steps_left() == had, str(had))
+	for i in 9:
+		WarPrizes.practise("attack", 1)
+	check("no more than six in one thing", WarPrizes.practised("attack") == 6 and WarPrizes.steps_left() == had - 6)
+	for i in 9:
+		WarPrizes.practise("stamina", 1)
+	check("and no more than he has", WarPrizes.steps_left() == 0 and WarPrizes.practised("stamina") == had - 6 and not WarPrizes.practise("guard", 1), str(Game.progress.practice))
+	hero.outfit()
+	check("it is felt with what he holds", is_equal_approx(hero._cut_k, 1.10) and is_equal_approx(hero._tire_k, 0.95 - (had - 6) * 0.02), "%.2f %.2f" % [hero._cut_k, hero._tire_k])
+	check("a step can be taken back", WarPrizes.practise("attack", -1) and WarPrizes.steps_left() == 1 and WarPrizes.practise("force", 1))
+	Game.progress.practice = {"attack": 99, "force": "x", "defence": -4, "stamina": 99}
+	check("a spoilt save gives him no more than his due", WarPrizes.steps_left() == 0 and WarPrizes.practised("attack") == 6 and WarPrizes.practised("force") == 0 and WarPrizes.practised("defence") == 0)
+	Game.progress.practice = {}
+	hero.outfit()
+
+	# --- the spear and the bow, once they are sold: not without having them
+	Game.progress.side_done = {"haldighati": true, "hills": true}
+	check("nothing is sold yet: both are there", not Premium.selling and StormForms.bhala_open("dewair") and StarForms.bow_open("dewair"))
+	Premium.selling = true
+	check("sold and not his: neither is there, nor spoken of", not StormForms.bhala_open("dewair") and not StarForms.bow_open("dewair") and StormForms.news("dewair") == "")
+	Game.progress.owned_iap = [Premium.PACK]
+	check("sold and his: both", StormForms.bhala_open("dewair") and StarForms.bow_open("dewair"))
+	Premium.selling = false
+	Game.progress.owned_iap = []
+	Game.progress.side_done = {}
 	Game.progress.arms_won.erase("faujdar_dhal")
 	WarPrizes.carry("kiladar_dhal")
 
@@ -210,13 +272,32 @@ func _ready() -> void:
 	await frames(2)
 	var page: ArmsPage = m.find_child("ArmsPage", true, false)
 	var mine: Button = page.find_child("Arm_talwar", true, false)
-	check("three swords and both shields are offered", mine != null and page.find_children("Arm_*", "Button", true, false).size() == 5)
+	check("three swords are offered", mine != null and page.find_children("Arm_*", "Button", true, false).size() == 3)
 	if mine:
 		mine.pressed.emit()
 	await frames(2)
 	check("a tap changes the sword", WarPrizes.carried("sword") == "talwar" and WarPrizes.carried("shield") == "kiladar_dhal")
-	check("the page tells of it, and what its cuts do", page._shown == "talwar" and ArmsPage.pattern("talwar")[0].contains("Quick cut 13") and ArmsPage.pattern("talwar")[1] == "Together 73.", str(ArmsPage.pattern("talwar")))
-	check("another sword, other numbers", ArmsPage.pattern("khan_tegha")[0].contains("Quick cut 13.4") and ArmsPage.pattern("khan_tegha")[1] == "Together 75.", str(ArmsPage.pattern("khan_tegha")))
+	check("the page tells of it, and what its cuts do", page._shown == "talwar" and ArmsPage.pattern("talwar")[0].contains("Quick cut 13") and ArmsPage.pattern("talwar")[1].begins_with("Together 73."), str(ArmsPage.pattern("talwar")))
+	check("another sword, other numbers", ArmsPage.pattern("khan_tegha")[0].contains("Quick cut 13.5") and ArmsPage.pattern("khan_tegha")[1].begins_with("Together 76."), str(ArmsPage.pattern("khan_tegha")))
+	var tap := func(what: String):
+		(page.find_child(what, true, false) as Button).pressed.emit()
+		await frames(2)
+	await tap.call("Part_shield")
+	check("his shields have a part of their own", page.find_children("Arm_*", "Button", true, false).size() == 2 and page._shown == "kiladar_dhal")
+	await tap.call("Part_long")
+	await tap.call("Arm_bow")
+	check("the bow is not his before its chapter, and the page says so", ArmsPage.state_of("bow") == "From chapter 3" and Game.progress.hand == "talwar" and page._shown == "bow")
+	await tap.call("Arm_bhala")
+	check("the spear can be taken in hand", Game.progress.hand == "bhala" and ArmsPage.state_of("bhala") == "In hand" and ArmsPage.state_of("talwar") == "At his side")
+	await tap.call("Part_practice")
+	var had_left := WarPrizes.steps_left()
+	await tap.call("More_guard")
+	check("a tap places a step of practice", WarPrizes.practised("guard") == 1 and WarPrizes.steps_left() == had_left - 1 and (page.find_child("Steps_guard", true, false) as Label).text == "1 of 6")
+	await tap.call("Less_guard")
+	check("and takes it back", WarPrizes.practised("guard") == 0)
+	await tap.call("Part_sword")
+	await tap.call("Arm_talwar")
+	check("a blade in hand again", Game.progress.hand == "talwar" and ArmsPage.state_of("talwar") == "In hand")
 	(page.find_child("Done", true, false) as Button).pressed.emit()
 	await frames(2)
 	check("Done leads back to the map", m.find_child("ArmsPage", true, false) == null and m._box.find_child("Carrying", true, false) != null)

@@ -1257,8 +1257,8 @@ func _unhorse(d: float) -> void:
 
 func _meet(x: float, _d := 1.0) -> void:
 	boss = foe("captain", x, y(x), -signf(x - hero.global_position.x + 0.01) if hero else -1.0, "The Harawal-Sardar")
-	boss.max_hp = 625.0              # by now he fights with what the others left him (Gear)
-	boss.hp = 625.0
+	boss.max_hp = 665.0              # by now he fights with what the others left him (Gear, WarPrizes)
+	boss.hp = 665.0
 	boss.damage = 14.4
 	boss.speed = 2.9
 	boss.reach = 2.45                 # an axe on a long shaft
