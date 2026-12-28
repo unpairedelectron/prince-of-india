@@ -6,12 +6,12 @@ extends RefCounted
 
 const FORMS := {
 	"b_step": {"n": "FIRST FORM", "name": "SHOOTING STAR", "chapter": 3, "how": "DODGE, then ATTACK: a full arrow straight out of the roll. If a blow has just gone past him, no guard stops it."},
-	"b_rain": {"n": "SECOND FORM", "name": "RAIN OF STARS", "chapter": 3, "how": "Heart full, at rest: his arrows go up, and come down on them."},
+	"b_rain": {"n": "SECOND FORM", "name": "RAIN OF STARS", "chapter": 3, "how": "Courage full, at rest: his arrows go up, and come down on them."},
 	"b_fall": {"n": "THIRD FORM", "name": "FALLING STARS", "chapter": 4, "how": "JUMP, then ATTACK: three arrows down from above. The first goes over a raised shield, but not twice running."},
 	"b_line": {"n": "FOURTH FORM", "name": "STARS IN A ROW", "chapter": 5, "how": "HOLD ATTACK until the bow is full: the arrow goes on through one man to the next."},
-	"b_comet": {"n": "FIFTH FORM", "name": "THE COMET", "chapter": 6, "how": "Heart full, stick TOWARDS him: one arrow through them all."},
-	"b_crown": {"n": "SIXTH FORM", "name": "CROWN OF STARS", "chapter": 7, "how": "Heart full, in a JUMP: arrows to every side."},
-	"pole": {"n": "THE LAST FORM", "name": "THE POLE STAR", "chapter": 3, "how": "When a commander has less than a tenth of his strength left: the HEART button. It ends the duel."},
+	"b_comet": {"n": "FIFTH FORM", "name": "THE COMET", "chapter": 6, "how": "Courage full, stick TOWARDS him: one arrow through them all."},
+	"b_crown": {"n": "SIXTH FORM", "name": "CROWN OF STARS", "chapter": 7, "how": "Courage full, in a JUMP: arrows to every side."},
+	"pole": {"n": "THE LAST FORM", "name": "THE POLE STAR", "chapter": 3, "how": "When a commander has less than a tenth of his strength left: the red FINAL BLOW button. It ends the duel."},
 }
 
 

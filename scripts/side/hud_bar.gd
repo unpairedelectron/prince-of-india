@@ -13,6 +13,10 @@ var value := 100.0:
 		queue_redraw()
 var color := Color.RED
 var mirrored := false            ## point to the left: the enemy's side
+var mark := 0.0:                 ## a notch at this part of it: from here on the final blow is open
+	set(v):
+		mark = v
+		queue_redraw()
 var _lost := 100.0
 var _wait := 0.0
 
@@ -59,6 +63,9 @@ func _draw() -> void:
 	var rim := _shape(1.0, 0.0)
 	rim.append(rim[0])
 	draw_polyline(rim, Color(Game.C_GOLD, 0.8), 1.5, true)
+	if mark > 0.0:
+		var edge := _shape(mark, 0.0)
+		draw_line(edge[1] + Vector2(0, -4), edge[2] + Vector2(0, 3), Color(1.0, 0.86, 0.45), 3.0, true)
 
 
 ## The sun of Mewar: long and short rays round a disc with a ring in it.

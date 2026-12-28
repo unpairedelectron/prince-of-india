@@ -142,6 +142,7 @@ func _setup_input() -> void:
 		"gallop": [KEY_SHIFT, KEY_J],
 		"pause": [KEY_ESCAPE, KEY_P],
 		"special": [KEY_I],
+		"final": [KEY_H],
 		"throw": [KEY_U],
 		"swap": [KEY_Q],
 	}
@@ -163,7 +164,7 @@ func _setup_input() -> void:
 	_add_joy("throw", JOY_BUTTON_LEFT_STICK)
 	_add_joy("swap", JOY_BUTTON_DPAD_UP)
 	_add_joy("gallop", JOY_BUTTON_LEFT_SHOULDER)
-	for pair in [["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
+	for pair in [["final", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
 			["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0]]:
 		var jm := InputEventJoypadMotion.new()
 		jm.axis = pair[1]
@@ -207,8 +208,8 @@ func _input(e: InputEvent) -> void:
 ## "Touch the SPEAR" / "Press Q" / "Press D-PAD UP".
 func how(action: String, on_glass: String) -> String:
 	if with_pad:
-		return "Press " + {"swap": "D-PAD UP", "special": "the RIGHT STICK"}.get(action, action.to_upper())
-	return on_glass if touch_controls_enabled() else "Press " + {"swap": "Q", "special": "I"}.get(action, action.to_upper())
+		return "Press " + {"swap": "D-PAD UP", "special": "the RIGHT STICK", "final": "the RIGHT TRIGGER"}.get(action, action.to_upper())
+	return on_glass if touch_controls_enabled() else "Press " + {"swap": "Q", "special": "I", "final": "H"}.get(action, action.to_upper())
 
 
 func touch_controls_enabled() -> bool:

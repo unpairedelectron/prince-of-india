@@ -7,6 +7,7 @@ var radius := 56.0
 var glyph := "attack"
 var caption := ""
 var charge := -1.0               ## 0..1: a ring that fills, for what must first be earned; below 0 there is none
+var lit := true                  ## the final blow: he is near enough for it
 var stock := Vector2i.ZERO      ## so many left of so many: a ring of marks; none when zero
 var _was_pressed := false
 var slide := Vector2.ZERO        ## how far the thumb has gone from where it came down, in radii
@@ -147,6 +148,27 @@ func _draw() -> void:
 			if charge > 0.0:
 				draw_arc(Vector2.ZERO, radius - 4, -PI * 0.5, -PI * 0.5 + TAU * minf(1.0, charge), 40, Color(1.0, 0.62, 0.2, c.a), 6.0, true)
 			HudBar.sun(self, Vector2.ZERO, radius * 0.66, Color(1.0, 0.82, 0.36, c.a) if charge >= 1.0 else c, Color(0.36, 0.13, 0.05, c.a))
+		"final":
+			# one blade, straight down through a red sun
+			draw_circle(Vector2.ZERO, radius * 1.18, Color(1.0, 0.45, 0.15, 0.25 if lit else 0.0), true, -1.0, true)
+			draw_circle(Vector2.ZERO, radius - 3.0, Color(0.62, 0.09, 0.06, 0.92 if lit else 0.45), true, -1.0, true)
+			var gold := Color(1.0, 0.84, 0.42, 1.0 if lit else 0.5)
+			draw_arc(Vector2.ZERO, radius - 3.0, 0, TAU, 44, gold, 5.0, true)
+			for i in 12:
+				var d := Vector2.from_angle(TAU * i / 12.0)
+				draw_line(d * radius * 0.62, d * radius * 0.80, gold, 3.0, true)
+			var steel := Color(1, 0.97, 0.9, 1.0 if lit else 0.5)
+			draw_colored_polygon(PackedVector2Array([Vector2(0, s * 1.45), Vector2(-s * 0.20, s * 1.0), Vector2(-s * 0.20, -s * 0.55), Vector2(s * 0.20, -s * 0.55), Vector2(s * 0.20, s * 1.0)]), steel)
+			draw_line(Vector2(-s * 0.62, -s * 0.58), Vector2(s * 0.62, -s * 0.58), gold, 6.0, true)
+			draw_line(Vector2(0, -s * 0.6), Vector2(0, -s * 1.15), gold, 6.0, true)
+			draw_circle(Vector2(0, -s * 1.2), s * 0.17, gold, true, -1.0, true)
+			var fw := int(maxf(19.0, radius * 0.30))
+			var say := caption if caption != "" else "FINAL BLOW"
+			var wide := UiKit.BODY.get_string_size(say, HORIZONTAL_ALIGNMENT_CENTER, -1, fw).x
+			var foot := Vector2(-wide * 0.5, radius + fw)
+			draw_string_outline(UiKit.BODY, foot, say, HORIZONTAL_ALIGNMENT_CENTER, -1, fw, 8, Color(0, 0, 0, 0.85))
+			draw_string(UiKit.BODY, foot, say, HORIZONTAL_ALIGNMENT_CENTER, -1, fw, Color(1.0, 0.90, 0.62))
+			return
 		"throw":
 			draw_arc(Vector2.ZERO, s * 0.75, 0, TAU, 24, c, 4.0)
 			draw_arc(Vector2.ZERO, s * 0.4, 0, TAU, 16, c, 2.5)

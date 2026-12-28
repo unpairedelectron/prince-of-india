@@ -446,6 +446,7 @@ func _may_attack() -> bool:
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_cool -= delta
+	_spared -= delta
 	if not is_on_floor():
 		velocity.y -= 18.0 * delta
 	if hero == null:
@@ -1146,17 +1147,20 @@ func take_hit(info: Dictionary) -> String:
 		return "hit"
 	var was := hp
 	hp -= dmg
+	if _told_end and _spared > 0.0 and dmg < 5000.0:
+		hp = maxf(hp, 1.0)                    # a cut too many must not take the final blow from the player
 	if living:
 		living.struck(info.get("dir", Vector3.ZERO), 1.0 if heavy else 0.55)
 	if archetype == "captain" and quiet and not second and dmg < 5000.0 and not _told_end and hp <= max_hp * END and turning <= 0.0:
 		# he reels: no single blow carries him past this moment
 		_told_end = true
+		_spared = SPARED
 		hp = maxf(hp, minf(was, max_hp * END * 0.6))
 		posture = 0.0
 		broken = false
 		_chain = []
 		posture_changed.emit(posture)
-		_stagger = 1.5
+		_stagger = 2.5
 		_go(S.STAGGER)
 		_act("hithead", 0.05, 0.6)
 		nearly_done.emit()
@@ -1218,6 +1222,8 @@ const END := 0.1                  ## of his strength: from here on the last form
 signal nearly_done
 var _ending := false             ## it is being done
 var _told_end := false
+const SPARED := 5.0               ## so many seconds only the final blow, or a fall, ends him
+var _spared := 0.0
 
 
 func at_end() -> bool:

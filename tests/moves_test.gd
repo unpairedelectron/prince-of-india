@@ -261,13 +261,37 @@ func _ready() -> void:
 	c._cool = 99.0
 	h.veer = 0.0
 	c.hp = c.max_hp * 0.2
-	check("a fifth of his strength left: it is not yet time", h.ending() == null)
+	Game.settings.touch_controls = "on"
+	lv.cinematic(false)
+	await frames(3)
+	var red: TouchButton = lv.hud._btn["final"]
+	check("a fifth of his strength left: it is not yet time, and there is no button", h.ending() == null and not red.visible)
 	c.take_hit({"damage": c.max_hp, "source": h, "dir": Vector3.RIGHT, "heavy": true, "over": true})
 	check("no one blow carries him past the moment (%.0f)" % c.hp, c.alive() and c.at_end() and h.ending() == c)
-	await until_free()
-	await tap("special")
+	for i in 6:
+		c.take_hit({"damage": 60.0, "source": h, "dir": Vector3.RIGHT, "over": true})
+	check("and cuts too many do not take the final blow from the player", c.alive() and h.ending() == c)
 	await frames(3)
-	check("the heart button begins it, however empty the heart", h.sunsets == 1 and h._cut == Hero3D.SUNSET and h.state == Hero3D.S.SPECIAL)
+	check("the button of the final blow is there, and lit", red.visible and red.lit and red.caption == "FINAL BLOW")
+	var over := lv.hud._btn.keys().filter(func(k): return k != "final" and red.position.distance_to(lv.hud._btn[k].position) < (red.radius + lv.hud._btn[k].radius) * 0.92)
+	check("on none of the others " + str(over), over.is_empty())
+	var px := c.global_position.x
+	c.global_position.x = h.global_position.x + 9.0
+	await frames(3)
+	check("too far away it is dim, and says so", red.visible and not red.lit and red.caption == "GO TO HIM")
+	c.global_position.x = px
+	await until_free()
+	await tap("attack")
+	await frames(4)
+	check("he is in the middle of a cut", h.state == Hero3D.S.ATTACK)
+	await tap("final")
+	for i in 120:
+		await get_tree().physics_frame
+		if h.sunsets > 0:
+			break
+	await frames(3)
+	check("no button left while it is done", not red.visible)
+	check("pressed in a cut it comes right after it, however empty his courage", h.sunsets == 1 and h._cut == Hero3D.SUNSET and h.state == Hero3D.S.SPECIAL)
 	h.take_hit({"damage": 50.0, "source": c, "dir": Vector3.LEFT})
 	check("nobody harms him in it", h.hp == h.MAX_HP)
 	var ms := Time.get_ticks_msec()

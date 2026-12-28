@@ -220,6 +220,7 @@ var bow: HeroBow                    ## null: he has none with him
 var _empty_handed := false          ## at the ladder, at the bow of the ford
 var _swap_t := 0.0
 var _swap_due := 0.0
+var _final_due := 0.0              ## the final blow is asked for
 
 
 ## From here on he has the bhala with him, and these forms.
@@ -396,6 +397,14 @@ func _physics_process(delta: float) -> void:
 	if _pressed("swap"):
 		_swap_due = 0.9
 	_swap_due -= delta
+	if _pressed("final") and at_his_end():
+		_final_due = 2.0
+	_final_due -= delta
+	if _final_due > 0.0 and state in [S.MOVE, S.BLOCK] and is_on_floor() and mount == null and input_enabled:      # pressed in the middle of a cut: as soon as it is over
+		var last := ending()
+		if last:
+			_final_due = 0.0
+			_sunset(last)
 	if _swap_due > 0.0 and state in [S.MOVE, S.BLOCK] and spear:      # asked for in the middle of a cut: as soon as it is over
 		_swap_due = 0.0
 		swap()
@@ -1587,6 +1596,13 @@ func ending() -> Foe3D:
 		if f.at_end() and f.is_physics_processing() and absf(f.global_position.x - global_position.x) < SUNSET_FAR and absf(f.global_position.y - global_position.y) < 0.8:
 			return f
 	return null
+
+
+## A commander is that far gone, near enough or not: the button of the final blow shows.
+func at_his_end() -> bool:
+	if not _swordsman or is_nan(lane) or mount != null or state == S.DEAD:
+		return false
+	return get_tree().get_nodes_in_group("foe3d").any(func(f): return f.at_end() and f.is_physics_processing())
 
 
 func _sunset(f: Foe3D) -> void:

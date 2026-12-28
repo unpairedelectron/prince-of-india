@@ -11,10 +11,10 @@ const FORMS := {
 	"s_step": {"n": "FIRST FORM", "name": "THE FIRST GUST", "chapter": 2, "how": "DODGE, then ATTACK: up out of the roll behind the point. If a blow has just gone past him, no guard stops it."},
 	"s_hail": {"n": "SECOND FORM", "name": "FALLING HAIL", "chapter": 3, "how": "JUMP, then ATTACK: down with the point first. It goes over a raised shield, but not twice running."},
 	"s_ring": {"n": "THIRD FORM", "name": "THE WHIRLWIND", "chapter": 4, "how": "ATTACK four times: the last goes all the way round, and the lighter men fall."},
-	"s_gale": {"n": "FOURTH FORM", "name": "PIERCING GALE", "chapter": 5, "how": "Heart full, stick TOWARDS him: the spear levelled, through them all."},
-	"s_sky": {"n": "FIFTH FORM", "name": "THE SKY SPEAR", "chapter": 6, "how": "Heart full, in a JUMP: straight down on the point, and the ground breaks."},
-	"s_eye": {"n": "SIXTH FORM", "name": "EYE OF THE STORM", "chapter": 7, "how": "Heart full, at rest: the spear goes round over his head, and nobody stands near him."},
-	"ruin": {"n": "THE LAST FORM", "name": "SPEAR OF DESTRUCTION", "chapter": 2, "how": "When a commander has less than a tenth of his strength left: the HEART button. It ends the duel."},
+	"s_gale": {"n": "FOURTH FORM", "name": "PIERCING GALE", "chapter": 5, "how": "Courage full, stick TOWARDS him: the spear levelled, through them all."},
+	"s_sky": {"n": "FIFTH FORM", "name": "THE SKY SPEAR", "chapter": 6, "how": "Courage full, in a JUMP: straight down on the point, and the ground breaks."},
+	"s_eye": {"n": "SIXTH FORM", "name": "EYE OF THE STORM", "chapter": 7, "how": "Courage full, at rest: the spear goes round over his head, and nobody stands near him."},
+	"ruin": {"n": "THE LAST FORM", "name": "SPEAR OF DESTRUCTION", "chapter": 2, "how": "When a commander has less than a tenth of his strength left: the red FINAL BLOW button. It ends the duel."},
 }
 
 

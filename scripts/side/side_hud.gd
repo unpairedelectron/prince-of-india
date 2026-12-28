@@ -21,7 +21,8 @@ var _boss_bar: HudBar
 var _guard: HudBar               ## how far the commander's guard is worn down
 var _boss_label: Label
 var _boss_style: Label              ## which of the Six Swords he is
-var ending := false                 ## the last form is open: the heart button calls for it
+var ending := false                 ## the last form is open: its button is there
+var _near_end := false              ## and he is near enough
 var _boss: Node3D               ## a commander, or his elephant (has the same few fields)
 var _root: Control
 var _bars: Array = []
@@ -263,12 +264,15 @@ func _build_touch() -> void:
 		["special", "special", "special", br + Vector2(-440, -110), 46],
 		["horse", "gallop", "interact", br + Vector2(-440, -240), 50],
 		["swap", "bhala", "swap", br + Vector2(-245, -400), 46],
+		["final", "final", "final", br + Vector2(-430, -400), 72],
 	]
 	for s in specs:
 		var b := TouchButton.new()
 		_pads.add_child(b)
 		b.configure(s[4] * k, s[1], s[2])
 		b.position = ButtonPlaces.at(s[0], br + (s[3] - br) * k, vs, s[4] * k)
+		if s[0] == "final" and not (Game.settings.get("places", {}) as Dictionary).has("final"):
+			b.position = ButtonPlaces.with_room(b.position, vs, s[4] * k, _btn.values().map(func(q): return [q.position, q.radius]))
 		if s[0] == "attack":
 			b.add_to_group("attack_button")          # HeroBow aims by it
 		_btn[s[0]] = b
@@ -346,6 +350,8 @@ func _show_buttons(on: bool) -> void:
 		if k == "horse" and _horse == "":
 			show = false
 		if k == "swap" and (hero == null or hero.spear == null or riding or climbing):
+			show = false
+		if k == "final" and (not ending or riding or climbing):
 			show = false
 		_btn[k].visible = show
 
@@ -636,6 +642,7 @@ func show_boss(f: Node3D) -> void:
 	_boss_bar.max_value = f.max_hp
 	_boss_bar.value = f.hp
 	_boss_bar._lost = f.hp
+	_boss_bar.mark = Foe3D.END if f is Foe3D and f.archetype == "captain" and not f.second else 0.0
 	_guard.max_value = Foe3D.POSTURE_MAX
 	_boss_box.visible = true
 
@@ -875,6 +882,31 @@ func _unhandled_input(e: InputEvent) -> void:
 		_pause()
 
 
+## The button of the final blow: there from the moment a commander is far enough
+## gone until he has recovered, fallen or been ended. Dim while he is out of reach.
+func _final_blow() -> void:
+	var there: bool = is_instance_valid(hero) and hero.at_his_end() and hero.state != Hero3D.S.SPECIAL
+	var near: bool = there and hero.ending() != null
+	if there == ending and near == _near_end and not there:
+		return
+	var way := Game.how("final", "")
+	if there != ending or near != _near_end:
+		if there and not ending:
+			toast("HE CAN HARDLY STAND.  " + ("Give him the FINAL BLOW" if way == "" else way + ": the FINAL BLOW"), 3.0)
+			Audio.sfx("warn", 0.0, -3.0, 0.8)
+		ending = there
+		_near_end = near
+		if _btn.has("final"):
+			_btn["final"].lit = near
+			_btn["final"].caption = "FINAL BLOW" if near else "GO TO HIM"
+			_btn["final"].queue_redraw()
+		_show_buttons(not _cine)
+		if way != "" and (there or _prompt.text.ends_with("FINAL BLOW")):       # keys or a controller: nothing on the glass
+			prompt(way + ":  FINAL BLOW" if near else "")
+	if _btn.has("final"):
+		_btn["final"].scale = Vector2.ONE * (1.06 + 0.08 * sin(Time.get_ticks_msec() * 0.011) if near else 1.0)
+
+
 func _process(delta: float) -> void:
 	if riding and is_instance_valid(hero) and hero.mount is Chetak and (hero.mount as Chetak).can_rein != _reins:
 		_reins = not _reins
@@ -887,23 +919,16 @@ func _process(delta: float) -> void:
 		var low := _clear_line()
 		_toast.position.y = low if _toast.modulate.a < 0.05 or low > _toast.position.y else move_toward(_toast.position.y, low, 420.0 * delta)
 	# the special button is dim until courage is full, then it lights up
+	_final_blow()
 	if _btn.has("special"):
-		var last := is_instance_valid(hero) and hero is Hero3D and hero.ending() != null
-		if last != ending:
-			ending = last
-			if last:
-				toast("NOW: THE HEART. Finish it.", 3.0)
-		var g := 1.0 if _veer.full() or last else 0.38
+		var g := 1.0 if _veer.full() else 0.38
 		if _btn["special"].charge != _veer.value / _veer.max_value:
 			_btn["special"].charge = _veer.value / _veer.max_value
 			_btn["special"].queue_redraw()
 		if g != _glow:
 			_glow = g
 			_btn["special"].modulate = Color.WHITE if g >= 1.0 else Color(1, 1, 1, 0.62)
-		if last:
-			_btn["special"].scale = Vector2.ONE * (1.28 + 0.12 * sin(Time.get_ticks_msec() * 0.012))
-		else:
-			_btn["special"].scale = Vector2.ONE * (1.06 + 0.06 * sin(Time.get_ticks_msec() * 0.005) if g >= 1.0 else 1.0)
+		_btn["special"].scale = Vector2.ONE * (1.06 + 0.06 * sin(Time.get_ticks_msec() * 0.005) if g >= 1.0 else 1.0)
 	_pause_btn.position.y = _boss_box.position.y + _boss_box.size.y + 10.0 if _boss_box.visible else 90.0      # clear of his bars
 	if _boss_box.visible and not is_instance_valid(_boss):
 		_boss_box.visible = false

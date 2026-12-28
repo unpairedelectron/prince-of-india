@@ -6,7 +6,7 @@ extends Control
 const BUTTONS := [["attack", "attack", Vector2(-125, -135), 86.0], ["jump", "jump", Vector2(-305, -85), 58.0],
 	["block", "block", Vector2(-110, -330), 58.0], ["dodge", "dodge", Vector2(-285, -265), 52.0],
 	["special", "special", Vector2(-440, -110), 46.0], ["horse", "gallop", Vector2(-440, -240), 50.0],
-	["swap", "bhala", Vector2(-245, -400), 46.0]]
+	["swap", "bhala", Vector2(-245, -400), 46.0], ["final", "final", Vector2(-430, -400), 72.0]]      # the last one last: it looks for room
 const TOP := 150.0                 ## above it are the strength bars
 
 signal closed
@@ -22,6 +22,23 @@ static func at(key: String, usual: Vector2, vs: Vector2, r: float) -> Vector2:
 	if not p is Array or (p as Array).size() != 2:
 		return usual
 	return inside(Vector2(float(p[0]) * vs.x, float(p[1]) * vs.y), vs, r)
+
+
+## The usual place, or the nearest one with nothing on it: the others may have
+## been moved there. `others`: [position, radius] of each.
+static func with_room(usual: Vector2, vs: Vector2, r: float, others: Array) -> Vector2:
+	var best := inside(usual, vs, r)
+	var free := func(p: Vector2) -> bool: return others.all(func(o): return p.distance_to(o[0]) >= (r + o[1]) * 0.93)
+	if free.call(best):
+		return best
+	var far := INF
+	for x in range(int(r) + 6, int(vs.x - r) - 6, 20):
+		for y in range(int(TOP + r), int(vs.y - r) - 6, 20):
+			var p := Vector2(x, y)
+			if p.distance_to(usual) < far and free.call(p):
+				far = p.distance_to(usual)
+				best = p
+	return best
 
 
 static func inside(p: Vector2, vs: Vector2, r: float) -> Vector2:
@@ -82,6 +99,8 @@ func _lay() -> void:
 		b.configure(s[3] * k, s[1], "")
 		b.shape = null                             # only its picture: it does nothing here
 		b.position = at(s[0], br + s[2] * k, vs, s[3] * k)
+		if s[0] == "final" and not (Game.settings.get("places", {}) as Dictionary).has("final"):
+			b.position = with_room(b.position, vs, s[3] * k, _parts.values().map(func(q): return [q[0].position, q[1]]))
 		add_child(b)
 		_parts[s[0]] = [b, s[3] * k]
 	var pad := TouchStick.new()
