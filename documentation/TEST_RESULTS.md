@@ -1,5 +1,26 @@
 # Test results
 
+## 1.6.0 (code 38), 28 Dec 2026: weight for the elephant, the spear and the bow; a better pad
+All on Linux, headless or software rendering. **Not tried on any phone yet.**
+- All 46 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New checks: the bow's limbs, the way of the arrow and aiming by thumb; the whip and
+  recoil of the spear; the pad past its rim and through a scene; the elephant's feet, its strength and its fall.
+- **Found by the suite and mended:** now and then the elephant had three feet off the ground, when it stopped and set off again within a step.
+- **The ride, played by a bot:** whoever blocks every flight of arrows arrives with full strength (80 s). Whoever does nothing sees the elephant fall in the second flight, twice in all,
+  and still arrives: after each fall it bears a little more.
+- **Chapters and scenes once more with the bow and again with the spear in his hand from the start:** Dewair, Kumbhalgarh, Udaipur, Chavand, Amar Singh, the ford, the messengers, the hills,
+  the ground, the smoke run, all pass; with the bow also the raft and the stakes, with the spear also Man Singh's elephant and the allies.
+- **Tries per commander** (Normal, gear from rewards, help refused), bot, mean:
+
+| Player | Weapon | Fights each | 2 | 3 | 4 | 5 | 6 | 7 | In 3 tries or fewer |
+|---|---|---|---|---|---|---|---|---|---|
+| **average** | bhala | 4 | 1.2 | 1.8 | 1.5 | 1.0 | 2.0 | 1.0 | **100%** |
+| **average** | bow | 4 | - | 1.2 | 1.0 | 1.0 | 2.0 | 1.0 | **100%** |
+| beginner | bhala | 3 | - | 2.0 | 2.0 | 1.3 | 5.3 | 1.0 | 86% |
+| beginner | bow | 3 | - | 4.0 | 1.3 | 2.7 | 7.0 | 1.3 | 73% |
+
+- Few fights, so these are rough. Hard was not measured again. Chavand is the hardest fight for a beginner. **A bot is not a person.**
+- **Cost of a flight of fire arrows:** at most 372 draw calls and 192,000 triangles, against 272 and 150,000 just before it. The speed on a phone is not measured.
+
 ## 1.5.0 (code 37), 28 Dec 2026: the bow
 All on Linux, headless or software rendering. **Not tried on any phone yet.**
 - All 46 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `hero_bow_test`, 42 checks. `bhala_test` was changed on purpose: the
