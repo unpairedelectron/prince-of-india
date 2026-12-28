@@ -1,7 +1,16 @@
 # Test results
 
 
-## After the APK of 1.8.4 (not in an APK yet)
+## 1.9.0 (code 45), 28 Dec 2026: footwork, ledges, controller, horses, gates, the Arena
+
+**Footwork, ledges, controller (28 Dec 2026). Not tried on a phone, not tried with a real controller.**
+- **Pratap's legs.** Before, he hung in the air in one pose and stopped dead out of a run. Now he pushes off, tucks and reaches for the ground, his knees give when he lands, and he plants a foot and skids to a stop
+  (`footwork.gd`). The men who leap from roof to roof and boat to boat do the same in the air. `footwork_test`: 15 checks.
+- **Ledges at Udaipur** (`ledge_catch.gd`). A leap that falls a little short is not lost: he catches the edge, hangs, and pulls himself up; unhurt. JUMP pulls him up at once. Whoever runs off without a leap
+  still falls. `ledge_test`: 8 checks.
+- **Jump grace.** A tenth of a second after an edge he can still jump. **Fault found and mended:** a JUMP pressed a moment too early was forgotten.
+- **Controller**: Settings, Controller puts any action on any button; names of Xbox and PlayStation pads. `pad_test`: 19 checks, with simulated buttons.
+- **Seen and mended in films of all seven chapters:** a dark smudge where words had been; at the ford the health bars lay over Pratap's head and the button showed a sword though he shoots a bow; purple trees behind the last duel of the Heir.
 
 **The ladders and the raft (28 Dec 2026). Not tried on a phone.**
 - **Ladders at Kumbhalgarh.** Before, they stood up with nobody near them, Pratap was on the rungs in one frame, and at the top he flew over the wall. Now Pratap and two men take them up out of the grass and walk

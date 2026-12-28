@@ -19,7 +19,7 @@ Its side comes from Ubisoft's own announcements and from reviews, read as search
 - **Voices.** We have none. Computer-made ones were tried in 1.8.0 and taken out again by the owner: not good enough. It takes actors.
 - **Length.** Theirs is a large connected world, ours seven chapters, since 1.8.0 about a fifth longer, with thirteen mini-bosses.
 - **Known speed on many phones.** Ours has only been drawn on a computer here and on the tester's own phone; the closed test has to show it.
-- **Controls that can be reassigned** on a controller: not built.
+- **Controls that can be reassigned** on a controller: built in 1.9.0 (Settings, Controller); not tried with a real one. Also new there: legs in leaps and stops, ledges to catch at Udaipur, a tenth of a second of grace at an edge.
 
 ## Where we need not be shy
 A true story from Indian history with its sources shown, three weapons with their own forms, great scenes (Chetak, the elephants, the raft, the roofs), no advertising, playable without a connection.

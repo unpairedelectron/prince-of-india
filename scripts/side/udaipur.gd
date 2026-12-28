@@ -779,12 +779,48 @@ func _over_the_side() -> void:
 			_gone(f)
 	if _wet or hero.state == Hero3D.S.DEAD:
 		return
+	if is_instance_valid(_grip):
+		return
 	if hero.is_on_floor():
+		_high = hero.global_position.y
 		if not over_gap(hx):
 			_safe = firm(hx, 1.1)
 			_leap_by_himself(hx)
+	elif _catches(hx):
+		pass
 	elif hero.global_position.y < _road(hx) - (1.0 if hx < GHAT_X else 1.9) and _gap(hx).x >= 0.0:
 		_pulled_out(hx < GHAT_X)
+
+
+var _grip: LedgeCatch
+var _high := 0.0                 ## how high he has been since he stood
+var caught := 0                  ## edges he has caught
+
+## He jumped, and it was a hand's breadth too short: he has the edge.
+func _catches(hx: float) -> bool:
+	_high = maxf(_high, hero.global_position.y)
+	var g := _gap(hx)
+	var to := 0.0
+	var at := Vector3.ZERO
+	for i in FIRM.size() - 1:
+		var a: float = FIRM[i].y
+		var b: float = FIRM[i + 1].x
+		if b - a > 6.0:                          # not a gap: another part of the town
+			continue
+		if hx > a and hx < b + 0.1 and hero.forward().x > 0.0:
+			to = 1.0
+			at = Vector3(b, _road(b), 0)
+		elif hx > a - 0.1 and hx < b and hero.forward().x < 0.0:
+			to = -1.0
+			at = Vector3(a, _road(a), 0)
+	if to == 0.0 or _high < _road(_safe) + 0.45 or (g.x < 0.0 and hero.global_position.y > at.y - 0.12):
+		return false
+	var lake := hx < GHAT_X
+	if not LedgeCatch.near(hero, at, to, 0.95 if lake else 1.5):
+		return false
+	_grip = LedgeCatch.reach(hero, at, to, 1.25 if lake else 2.1)
+	caught += int(_grip != null)
+	return _grip != null
 
 
 ## Twice in the water at one gap is enough: from then on he jumps it himself

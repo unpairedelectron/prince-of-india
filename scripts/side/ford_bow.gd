@@ -199,6 +199,7 @@ func go() -> void:
 	going = true
 	lv.hero.input_enabled = false             # the bow reads the thumb itself
 	lv.hud.show_only(["attack"])
+	lv.hud.bow_in_hand = true
 	lv.hud.show_vitals(false)                 # nobody up here is hurt, and the bars would lie over his head
 	lv.hud.prompt("HOLD ATTACK, THEN LET GO")
 	_count()
@@ -591,5 +592,6 @@ func close() -> void:
 		if is_instance_valid(s):
 			s.queue_free()
 	lv.hud.show_only([])
+	lv.hud.bow_in_hand = false
 	lv.hud.show_vitals(true)
 	_ring.visible = false

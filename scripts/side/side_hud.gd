@@ -391,13 +391,19 @@ func _show_buttons(on: bool) -> void:
 		_btn[k].visible = show
 
 
+var bow_in_hand := false:         ## at the ford he shoots a bow that is not his own
+	set(v):
+		bow_in_hand = v
+		_name_swap()
+
+
 ## The button shows what he would take into his hands.
 func _name_swap() -> void:
 	if _btn.has("swap") and hero:
 		_btn["swap"].glyph = hero.next_weapon()
 		_btn["swap"].queue_redraw()
 	if _btn.has("attack") and hero:
-		_btn["attack"].glyph = "bow" if hero.with_bow() else "bhala" if hero.with_bhala() else "attack"
+		_btn["attack"].glyph = "bow" if bow_in_hand or hero.with_bow() else "bhala" if hero.with_bhala() else "attack"
 		_btn["attack"].stock = Vector2i(hero.bow.left, HeroBow.QUIVER) if hero.with_bow() else Vector2i.ZERO
 		_btn["attack"].queue_redraw()
 
