@@ -3,6 +3,16 @@
 
 ## After the APK of 1.8.4 (not in an APK yet)
 
+**The road to the duels: horses, gates, saddle, elephant (28 Dec 2026). Not tried on a phone.**
+- **Horses** (`horse_gait.gd`; Chetak, enemy riders, pack ponies). Before, the hooves slid: at a walk they went back about 1 m/s under a horse doing 2.6. Now a hoof that is down stays on its spot; walk, trot
+  (new, there is no clip for it) and gallop by speed; the body follows the slope and the arc of a jump; hoof sound and dust come where and when a hoof lands. `gait_test`: slides under 6 cm at 1.2, 2.1, 4, 6.4 and 10 m/s.
+- **Gates** (`heavy_door.gd`). Leaves have weight: they rattle, swing, meet the wall and come back a little, or fall slowly and then fast. Kumbhalgarh: Pratap and his captain lift the beam, carry it off and haul the
+  leaves open. Chavand: two guards push the gate shut. **Two faults found and mended:** the court gate at Udaipur and one leaf of the palace gate at Kumbhalgarh opened towards the blow; and at Udaipur the men
+  coming in cut through the wall when Pratap stood to one side. New sound of a hinge (`tools/make_creak.py`, computed; not judged by ear).
+- **Saddle** (`saddling.gd`). Pratap was on the horse in one frame and on the ground in the next; now he swings a leg over and drops, or vaults up. `horse_test`: 28 of 28.
+- **Elephant**: its back stayed level on the hill road; now it goes with the slope. `elephant_test`: 63 of 63.
+- Whole suite, 58 files: clean, except the four known engine messages of `physics3d` (13 of 13 checks pass).
+
 **The horse and the skills of his arms (28 Dec 2026). Not tried on a phone.**
 - The pad is the reins: back slows the horse from the gallop to a walk and to a stand, forward sends him on, and he keeps the pace he is left in. Before, he ran on whenever the
   thumb was lifted. At a walk he stops before stakes without rearing; told to JUMP from too near, he takes his own run-up.

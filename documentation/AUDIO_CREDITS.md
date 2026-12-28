@@ -12,6 +12,7 @@ Built by `tools/audio_pipeline/build_sfx.py` (which lists exactly what goes into
 | Bass drum strokes, Freesound 856549-856559 | sazanami12 | CC0 | Victory and checkpoint |
 | Kenney / OpenGameArt sounds (npm game-sound-effects 0.2.5) | Kenney and OpenGameArt authors | CC0 | Wood, twigs, ground impact |
 | Elephant, peacock, kettledrums, war cry (0.10.0, 0.11.0) | Our own `elephant_sfx.py`, computed, no recording | Original | Man Singh's elephant, the hills, the last stand, Pratap's war cry |
+| Hinge of a fort gate (`creak`) | Our own `tools/make_creak.py`, computed, no recording | Original | Gates |
 
 The credit for the Oculus pack is shown in the game under Credits. Keep it there.
 Chosen and checked by measurement (attack, length, loudness, brightness), **not by ear**.
