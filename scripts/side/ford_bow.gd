@@ -589,6 +589,7 @@ func close() -> void:
 		if is_instance_valid(mi):
 			mi.visible = true
 	_hidden.clear()
+	lv.hero.arm()                            # sword or spear, whichever he had
 	for w in _friends + _all:
 		if is_instance_valid(w):
 			w.queue_free()

@@ -1,5 +1,25 @@
 # Test results
 
+## 1.4.0 (code 36), 28 Dec 2026: the bhala, arrows that no longer stay
+All on Linux, headless or software rendering. **Not tried on any phone yet.**
+- All 45 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `bhala_test` 33 checks, `arrows_test` 6.
+- **The seven chapter tests, the ford, the ground, the allies and the elephant once more with the spear in his hand from the start:** all pass. Found and mended on the way: after the bow
+  at the ford he had neither weapon. `moves_test` was not expected to pass with the spear (6 of 45 fail): those checks are about the sword's own moves.
+- **Arrows:** before, one stayed in a man 2.3 s, and under steady fire a commander had some in him all the time. Now it drops out after half a second and he never has more than one. Whoever an arrow
+  fells still goes down with it.
+- **Tries per commander with the bhala** (chapters 2 to 7, gear from rewards, help refused), bot, mean; 13 stands for not beaten in 12 tries:
+
+| Difficulty, player | Weapon | Fights each | 2 | 3 | 4 | 5 | 6 | 7 | In 3 tries or fewer |
+|---|---|---|---|---|---|---|---|---|---|
+| **Normal, average** | bhala | 10 | 1.0 | 1.1 | 2.3 | 1.4 | 1.7 | 1.1 | **98%** |
+| Normal, average (1.3.1) | talwar | 10 | 1.2 | 1.6 | 1.4 | 1.2 | 1.5 | 1.6 | 100% |
+| Normal, beginner | bhala | 3 | 1.3 | 1.0 | 3.3 | 2.7 | 3.0 | 1.3 | 83% |
+| Normal, beginner | talwar | 3 | 2.0 | 2.0 | 2.3 | 1.3 | 2.3 | 2.3 | 83% |
+| Hard, average | bhala | 2 | 1.0 | 1.5 | 3.5 | 2.5 | 3.0 | 1.5 | 91% |
+
+- **Only tapping ATTACK** (Normal): with the bhala 1 of 9 fights won within 3 tries, with the talwar none of 8; 7 of 24 fights ran into the time limit of the check and are not counted.
+- The bot stands further off with the spear and uses neither its forms nor the change of weapon. **A bot is not a person.**
+
 ## 1.3.1 (code 35), 27 Dec 2026: checkpoints on disk, rewards, gold, armoury
 All on Linux, headless or software rendering. **Not tried on any phone yet.**
 - All 43 test files on the final code, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `resume_test` 485 checks, `gear_test` 30,

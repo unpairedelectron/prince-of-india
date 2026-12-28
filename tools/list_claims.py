@@ -9,6 +9,7 @@ LABELS = ("HISTORICAL RECORD", "INSPIRED BY HISTORY", "TRADITIONAL ACCOUNT", "GA
 
 # where we know that sources differ, or where a mistake would hurt most
 DOUBT = [
+ (r"bhala", "Is the spear in his hand in old pictures or texts, or only in later ones? Weights of spear and armour told in public have no source we know"),
  (r"held the field|kept the field|did not end the conflict", "**PRIORITY.** Who held the field at Haldighati, and in what words. Publicly argued over in Rajasthan"),
  (r"Jagannath Kachhwaha|Man Singh of Amber|great houses of Rajputana", "Role of Amber and the other houses; wording sensitive to their descendants"),
  (r"Punja", "**PRIORITY.** Bhil or Solanki Rajput: publicly disputed. Is the wording fair to both?"),
@@ -78,12 +79,9 @@ o = ["# Statements about history, for an expert to check", "",
  "PRIORITY come first. First books to look at: G. N. Sharma, *Mewar and the Mughal Emperors*; Badauni, vol. 2; the Akbarnama;",
  "the Tuzuk-i-Jahangiri; Shyamaldas, *Vir Vinod*; the Amar Kavya and the Raj Prashasti.", "",
  "A label may go back to HISTORICAL RECORD only when a named source has been opened and says it.", ""]
-o += ["## The outcome of Haldighati: two neutral wordings (proposal, not in the game)", "",
- "The game now says that the imperial army \"held the field\" (map, after winning) and \"kept the field\" (story page before",
- "the hills). Neither has been checked. Until an expert has decided, one of these could stand in both places:", "",
- "1. \"The Rana was not taken. He got away to the hills, and the war for Mewar went on.\"",
- "2. \"Who had the better of that day is argued over to this day. The Rana was not captured, and he did not give up.\"", "",
- "The first tells only what followed. The second says openly that there is an argument. Neither names a winner.", ""]
+# the owner's decision on Haldighati is written by hand: it is kept as it stands
+was = open("documentation/HISTORY_REVIEW.md").read()
+o += was[was.index("## The outcome of Haldighati"):was.index("## A. Historical Codex")].rstrip().split("\n") + [""]
 i = 0
 for part, head, note in (("menu", "A. Historical Codex", ""), ("map", "B. Story pages and map", ""), ("play", "C. Captions and end cards in play", "Label \"none\": the player sees no label beside these words."),
         ("old", "D. Stories of the earlier game", "In the package, but no menu leads to them. Review only if they are used again.")):

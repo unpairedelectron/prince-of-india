@@ -30,6 +30,7 @@ func until(f: Callable, most: int) -> bool:
 
 func open() -> void:
 	Chavand.start_at = "ford"
+	Game.progress["hand"] = "bhala"
 	lv = load("res://scenes/side/chavand.tscn").instantiate()
 	add_child(lv)
 	await until(func(): return lv.ford.going, 1200)
@@ -100,7 +101,7 @@ func _good() -> void:
 	check("a good hand keeps nearly every house", f.burning <= 1, str(f.burning))
 	check("and most arrows find a man", f.struck >= 11 and f.struck * 2 > f.shot, "%d of %d" % [f.struck, f.shot])
 	check("then the road to the camp, in the morning light", await until(func(): return lv._phase == "camp" and hero.input_enabled, 900) and absf(hero.global_position.x - 501.0) < 2.0, "%.1f" % hero.global_position.x)
-	check("with his sword in his hand again, and rested", (hero._blade.mesh as Node3D).visible and hero.hp == hero.MAX_HP and lv.hud.only.is_empty())
+	check("with his spear in his hands again, and rested", hero.with_bhala() and hero.spear.spear.visible and hero.hp == hero.MAX_HP and lv.hud.only.is_empty())
 	var x := hero.global_position.x
 	Input.action_press("move_right")
 	await frames(40)

@@ -270,5 +270,5 @@ not in the middle of a blow. The choice is saved. The sword loses nothing; nobod
   Destruction (heart button, commander under a tenth); 3 Falling Hail (ATTACK in a jump); 4 Whirlwind (fourth blow, all round); 5 Piercing Gale (heart, towards); 6 Sky Spear (heart, in a
   jump); 7 Eye of the Storm (heart, at rest). A form that is not open yet is the ordinary move, never a dead button. List: Pause > Spear forms.
 - **Put away by itself:** on horseback, on the ladder, at the bow, in scenes at peace, while he picks up a captured arm.
-- **Not built:** the bow as a weapon of his own. It needs aiming on a phone screen and enemies that answer to it; the ford in chapter 3 has the only archery.
+- **Not built:** the bow as a weapon of his own. It needs aiming on a phone screen and enemies that answer to it; the ford in chapter 6 has the only archery.
 - Code: `bhala_hold.gd` (his hands on the shaft), `storm_forms.gd` (list, what is open), `hero3d.gd` (blows). Test: `bhala_test`.

@@ -164,7 +164,7 @@ func _climb() -> void:
 	var up := await until(func(): return lv._phase == "wall", 1200)
 	Input.action_release("move_up")
 	check("then up and over, onto the wall", up and hero.global_position.x > Kumbhalgarh.WALK.x and absf(hero.global_position.y - 16.0) < 0.3, "%.1f, %.1f" % [hero.global_position.x, hero.global_position.y])
-	check("his sword is in his hand again, and his men are with him", hero._model.find_children("*_weapon_*", "MeshInstance3D", true, false).any(func(m): return m.visible) and lv.band.men.all(func(w): return not w.carried and w.foot.x > Kumbhalgarh.WALK.x and absf(w.global_position.y - 16.0) < 0.4))
+	check("his sword is in his hand again, and his men are with him", (hero.with_bhala() or hero._model.find_children("*_weapon_*", "MeshInstance3D", true, false).any(func(m): return m.visible)) and lv.band.men.all(func(w): return not w.carried and w.foot.x > Kumbhalgarh.WALK.x and absf(w.global_position.y - 16.0) < 0.4))
 	check("nothing hangs on after the climb", not lv.hold.active and lv._stones.is_empty() and lv.stoners.is_empty() and not lv.hud.climbing)
 
 
