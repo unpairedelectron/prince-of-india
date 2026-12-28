@@ -32,6 +32,7 @@ var robe := ""                  ## "" for the one chosen on the map
 var MAX_HP := STRENGTH          ## with what he wears (Gear)
 var hp := STRENGTH
 var stamina := MAX_ST
+var _arms_on: Array = []        ## the arms in his hands now (WarPrizes)
 var _cut_k := 1.0               ## what he carries: his cuts, times this
 var _block_k := 1.0             ## and what a caught blow costs him
 var _tire_k := 1.0              ## and what a cut costs him
@@ -177,11 +178,14 @@ func be_at_peace() -> void:
 ## keeps its own, and gains nothing from them.
 func arm() -> void:
 	var tag := {"sword": "_weapon_", "shield": "_shield_"}
+	_arms_on = []
 	for slot in tag:
 		var a: Dictionary = WarPrizes.ARMS[WarPrizes.carried(slot)]
 		if _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false).is_empty():
 			continue
 		tag[slot] = a.mesh
+		if slot == "shield" or not (with_bhala() or with_bow()):      # a sword at his side does nothing
+			_arms_on.append(WarPrizes.carried(slot))
 	for id in WarPrizes.ARMS:
 		var a: Dictionary = WarPrizes.ARMS[id]
 		for mi in _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false):
@@ -298,11 +302,11 @@ func empty_hands() -> void:
 
 ## What he wears makes itself felt. Can be called again in the middle of a fight.
 func outfit() -> void:
-	_cut_k = Gear.sum("cut")
-	_block_k = Gear.sum("block")
+	_cut_k = Gear.sum("cut") * WarPrizes.factor("attack", _arms_on)
+	_block_k = Gear.sum("block") * WarPrizes.factor("guard", _arms_on)
 	_parry_k = Gear.sum("timing")
-	_taken_k = Gear.sum("taken")
-	_tire_k = Gear.sum("tire")
+	_taken_k = Gear.sum("taken") * WarPrizes.factor("defence", _arms_on)
+	_tire_k = Gear.sum("tire") * WarPrizes.factor("stamina", _arms_on)
 	_sun_k = Gear.sum("sun")
 	_ring_k = Gear.sum("chakram")
 	var most := STRENGTH * Gear.sum("health")

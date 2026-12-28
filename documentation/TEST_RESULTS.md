@@ -1,5 +1,10 @@
 # Test results
 
+## 1.8.2 (code 42), 28 Dec 2026: the arms of Pratap
+- New arms page with names, tales, points and attack patterns; the arms taken from commanders now do in the fight what the page says (`prizes_test`, `chavand_test`, `kumbhalgarh_test` measure it).
+- All 48 test files, none failed (`physics3d`: the four known picture errors).
+- The commanders were **not** fought again by the bots with the taken arms: the points are small (6 in a hundred at most) and each has its price. Not tried on a phone.
+
 ## 1.8.1 (code 41), 28 Dec 2026: the voices taken out
 The owner did not find the computer-made voices good enough. Gone with them: 124 sound files, the written lines, the two rows in Settings, the moving of the mouth to words, the credit
 and the licence. The mini-bosses, the longer road, the faces, the breath and the gaze of 1.8.0 are untouched, and so are its measurements below.

@@ -121,7 +121,8 @@ func _ready() -> void:
 	check("then Bahlol's men come over", await until(func(): return lv.khan_men.any(func(w): return is_instance_valid(w) and w._laid != null), 900))
 	check("and he can go on", await until(func(): return lv._phase == "elephant", 1200))
 	var tegha := measure()
-	check("it is a look: cuts are as hard as before", absf(tegha[0] - own[0]) < 0.01, "%.1f, was %.1f" % [tegha[0], own[0]])
+	check("Attack +3: it cuts 3% harder", absf(tegha[0] - own[0] * 1.03) < 0.01, "%.1f, was %.1f" % [tegha[0], own[0]])
+	check("Defence -3: a blow does him 3% more harm", is_equal_approx(hero._taken_k, 1.03))
 	check("blocks cost the same", absf(tegha[1] - own[1]) < 0.01)
 
 	# --- the Kiladar's shield: the player does nothing
@@ -139,7 +140,7 @@ func _ready() -> void:
 	check("and the victory is kept, before the ride begins", await until(func(): return MewarCampaign.won("dewair"), 600) and lv.chase == null)
 	hero.set_physics_process(false)
 	var both := measure()
-	check("so is the shield: blocks cost the same", absf(both[1] - own[1]) < 0.01, "%.1f, was %.1f" % [both[1], own[1]])
+	check("Guard +6: a caught blow costs 6% less; Defence adds up with the sword's", absf(both[1] - own[1] * 0.94) < 0.01 and is_equal_approx(hero._taken_k, 1.06), "%.1f, was %.1f" % [both[1], own[1]])
 
 	# --- the captain of the column: his shamshir
 	var tired := func(h: Hero3D) -> float:
@@ -162,7 +163,7 @@ func _ready() -> void:
 	await until(func(): return lv._done, 1500)
 	hero.set_physics_process(false)
 	var after: float = tired.call(hero)
-	check("and the shamshir: cuts tire him the same", absf(after - before) < 0.01, "%.1f, was %.1f" % [after, before])
+	check("Stamina +6: cuts tire him 6% less", absf(after - before * 0.94) < 0.01, "%.1f, was %.1f" % [after, before])
 	WarPrizes.carry("khan_tegha")
 
 	# --- the Faujdar's shield
@@ -170,6 +171,17 @@ func _ready() -> void:
 	WarPrizes.carry("faujdar_dhal")
 	hero.arm()
 	check("the steel shield is on his arm, and only it", seen(hero._model, "_steel_") and not seen(hero._model, "_gilt_") and not seen(hero._model, "_shield_"))
+	check("Defence +3 and -3 even out, Stamina -6 is felt", is_equal_approx(hero._taken_k, 1.0) and is_equal_approx(hero._tire_k, 1.06), "%.2f %.2f" % [hero._taken_k, hero._tire_k])
+	hero.give_bhala([])
+	hero.take("bhala")
+	check("with the spear in his hands the sword at his side does nothing, the shield does", hero.with_bhala() and is_equal_approx(hero._cut_k, 1.0) and is_equal_approx(hero._taken_k, 0.97), "%.2f %.2f" % [hero._cut_k, hero._taken_k])
+	hero.take("talwar")
+	check("back in his hand it cuts harder again", is_equal_approx(hero._cut_k, 1.03))
+	for id in WarPrizes.ARMS:
+		var a: Dictionary = WarPrizes.ARMS[id]
+		var n: Array = WarPrizes.POINTS.map(func(p): return int(a.get(p[0], 0)))
+		if not (n == [0, 0, 0, 0] if id in WarPrizes.OWN.values() else n.max() > 0 and n.min() < 0) or String(a.tale).length() < 60:
+			check("%s gives something and asks something" % id, false, str(n))
 	Game.progress.arms_won.erase("faujdar_dhal")
 	WarPrizes.carry("kiladar_dhal")
 
@@ -196,12 +208,18 @@ func _ready() -> void:
 	if b:
 		b.pressed.emit()
 	await frames(2)
-	var mine: Button = m._box.find_child("Arm_talwar", true, false)
-	check("three swords and both shields are offered", mine != null and m._box.find_children("Arm_*", "Button", true, false).size() == 5)
+	var page: ArmsPage = m.find_child("ArmsPage", true, false)
+	var mine: Button = page.find_child("Arm_talwar", true, false)
+	check("three swords and both shields are offered", mine != null and page.find_children("Arm_*", "Button", true, false).size() == 5)
 	if mine:
 		mine.pressed.emit()
 	await frames(2)
 	check("a tap changes the sword", WarPrizes.carried("sword") == "talwar" and WarPrizes.carried("shield") == "kiladar_dhal")
+	check("the page tells of it, and what its cuts do", page._shown == "talwar" and ArmsPage.pattern("talwar")[0].contains("Quick cut 13") and ArmsPage.pattern("talwar")[1] == "Together 73.", str(ArmsPage.pattern("talwar")))
+	check("another sword, other numbers", ArmsPage.pattern("khan_tegha")[0].contains("Quick cut 13.4") and ArmsPage.pattern("khan_tegha")[1] == "Together 75.", str(ArmsPage.pattern("khan_tegha")))
+	(page.find_child("Done", true, false) as Button).pressed.emit()
+	await frames(2)
+	check("Done leads back to the map", m.find_child("ArmsPage", true, false) == null and m._box.find_child("Carrying", true, false) != null)
 	fresh()
 	m.choose(0)
 	await frames(2)

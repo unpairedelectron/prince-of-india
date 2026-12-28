@@ -1118,7 +1118,7 @@ func claim(id: String, from: Foe3D, lying: WarPrize = null) -> void:
 	await wait(0.35)
 	hero._act("guard", 0.35)
 	await wait(0.4)
-	hud.caption(String(arm.name).to_upper(), arm.line + ".\nGAMEPLAY - FICTIONAL", 2.0)
+	hud.caption(String(arm.name).to_upper(), WarPrizes.in_short(id) + "\nGAMEPLAY - FICTIONAL", 2.6)
 	if arm.slot == "sword" or not hero._shielded():
 		hero._act("cleave" if arm.slot == "sword" else "block", 0.3, 0.6)
 	else:

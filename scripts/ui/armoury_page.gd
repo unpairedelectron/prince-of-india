@@ -100,7 +100,7 @@ func _row(id: String) -> Button:
 		state = "Chapter %d" % (MewarCampaign.index_of(g.chapter) + 1)
 		c = Color(0.75, 0.70, 0.64)
 	elif beaten:
-		state = "He has better"
+		state = "Better one owned"
 		c = Color(0.75, 0.70, 0.64)
 	elif _asked == id:
 		state = "Tap again: %d" % g.price

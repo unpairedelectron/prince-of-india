@@ -197,9 +197,16 @@ Suite: `tests/hills_test.tscn` (PART=watch, road, run or duel runs one part).
 The owner's idea, approved on 24 December 2026. `data/war_prizes.gd` holds the list, `scripts/side/war_prize.gd` the piece on the ground.
 | From | Piece | What it does |
 |---|---|---|
-| Bahlol Khan | the broad tegha | a look (up to 1.3.0: cuts 12% harder) |
-| The Qafila-Salar, captain of the column (0.6.0) | the curved shamshir | a look |
-| The Kiladar of Dewair | the gilt dhal | a look |
+| Bahlol Khan | the Broad Tegha | Attack +3, Defence -3 |
+| The Qafila-Salar, captain of the column (0.6.0) | the Crescent Shamshir | Attack -3, Stamina +6 |
+| The Kiladar of Dewair | the Gilded Dhal | Guard +6, Defence -3 |
+| Abdullah Khan | the Flanged Gurz | Attack +4, Stamina -6 |
+| The Faujdar | the Bright Steel Dhal | Defence +3, Stamina -6 |
+| The Harawal-Sardar | the Long Tabar | Attack +6, Defence -6 |
+
+Since 1.8.2 (from 1.3.1 to 1.8.1 they were a look only). One point is one part in a hundred. Each gives something and asks something, so the First Talwar and
+the First Dhal, even in all things, stay a fair choice. A sword counts only while it is in his hand, not beside the spear or the bow. What makes him stronger is
+the armoury. Names, tales, points and the attack pattern are on the arms page (`arms_page.gd`); its numbers are worked out from what the fight uses.
 
 - It stays where he fell; walk to it and take it. It is kept from then on, and seen in Pratap's hand.
 - Chosen with "Change arms" on the campaign map. The codex lists what has been taken.

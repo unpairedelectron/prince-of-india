@@ -98,7 +98,7 @@ func _ready() -> void:
 	Game.progress["arms_won"] = ["khan_tegha", "salar_shamshir", "khan_gurz", "sardar_tabar", "kiladar_dhal", "faujdar_dhal"]
 	map._arms()
 	await frames(4)
-	check("the page with all eight arms fits (%.0f of %.0f)" % [map._panel.size.y, map.size.y], map._panel.size.y < map.size.y - 8.0)
+	check("the page with all eight arms fits (%.0f of %.0f)" % [_tall(map), map.size.y], _tall(map) < map.size.y - 8.0)
 	(map.find_child("Robe", true, false) as Button).pressed.emit()
 	await frames(4)
 	check("the page of robes fits (%.0f)" % map._panel.size.y, map._panel.size.y < map.size.y - 8.0 and map.find_child("Robe_sun", true, false) != null)
@@ -141,3 +141,16 @@ func _ready() -> void:
 	check("and one touch puts it on", Robes.worn() == "kesariya")
 	print("RESULT %d/%d passed" % [passed, total])
 	get_tree().quit()
+
+
+## The arms page at its tallest, whichever piece it tells of.
+func _tall(map: Control) -> float:
+	var p: ArmsPage = map.find_child("ArmsPage", true, false)
+	var most := 0.0
+	for id in WarPrizes.ARMS:
+		p._tell(id)
+		var need := (p.find_child("Page", true, false) as Control).get_combined_minimum_size()
+		most = maxf(most, need.y)
+		if need.x > map.size.x - 8.0:
+			return 9999.0
+	return most

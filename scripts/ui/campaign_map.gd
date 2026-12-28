@@ -98,7 +98,7 @@ func _ready() -> void:
 
 ## A page lies over the map: "back" is meant for that.
 func _covered() -> bool:
-	return get_children().any(func(c): return (c is RewardCard or c is ArmouryPage) and not c.is_queued_for_deletion())
+	return get_children().any(func(c): return (c is RewardCard or c is ArmouryPage or c is ArmsPage) and not c.is_queued_for_deletion())
 
 
 func _shop_words() -> void:
@@ -269,7 +269,7 @@ func _prize(id: String, is_won: bool) -> Control:
 	row.add_theme_constant_override("separation", 12)
 	row.add_child(_picture(id, 78))
 	var a: Dictionary = WarPrizes.ARMS[id]
-	var l := _para(("Still to be taken: " if is_won else "To be won: ") + "%s.\n%s." % [a.name, a.line], 17, Color("ffe2a6"))
+	var l := _para(("Still to be taken: " if is_won else "To be won: ") + "%s.\n%s." % [a.name, WarPrizes.in_short(id)], 17, Color("ffe2a6"))
 	l.custom_minimum_size.x = PANEL_W - 46 - 90
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(l)
@@ -304,25 +304,13 @@ func _carrying() -> Button:
 	return b
 
 
-## Pratap's arms: one of each, chosen before he sets out.
+## The arms, on a page of their own: one of each, chosen before he sets out.
 func _arms() -> void:
-	_clear()
-	_box.add_child(UiKit.label("Pratap's arms", 34, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
-	var all := WarPrizes.in_slot("sword") + WarPrizes.in_slot("shield")
-	for id in all:
-		_box.add_child(_arm_button(id, 68 if all.size() < 7 else 54))      # all eight must fit the screen
-	_box.add_child(UiKit.label("Arms taken in battle: GAMEPLAY - FICTIONAL", 14, Color(Game.C_GOLD, 0.85), HORIZONTAL_ALIGNMENT_LEFT))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var robe := UiKit.button("His robe", _robes, 0)
-	robe.name = "Robe"
-	var done := UiKit.button("Done", func(): choose(chosen), 0)
-	for b in [robe, done]:
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(b)
-	_box.add_child(row)
-	done.grab_focus.call_deferred()
-	_place_panel.call_deferred()
+	var p := ArmsPage.new()
+	p.name = "ArmsPage"
+	p.closed.connect(func(): choose(chosen))
+	p.robes.connect(_robes)
+	add_child(p)
 
 
 ## His robes: the suns open them.
@@ -374,34 +362,6 @@ func _robe_button(id: String) -> Button:
 		words.add_child(need)
 	row.add_child(words)
 	b.add_child(row)
-	return b
-
-
-func _arm_button(id: String, high := 68) -> Button:
-	var a: Dictionary = WarPrizes.ARMS[id]
-	var on := WarPrizes.carried(a.slot) == id
-	var b := UiKit.button("", func():
-		WarPrizes.carry(id)
-		Audio.sfx("block" if a.slot == "shield" else "swing", 0.05, -10.0)
-		_arms(), 0)
-	b.name = "Arm_" + id
-	b.custom_minimum_size.y = high
-	var row := HBoxContainer.new()
-	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 10
-	row.add_theme_constant_override("separation", 12)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(_picture(id, high - 8))
-	var words := VBoxContainer.new()
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_theme_constant_override("separation", -5)
-	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	words.add_child(UiKit.label(a.name + ("" if not on else "   (carried)"), 20, Color("fff0cc") if on else Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
-	words.add_child(UiKit.label(a.line, 14, Color(0.9, 0.85, 0.75, 0.9), HORIZONTAL_ALIGNMENT_LEFT))
-	row.add_child(words)
-	b.add_child(row)
-	if not on:
-		row.modulate = Color(0.78, 0.76, 0.74)
 	return b
 
 
