@@ -4,9 +4,9 @@
 All on Linux, headless or software rendering. **Not tried on any phone yet.**
 - All 46 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `hero_bow_test`, 42 checks. `bhala_test` was changed on purpose: the
   weapon button now goes sword, spear, bow, so after the spear comes the bow.
-- **Chapters and scenes once more with the bow in his hand from the start:** Dewair, Kumbhalgarh, Udaipur, Chavand, Amar Singh, the ford, the hills, the messenger chase, the raft and
-  others: all passed. That was before the last tuning (draw 0.60 to 0.55 s, full arrow 33 to 37) and before Amar Singh's shield came off his arm; not repeated since.
-  For the hills and the raft the bow was forced open; in the game it opens with chapter 3.
+- **Chapters and scenes once more with the bow in his hand from the start, on the final code:** Dewair, Kumbhalgarh, Udaipur, Chavand, Amar Singh, the ford, the messengers, the hills, the raft,
+  the stakes, the ground, the captured shield and spear, the smoke run: all pass. For the hills, the raft and the stakes the bow was forced open; in the game it opens with chapter 3.
+  The chase over the roofs passes 16 of 17: a player who heeds nothing loses one roof there and not two or more, because quick arrows fell the light guards in half the time. Left so.
 - **Tries per commander with the bow** (final values, chapters 3 to 7, gear from rewards, help refused), bot, mean; 13 stands for not beaten in 12 tries:
 
 | Difficulty, player | Fights each | 3 | 4 | 5 | 6 | 7 | In 3 tries or fewer |
