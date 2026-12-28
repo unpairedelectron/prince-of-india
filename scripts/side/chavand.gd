@@ -1041,7 +1041,7 @@ func _above_the_ford() -> void:
 	ford.open()
 	cam.distance = 21.4
 	cam.height = 4.6
-	cam.look_up = 1.5
+	cam.look_up = 2.4
 	cam.lead = 0.0
 	create_tween().tween_property(hud.fade, "color:a", 0.0, 0.8)
 	hud.caption("THE FORD", "Some of them go round by the stream with torches, to burn the houses\nthe villages have left. Pratap is there before them, with a bow.\nGAMEPLAY - FICTIONAL", 3.2)
@@ -1717,7 +1717,7 @@ func _physics_process(d: float) -> void:
 	elif _view == "ford":
 		dist = 21.4
 		high = 4.6
-		up = 1.5
+		up = 2.4                     # the men, not the meadow in front of them
 		lead = 0.0
 	elif _view == "rider":
 		dist = 11.0

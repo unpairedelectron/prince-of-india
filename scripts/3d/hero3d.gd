@@ -21,6 +21,7 @@ const RUN := 5.6
 const ACCEL := 22.0
 const GRAVITY := 18.0
 const JUMP := 6.2
+const LATE := 0.1                ## so long after an edge he can still jump
 const PARRY := 0.22               ## a block this fresh turns the blow aside
 const STRENGTH := 100.0
 const MAX_ST := 100.0
@@ -64,6 +65,7 @@ var _blade := {}
 var _trail: SwordTrail3D
 var chakram_ready := true
 var _was_air := false
+var _left_t := 1.0               ## since his feet left the ground
 ## 2.5D: when set, the hero lives on the line z = lane (moves along X only,
 ## faces left or right). NAN = free 3D movement.
 static var lane := NAN
@@ -115,6 +117,11 @@ func _ready() -> void:
 	for a in ["idle", "walk", "run", "guard", "jog", "sprint", "air"]:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	feet = Footwork.give(_model) if _swordsman else null
+	if feet:
+		feet.planted = func(dx: float):
+			Combat3D.dust(global_position + Vector3(dx, 0.05, 0), 0.7)
+			Audio.sfx("step", 0.05, -3.0, 0.8)
 	dhal = ShieldHold.give(_model)
 	_play("idle")
 	arm()
@@ -125,6 +132,7 @@ func _ready() -> void:
 
 
 var living: LivingBody            ## breath, gaze, face
+var feet: Footwork                ## leap, landing, stop
 
 
 ## The shield on his left arm does the shielding, the sword waits behind it.
@@ -201,6 +209,9 @@ func arm() -> void:
 					mi.remove_meta("his_shield")
 	_blade = Combat3D.blade_of(_model, tag.sword)
 	_last_blade = []
+	if feet and not _blade.is_empty():
+		feet.blade_bone = _blade.bone
+		feet.blade = (_blade.tip as Vector3).normalized()
 	_empty_handed = false
 	if spear:
 		spear.show_it(with_bhala())
@@ -418,6 +429,9 @@ func _physics_process(delta: float) -> void:
 		swap()
 	if is_on_floor():
 		_air_dodge = false
+		_left_t = 0.0
+	else:
+		_left_t += delta
 	if _regen <= 0.0 and stamina < MAX_ST and state != S.BLOCK:
 		stamina = minf(MAX_ST, stamina + 35.0 * delta)
 		stamina_changed.emit(stamina, MAX_ST)
@@ -453,6 +467,9 @@ func _physics_process(delta: float) -> void:
 		Combat3D.dust(global_position + Vector3(0, 0.05, 0), 0.8)
 		Audio.sfx("land", 0.1, -8.0)
 	_was_air = not is_on_floor()
+	if feet:
+		var stick := _move_input().x
+		feet.tell(self, velocity, is_on_floor(), state == S.MOVE and not at_peace, _turning == "" and not with_bhala() and not with_bow() and not _empty_handed, stick)
 	_hold_shield(delta)
 	if _trail:
 		var on := state in [S.ATTACK, S.HEAVY, S.SPECIAL]
@@ -641,7 +658,9 @@ func _st_move(delta: float) -> void:
 			Audio.sfx("step", 0.06, -4.0 if hs > 3.5 else -9.0)
 	if at_peace:                                # nobody to fight, and nothing to run from
 		return
-	if _buffered("jump") and is_on_floor():
+	# asked for a moment before he lands, or a moment after the edge has gone from under him
+	if (is_on_floor() or (_left_t < LATE and velocity.y <= 0.0)) and _buffered("jump"):
+		_left_t = LATE
 		velocity.y = JUMP
 		_play(_clip("air", "jump"), 0.12)
 		Audio.sfx("jump", 0.1, -8.0)

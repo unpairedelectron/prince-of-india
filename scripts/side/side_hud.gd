@@ -189,10 +189,11 @@ func _ready() -> void:
 	_caption.minimum_size_changed.connect(func(): _caption.reset_size.call_deferred())
 	for l: Label in [_toast, _obj, _prompt]:            # the same shadow behind every line: pale walls swallow pale letters
 		l.draw.connect(func():
+			var under := _under(l)                      # wiped first: with no words there is no shadow either
 			if l.text != "":
 				var f := l.get_theme_font("font")
 				var wide := minf(f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x, l.size.x + 40.0)
-				RenderingServer.canvas_item_add_texture_rect(_under(l), Rect2(l.size.x * 0.5 - wide * 0.5 - 60.0, -14.0, wide + 120.0, l.size.y + 28.0), _shade.get_rid()))
+				RenderingServer.canvas_item_add_texture_rect(under, Rect2(l.size.x * 0.5 - wide * 0.5 - 60.0, -14.0, wide + 120.0, l.size.y + 28.0), _shade.get_rid()))
 	_pause_btn = UiKit.button("II", func(): _pause())
 	_pause_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_pause_btn.position = Vector2(-82, 90)
@@ -341,6 +342,11 @@ func show_only(keys: Array) -> void:
 	if _stick and not keys.is_empty():
 		_stick.release()
 	_show_buttons(true)
+
+
+## His strength, where it can be lost.
+func show_vitals(on: bool) -> void:
+	create_tween().tween_property(_vitals, "modulate:a", 1.0 if on else 0.0, 0.4)
 
 
 ## A walk in peace: the pad alone.
