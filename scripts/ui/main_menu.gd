@@ -149,10 +149,14 @@ class _ChapterCard extends Button:
 		var from := Vector2(clampf(Poster.ALL[id].hero * Poster.SIZE.x - span.x * 0.46, 0, Poster.SIZE.x - span.x), 0.0)
 		draw_texture_rect_region(_pic, Rect2(Vector2.ZERO, size), Rect2(from, span))
 		var c := Color(0.07, 0.03, 0.08)
-		draw_polygon([Vector2(0, size.y * 0.42), Vector2(size.x, size.y * 0.42), size, Vector2(0, size.y)], [Color(c, 0), Color(c, 0), Color(c, 0.92), Color(c, 0.92)])
+		draw_polygon([Vector2(0, size.y * 0.32), Vector2(size.x, size.y * 0.32), size, Vector2(0, size.y)], [Color(c, 0), Color(c, 0), Color(c, 0.92), Color(c, 0.92)])
 		var f := UiKit.HEAD
-		draw_string(f, Vector2(14, size.y - 34), "%d.  %s" % [i + 1, s.name], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("fff0cc"))
-		draw_string(UiKit.BODY, Vector2(14, size.y - 13), "%s.  %s" % [s.when, s.line], HORIZONTAL_ALIGNMENT_LEFT, size.x - 20, 13, Color("f0dcb4"))
+		draw_string(f, Vector2(14, size.y - 51), "%d.  %s" % [i + 1, s.name], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("fff0cc"))
+		draw_string(UiKit.BODY, Vector2(14, size.y - 31), s.when, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("ffc27a"))
+		var px := 16                     # the whole line, never cut off
+		while px > 11 and UiKit.BODY.get_string_size(s.line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x - 22:
+			px -= 1
+		draw_string(UiKit.BODY, Vector2(14, size.y - 11), s.line, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("fff0d2"))
 		var word := "Won" if MewarCampaign.won(s.id) else ("Next" if next else "")
 		if word != "":
 			var w := UiKit.BODY.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x

@@ -258,6 +258,19 @@ func _ready() -> void:
 	await frames(3)
 	check("a touch brings them back", lv.hud._btn["attack"].visible and st.visible)
 
+	# --- the settings, with everything on them, fit a phone (720 high); so does every reward at once
+	Game.with_pad = true
+	var page := SettingsPanel.new()
+	lv.hud._root.add_child(page)
+	await frames(4)
+	check("the settings page fits the screen, whole", page.size.y <= 690.0 and page.size.x <= 1240.0 and page.find_child("Pad", true, false) != null, str(page.size))
+	page.queue_free()
+	var card := RewardCard.show_on(lv.hud._root, Gear.ALL.keys().slice(0, 6))
+	await frames(4)
+	var six: Control = card.find_children("*", "PanelContainer", true, false)[0]
+	check("and six rewards on one card", six.size.y <= 690.0, str(six.size))
+	card.queue_free()
+
 	Game.settings = keep
 	Game.save_game()
 	print("RESULT %d/%d passed" % [ok, n])

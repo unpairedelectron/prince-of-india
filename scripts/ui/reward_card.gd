@@ -35,7 +35,7 @@ func _ready() -> void:
 	var p := PanelContainer.new()
 	mid.add_child(p)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 10 if _ids.size() < 4 else 5)      # six at once: a margin above and below all the same
 	p.add_child(v)
 	var one := _ids.size() == 1
 	v.add_child(UiKit.label("A reward for the victory" if one else "Rewards for the chapters you have won", 22, Game.C_SAFFRON))
@@ -49,7 +49,7 @@ func _ready() -> void:
 		else:
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 14)
-			row.add_child(GearIcon.new(id, 46.0))
+			row.add_child(GearIcon.new(id, 46.0 if _ids.size() < 4 else 38.0))
 			var l := UiKit.label(g.name, 24, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT)
 			l.custom_minimum_size.x = 250
 			row.add_child(l)

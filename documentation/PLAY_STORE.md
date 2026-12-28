@@ -1,5 +1,5 @@
 # Google Play release guide - AJEYA
-For 1.9.1 (code 46). **YOU** marks what needs your Google account, your key or your decision.
+For 1.9.2 (code 47). **YOU** marks what needs your Google account, your key or your decision.
 
 ## Where it stands
 | Item | State |

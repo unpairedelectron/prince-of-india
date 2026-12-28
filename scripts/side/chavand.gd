@@ -101,6 +101,7 @@ func build() -> void:
 	build_environment(Color("26395e"), load("res://assets/env/photo2/sky_night.jpg"))
 	sky.set_shader_parameter("tex2", load("res://assets/env/photo2/sky_dawn.jpg"))
 	sky.set_shader_parameter("span", 0.46)
+	sky.set_shader_parameter("cut", Vector4(-0.445, 1.43, 0.70, 0.085))      # the moon round, and out from behind his bars
 	ground_tint = Color(0.62, 0.68, 0.76)
 	meadow = 0.8
 	scenery.leaf_tint = Color(0.37, 0.52, 0.45)
@@ -150,7 +151,7 @@ func build() -> void:
 	kit.flush()
 	randomize()
 	_lantern = OmniLight3D.new()
-	_lantern.light_color = Color(1.0, 0.58, 0.26)
+	_lantern.light_color = Color(1.0, 0.74, 0.50)      # warm, but a bay horse stays a bay
 	_lantern.omni_range = 10.0
 	_lantern.omni_attenuation = 1.2
 	_lantern.light_energy = 0.0
@@ -297,7 +298,7 @@ func _by_firelight(delta: float) -> void:
 	var flick := 0.2 * sin(Time.get_ticks_msec() * 0.011) + 0.12 * sin(Time.get_ticks_msec() * 0.027)
 	if _torch and is_instance_valid(_torch):
 		_lantern.global_position = _torch.tip() + Vector3(0.1, 0.1, 2.6)      # clear of the horse's neck
-		_lantern.light_energy = 2.3 + flick
+		_lantern.light_energy = 1.7 + flick
 		return
 	var at := hero.global_position + Vector3(0, 1.0, 0)
 	var best := Vector3.INF

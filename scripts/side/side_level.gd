@@ -275,7 +275,7 @@ func _tell_forms(delta: float) -> void:
 		return
 	var quiet := hero.mount == null and hero.input_enabled and hero.is_physics_processing() and hero.state == Hero3D.S.MOVE \
 			and not hero.at_peace and hud.free_to_speak() and hero._nearest_foe(9.0) == null \
-			and str(get("_phase")) != "won" and hud._prompt.text == ""
+			and not str(get("_phase")) in ["won", "raft", "flight", "bridge"] and hud._prompt.text == ""
 	_calm = _calm + delta if quiet else 0.0
 	if _calm < 2.5:
 		return

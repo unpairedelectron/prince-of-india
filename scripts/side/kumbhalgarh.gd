@@ -104,6 +104,7 @@ func build() -> void:
 	build_environment(Color("2b426c"), load("res://assets/env/photo2/sky_night.jpg"))
 	sky.set_shader_parameter("tex2", load("res://assets/env/photo2/sky_dawn.jpg"))
 	sky.set_shader_parameter("span", 0.46)
+	sky.set_shader_parameter("cut", Vector4(-0.445, 1.43, 0.70, 0.005))      # the moon round, and out from behind his bars
 	ground_tint = Color(0.64, 0.71, 0.82)
 	meadow = 0.7
 	near_shade = 0.40

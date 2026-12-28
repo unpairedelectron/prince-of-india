@@ -24,6 +24,8 @@ func _ready() -> void:
 	v.add_child(_slider("Effects volume", "sfx_volume", 0.0, 1.0))
 	v.add_child(_choice("Touch controls", ["Auto", "On", "Off"], ["auto", "on", "off"], "touch_controls"))
 	v.add_child(_choice("Vibration", ["On", "Off"], [true, false], "vibration"))
+	v.add_child(_choice("Shake, flashes", ["Full", "Gentle", "None"], [1.0, 0.4, 0.0], "shake"))
+	v.add_child(_choice("Words", ["Usual size", "Bigger"], [false, true], "big_words"))
 	v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	v.custom_minimum_size.x = 500
@@ -35,9 +37,7 @@ func _ready() -> void:
 	v.add_child(note)
 	v.add_child(UiKit.label("Enemy speed changes from the next fight or level.", 14, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_LEFT))
 	v.add_child(_choice("Guard help", ["Off", "On: the dhal comes up by itself"], [false, true], "guard_help"))
-	v.add_child(_choice("Words", ["Usual size", "Bigger"], [false, true], "big_words"))
 	v.add_child(_choice("Clear figures", ["Off", "On: an edge round the fighters"], [false, true], "clear_figures"))
-	v.add_child(_choice("Shake, flashes", ["Full", "Gentle", "None"], [1.0, 0.4, 0.0], "shake"))
 	v.add_child(_choice("Smooth edges", ["On (cleaner picture)", "Off (faster)"], ["high", "low"], "effects"))
 	var ways := Picture.CHOICES.keys()
 	v.add_child(_choice("Picture", ways.map(func(w): return Picture.CHOICES[w]), ways, "picture", func(w): Game.picture.choose(w)))
