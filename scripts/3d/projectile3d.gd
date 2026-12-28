@@ -239,8 +239,11 @@ func _on_contact(r: Dictionary) -> void:
 	_stop_in(null, pos)
 
 
+const IN_FIGHTER := 0.5         ## seconds in a man who goes on fighting
+
 ## Arrow lodges where it struck: in a man it is pinned to his body, so it goes
-## down with him. It does not stay long.
+## down with him. Whoever goes on fighting does not carry it about: it drops out
+## of him after a moment, and he never has more than one.
 func _stop_in(body: Node, pos: Vector3) -> void:
 	if kind != "arrow":
 		queue_free()
@@ -250,13 +253,51 @@ func _stop_in(body: Node, pos: Vector3) -> void:
 		queue_free()
 		return
 	if body is Foe3D:
+		if body.alive():
+			for p in body.find_children("*", "", true, false):
+				if p is Projectile3D and p != self:
+					p._drop_out()
 		_pin(body, pos)
+		if body.alive():
+			var hold := create_tween()
+			hold.tween_interval(IN_FIGHTER)
+			hold.tween_callback(func():
+				if is_instance_valid(body) and body.alive():
+					_drop_out())
 	else:
 		global_position = pos + vel.normalized() * 0.12
 	var tw := create_tween()
 	tw.tween_interval(2.5 if body else 4.0)
 	tw.tween_property(_mesh, "scale", Vector3.ONE * 0.01, 0.35)
 	tw.tween_callback(queue_free)
+
+
+## Out of the man who had it in him, and to the ground: it hurts nobody any more.
+func _drop_out() -> void:
+	var hold := get_parent() as BoneAttachment3D
+	if not _done or hold == null or has_meta("spent"):
+		return
+	var level: Node = hold.get_parent()          # the level he fights in
+	while level and not level is Foe3D:
+		level = level.get_parent()
+	if level == null or level.get_parent() == null:
+		queue_free()
+		return
+	level = level.get_parent()
+	var at := global_transform.orthonormalized()
+	tree_exited.disconnect(hold.queue_free)
+	hold.remove_child(self)
+	hold.queue_free()
+	level.add_child(self)
+	global_transform = at
+	vel = Vector3(-signf(vel.x) * 1.2, 1.4, randf_range(0.2, 0.8))
+	gravity = 9.8
+	drag = 0.4
+	life = 2.0
+	shooter = null
+	damage = 0.0
+	set_meta("spent", true)
+	_done = false
 
 
 ## The bones an arrow can lodge in.
