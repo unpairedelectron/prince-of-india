@@ -20,10 +20,11 @@ extends Node
 
 const OPENERS := ["cuts", "heavy", "air", "thrust", "arrow", "pass", "power"]
 const DEFENCES := ["dodge", "parry", "block"]
+const NEAR := 9.0                ## he speaks to a man in front of him, not across the fort
 const PLAIN := ["pass", "power"]          ## these he cannot learn: they are earned
 ## difficulty -> [of the last so many openings, so many the same, defences likewise]
 const LEARNS := {"easy": [6, 5, 5, 4], "normal": [5, 4, 4, 3], "hard": [4, 3, 3, 3]}
-const REST := {"easy": 6.0, "normal": 3.4, "hard": 2.6}      ## seconds between two answers
+const REST := {"easy": 6.0, "normal": 4.5, "hard": 2.8}      ## seconds between two answers
 const SHAKEN := 22.0             ## what it costs his guard to be surprised
 const HOW := {"cuts": "He knows your cuts. JUMP, DODGE or HOLD ATTACK first.", "heavy": "He sees the great cut coming. Open with something else.",
 	"air": "He waits for you to come down. Attack from the ground.", "thrust": "He comes in under the spear. Let him, and BLOCK or DODGE.",
@@ -53,6 +54,17 @@ const WORDS := {
 		"block": "A prince behind a door.", "lost": "So you can think. Good.", "fall": "Stand, prince. The day is long."},
 }
 
+## What he says when he has said the other already.
+const AGAIN := {
+	"bahlol": {"cuts": "Still the same three? I am almost sorry.", "heavy": "The gate again. Lift it, I have time.", "block": "Behind the wood once more. Wood splits.", "dodge": "You liked rolling so well. Roll again.", "lost": "So. There is more in that arm.", "fall": "A stubborn one. Good. Come."},
+	"salar": {"cuts": "The song again. I could hum it.", "heavy": "That swing I saw yesterday.", "block": "Still behind the wall? I have a ladder.", "dodge": "Dance on. I know where it ends.", "lost": "A new step! Who would have thought.", "fall": "The rain has not stopped either. Again."},
+	"kiladar": {"cuts": "Knock, knock, knock. The gate stays shut.", "heavy": "The ram again. The gate remembers it.", "block": "Your shield is a door. I keep doors.", "dodge": "Round the yard once more. I am still here.", "lost": "That found a crack. It will not twice.", "fall": "I have stood longer sieges than you."},
+	"abdulla": {"cuts": "Tapping again. Iron does not mind.", "heavy": "Slow and heavy is my trade, not yours.", "block": "I hear that drum. I shall beat it.", "dodge": "Hop away. The mace waits.", "lost": "Hm! That rang true.", "fall": "Still on your feet? Then so is this."},
+	"faujdar": {"cuts": "The same letter, and the same spelling.", "heavy": "The herald again. I heard you.", "block": "Hold it high. I shall go through the middle.", "dodge": "The dance once more? I lead now.", "lost": "Oh, very good. I must look closer.", "fall": "Another page, then. Write it better."},
+	"harawal": {"cuts": "Again that charge! I am already behind you.", "heavy": "Swing wide, I ride between.", "block": "A wall in the open field? I ride walls down.", "dodge": "Run, turn, run. My horse did it better.", "lost": "Ha! Do that again and I shall cheer.", "fall": "Up! The front rank does not lie down."},
+	"sultan": {"cuts": "One, two, three. Shall I count aloud?", "heavy": "You show me that blow before you give it.", "block": "The door again. I have the key.", "dodge": "You roll, I breathe. Who tires first?", "lost": "There. That was your own.", "fall": "Again, prince. I have all day."},
+}
+
 signal said(words: String, kind: String)
 signal answered(kind: String)
 signal surprised
@@ -76,6 +88,7 @@ var _slips := 0
 var _wary := 0.0                 ## in the middle of an answer: the shield holds
 var _comes := false              ## and a blow of his follows it
 var _great := false
+var _said := {}                  ## kind -> how often
 
 
 static func give(f: Foe3D, how: String) -> FoeMind:
@@ -93,8 +106,11 @@ static func _level() -> String:
 	return d if LEARNS.has(d) else "normal"
 
 
+## By turns, where he has two lines for it.
 func words(kind: String) -> String:
-	return WORDS[style][kind]
+	var n: int = _said.get(kind, 0)
+	_said[kind] = n + 1
+	return AGAIN[style][kind] if n % 2 == 1 and AGAIN[style].has(kind) else WORDS[style][kind]
 
 
 ## Still in the fight, and himself.
@@ -107,6 +123,8 @@ func _physics_process(delta: float) -> void:
 	_rest -= delta
 	_calm -= delta
 	_wary -= delta
+	if foe.state != Foe3D.S.GUARD:           # something else came of it
+		_comes = false
 	if not _able():
 		return
 	var h := foe.hero
@@ -176,7 +194,8 @@ func _watch_defence(h: Hero3D) -> void:
 		met("parry")
 	elif h.slips > _slips:
 		met("dodge")
-	elif foe._hit_done and not _hit and foe.state == Foe3D.S.ATTACK and h.state == Hero3D.S.BLOCK:
+	elif foe._hit_done and not _hit and foe.state == Foe3D.S.ATTACK and h.state == Hero3D.S.BLOCK \
+			and absf(h.global_position.x - foe.global_position.x) < foe.reach + 0.6:
 		met("block")
 	_parries = h.parries
 	_slips = h.slips
@@ -185,7 +204,7 @@ func _watch_defence(h: Hero3D) -> void:
 
 ## He steps back behind his shield and says it. Only from then on does he use it.
 func _speak(delta: float) -> void:
-	if _due.is_empty():
+	if _due.is_empty() or absf(foe.hero.global_position.x - foe.global_position.x) > NEAR or not foe.hero.input_enabled:
 		return
 	_due[1] -= delta
 	if _due[1] <= 0.0:
@@ -282,6 +301,6 @@ func after_fall() -> void:
 	_new = 0
 	_comes = false
 	_wary = 0.0
-	openings = openings.slice(-2)
+	openings = openings.slice(-1)
 	meets = meets.slice(-1)
 	_due = ["fall", 9.0]

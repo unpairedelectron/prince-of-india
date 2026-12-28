@@ -157,7 +157,7 @@ func _gaze(sk: Skeleton3D, delta: float, at_work: bool) -> Vector2:
 		if now.dot(aim) > -0.95:
 			want = Quaternion(now, aim)
 			if want.get_angle() > 0.001:
-				want = Quaternion(want.get_axis(), minf(want.get_angle() * (0.45 if at_work else 0.9) * (1.0 if near else 0.6), TURN))
+				want = Quaternion(want.get_axis().normalized(), minf(want.get_angle() * (0.45 if at_work else 0.9) * (1.0 if near else 0.6), TURN))
 			var o := g.basis.orthonormalized().inverse() * (want.inverse() * aim)
 			left = Vector2(atan2(-o.dot(_rest_inv * Vector3.LEFT), 1.0), atan2(o.dot(_rest_inv * Vector3.UP), 1.0))
 	_turn = _turn.slerp(want, minf(1.0, delta * 9.0)).normalized()

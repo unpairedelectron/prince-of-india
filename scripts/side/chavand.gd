@@ -1235,9 +1235,7 @@ func _unhorse(d: float) -> void:
 	rider.charge(d)
 	var gone := rider
 	rider = null
-	get_tree().create_timer(5.0, false).timeout.connect(func():
-		if is_instance_valid(gone):
-			gone.queue_free())
+	get_tree().create_timer(5.0, false).timeout.connect(gone.queue_free)
 	_meet(x, d)
 	boss.global_position.y += 0.9
 	boss.set_physics_process(false)

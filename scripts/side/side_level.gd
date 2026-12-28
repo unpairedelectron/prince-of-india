@@ -766,12 +766,16 @@ func _give_tricks(f: Foe3D) -> void:
 		if FoeMind.HOW.has(kind) and not ("read_" + kind) in told:      # the way out, said once for each
 			told.append("read_" + kind)
 			Game.progress["tricks_told"] = told
-			get_tree().create_timer(hud._speech_t + 0.1, false).timeout.connect(func():
-				if is_instance_valid(f) and f.alive() and hero.state != Hero3D.S.DEAD:
-					hud.toast(FoeMind.HOW[kind], 3.2)))
+			mind.get_tree().create_timer(hud._speech_t + 0.1, false).timeout.connect(_way_out.bind(mind, kind)))
 	mind.surprised.connect(func():
 		hud.toast("YOU SURPRISED HIM", 1.6)
 		Audio.sfx("guard_break", 0.05, -9.0, 1.3))
+
+
+## What helps against what he has read, unless that is over by now.
+func _way_out(mind: FoeMind, kind: String) -> void:
+	if is_instance_valid(mind) and kind in [mind.knows, mind.expects] and mind.foe.alive() and hero.state != Hero3D.S.DEAD and not mind.foe.at_end():
+		hud.toast(FoeMind.HOW[kind], 3.2)
 
 
 var standards := 0               ## of theirs, brought down

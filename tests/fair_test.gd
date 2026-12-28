@@ -58,6 +58,18 @@ func _ready() -> void:
 
 func _fight(b: Foe3D) -> void:
 	var h := lv.hero
+	b._go(Foe3D.S.CHASE)
+	for level in ["normal", "easy"]:     # on Easy his arm tires, else never
+		Game.settings.difficulty = level
+		b.rally()
+		b.hold_off = 9.0                 # behind his shield, whatever comes
+		var broke := 0
+		for i in Foe3D.TIRES_LATER:
+			b.take_hit({"damage": 1.0, "source": h, "dir": Vector3.RIGHT})
+			broke += int(b.broken)
+		check("on %s the eighth blow on his shield %s" % [level.capitalize(), "breaks it" if level == "easy" else "is one more"], broke == int(level == "easy"), str(broke))
+	Game.settings.difficulty = "normal"
+	b.rally()
 	lv.lives = 9                         # three falls and still a fight: what the third one ends is for lives_test
 	var dmg := b.damage
 	var tele := b.telegraph

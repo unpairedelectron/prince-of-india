@@ -450,9 +450,7 @@ func _thrown(at: float) -> void:
 	var gone := ride.foe
 	gone.throw_off()
 	gone.charge(1.0 if at > horse.global_position.x + 14.0 else gone.dir, 11.0)
-	get_tree().create_timer(6.0, false).timeout.connect(func():
-		if is_instance_valid(gone):
-			gone.queue_free())
+	get_tree().create_timer(6.0, false).timeout.connect(gone.queue_free)
 	var x := maxf(at, horse.global_position.x + 7.5)
 	_meet(x)
 	boss.global_position.y += 0.9
@@ -475,9 +473,7 @@ func _thrown(at: float) -> void:
 		if is_instance_valid(mates[i]):
 			mates[i].charge(1.0, 11.0)                 # they ride on after the rest of them
 			var r := mates[i]
-			get_tree().create_timer(7.0, false).timeout.connect(func():
-				if is_instance_valid(r):
-					r.queue_free())
+			get_tree().create_timer(7.0, false).timeout.connect(r.queue_free)
 	mates.clear()
 	hud.caption("ON FOOT", "Amar Singh gets down. It will be settled man to man.", 1.7)
 	boss._act("getup", 0.1, 1.1)

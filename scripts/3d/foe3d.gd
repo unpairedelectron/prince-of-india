@@ -988,6 +988,7 @@ func rally() -> void:
 	_ending = false
 	_seen = 0
 	_taken = 0
+	_caught = 0
 	_pressure = 0
 	_open = false
 	_chain = []
@@ -1093,8 +1094,24 @@ func on_parried() -> void:
 		_act("dodge", 0.05, 0.8)
 
 
+const TIRES := 6                 ## on Easy: so many blows an officer catches before his arm gives way
+const TIRES_LATER := 8           ## and a commander
+var _caught := 0
+
 ## Returns "guarded" (blade caught on steel), "absorbed", "hit" or "killed".
+## On Easy there is a way through for whoever only strikes, too: without it a
+## player who never blocks stood before an officer for ever.
 func take_hit(info: Dictionary) -> String:
+	var got := _take(info)
+	if got == "guarded" and archetype == "captain" and state != S.TRICK and info.get("source") is Hero3D and Game.settings.get("difficulty", "normal") == "easy":
+		_caught += 1
+		if _caught >= (TIRES if second else TIRES_LATER):
+			_caught = 0
+			add_posture(POSTURE_MAX * 2.0)
+	return got
+
+
+func _take(info: Dictionary) -> String:
 	if state == S.DEAD:
 		return "ignored"
 	if watching:                           # he never knew

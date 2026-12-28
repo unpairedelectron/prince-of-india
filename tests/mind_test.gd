@@ -90,7 +90,6 @@ func _ready() -> void:
 	b = lv.boss
 	check("the commander has a mind", b.mind != null and b.mind._able() and b.mind.style == "bahlol")
 	b.mind.said.connect(func(w, k): said.append([k, w, b.hold_off]))
-	h.input_enabled = false
 
 	# --- always the same string
 	forget()
@@ -198,15 +197,29 @@ func _ready() -> void:
 	b.mind.openings = ["cuts", "cuts", "cuts", "cuts", "cuts"]
 	said.clear()
 	b.rally()
-	check("after a fall he has to see it again, but not from the beginning", b.mind.knows == "" and b.mind.openings.size() == 2)
+	check("after a fall he has to see it again, but not from the beginning", b.mind.knows == "" and b.mind.openings.size() == 1)
 	b.hold_off = 0.0
 	check("and has a word for it", await until(func(): return not said.is_empty(), 400) and said[0][0] == "fall")
+
+	b.rally()
+	said.clear()
+	h.global_position.x -= 14.0
+	b._cool = 9.0
+	b.process_mode = Node.PROCESS_MODE_INHERIT
+	for i in 40:
+		b.global_position.x = h.global_position.x + 14.0
+		await get_tree().physics_frame
+	check("he does not talk to a man who is far away", said.is_empty(), str(said))
 
 	# --- everybody has his words, and Easy is easier
 	var all := true
 	for who in FoeMind.WORDS:
 		for k in ["cuts", "heavy", "air", "thrust", "arrow", "dodge", "parry", "block", "lost", "fall"]:
 			all = all and String(FoeMind.WORDS[who].get(k, "")).length() in range(4, 62)
+	for who in FoeMind.AGAIN:
+		for k in FoeMind.AGAIN[who]:
+			all = all and FoeMind.AGAIN[who][k].length() < 62 and FoeMind.AGAIN[who][k] != FoeMind.WORDS[who][k]
+	check("said twice, it is not the same line", b.mind.words("block") != b.mind.words("block"))
 	check("seven commanders with ten lines each, none too long", all and FoeMind.WORDS.keys() == BossTricks.OF.keys())
 	check("he learns slower on Easy, faster on Hard", FoeMind.LEARNS.easy[1] > FoeMind.LEARNS.normal[1] and FoeMind.LEARNS.normal[1] > FoeMind.LEARNS.hard[1])
 	print("RESULT %d passed, %d failed" % [_ok, _bad])

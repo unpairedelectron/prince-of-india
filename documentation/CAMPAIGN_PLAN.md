@@ -333,10 +333,11 @@ Asked for by the owner. Code: `scripts/3d/foe_mind.gd`; test: `mind_test`. Only 
 - **When he knows it:** 4 of the last 5 openings the same on Normal (5 of 6 on Easy, 3 of 4 on Hard); 3 of the last 4 defences. He then steps back and **says so in words over his head**; only after
   that does he use it. The first time for each habit the game adds the way out.
 - **What he does:** cuts, great cut, jump: gone before it lands, then back with a blow that can be seen. Spear and bow: in behind his shield. Rolling and turning: he holds his blade back. Shield:
-  every other string is the great red blow. At least 3.4 s between two answers (Easy 6.0, Hard 2.6), never out of an open guard, and the great powers go through.
+  every other string is the great red blow. At least 4.5 s between two answers (Easy 6.0, Hard 2.8), never out of an open guard, and the great powers go through.
 - **How to beat it:** two other openings in a row. He loses the thread, "YOU SURPRISED HIM", his guard suffers, and he learns nothing new for 7 s. Cuts out of a dodge and the powers cannot be learnt.
 - **After a fall** he has a word for it and must see the habit again, though not from the beginning.
-- Ten lines for each commander, soldiers' talk, nothing on faith or people.
+- Sixteen lines for each commander: ten, and a second one for what comes most often, so that he does not repeat himself. Soldiers' talk, nothing on faith or people. He speaks only to a man within
+  nine metres, and his words stay clear of the buttons and of the messages above.
 
 ## The names of the arms (1.8.4)
 Old words, given for this game (GAMEPLAY - FICTIONAL; no source names Pratap's arms so). The page shows name, kind and meaning.
@@ -362,6 +363,7 @@ Asked for by the owner. In 1.8.3 the three lives were for the whole chapter; now
 - **The commander** (Normal and Hard): three fights. The hearts appear under his bars as it begins, with "THREE LIVES for this fight", then "TWO LIVES LEFT" and "THE LAST LIFE".
 - **After the third** a page lets the player choose: the last checkpoint before the commander (the last stretch of road again), or the chapter from its first step. Three new lives either way. What
   is won stays: gold on record, arms, robes.
+- On Easy the shield arm of an officer (6 blows) and a commander (8) tires and his guard breaks, so that the story can be finished without ever blocking (`Foe3D.TIRES`).
 - On Easy nobody counts. Not in the ring, not in a duel fought again.
 - On disk from the moment he falls (`Halfway`: `lives`, and `before`, the checkpoint he goes back to): closing the game gives none back.
 - On the last life the free help (`HelpCard`) is offered.

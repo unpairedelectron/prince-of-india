@@ -5,7 +5,7 @@
   `kumbhalgarh_test` and `chavand_test` measure it in the fight). New line **Force**: how much a blow wears down a commander's guard.
 - **Three lives, only against the commander** (Normal and Hard). A fall on the road costs nothing but the way back to the checkpoint. After the third lost fight the player chooses the last
   checkpoint or the chapter from its start (`lives_test`, 21 checks). Replaces the rule of 1.8.3.
-- **The commander learns:** he notices how he is attacked and how his blows are met, says so in words, and only then uses it; two other openings in a row surprise him (`mind_test`, 29 checks).
+- **The commander learns:** he notices how he is attacked and how his blows are met, says so in words, and only then uses it; two other openings in a row surprise him (`mind_test`, 31 checks).
 - **Every arm has a name of its own**, with what it is and what the word means beside it; seven gold pieces have livelier names.
 - **Practice:** two steps for each piece taken, put where the player likes and moved at will; at most six in one line. A spoilt save gives no more than is due.
 - **Spear and bow** are as good as his best blade and a little more, and have cards on the arms page. The question whether they are his is built (`data/premium.gd`) and switched off:
@@ -22,16 +22,26 @@
 
   Three to four fights each, so a rough picture. The last three columns are with the stronger commanders. With the taken arms he had on average 28 and 25 health more left at the end at Amar Singh's
   battle and at Udaipur; at Chavand 25 less, which is chance in so few fights. The spear now ends fights a little sooner than the sword.
-- The same fights again with the commanders who learn (Normal, tries on average):
+- The same fights again with the commanders who learn, on the final code (Normal, tries on average):
 
 | | Hills | Dewair | Kumbhalgarh | Udaipur | Chavand | Amar Singh | within three |
 |---|---|---|---|---|---|---|---|
-| Sword | 1.0 | 1.3 | 1.7 | 1.0 | 1.3 | 1.0 | 18 of 18 |
-| Spear | 1.2 | 1.2 | 1.2 | 1.0 | 1.5 | 1.0 | 24 of 24 |
-| Bow with ten arrows, then the sword | - | 1.0 | 1.0 | 1.0 | 1.0 | 1.0 | 20 of 20 |
+| Sword | 1.1 | 1.4 | 1.3 | 1.1 | 1.1 | 1.1 | 42 of 42 |
+| Spear | 1.2 | 1.2 | 1.5 | 1.5 | 1.5 | 1.0 | 24 of 24 |
+| Bow with ten arrows, then the sword | - | 1.2 | 1.2 | 1.0 | 1.0 | 1.0 | 20 of 20 |
 
-- **Hammering without blocking does not win:** a bot that does nothing else won 2 of 10 fights, given twelve tries and more for each.
+  Before the last change he answered a little oftener, and 3 of 42 sword fights took more than three tries; now he rests longer (4.5 s) and keeps less over a fall.
+- **Hammering without blocking does not win:** a bot that does nothing else won 3 of 10 fights on Normal, given twelve tries and more for each.
 - The bots do not change their ways when they are read, a player can; so how it feels to surprise him is not measured. Haldighati's commander is checked in `mind_test`, not by these bots.
+- **Found in the last look through everything, and mended:**
+  - On Easy a player who only walks and taps ATTACK could not get past the officer before a commander (since 1.8.0): the officer caught every blow for ever. Now, on Easy only, the sixth blow he
+    catches breaks his guard, a commander's eighth (`fair_test`). With that the `newcomer_test` bot finished **all seven chapters on Easy** from a fresh save, nought to two falls each, also the
+    Kiladar and the Faujdar whom he had never beaten. With twelve blows for the commanders he did not finish the last two, so it is eight. A bot pressing buttons at random finished all seven too,
+    before this change. On the road these bots cannot fall.
+  - A commander could speak while far out of sight, and his words could lie over a button. He says each thing in two ways now.
+  - The hint for a habit he has read came even if he had lost it again by then.
+  - Heads: a turn too small to measure gave an engine error for one frame.
+  - The black bands of a scene cut the commander's bars in two; the bars go now.
 - All 50 test files, none failed (`physics3d`: the four known picture errors).
 - No APK made of this state. Not tried on a phone.
 

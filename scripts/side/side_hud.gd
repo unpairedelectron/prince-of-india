@@ -154,7 +154,6 @@ func _ready() -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.set_anchors_preset(Control.PRESET_TOP_WIDE if top else Control.PRESET_BOTTOM_WIDE)
 		b.custom_minimum_size.y = 0
-		b.size.y = 0
 		_root.add_child(b)
 		_bars.append(b)
 	_caption = VBoxContainer.new()
@@ -529,7 +528,8 @@ func _keep_speech(delta: float) -> void:
 	var top := maxf(175.0, _clear_line())      # never into the lines above
 	if _toast.modulate.a > 0.05 and _toast.text != "":
 		top = maxf(top, _toast.position.y + _toast.get_combined_minimum_size().y + 4.0)
-	_speech.position = Vector2(clampf(at.x - SPEECH * 0.5, 16.0, _root.size.x - SPEECH - 16.0), clampf(at.y - tall, top, maxf(top, _root.size.y * 0.62)))
+	var right := _root.size.x - SPEECH - (16.0 if _btn.is_empty() else 330.0)      # nor over the buttons
+	_speech.position = Vector2(clampf(at.x - SPEECH * 0.5, 16.0, right), clampf(at.y - tall, top, maxf(top, _root.size.y * 0.62)))
 
 
 ## Where a line may stand: clear of the title above it.
@@ -718,6 +718,7 @@ func cinematic(on: bool) -> void:
 	if on != _cine:
 		_cine = on
 		_move_caption()
+	create_tween().tween_property(_boss_box, "modulate:a", 0.0 if on else 1.0, 0.3)      # the band would cut his bars in two
 	_show_buttons(not on)
 	_pause_btn.visible = not on
 
