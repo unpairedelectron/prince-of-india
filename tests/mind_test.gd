@@ -86,7 +86,8 @@ func _ready() -> void:
 		if lv._phase == "boss" and h.input_enabled:
 			break
 	Input.action_release("move_right")
-	await until(func(): return h.input_enabled and lv.hud._boss_box.visible, 900)
+	await frames(3)                          # his entrance
+	await until(func(): return not lv._entering and h.input_enabled and lv.hud._boss_box.visible, 900)
 	b = lv.boss
 	check("the commander has a mind", b.mind != null and b.mind._able() and b.mind.style == "bahlol")
 	b.mind.said.connect(func(w, k): said.append([k, w, b.hold_off]))

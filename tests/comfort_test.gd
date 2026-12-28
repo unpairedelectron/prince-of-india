@@ -80,6 +80,10 @@ func _ready() -> void:
 			Input.action_press("move_right")
 		if lv.get("_phase") == "boss" and h.input_enabled:
 			break
+	await frames(3)                          # his entrance
+	while lv._entering:
+		await get_tree().physics_frame
+	await frames(20)
 	b = lv.get("boss")
 	lv.hud.caption("A TITLE", "A line beneath it", 3.0)
 	lv.hud.toast("AND A WORD BETWEEN", 2.0)

@@ -512,6 +512,10 @@ func _meet(x: float) -> void:
 
 # ------------------------------------------------------------------ act 4: the duel
 
+func entrance() -> bool:                    # he has ridden in, and been thrown
+	return false
+
+
 func _begin_duel() -> void:
 	bind_wounds(0.7)
 	_phase = "boss"

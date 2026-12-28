@@ -1312,6 +1312,10 @@ func _meet(x: float, _d := 1.0) -> void:
 			hud.toast("He has read that. Block or dodge first, then strike.", 2.8))
 
 
+func entrance() -> bool:                    # he has ridden in, and been thrown
+	return false
+
+
 func _begin_duel() -> void:
 	_phase = "boss"
 	_view = ""

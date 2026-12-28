@@ -12,6 +12,8 @@
 - **Fault found and mended: the first title of every chapter was never seen.** It stood about 5,000 points above the screen, because it was placed before its words had a width; 1.8.4 has the fault too.
   `title_test`: 28 checks in all seven chapters.
 - **Openings.** Every chapter opens near Pratap (Amar Singh in the last) and draws back into the place; before, it was one still, distant picture for four seconds.
+- **The commander's entrance.** Before the duel the picture goes to his face for about two seconds, his name at the foot, then back to the two of them; neither can strike meanwhile. Once, not on a second life, and
+  not where a duel begins on horseback. `entrance_test`: 30 checks in five chapters. 42 duels fought by bots before this change (average and beginner, Normal): all won within three tries.
 - **Enemies who give ground** step backwards; before, their legs walked forwards while they went back.
 - **Clear figures** (Settings, off unless chosen): a blue edge round Pratap, an orange one round his enemies, for weak eyes and small or sunlit screens. `comfort_test`: 34 checks. It costs one more drawing of each of them; not measured on a phone.
 - **Fault found and mended:** an enemy who had been hit once was drawn twice for the rest of his life (the flash of the blow was never taken off him).

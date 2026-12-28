@@ -687,6 +687,11 @@ func drawn(at: Vector3, secs := 0.3, whole := false, strong := 0.75) -> void:
 	_ink_tw.tween_callback(_ink.hide)
 
 
+func quiet_toast() -> void:
+	_toast_t = 0.0
+	_toast.modulate.a = 0.0
+
+
 func quiet_words() -> void:
 	_toast_t = 0.0
 	_toast.modulate.a = 0.0

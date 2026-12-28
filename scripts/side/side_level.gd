@@ -274,7 +274,8 @@ func _tell_forms(delta: float) -> void:
 	if hero.spear == null or duel != null:
 		return
 	var quiet := hero.mount == null and hero.input_enabled and hero.is_physics_processing() and hero.state == Hero3D.S.MOVE \
-			and not hero.at_peace and hud.free_to_speak() and hero._nearest_foe(9.0) == null
+			and not hero.at_peace and hud.free_to_speak() and hero._nearest_foe(9.0) == null \
+			and str(get("_phase")) != "won" and hud._prompt.text == ""
 	_calm = _calm + delta if quiet else 0.0
 	if _calm < 2.5:
 		return
@@ -1109,7 +1110,7 @@ func _show_lives(fallen: bool) -> void:
 		_tell_lives = _hearts < 0 and n == LIVES
 		_hearts = n
 		hud.show_lives(n)
-	if _tell_lives and not fallen and hero.input_enabled and hero.state == Hero3D.S.MOVE and hud.free_to_speak():
+	if _tell_lives and not _entering and not fallen and hero.input_enabled and hero.state == Hero3D.S.MOVE and hud.free_to_speak():
 		_tell_lives = false
 		hud.toast("THREE LIVES for this fight", 2.0)
 
@@ -1325,6 +1326,8 @@ func _watch_duel(f: Foe3D) -> void:
 	_fill_quiver()
 	if duel:
 		duel.begin(f)
+	if f.archetype == "captain" and not f.second and entrance():
+		_entrance(f)
 	f.guard_broken.connect(func():
 		if hero.state == Hero3D.S.DEAD:
 			return
@@ -1336,6 +1339,49 @@ func _watch_duel(f: Foe3D) -> void:
 		_spoils += (Gear.PAY.second if f.second else Gear.PAY.boss) if _pays else 0
 		cam.close_in(lerpf(hero.global_position.x, f.global_position.x, 0.55), 1.75, 4.0)
 		hud.clear_view(1.9))
+
+
+## Override: false where the chapter itself brings the commander on.
+func entrance() -> bool:
+	return true
+
+
+const ENTRANCE := 1.5                ## seconds with the commander's face, and ...
+const ENTRANCE_BACK := 0.9          ## ... back to the two of them
+
+## The commander's entrance: the picture goes to his face while his name stands over
+## him, then back to the two of them. Neither can strike or be struck so long. Once: who
+## comes back for another life has seen him.
+var _entering := false
+
+func _entrance(f: Foe3D) -> void:
+	if hero.state == Hero3D.S.DEAD or hero.mount or lives < LIVES or _lost > 0 or not back_in.is_empty():
+		return
+	await get_tree().physics_frame          # his chapter has yet to say where he stands
+	if not is_instance_valid(f) or not f.alive():
+		return
+	var to := signf(hero.global_position.x - f.global_position.x)
+	# near by, the lens goes back to the two of them; from afar it cuts, not to fly over empty land
+	var far := absf(hero.global_position.x - f.global_position.x) > 9.0
+	var back := 0.02 if far else ENTRANCE_BACK
+	_entering = true
+	if hud._toast.text.begins_with("THREE LIVES") and hud._toast.modulate.a > 0.05:
+		_tell_lives = true                 # it was only just begun: afterwards, then
+	hud.quiet_toast()
+	cam.open_on(f, Vector3(to * 1.05, 1.62, 2.3), Vector3(to * 0.12, 1.50, 0), ENTRANCE + (0.4 if far else 0.0), back)
+	hud.cinematic(true)                     # his name goes to the foot of the picture, off his face
+	hero.input_enabled = false
+	hero._iframes = maxf(hero._iframes, ENTRANCE + ENTRANCE_BACK)
+	f.set_physics_process(false)
+	f.velocity = Vector3.ZERO
+	f.rotation.y = PI * 0.5 if to < 0.0 else -PI * 0.5
+	f._play("guard", 0.8)
+	await wait(ENTRANCE + 0.5)
+	_entering = false
+	if is_instance_valid(f):
+		f.set_physics_process(true)
+	if is_instance_valid(hero) and hero.state != Hero3D.S.DEAD:
+		cinematic(false)
 
 
 func slowmo(scale: float, real_seconds: float) -> void:

@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(_first) or _first_t >= _first_hold + _first_pull:
 			_first = null
 		else:
-			var kk := smoothstep(0.0, 1.0, clampf((_first_t - _first_hold * 0.6) / (_first_pull + _first_hold * 0.4), 0.0, 1.0))
+			var kk := smoothstep(0.0, 1.0, clampf((_first_t - _first_hold * 0.6) / (_first_pull + _first_hold * 0.4), 0.0, 1.0)) if _first_pull > 0.1 else 0.0       # no way back: a cut
 			var o := _first.global_position
 			var face := o + _first_at * lerpf(0.94, 1.06, minf(1.0, _first_t / maxf(0.1, _first_hold)))
 			pos = face.lerp(pos, kk)
