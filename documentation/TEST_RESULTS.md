@@ -3,6 +3,14 @@
 
 ## After the APK of 1.8.4 (not in an APK yet)
 
+**The horse and the skills of his arms (28 Dec 2026). Not tried on a phone.**
+- The pad is the reins: back slows the horse from the gallop to a walk and to a stand, forward sends him on, and he keeps the pace he is left in. Before, he ran on whenever the
+  thumb was lifted. At a walk he stops before stakes without rearing; told to JUMP from too near, he takes his own run-up.
+- In the saddle: DODGE hangs at the flank (blows and arrows pass over), pad up stands on the saddle (a cut from there counts 1.5 times), JUMP from there or again in the
+  air is a somersault, JUMP on a standing horse makes him rear and puts the small fry before him on their backs. Only where the player has the reins: not in the joust, not
+  before Man Singh's elephant, not at Chetak's last leap. `horse_test`: 24 of 24.
+- One skill for each of his five blades and three shields, for gold, on the page of his arms (`data/arm_skills.gd`). `skills_test`: 26 of 26.
+
 - **The game closed after Udaipur (crash report from the phone).** Cause: the chapter was left with the **spear** in Pratap's hand. As the scene was taken down the grip of the spear still asked it for the nearest enemy; a release build closes on that. The robe and the Faujdar had nothing to do with it. It could happen on leaving any chapter with the spear out, also from the pause page.
   - Repeated on a PC with a release build: the same last line as on the phone, then signal 11.
   - Now no hold or pose works on a scene that is gone, and `Game` deletes the old scene the moment it is taken down.

@@ -15,6 +15,8 @@ var _card: VBoxContainer
 var _shown := ""
 var _part := "sword"
 var _tabs := {}
+var _gold: GoldCount
+var _asked := ""                 ## a skill tapped once: the next tap buys it
 const PARTS := {"sword": "Blades", "shield": "Shields", "long": "Spear and bow", "practice": "Practice"}
 
 
@@ -37,6 +39,9 @@ func _ready() -> void:
 	var head := UiKit.label("The arms of Pratap", 36, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT)
 	head.size_flags_horizontal = SIZE_EXPAND_FILL
 	top.add_child(head)
+	_gold = GoldCount.new(26)
+	_gold.set_to(Gear.gold())
+	top.add_child(_gold)
 	var robe := UiKit.button("Robes", _to_robes, 150)
 	robe.name = "Robe"
 	top.add_child(robe)
@@ -176,10 +181,14 @@ func _points(of: Callable) -> void:
 	grid.add_theme_constant_override("v_separation", 0)
 	for p in WarPrizes.POINTS:
 		var n: int = of.call(p[0])
+		if n == 0 and _part != "practice":      # only what it gives; practice shows all five
+			continue
 		grid.add_child(UiKit.label(p[1], 20, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
 		grid.add_child(UiKit.label("+%d" % n if n > 0 else "0", 22, Color("9fe08a") if n > 0 else Color(0.8, 0.74, 0.64), HORIZONTAL_ALIGNMENT_RIGHT))
 		grid.add_child(UiKit.label(p[2] % n if n > 0 else "\u2013", 17, Color(0.9, 0.85, 0.75, 0.9 if n > 0 else 0.5), HORIZONTAL_ALIGNMENT_LEFT))
 	_card.add_child(grid)
+	if grid.get_child_count() == 0:
+		_card.add_child(_para("Nothing added: every other piece is measured against it.", 17, Color(0.9, 0.85, 0.75, 0.9), TALE))
 
 
 func _row(id: String) -> Button:
@@ -273,6 +282,50 @@ func _tell(id: String) -> void:
 	_card.add_child(UiKit.label("Defence pattern" if a.slot == "shield" else "Attack pattern", 19, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
 	for l in pattern(id):
 		_card.add_child(_para(l, 17, Color("f3e3c0"), TALE))
+	if ArmSkills.ALL.has(id):
+		_skill(id)
+
+
+## What a master can teach him about it, for gold.
+func _skill(id: String) -> void:
+	var s: Dictionary = ArmSkills.ALL[id]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", -2)
+	words.size_flags_horizontal = SIZE_EXPAND_FILL
+	words.add_child(UiKit.label("Skill:  " + s.name, 19, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
+	words.add_child(_para(s.line + ".", 17, Color("f3e3c0"), TALE - 214))
+	row.add_child(words)
+	if ArmSkills.learnt(id):
+		var had := UiKit.label("Learnt", 19, Color("9fe08a"), HORIZONTAL_ALIGNMENT_RIGHT)
+		had.name = "Learnt"
+		had.custom_minimum_size.x = 200
+		had.size_flags_vertical = SIZE_SHRINK_CENTER
+		row.add_child(had)
+	else:
+		var can := Gear.gold() >= int(s.price)
+		var b := UiKit.button("Tap again: %d" % s.price if _asked == id else "Learn: %d gold" % s.price, func(): _learn(id), 200)
+		b.name = "Learn"
+		b.disabled = not can
+		b.size_flags_vertical = SIZE_SHRINK_CENTER
+		b.tooltip_text = "" if can else "He has %d gold" % Gear.gold()
+		row.add_child(b)
+	_card.add_child(row)
+
+
+func _learn(id: String) -> void:
+	if _asked != id:
+		_asked = id
+	else:
+		_asked = ""
+		if ArmSkills.learn(id):
+			Audio.sfx("checkpoint", 0.05, -6.0)
+			_gold.set_to(Gear.gold())
+	_tell(id)
+	var again := _card.find_child("Learn", true, false) as Button
+	if again and not again.disabled:
+		again.grab_focus()
 
 
 ## How he fights with it, with the harm each cut does (WarPrizes and Hero3D).
@@ -315,6 +368,7 @@ static func _num(x: float) -> String:
 ## Into his hand, and told about.
 func _take(id: String) -> void:
 	_shown = id
+	_asked = ""
 	var slot: String = WarPrizes.about(id).slot
 	if slot != "shield" and (slot == "sword" or state_of(id) in ["", "In hand"]):
 		Game.progress["hand"] = id if slot == "long" else "talwar"      # what he begins with

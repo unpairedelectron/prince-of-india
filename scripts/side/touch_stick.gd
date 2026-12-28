@@ -4,7 +4,8 @@ extends Node2D
 ## lower left, and the pad comes to it; slide to walk, further to run, let go to
 ## stop. It presses the same move_left / move_right actions as a keyboard.
 ## Only left and right count: the hero lives on a line, so a thumb that drifts up
-## or down still moves him the way it leans.
+## or down still moves him the way it leans. In the saddle it is the reins: back
+## slows the horse, forward sends him on, and up brings the rider to his feet.
 
 const DEAD := 0.14
 const FULL := 0.86                 ## from here on it is all the way
@@ -13,7 +14,8 @@ const LEAST := 0.40                ## the first step: above what the actions the
 var radius := 105.0
 var home := Vector2.ZERO           ## where the pad rests
 var zone := Rect2()                ## where a thumb may pick it up
-var back_only := false             ## in the saddle: only pulling back does anything
+var reins := false                 ## in the saddle
+var gait := ""                     ## how the horse goes just now, written on the knob
 var ladder := false                ## on a ladder: up and down (a thumb pushed forward counts as up)
 
 var keep_off := []                 ## buttons the player has moved into the pad's part of the screen
@@ -114,8 +116,13 @@ func _press() -> void:
 			Input.action_press("move_up" if up > 0.0 else "move_down", minf(1.0, absf(up) * 1.3))
 		return
 	var v := value()
-	if back_only:
-		v = minf(v, 0.0)
+	if reins:
+		var up := _knob.y < -0.45 and -_knob.y > absf(_knob.x) * 1.2
+		if up:
+			v = 0.0
+			Input.action_press("move_up")
+		else:
+			Input.action_release("move_up")
 	if v < 0.0:
 		Input.action_release("move_right")
 		Input.action_press("move_left", -v)
@@ -154,10 +161,14 @@ func _draw() -> void:
 		var lit := 1.0 if -_knob.y * sd > DEAD else 0.6
 		var h: float = -sd * radius * 0.80
 		draw_polyline(PackedVector2Array([Vector2(-13, h + sd * 9), Vector2(0, h - sd * 4), Vector2(13, h + sd * 9)]), Color(c, c.a * lit), 5.0, true)
-	for sd in ([] if ladder else ([-1.0] if back_only else [-1.0, 1.0])):
+	for sd in ([] if ladder else [-1.0, 1.0]):
 		var lit := 1.0 if _knob.x * sd > DEAD else 0.6
 		var x: float = sd * radius * 0.80
 		draw_polyline(PackedVector2Array([Vector2(x - sd * 9, -13), Vector2(x + sd * 4, 0), Vector2(x - sd * 9, 13)]), Color(c, c.a * lit), 5.0, true)
+	if reins:
+		var lit := 1.0 if Input.is_action_pressed("move_up") and on else 0.6
+		var h := -radius * 0.80
+		draw_polyline(PackedVector2Array([Vector2(-13, h + 9), Vector2(0, h - 4), Vector2(13, h + 9)]), Color(c, c.a * lit), 5.0, true)
 	var k := _seen * radius * 0.55
 	if on and _knob.length() > DEAD:             # the rim lights up where he is sent
 		var run := absf(value()) > 0.86
@@ -165,8 +176,8 @@ func _draw() -> void:
 	draw_circle(k, radius * 0.42, Color(0.16, 0.12, 0.24, minf(1.0, 0.75 * a + 0.2)))
 	draw_circle(k + Vector2(0, -radius * 0.10), radius * 0.24, Color(1, 0.93, 0.8, 0.10 * a + (0.06 if on else 0.0)))
 	draw_arc(k, radius * 0.42, 0, TAU, 40, Color(Game.C_GOLD, minf(1.0, a + 0.2)), 3.0, true)
-	if back_only:
+	if reins and gait != "":
 		var f := ThemeDB.fallback_font
-		var fs := int(radius * 0.19)
-		var w := f.get_string_size("REIN", HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		draw_string(f, k + Vector2(-w * 0.5, fs * 0.36), "REIN", HORIZONTAL_ALIGNMENT_CENTER, -1, fs, c)
+		var fs := int(radius * 0.17)
+		var w := f.get_string_size(gait, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
+		draw_string(f, k + Vector2(-w * 0.5, fs * 0.36), gait, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, c)

@@ -317,8 +317,9 @@ func show_lives(n: int) -> void:
 func set_riding(on: bool) -> void:
 	riding = on
 	if _stick:
-		_stick.back_only = on
 		_stick.release()
+		_stick.reins = on
+		_stick.gait = ""
 	_show_buttons(true)
 
 
@@ -366,7 +367,7 @@ func _show_buttons(on: bool) -> void:
 		_stick.visible = on and not _cine and only.is_empty() and (_reins or not riding)
 	for k in _btn:
 		var show := on and not _cine and not peace
-		if k == "dodge" and riding:
+		if k == "dodge" and riding and not _tricks:
 			show = false
 		if climbing and k in ["attack", "jump", "special"]:
 			show = false
@@ -428,9 +429,20 @@ func bind(h: Hero3D) -> void:
 		Game.progress["powers"] = known
 		_told = false)
 	h.blinded.connect(_dust_in_eyes)
+	h.skilled.connect(_skill_told)
 	_hp.max_value = h.MAX_HP
 	_hp.value = h.hp
 	_st.value = h.stamina
+
+
+var _skills_seen := []
+
+## The first time in a chapter that a skill of his arms tells, it is named.
+func _skill_told(id: String) -> void:
+	if id in _skills_seen or _toast_t > 0.0 or _cine:
+		return
+	_skills_seen.append(id)
+	toast("%s:  %s" % [WarPrizes.about(id).name, ArmSkills.ALL[id].name], 1.6)
 
 
 ## Courage is full: names the first of the four powers he has not used yet.
@@ -972,10 +984,44 @@ func _final_blow() -> void:
 		_btn["final"].scale = Vector2.ONE * (1.06 + 0.08 * sin(Time.get_ticks_msec() * 0.011) if near else 1.0)
 
 
+const RIDE_TIPS := ["The pad is the reins: pull BACK to slow him down, push FORWARD to send him on.",
+	"DODGE: drop along his flank, and what flies at the saddle goes over it.",
+	"Pad UP: stand on the saddle. ATTACK from there comes down harder.",
+	"JUMP while he stands: he rears, and his hooves clear the way.",
+	"JUMP again in the air: over your own head and back into the saddle."]
+var _tricks := false             ## in the saddle with the reins in his hand: DODGE and the rest mean something
+var _tip_t := 6.0
+
+
+## The reins on the pad, DODGE in the saddle, and a word on each piece on his first rides.
+func _horsemanship(delta: float) -> void:
+	var can := riding and is_instance_valid(hero) and hero.mount is Chetak and (hero.mount as Chetak).can_rein
+	if can != _tricks:
+		_tricks = can
+		if _btn.has("dodge"):
+			_btn["dodge"].caption = "FLANK" if can else ""
+			_btn["dodge"].queue_redraw()
+		_show_buttons(true)
+	if _stick:
+		var g := (hero.mount as Chetak).gait() if can else ""
+		if g != _stick.gait:
+			_stick.gait = g
+			_stick.queue_redraw()
+	if not can or _cine or not hero.input_enabled or int(Game.progress.get("ride_told", 0)) >= RIDE_TIPS.size():
+		return
+	_tip_t -= delta
+	if _tip_t <= 0.0 and _toast_t <= 0.0 and _prompt.text == "":
+		_tip_t = 9.0
+		toast(RIDE_TIPS[int(Game.progress.get("ride_told", 0))], 4.0)
+		Game.progress["ride_told"] = int(Game.progress.get("ride_told", 0)) + 1
+		Game.save_game()
+
+
 func _process(delta: float) -> void:
 	if riding and is_instance_valid(hero) and hero.mount is Chetak and (hero.mount as Chetak).can_rein != _reins:
 		_reins = not _reins
 		_show_buttons(true)
+	_horsemanship(delta)
 	_keep_speech(delta)
 	_obj_t = maxf(0.0, _obj_t - delta)
 	_obj.modulate.a = clampf(_obj_t / 0.6, 0.0, 1.0)

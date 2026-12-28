@@ -77,6 +77,7 @@ const FRESH := {
 	"meta": {},
 	"side_done": {},         # chapters won
 	"open_told": 0,          # how often he was told that an open guard is the moment for an arrow
+	"ride_told": 0,          # how much of the riding he has been told (SideHud.RIDE_TIPS)
 	"halfway": {},           # chapter -> where he is in it (Halfway)
 	"last_in": "",           # the chapter he was in last
 	"suns": {},              # chapter -> [won, never fell, the deed]
@@ -97,6 +98,7 @@ const FRESH := {
 	"gold": 0,
 	"paid": {},              # chapter -> [won, sun, sun, sun]: what has brought its gold (Gear.settle)
 	"bought": [],            # gear from the armoury
+	"skills": [],            # what masters have taught him about his arms (ArmSkills)
 	"practice": {},          # where he put what he learnt from the arms he took (WarPrizes)
 	"owned_iap": [],         # bought for money: nothing yet, there is no billing (Premium)
 }

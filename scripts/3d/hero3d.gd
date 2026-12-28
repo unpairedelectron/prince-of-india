@@ -69,6 +69,7 @@ var _was_air := false
 static var lane := NAN
 ## Riding: the horse we sit on (it moves us); null when on foot.
 var mount: Node3D = null
+var tricks: RideTricks           ## what he does on the horse's back; made with his first ride
 var instead_of_cut := Callable()   ## in the saddle with a spear in his hand: ATTACK asks for this
 var at_peace := false              ## he walks, and keeps his sword where it is
 var _ride: RidePose
@@ -396,6 +397,8 @@ func _physics_process(delta: float) -> void:
 	_read_buffer(delta)
 	_tend_ward(delta)
 	kindled = maxf(0.0, kindled - delta)
+	_companion = maxf(0.0, _companion - delta)
+	_wall = maxf(0.0, _wall - delta)
 	answer_t = maxf(0.0, answer_t - delta)
 	_over_t = maxf(0.0, _over_t - delta)
 	_swap_t = maxf(0.0, _swap_t - delta)
@@ -469,6 +472,9 @@ func mount_on(horse: Node3D) -> void:
 			_ride.blade_dir = (_blade.tip as Vector3).normalized()
 		_seat_hips(sk)
 		sk.add_child(_ride)
+	if tricks == null:
+		tricks = RideTricks.new(self)
+	tricks.stop()
 	_ride.active = true
 	_dress(true)
 	_go(S.MOVE)
@@ -518,6 +524,8 @@ func dismount(at: Vector3) -> void:
 
 
 func _ride_step(delta: float) -> void:
+	var stunt := tricks.what
+	tricks.step(delta)
 	match state:
 		S.MOVE:
 			_play("idle", 0.25, 1.4)
@@ -534,7 +542,7 @@ func _ride_step(delta: float) -> void:
 			elif _held("block"):
 				_block_t = 0.0
 				_go(S.BLOCK)
-			elif _pressed("jump") and mount.has_method("jump"):
+			elif _pressed("jump") and mount.has_method("jump") and stunt == "" and tricks.what == "":
 				mount.jump()
 		S.ATTACK, S.HEAVY: _st_attack(delta)
 		S.BLOCK: _st_block(delta)
@@ -543,7 +551,7 @@ func _ride_step(delta: float) -> void:
 				_go(S.MOVE)
 		_:
 			pass
-	if _pressed("jump") and state != S.MOVE and mount.has_method("jump"):
+	if _pressed("jump") and state != S.MOVE and mount.has_method("jump") and stunt == "" and tricks.what == "":
 		mount.jump()
 	if is_instance_valid(mount):
 		var seat: Transform3D = mount.seat_transform()
@@ -725,6 +733,7 @@ const DAWN := {"clip": "backcut", "from": 0.06, "len": 0.66, "hit": 0.16, "cance
 
 signal slipped                      ## a blow went through where he had just been
 signal formed(which: String)       ## one of SunForms.FORMS
+signal skilled(id: String)         ## the skill of one of his arms has just told (ArmSkills)
 signal kindled_now                  ## the sun is in his blade
 var kindled := 0.0                  ## for this long
 var answer_t := 0.0                 ## and for this long his next cut is DAWN
@@ -869,6 +878,7 @@ func _start_attack(i: int) -> void:
 	_use_stamina((14.0 if i >= 2 else 8.0) * _tire_k)
 	_go(S.HEAVY if i >= 2 and _swordsman else S.ATTACK)
 	if _swordsman:
+		_from_up = tricks.cut_from() if mount != null else 1.0
 		_cut = _moves(i) if mount == null else RIDE_CUT     # one cut from the saddle: down along the flank
 		_act(_cut.clip, 0.09 if i < 2 else 0.12, 1.0, _cut.from)
 	else:
@@ -936,6 +946,7 @@ const RIDE_CUT := {"clip": "slash", "from": 0.0, "len": 0.78, "hit": 0.23, "canc
 const CUT_MEETS := 0.29
 const POISE_AT := 0.13
 var _poise := 0.0
+var _from_up := 1.0              ## the mounted cut is worth more out of the stand on the saddle
 
 
 ## Seconds until the next man ahead is where the mounted cut lands.
@@ -1163,7 +1174,8 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 			if _swordsman:
 				_act("hit", 0.04, 0.7)
 		return
-	var blow := {"damage": dmg * _cut_k * (3.0 if mount != null else 1.0) * (1.2 if kindled > 0.0 else 1.0), "heavy": heavy, "dir": d, "source": self}
+	var blow := {"damage": dmg * _cut_k * (3.0 * _from_up if mount != null else 1.0) * (1.2 if kindled > 0.0 else 1.0), "heavy": heavy, "dir": d, "source": self}
+	blow.damage *= _skill_in(f, heavy)
 	if with_bhala():
 		blow.damage *= NEAR_K if absf(f.global_position.x - global_position.x) < NEAR else FAR_K
 		blow["push"] = 1.35
@@ -1171,6 +1183,7 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 		blow["over"] = true                   # not to be caught on a shield
 		if _cut in [WHEEL, HAIL]:
 			_over_t = 5.0
+	var knew: int = f._seen                    # how well he has read these cuts already
 	var res: String = f.take_hit(blow)
 	if with_bhala():
 		var end: Vector3 = spear.line()[1]
@@ -1181,6 +1194,11 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 				# at the full length of the spear: that is where it is strongest, and it shows
 				full_thrusts += 1
 				Element.arc("gale", at + Vector3(d.x * 0.25, 0, 0), Element.lie(d.x, 90.0), 0.55 if heavy else 0.38, 350.0, 0.20, 0.8)
+	if res == "guarded" and heavy and has_skill("khan_gurz") and f.archetype == "captain" and knew < 2:
+		f.add_posture(ArmSkills.THUNDER * _force_k)
+		skilled.emit("khan_gurz")
+	if _cut in [PASS, DAWN] and res != "guarded" and has_skill("salar_shamshir"):
+		_second_fang(f, float(blow.damage), d)
 	if res == "guarded":
 		# steel meets steel: sparks, a clang, and our blade is thrown back
 		contacts_steel += 1
@@ -1205,6 +1223,68 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 	veer = minf(MAX_VEER, veer + 6.0 * _sun_k)
 	veer_changed.emit(veer, MAX_VEER)
 	struck.emit(1.0 if heavy else 0.5)
+
+
+# ------------------------------------------------------------------ the skills of his arms
+
+var _companion := 0.0            ## Old Companion: so long the next cut is worth more
+var _wall := 0.0                 ## Unbroken Wall: until it stands again
+
+## Learnt, and that very piece in his hand.
+func has_skill(id: String) -> bool:
+	return id in _arms_on and ArmSkills.learnt(id)
+
+
+## What the blade he holds adds to this blow.
+func _skill_in(f: Foe3D, _heavy: bool) -> float:
+	var k := 1.0
+	if _companion > 0.0 and has_skill("talwar"):
+		_companion = 0.0
+		k *= ArmSkills.COMPANION
+		skilled.emit("talwar")
+	if has_skill("khan_tegha") and mount == null and _combo > 0 and _combo < 4 and _cut == CUTS[_combo]:
+		k *= 1.0 + ArmSkills.STORM * _combo
+		if _combo == 3:
+			skilled.emit("khan_tegha")
+	if has_skill("sardar_tabar") and f.hp < f.max_hp * ArmSkills.HARVEST_FROM:
+		k *= ArmSkills.HARVEST
+		skilled.emit("sardar_tabar")
+	return k
+
+
+## The shamshir is drawn back through the same wound.
+func _second_fang(f: Foe3D, harm: float, d: Vector3) -> void:
+	await get_tree().create_timer(ArmSkills.FANG_AFTER, false).timeout
+	if not is_instance_valid(f) or not f.is_inside_tree() or not is_inside_tree() or not f.alive() or state == S.DEAD:
+		return
+	var at := f.global_position + Vector3(-d.x * 0.2, 1.15, 0.1)
+	if f.take_hit({"damage": harm * ArmSkills.FANG, "heavy": false, "dir": d, "source": self, "over": true}) in ["guarded", "ignored"]:
+		return
+	Combat3D.cut_mark(at, Vector3(-d.x, 0.5, 0), 1.0)
+	Combat3D.impact(at, -d)
+	Audio.sfx("hit", 0.1, -2.0, 1.25)
+	skilled.emit("salar_shamshir")
+
+
+## A blow has been turned aside: what the arms in his hands make of it.
+func _turned() -> void:
+	if has_skill("talwar"):
+		_companion = ArmSkills.COMPANION_FOR
+	if has_skill("dhal"):
+		stamina = minf(MAX_ST, stamina + ArmSkills.BREATH)
+		stamina_changed.emit(stamina, MAX_ST)
+		skilled.emit("dhal")
+	if has_skill("kiladar_dhal"):
+		Combat3D.flash(global_position + Vector3(forward().x * 0.5, 1.4, 0.2), Color(1.0, 0.9, 0.6), 2.6, 0.0, 0.22)
+		for f in get_tree().get_nodes_in_group("foe3d"):
+			var off: Vector3 = f.global_position - global_position
+			if not f.alive() or absf(off.y) > 1.6 or absf(off.x) > ArmSkills.DAZZLE_FAR or off.x * forward().x < 0.0:
+				continue
+			if f.archetype == "captain":
+				f.add_posture(ArmSkills.DAZZLE)
+			else:
+				f.daunted(signf(off.x))
+		skilled.emit("kiladar_dhal")
 
 
 ## Strikes every foe in a cone in front of us that the blade has not touched yet.
@@ -1972,6 +2052,9 @@ func take_hit(info: Dictionary) -> String:
 		_slip_by()
 	if state == S.DEAD or _iframes > 0.0 or state == S.SPECIAL or state == S.DODGE:
 		return "ignored"
+	if mount != null and tricks.clear():          # it goes over the saddle, and he is not in it
+		tricks.slipped()
+		return "ignored"
 	var src: Node3D = info.get("source")
 	var blocked := false
 	var from_dir: Vector3 = -info.get("dir", -forward())
@@ -2022,10 +2105,15 @@ func take_hit(info: Dictionary) -> String:
 			veer = minf(MAX_VEER, veer + 20.0 * _sun_k)
 			veer_changed.emit(veer, MAX_VEER)
 			parries += 1
+			_turned()
 			kindle(4.0, true)
 			return "parried"
 		# seven arrows of one flight must not wear out an arm that did what was asked of it
-		_use_stamina(14.0 * _block_k * float(info.get("weight", 0.35 if info.get("overhead", false) and info.has("projectile") else 1.0)))
+		if _wall <= 0.0 and has_skill("faujdar_dhal"):
+			_wall = ArmSkills.WALL_EVERY
+			skilled.emit("faujdar_dhal")
+		else:
+			_use_stamina(14.0 * _block_k * float(info.get("weight", 0.35 if info.get("overhead", false) and info.has("projectile") else 1.0)))
 		if stamina > 0.0:
 			Combat3D.sparks(at, from_dir.normalized(), 12)
 			Audio.sfx("block", 0.08, -2.0)

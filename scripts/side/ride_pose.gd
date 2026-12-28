@@ -32,6 +32,11 @@ var cast := 0.0
 var hand := Vector3.ZERO
 var _cast := 0.0
 
+## Pratap's own pieces (RideTricks). The model's right is -X, and rides nearest the camera.
+var hang := 0.0         ## 0..1: down along the right flank, one leg over the saddle
+var stand := 0.0        ## 0..1: on his feet on the saddle
+var over := -1.0        ## 0..1: through a somersault above it; below 0 = none
+
 var _ids := {}
 
 
@@ -123,6 +128,51 @@ func _aim(sk: Skeleton3D, bone: int, child: int, want: Vector3, weight := 1.0) -
 	sk.set_bone_global_pose(bone, g)
 
 
+const HANG_ROLL := deg_to_rad(48.0)      ## out over the flank,
+const HANG_DOWN := deg_to_rad(58.0)      ## and forward along the shoulder
+const TUCK := 0.45                 ## the middle of a man rolled up, above his hips
+
+func _trick(sk: Skeleton3D) -> void:
+	var hips := sk.get_bone_global_pose(_ids["Hips"])
+	var h := hang * hang * (3.0 - 2.0 * hang)
+	var s := stand * stand * (3.0 - 2.0 * stand)
+	var down := Vector3.DOWN
+	if h > 0.0:
+		hips.origin += Vector3(-0.42, -0.30, -0.10) * h
+		hips.basis = Basis(Vector3.RIGHT, HANG_DOWN * h) * Basis(forward, HANG_ROLL * h) * hips.basis
+		sk.set_bone_global_pose(_ids["Hips"], hips)
+		# the left leg stays hooked over the saddle, the right one is in the stirrup
+		_aim(sk, _ids["LeftUpLeg"], _ids["LeftLeg"], Vector3.RIGHT * 0.8 + Vector3.UP * 0.35 + forward * 0.35, h)
+		_aim(sk, _ids["LeftLeg"], _ids["LeftFoot"], Vector3.RIGHT * 0.75 + down * 0.6 - forward * 0.3, h)
+		_aim(sk, _ids["RightUpLeg"], _ids["RightLeg"], forward * 0.75 + down * 0.65 + Vector3.LEFT * 0.12, h)
+		_aim(sk, _ids["RightLeg"], _ids["RightFoot"], down * 0.9 - forward * 0.55, h)
+		_aim(sk, _ids["RightFoot"], sk.find_bone("RightToeBase"), forward + down * 0.2, h)
+	if s > 0.0:
+		hips.origin += Vector3(0.0, 0.60 + bob * 0.6, -0.04) * s
+		hips.basis = Basis(Vector3.RIGHT, 0.16 * s) * hips.basis
+		sk.set_bone_global_pose(_ids["Hips"], hips)
+		_aim(sk, _ids["LeftUpLeg"], _ids["LeftLeg"], down * 0.92 + forward * 0.62 + Vector3.RIGHT * 0.10, s)
+		_aim(sk, _ids["LeftLeg"], _ids["LeftFoot"], down * 0.95 - forward * 0.30, s)
+		_aim(sk, _ids["RightUpLeg"], _ids["RightLeg"], down * 0.98 + forward * 0.16 + Vector3.LEFT * 0.12, s)
+		_aim(sk, _ids["RightLeg"], _ids["RightFoot"], down * 0.88 - forward * 0.52, s)
+		for f in ["Left", "Right"]:
+			_aim(sk, _ids[f + "Foot"], sk.find_bone(f + "ToeBase"), forward + down * 0.30, s)
+	if over >= 0.0:
+		var turn := smoothstep(0.08, 0.90, over) * TAU
+		var tuck := minf(clampf(over / 0.22, 0.0, 1.0), clampf((1.0 - over) / 0.22, 0.0, 1.0))
+		hips = sk.get_bone_global_pose(_ids["Hips"])
+		var q := Basis(Vector3.RIGHT, turn)
+		var mid := Vector3.UP * TUCK * 0.6
+		hips.origin += Vector3.UP * 1.05 * 4.0 * over * (1.0 - over) + mid - q * mid
+		hips.basis = q * hips.basis
+		sk.set_bone_global_pose(_ids["Hips"], hips)
+		for side in [["Left", 1.0], ["Right", -1.0]]:
+			var n: String = side[0]
+			var out := Vector3(side[1], 0, 0)
+			_aim(sk, _ids[n + "UpLeg"], _ids[n + "Leg"], q * (forward * 0.9 + Vector3.UP * 0.55 + out * 0.14), tuck)
+			_aim(sk, _ids[n + "Leg"], _ids[n + "Foot"], q * (down * 0.9 - forward * 0.65), tuck)
+
+
 func _process_modification() -> void:
 	if not is_inside_tree():             # the chapter is being taken down: nobody left to ask
 		return
@@ -139,6 +189,8 @@ func _process_modification() -> void:
 		_aim(sk, _ids[s + "UpLeg"], _ids[s + "Leg"], forward * 0.85 + down * 0.25 + out * spread)
 		_aim(sk, _ids[s + "Leg"], _ids[s + "Foot"], down * 1.0 - forward * 0.35 + out * 0.18)
 		_aim(sk, _ids[s + "Foot"], sk.find_bone(s + "ToeBase"), forward * 1.0 + down * 0.25)
+	if hang > 0.0 or stand > 0.0 or over >= 0.0:
+		_trick(sk)
 	if lean > 0.0:
 		# shared by two joints of the spine; the model's right is -X
 		var e := lean * lean * (3.0 - 2.0 * lean)

@@ -84,7 +84,9 @@ func _pad(hud: SideHud) -> void:
 	check("and there they are when he can", st.visible)
 	_touch(st.home, true)
 	_drag(st.home + Vector2(st.radius, 0))
-	check("in the saddle, right does nothing", Input.get_axis("move_left", "move_right") == 0.0)
+	check("in the saddle, right sends him on", Input.get_axis("move_left", "move_right") > 0.95)
+	_drag(st.home + Vector2(0, -st.radius))
+	check("and up is up, not to either side", Input.is_action_pressed("move_up") and Input.get_axis("move_left", "move_right") == 0.0)
 	_drag(st.home + Vector2(-st.radius, 0))
 	check("in the saddle, left reins in", Input.get_axis("move_left", "move_right") < -0.95)
 	hud.hero.mount = null
