@@ -1,8 +1,13 @@
 # Test results
 
-## 1.8.2 (code 42), 28 Dec 2026: the arms of Pratap
+## 1.8.3 (code 43), 28 Dec 2026: the button of the final blow
 - **The final blow has a button of its own**, large and red: it shows when a commander has a tenth of his strength left, is dim and says GO TO HIM while he is out of reach, and a press
   in the middle of a cut is remembered for two seconds. For five seconds ordinary cuts cannot end him, so nobody loses it by striking on (`moves_test`). It used to share the sun button.
+- All 48 test files, none failed (`physics3d`: the four known picture errors).
+- 18 commander fights by the average bot on Normal, with the sword he rode out with: 1.0 to 2.3 tries by commander on average, 17 of 18 won within three. The bot ends them with the
+  sun button, which still works; the new button itself is checked in `moves_test`. Not tried on a phone.
+
+## 1.8.2 (code 42), 28 Dec 2026: the arms of Pratap
 - New arms page with names, tales, points and attack patterns; the arms taken from commanders now do in the fight what the page says (`prizes_test`, `chavand_test`, `kumbhalgarh_test` measure it).
 - All 48 test files, none failed (`physics3d`: the four known picture errors).
 - The commanders were **not** fought again by the bots with the taken arms: the points are small (6 in a hundred at most) and each has its price. Not tried on a phone.
