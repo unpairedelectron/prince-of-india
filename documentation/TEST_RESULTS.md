@@ -1,5 +1,13 @@
 # Test results
 
+## 1.7.0 (code 39), 28 Dec 2026: beside a premium game (see COMPARISON.md)
+All on Linux, headless or software rendering. **Not tried on any phone yet, and no real controller was used: its buttons were sent by the test.**
+- All 47 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `comfort_test`, 30 checks: the parry, guard help, shake, word size,
+  moved and mirrored buttons by real touch events, saving them, a controller in fight and menu.
+- **Found and mended:** no menu could be used with a controller; titles and words stood on top of each other; the pause button covered the commander's bar.
+- **Tries per commander** (Normal, talwar, gear from rewards, help refused, guard help off), bot, 3 fights each, mean, chapters 2 to 7: average player 1.7, 1.0, 1.7, 1.3, 1.3, 1.0, all in 3 tries or fewer;
+  beginner 1.7, 5.0, 1.3, 1.7, 2.3, 1.7, 77 % in 3 or fewer. Few fights, so rough. Spear, bow and Hard were not measured again. **A bot is not a person.**
+
 ## 1.6.0 (code 38), 28 Dec 2026: weight for the elephant, the spear and the bow; a better pad
 All on Linux, headless or software rendering. **Not tried on any phone yet.**
 - All 46 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New checks: the bow's limbs, the way of the arrow and aiming by thumb; the whip and

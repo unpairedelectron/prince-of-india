@@ -14,10 +14,10 @@ Its side comes from Ubisoft's own announcements and from reviews, read as search
 | Seeing who is who | - | walls as bright as the men | walls stand back, the men have a stronger edge of light |
 
 ## Where we stay behind, and why
-- **Hand-made animation and faces.** They had a studio, years and motion capture. Ours are bought or free movements, mended by code. This is the largest gap that is left, and it takes an animator.
+- **Hand-made animation and faces.** Ours are bought or free movements, mended by code. This is the largest gap that is left, and it takes an animator.
 - **Voices.** We have none. Recorded Hindi and English lines would add more than any other single thing.
 - **Length.** Theirs is a large connected world, ours seven chapters.
-- **Known speed on many phones.** They test on hundreds. Ours needs the closed test.
+- **Known speed on many phones.** Ours has only been drawn on a computer here and on the tester's own phone; the closed test has to show it.
 - **Controls that can be reassigned** on a controller: not built.
 
 ## Where we need not be shy
