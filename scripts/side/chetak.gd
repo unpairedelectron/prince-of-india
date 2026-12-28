@@ -27,7 +27,7 @@ const GRAVITY := 22.0
 const JUMP_V := 8.2
 const SCALE := 0.48
 const BACK_SPEED := 4.5
-const WALK := 2.6
+const WALK := 2.1
 const CANTER := 6.4
 const SPUR := 1.15                 ## pushed on, he gives a little more than the level asks
 const JUMPS_FROM := 7.2            ## the speed he needs to clear a thing
@@ -50,10 +50,10 @@ var _aside := 0.0
 var _anim: AnimationPlayer
 var _seat: Node3D
 var _air := false
-var _dust_t := 0.0
-var _hoof_t := 0.0
 var _stun := 0.0
 var _bob := 0.0
+var step: HorseGait
+var _pitch := 0.0                  ## his nose up the slope, or off the ground
 var obstacles: Array[float] = []   ## x of the stakes still standing
 var can_rein := false              ## the player may hold him back (the level decides)
 var halted := false                ## stands still until told otherwise (rider getting down)
@@ -103,6 +103,8 @@ func _ready() -> void:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	_seat = _model.find_child("Seat", true, false)
+	step = HorseGait.onto(_model)
+	step.trod.connect(_tread)
 	_face()
 	_anim.play("idle")
 
@@ -152,13 +154,22 @@ func seat_transform() -> Transform3D:
 
 
 func mount(h: Hero3D) -> void:
+	var from := h.global_position
+	var yaw := h.rotation.y
 	rider = h
 	h.mount_on(self)
+	var seat := seat_transform()
+	h.global_position = seat.origin
+	h.rotation.y = facing_yaw()
+	Saddling.begin(h, from, yaw, true)
 
 
 func dismount(at: Vector3) -> void:
 	if rider:
+		var from := rider.global_position
+		var yaw := rider.rotation.y
 		rider.dismount(at)
+		Saddling.begin(rider, from, yaw, false)
 	rider = null
 
 
@@ -445,33 +456,39 @@ func _animate(delta: float) -> void:
 	if dead:
 		_bob = 0.0
 		return
+	_lean(delta)
 	if _air or _stun > 0.0 or _shy > 0.0 or _rear > 0.0:
 		_bob = lerpf(_bob, 0.0, 8.0 * delta)
+		step.rest(delta)
 		return
-	var a := "idle"
-	var sc := 1.0
-	if speed > 5.5:
-		a = "gallop"
-		sc = clampf(speed / 10.0, 0.7, 1.4)
-	elif absf(speed) > 0.4:
-		a = "walk"
-		sc = clampf(absf(speed) / 2.2, 0.6, 1.8) * signf(speed)
-	if _anim.current_animation != a:
-		_anim.play(a, 0.25, sc)
-	_anim.speed_scale = sc
+	step.step(delta, speed)
 	# saddle bounce for the rider, timed to the gait
-	var ph := _anim.current_animation_position / maxf(0.01, _anim.current_animation_length)
-	var amp := 0.07 if a == "gallop" else (0.03 if a == "walk" else 0.0)
-	_bob = sin(ph * TAU * (1.0 if a == "gallop" else 2.0)) * amp
-	if a == "gallop":
-		_dust_t -= delta
-		if _dust_t <= 0.0:
-			_dust_t = 0.12
-			Combat3D.dust(global_position + Vector3(-0.8 * dir, 0.05, 0), 0.5)
-		_hoof_t -= delta
-		if _hoof_t <= 0.0:
-			_hoof_t = _anim.current_animation_length / maxf(0.1, sc) * 0.5
-			Audio.sfx("hoof", 0.06, -7.0)
+	var fast := absf(speed)
+	var amp := 0.055 if fast > HorseGait.GALLOP_FROM else 0.02 if fast > HorseGait.TROT_FROM else 0.0
+	_bob = lerpf(_bob, sin(step.phase * TAU * (1.0 if fast > HorseGait.GALLOP_FROM else 2.0)) * amp, minf(1.0, 20.0 * delta))
+
+
+## Along the slope with him, and with the arc of a jump.
+func _lean(delta: float) -> void:
+	var want := 0.0
+	if _air:
+		want = clampf(velocity.y * 0.030, -0.09, 0.22)
+	elif is_on_floor():
+		var n := get_floor_normal()
+		want = clampf(-atan2(n.x * dir, maxf(0.1, n.y)), -0.42, 0.42)
+	_pitch = lerpf(_pitch, want, 1.0 - exp(-(9.0 if _air else 11.0) * delta))
+	if _rear <= 0.0:
+		_model.basis = Basis(Vector3.RIGHT, -_pitch).scaled(Vector3.ONE * SCALE)
+
+
+## A hoof comes down: heard and seen where it does.
+func _tread(at: Vector3, front: bool) -> void:
+	var fast := absf(speed)
+	Audio.sfx("hoof", 0.08, (-9.0 if front else -11.0) + clampf(fast - 2.0, 0.0, 8.0) * 0.35)
+	if fast > 4.5:
+		Combat3D.dust(at + Vector3(0, 0.03, 0), 0.55 if front else 0.7)
+	elif not front:
+		Combat3D.dust(at + Vector3(0, 0.02, 0), 0.22)
 
 
 ## Chetak's chest knocks men aside. It does not kill them: that is the sword's work.

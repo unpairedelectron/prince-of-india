@@ -32,6 +32,7 @@ var _v := 0.0
 var _acc := 0.0
 var _b := {}
 var _home := {}                    ## leg -> hip, knee, ankle at rest
+var _grade := Vector2.ZERO         ## how much higher the ground is under its shoulders, metres
 var _fore := Vector2.ZERO          ## heave at the shoulders and its speed
 var _hind := Vector2.ZERO
 var _roll := Vector2.ZERO
@@ -154,6 +155,9 @@ func tick(dt: float) -> void:
 		elif knees < 0.05 and not going and _flat(feet[l], spot) > 0.9:       # pushed about by a scene
 			feet[l] = spot
 	# --- what the springs carry
+	var ahead := e.heading()
+	var rise := e.level.ground_at(e.x + ahead.x * FORE_Z, e.z + ahead.z * FORE_Z) - e.level.ground_at(e.x + ahead.x * HIND_Z, e.z + ahead.z * HIND_Z)
+	_grade = _spring(_grade, clampf(rise, -0.9, 0.9) * 0.75, 30.0, 10.0, dt)
 	_fore = _spring(_fore, -0.035 * minf(1.0, absf(_v)) - 0.03 * fast, 90.0, 9.0, dt)
 	_hind = _spring(_hind, -0.030 * minf(1.0, absf(_v)) - 0.02 * fast, 90.0, 9.0, dt)
 	_sway = _spring(_sway, heavy_side * 0.045 * (1.0 - fast * 0.5), 26.0, 7.0, dt)
@@ -209,8 +213,8 @@ func _process_modification_with_delta(_dt: float) -> void:
 	var sk := get_skeleton()
 	if sk == null or feet.is_empty() or not _b.has("FLup"):
 		return
-	var f := _fore.x - 0.84 * knees
-	var h := _hind.x - 0.82 * haunches
+	var f := _fore.x - 0.84 * knees + _grade.x * 0.5             # its back goes with the hill
+	var h := _hind.x - 0.82 * haunches - _grade.x * 0.5
 	var tilt := -atan2(f - h, FORE_Z - HIND_Z)
 	var pivot := sk.get_bone_global_rest(_b.body).origin
 	var mid := Vector3(pivot.x, pivot.y, (FORE_Z + HIND_Z) * 0.5)

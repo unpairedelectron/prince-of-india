@@ -42,6 +42,7 @@ var _wave_foes: Array = []
 var _volley_t := 6.0
 var _said_ms := -20000
 var _doors: Array = []
+var _weights: Array[HeavyDoor] = []
 var _inner_walls: Array = []
 var _walls: Array = []
 var _flags: Array[ShaderMaterial] = []
@@ -159,6 +160,7 @@ func _fort() -> void:
 		leaf.position = Vector3(GATE_X + side * 1.75, 0, GATE_Z + 0.08)
 		add_child(leaf)
 		_doors.append(leaf)
+		_weights.append(HeavyDoor.hang(leaf, side > 0.0))
 	kit.put("chhatri", Vector3(GATE_X - 24.0, 7.3, GATE_Z - 0.9), 0.0, Vector3.ONE * 1.35)
 	kit.put("chhatri", Vector3(GATE_X + 24.0, 7.3, GATE_Z - 0.9), 0.0, Vector3.ONE * 1.35)
 	for bx in [-13.0, 13.0, -33.0, 33.0]:
@@ -608,9 +610,8 @@ func _gate_fight(delta: float) -> void:
 func _doors_give(k: int) -> void:
 	for i in 2:
 		var s := -1.0 if i == 1 else 1.0
-		var tw := create_tween()
-		tw.tween_property(_doors[i], "rotation:y", s * 0.05 * k, 0.12)
-		tw.parallel().tween_property(_doors[i], "rotation:z", (-0.012 if i == 0 else 0.02) * k, 0.12)
+		_weights[i].hang_worse(Vector3(0, s * 0.05 * k, (-0.012 if i == 0 else 0.02) * k))
+		_weights[i].jolt(-1.6)
 
 
 func _on_struck() -> void:
@@ -620,13 +621,10 @@ func _on_struck() -> void:
 	cam.shake(3.5)
 	Combat3D.dust(at, 1.4)
 	Combat3D.splinters(at, Vector3(0, 0.3, 1))
-	for d in _doors:
-		var r: float = d.rotation.y
-		var tw := create_tween()
-		tw.tween_property(d, "position:z", GATE_Z - 0.02, 0.05)
-		tw.parallel().tween_property(d, "rotation:y", r * 1.5, 0.05)
-		tw.tween_property(d, "position:z", GATE_Z + 0.08, 0.22)
-		tw.parallel().tween_property(d, "rotation:y", r, 0.22)
+	for d in _weights:
+		d.jolt(-3.6)
+	for k in 3:                          # grit shaken out of the arch
+		Combat3D.dust(at + Vector3(randf_range(-1.6, 1.6), 3.1, 0.1), 0.7)
 
 
 func _last_blow() -> void:
@@ -652,9 +650,8 @@ func _last_blow() -> void:
 	for k in 4:
 		Combat3D.dust(at + Vector3(randf_range(-1.6, 1.6), randf_range(-1.2, 1.4), 0.4), 2.4)
 		Combat3D.splinters(at + Vector3(randf_range(-1, 1), randf_range(-0.8, 1), 0.3), Vector3(randf_range(-0.6, 0.6), 0.6, 1))
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_doors[0], "rotation:y", 1.75, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_doors[1], "rotation", Vector3(-1.45, -0.25, 0.1), 0.75).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	_weights[0].swing(1.75, 5.2)                            # one flies round to the wall
+	_weights[1].topple(2.0, Vector3(0.1, 0, -1.6))          # the other is off its hinge
 	for w in wall_men:
 		if is_instance_valid(w):
 			w.queue_free()               # they run down to the court

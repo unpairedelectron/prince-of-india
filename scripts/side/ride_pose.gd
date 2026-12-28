@@ -37,6 +37,11 @@ var hang := 0.0         ## 0..1: down along the right flank, one leg over the sa
 var stand := 0.0        ## 0..1: on his feet on the saddle
 var over := -1.0        ## 0..1: through a somersault above it; below 0 = none
 
+## In or out of the saddle (Saddling): how much of him the clip has back, and how
+## far his left leg has gone over the horse's back to the near side.
+var loose := 0.0
+var leg := 0.0
+
 var _ids := {}
 
 
@@ -180,15 +185,30 @@ func _process_modification() -> void:
 	if sk == null or _ids.is_empty() or _ids["LeftUpLeg"] < 0:
 		return
 	if seated:
-		sk.set_bone_pose_position(_ids["Hips"], seat.origin)
-		sk.set_bone_pose_rotation(_ids["Hips"], seat.basis.get_rotation_quaternion())
+		sk.set_bone_pose_position(_ids["Hips"], seat.origin.lerp(sk.get_bone_pose_position(_ids["Hips"]), loose))
+		sk.set_bone_pose_rotation(_ids["Hips"], seat.basis.get_rotation_quaternion().slerp(sk.get_bone_pose_rotation(_ids["Hips"]), loose))
 	var down := Vector3.DOWN
 	for side in [["Left", 1.0], ["Right", -1.0]]:
 		var s: String = side[0]
 		var out := Vector3(side[1], 0, 0)
-		_aim(sk, _ids[s + "UpLeg"], _ids[s + "Leg"], forward * 0.85 + down * 0.25 + out * spread)
-		_aim(sk, _ids[s + "Leg"], _ids[s + "Foot"], down * 1.0 - forward * 0.35 + out * 0.18)
-		_aim(sk, _ids[s + "Foot"], sk.find_bone(s + "ToeBase"), forward * 1.0 + down * 0.25)
+		var thigh := (forward * 0.85 + down * 0.25 + out * spread).normalized()
+		var shin := (down * 1.0 - forward * 0.35 + out * 0.18).normalized()
+		if leg > 0.0 and s == "Left":              # back and up, over the crupper, and down on the near side
+			var a := smoothstep(0.0, 0.55, leg)
+			var b := smoothstep(0.55, 1.0, leg)
+			thigh = thigh.slerp((out * 0.75 - forward * 0.55 + Vector3.UP * 0.10).normalized(), a).slerp((down + forward * 0.22 + out * 0.05).normalized(), b)
+			shin = shin.slerp((out * 0.45 - forward * 0.85 + Vector3.UP * 0.05).normalized(), a).slerp((down - forward * 0.25).normalized(), b)
+		elif leg > 0.0:                            # he stands in the other stirrup
+			var a := smoothstep(0.0, 0.5, leg)
+			thigh = thigh.slerp((down + forward * 0.18 + out * 0.12).normalized(), a)
+			shin = shin.slerp((down - forward * 0.12).normalized(), a)
+		_aim(sk, _ids[s + "UpLeg"], _ids[s + "Leg"], thigh, 1.0 - loose)
+		_aim(sk, _ids[s + "Leg"], _ids[s + "Foot"], shin, 1.0 - loose)
+		_aim(sk, _ids[s + "Foot"], sk.find_bone(s + "ToeBase"), forward * 1.0 + down * 0.25, 1.0 - loose)
+	if leg > 0.0:                                  # and leans over the horse's neck as it goes
+		var g := sk.get_bone_global_pose(_ids["Spine"])
+		g.basis = Basis(Vector3.RIGHT, 0.55 * sin(PI * minf(1.0, leg)) * (1.0 - 0.5 * loose)) * g.basis
+		sk.set_bone_global_pose(_ids["Spine"], g)
 	if hang > 0.0 or stand > 0.0 or over >= 0.0:
 		_trick(sk)
 	if lean > 0.0:

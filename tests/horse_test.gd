@@ -169,5 +169,25 @@ func _ready() -> void:
 	await frames(20)
 	Input.action_release("dodge")
 	check("when the chapter has the horse, he goes as it says and there are no tricks", c.pace == 1.0 and h.tricks.what == "" and not lv.hud._btn["dodge"].visible)
+	# down from the saddle, and up again
+	lv.set_process(false)
+	lv.set_physics_process(false)
+	if h.mount == null:
+		c.mount(h)
+		await frames(60)
+	c.can_rein = false
+	c.target_speed = 0.0
+	await until(func(): return c.speed < 0.1, 300)
+	var high := h._model.global_position.y
+	c.dismount(c.global_position + Vector3(1.2, 0.2, 0))
+	await frames(1)
+	check("getting down, he is still up there at first", h.saddling != null and absf(h._model.global_position.y - high) < 0.25, "%.2f of %.2f" % [h._model.global_position.y, high])
+	await frames(60)
+	check("then he stands on his own feet", h.saddling == null and h._model.position == Vector3.ZERO and not h._ride.active and h.is_on_floor())
+	c.mount(h)
+	await frames(1)
+	check("getting up, he starts from the ground", h.saddling != null and h._model.global_position.y < high - 0.4)
+	await frames(50)
+	check("and sits", h.saddling == null and h._model.position == Vector3.ZERO and h._ride.active and h._ride.loose == 0.0)
 	print("RESULT %d passed, %d failed" % [_ok, _bad])
 	get_tree().quit()

@@ -70,7 +70,10 @@ var _reload := 0.0
 var _dots: Array[MeshInstance3D] = []
 var _mark: Sprite3D
 var _palace_doors: Array = []
+var _grips: Array = []            ## his hands and his son's, while they work at the gate
+var _palace_weights: Array[HeavyDoor] = []
 var _leaves: Array = []
+var _weights: Array[HeavyDoor] = []
 var _beam: Node3D
 var _beam_down := Vector3(GATE_X - 2.5, YARD_Y + 0.17, GATE_Z + 3.0)      ## where it is thrown down, clear of the way in
 var _walls: Array = []
@@ -387,6 +390,7 @@ func _gate_yard() -> void:
 		l.position = Vector3(GATE_X + side * 1.75, YARD_Y, GATE_Z + 0.24)
 		add_child(l)
 		_leaves.append(l)
+		_weights.append(HeavyDoor.hang(l, side > 0.0))
 	_beam = FortKit.single("beam")
 	_beam.position = Vector3(GATE_X, YARD_Y + 1.72, GATE_Z + 0.62)
 	add_child(_beam)
@@ -516,6 +520,7 @@ func _terrace() -> void:
 		l.rotation.y = -PI * 0.5
 		add_child(l)
 		_palace_doors.append(l)
+		_palace_weights.append(HeavyDoor.hang(l, side > 0.0))
 	_paving(Vector2(PALACE_GATE + 7.0, 555.0), 8.0, HIGH)
 	for k in 5:
 		kit.put("rail", Vector3(ARENA.x + 1.0 + k * 8.0, HIGH, EDGE_Z))
@@ -1124,6 +1129,157 @@ func _clear_wall() -> void:
 	_pending = _pending.filter(func(p): return p[0] > YARD.x)
 
 
+## Pratap's hands, and his son's, for the beam and the leaves; and their arms again after it.
+func _free_hands(on: bool, a: Warrior) -> void:
+	if on:
+		hero.empty_hands()
+		for tag in ["_weapon_", "_tegha_", "_shamshir_", "_gurz_", "_tabar_"]:
+			for mi in hero._model.find_children("*" + tag + "*", "MeshInstance3D", true, false):
+				(mi as Node3D).visible = false
+		_grips = [GripHold.give(hero._model), null]
+	else:
+		hero.arm()
+	if is_instance_valid(a):
+		if not a._blade.is_empty():
+			(a._blade.mesh as MeshInstance3D).visible = not on
+		if on:
+			_grips[1] = GripHold.give(a._model)
+			a.halt()
+		a.posed = on
+	if on:
+		for g in _grips:
+			if g:
+				g.k = 0.0
+	else:
+		for g in _grips:
+			if is_instance_valid(g):
+				g.queue_free()
+		_grips.clear()
+
+
+## Puts one of the two at this place, his face along `turn`; k: how firmly his hands hold.
+func _place_man(who: int, a: Warrior, at: Vector3, turn: float, clip: String, speed: float, l: Vector3, r: Vector3, k: float) -> void:
+	if who == 0:
+		hero.global_position = at
+		hero.rotation.y = lerp_angle(hero.rotation.y, turn, 0.2)
+		hero._play(clip, 0.2, speed)
+	elif is_instance_valid(a):
+		a.foot = Vector2(at.x, at.z)
+		a.yaw = -lerp_angle(a.rotation.y, turn, 0.2) / (PI * 0.5)
+		a.pose(clip, speed)
+	var g: GripHold = _grips[who]
+	if is_instance_valid(g):
+		g.left = l
+		g.right = r
+		g.k = k
+
+
+## Both under it: it sticks, comes up, and is carried clear, a man to each end.
+func _carry_the_beam(a: Warrior) -> void:
+	var from := _beam.position
+	var at0 := [hero.global_position, Vector3(a.foot.x, YARD_Y, a.foot.y) if is_instance_valid(a) else Vector3.ZERO]
+	const STEP := 0.35
+	const HEAVE := 0.95
+	const CARRY := 2.1
+	const LOWER := 0.45
+	var t := 0.0
+	var loose := false
+	Audio.sfx("creak", 0.05, -9.0, 0.8)
+	while t < STEP + HEAVE + CARRY + LOWER:
+		var d := get_physics_process_delta_time()
+		t += d
+		var u := clampf((t - STEP) / HEAVE, 0.0, 1.0)
+		var c := smoothstep(0.0, 1.0, clampf((t - STEP - HEAVE) / CARRY, 0.0, 1.0))
+		var w := clampf((t - STEP - HEAVE - CARRY) / LOWER, 0.0, 1.0)
+		var up := 0.30 * smoothstep(0.45, 1.0, u)                       # out of its sockets
+		var strain := sin(t * 46.0) * 0.006 * smoothstep(0.05, 0.2, u) * (1.0 - smoothstep(0.42, 0.55, u))
+		if not loose and u > 0.45:
+			loose = true
+			Audio.sfx("gate", 0.05, -6.0)
+			Combat3D.dust(from + Vector3(-2.3, 0.1, 0.1), 0.8)
+			Combat3D.dust(from + Vector3(2.3, 0.1, 0.1), 0.8)
+		var out := from.lerp(Vector3(_beam_down.x, from.y, _beam_down.z), c)
+		out.z = lerpf(from.z, _beam_down.z, smoothstep(0.0, 0.75, c))      # back from the doors first, then round
+		var turn := 1.42 * smoothstep(0.18, 1.0, c)
+		var high := from.y + up + strain - 0.62 * smoothstep(0.0, 0.5, c) - 0.45 * w * w
+		high += sin(t * 9.0) * 0.012 * sin(PI * c)
+		_beam.position = Vector3(out.x, high, out.z)
+		_beam.rotation.y = turn
+		var hold := smoothstep(0.0, STEP, t)
+		var b := Basis(Vector3.UP, turn)
+		var go := sin(PI * clampf((t - STEP - HEAVE) / CARRY, 0.0, 1.0))
+		for who in 2:
+			var along := -1.35 if who == 0 else 1.35
+			var stand := Vector3(_beam.position.x, YARD_Y, _beam.position.z) + b * Vector3(along, 0, 0.50)
+			stand = (at0[who] as Vector3).lerp(stand, smoothstep(0.0, STEP, t)) if t < STEP else stand
+			var under := _beam.position + b * Vector3(along, -0.15, 0.04)
+			_place_man(who, a, stand, turn, "walk" if go > 0.12 else "idle", -(0.4 + 0.8 * go) if go > 0.12 else 1.0,
+				under + b * Vector3(-0.24, 0, 0), under + b * Vector3(0.24, 0, 0), hold)
+		await get_tree().physics_frame
+	# let go: the last half metre it falls
+	var v := 1.6
+	while _beam.position.y > _beam_down.y:
+		var d := get_physics_process_delta_time()
+		v += 9.8 * d
+		_beam.position.y = maxf(_beam_down.y, _beam.position.y - v * d)
+		for g in _grips:
+			if is_instance_valid(g):
+				g.k = move_toward(g.k, 0.0, 6.0 * d)
+		await get_tree().physics_frame
+	Audio.sfx("heavy", 0.05, -2.0, 0.8)
+	for k in [-1.8, 0.0, 1.8]:
+		Combat3D.dust(_beam.global_transform * Vector3(k, -0.1, 0), 1.4)
+	cam.shake(3.0)
+	var rock := create_tween()                                 # it rolls once and lies
+	rock.tween_property(_beam, "position:y", _beam_down.y + 0.07, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	rock.parallel().tween_property(_beam, "rotation:x", 0.10, 0.16)
+	rock.tween_property(_beam, "position:y", _beam_down.y, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	rock.tween_property(_beam, "rotation:x", 0.0, 0.14)
+	for g in _grips:
+		if is_instance_valid(g):
+			g.k = 0.0
+
+
+## A man to a leaf: they lean back on the irons, and it comes, slowly and then not.
+func _haul_the_leaves(a: Warrior) -> void:
+	const FAR := 1.42                 # from the hinge to where he has hold
+	const SWING := 2.5
+	const OPEN := 1.62
+	var mine := 1                     # he takes the right one, his son the left: each the nearer
+	var spot := func(i: int, open: float, back: float) -> Vector3:
+		var s := -1.0 if i == 0 else 1.0
+		return _leaves[i].position + Basis(Vector3.UP, s * open) * Vector3(-s * FAR, 0, back)
+	if is_instance_valid(a):
+		a.posed = false
+		var p: Vector3 = spot.call(0, 0.0, 0.62)
+		a.go(Vector2(p.x, p.z), 3.0)
+	await _walk_path([Vector3(GATE_X - 0.2, YARD_Y, GATE_Z + 2.6), spot.call(mine, 0.0, 0.62)], 3.4)
+	if is_instance_valid(a):
+		a.halt()
+		a.posed = true
+	var t := 0.0
+	while t < SWING + 0.35:
+		var d := get_physics_process_delta_time()
+		t += d
+		var u := clampf((t - 0.35) / SWING, 0.0, 1.0)
+		var open := OPEN * (0.25 * u * u + 0.75 * smoothstep(0.08, 1.0, u))
+		_weights[0].haul(-open * (0.97 + 0.03 * u), d)
+		_weights[1].haul(open, d)
+		var hold := minf(smoothstep(0.0, 0.3, t), 1.0 - smoothstep(SWING + 0.1, SWING + 0.35, t))
+		var go := absf(_weights[1].speed) * FAR
+		for who in 2:
+			var i := mine if who == 0 else 0
+			var s := -1.0 if i == 0 else 1.0
+			var lf: Node3D = _leaves[i]
+			var lean := 0.50 + 0.10 * sin(PI * u)
+			var x := lf.global_transform * Vector3(-s * FAR, 1.28, 0.20)
+			_place_man(who, a, spot.call(i, open, lean), s * open, "walk" if go > 0.2 else "idle", -clampf(go / 1.5, 0.4, 1.3) if go > 0.2 else 1.0,
+				x + lf.global_basis * Vector3(-0.09, -0.12, 0), x + lf.global_basis * Vector3(0.09, 0.12, 0), hold)
+		await get_tree().physics_frame
+	for w in _weights:
+		w._knock(1.0, 1.75)
+
+
 func _open_the_gate() -> void:
 	_phase = "beam"
 	hud.prompt("")
@@ -1132,36 +1288,17 @@ func _open_the_gate() -> void:
 	var a: Warrior = band.leader
 	if is_instance_valid(a) and a.clash == null:
 		a.go(Vector2(GATE_X + 1.35, GATE_Z + 1.5), 4.4)
+	var n := 0
+	for w in band.men:                        # the others keep clear of the work
+		if is_instance_valid(w) and w != a and w.clash == null:
+			w.go(Vector2(GATE_X - 7.2 - n * 1.0, [-2.6, -1.2, -3.4][n % 3]), 4.0)
+			n += 1
 	_look_from(Vector3(GATE_X, YARD_Y, -3.0))
 	_view = "gate"
-	await _walk_path([Vector3(GATE_X - 1.35, YARD_Y, -3.0), Vector3(GATE_X - 1.35, YARD_Y, GATE_Z + 1.55)], 4.2)
-	hero.rotation.y = 0.0
-	hero._act("block", 0.2, 0.5)
-	if is_instance_valid(a):
-		a.halt()
-		a.posed = true
-		a.yaw = 0.0
-		a.act("block", 0.2, 0.5)
-	await wait(0.45)
-	Audio.sfx("gate", 0.05, -3.0)
-	var tw := create_tween()                     # up out of its sockets, and away
-	tw.tween_property(_beam, "position", _beam.position + Vector3(0, 0.62, 0.12), 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_beam, "position", _beam_down, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(_beam, "rotation:y", 1.42, 0.45)
-	await tw.finished
-	Audio.sfx("heavy", 0.05, -2.0)
-	Combat3D.dust(_beam.position, 2.0)
-	cam.shake(3.0)
-	await _walk_path([Vector3(GATE_X - 3.6, YARD_Y, GATE_Z + 3.0)], 3.0, "walk")
-	hero.rotation.y = PI * 0.9
-	if is_instance_valid(a):
-		a.posed = false
-		a.go(Vector2(GATE_X + 3.4, GATE_Z + 2.6), 3.0)
-	Audio.sfx("gate", 0.02, 1.0)
-	var op := create_tween().set_parallel(true)
-	op.tween_property(_leaves[0], "rotation:y", -1.72, 1.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	op.tween_property(_leaves[1], "rotation:y", 1.72, 1.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	# the men outside
+	await _walk_path([Vector3(GATE_X - 1.35, YARD_Y, -3.0), Vector3(GATE_X - 1.35, YARD_Y, GATE_Z + 1.16)], 4.2)
+	_free_hands(true, a)
+	await _carry_the_beam(a)
+	# the men outside: they are there before the leaves part
 	var came: Array[Warrior] = []
 	for i in 7:
 		var w := Warrior.enlist(self, "amar" if i == 0 else ["mewar", "mewar", "bhil"][i % 3], Vector2(GATE_X + [0.0, -0.9, 0.9, -0.5, 0.6, -0.9, 0.3][i], -14.5 - i * 1.25), 1.0, i < 3)
@@ -1173,7 +1310,8 @@ func _open_the_gate() -> void:
 			w.add_child(f)
 			f.position = Vector3(-0.42, 1.75, -0.2)
 		came.append(w)
-	await wait(1.1)
+	await _haul_the_leaves(a)
+	_free_hands(false, a)
 	hud.caption("THE GATE IS OPEN", "Kunwar Amar Singh brings in the rest.", 1.8)
 	Audio.sfx("victory", 0.0, -8.0)
 	for i in came.size():
@@ -1486,9 +1624,8 @@ func _fire_the_gun() -> void:
 		hud.toast(["The gate cracks!", "One more!"][struck - 1], 1.4)
 		for i in 2:
 			var s := -1.0 if i == 0 else 1.0
-			var dw := create_tween()
-			dw.tween_property(_palace_doors[i], "rotation:y", -PI * 0.5 + s * 0.07 * struck, 0.14)
-			dw.parallel().tween_property(_palace_doors[i], "rotation:x", 0.02 * struck * s, 0.14)
+			_palace_weights[i].hang_worse(Vector3(-0.02 * struck, -s * 0.07 * struck, 0))
+			_palace_weights[i].jolt(-4.0)
 		hud.prompt("ATTACK TO FIRE")
 		return
 	_gate_falls(at)
@@ -1506,10 +1643,8 @@ func _gate_falls(at: Vector3) -> void:
 	for k in 5:
 		Combat3D.dust(at + Vector3(randf_range(-0.5, 1.5), randf_range(-1.6, 1.4), randf_range(-1.2, 1.2)), 2.8)
 		Combat3D.splinters(at + Vector3(0, randf_range(-1, 1), randf_range(-1, 1)), Vector3(-0.6, 0.6, randf_range(-0.6, 0.6)))
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_palace_doors[0], "rotation", Vector3(0, -PI * 0.5 - 1.6, 0), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_palace_doors[1], "rotation", Vector3(-1.5, -PI * 0.5 + 0.2, 0), 0.7).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_palace_doors[1], "position:x", PALACE_GATE + 1.4, 0.5)
+	_palace_weights[0].swing(1.6, 5.4)                       # away from the gun, both of them
+	_palace_weights[1].topple(1.8, Vector3(3.0, 0, 0))
 	hud.caption("THE PALACE GATE IS DOWN", "", 1.4)
 	hero._act("cleave", 0.25, 0.7)
 	for w in band.men:
@@ -1775,8 +1910,9 @@ func _skip_to(to: String) -> void:
 	if to in ["gun", "duel"]:
 		_pending.clear()
 	if to == "duel":
-		_palace_doors[0].rotation.y = -PI * 0.5 - 1.6
-		_palace_doors[1].rotation = Vector3(-1.5, -PI * 0.5 + 0.2, 0)
+		_palace_doors[0].rotation.y = -PI * 0.5 + 1.6
+		_palace_doors[1].rotation = Vector3(-1.52, -PI * 0.5, 0)
+		_palace_doors[1].position += Vector3(0.9, 0.16, 0)
 		_guns[0].rotation.y = PI
 		_enter_terrace()
 	_daylight(_light_for(x))

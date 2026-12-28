@@ -22,8 +22,8 @@ var _seat: Node3D
 var _man: Node3D
 var _manim: AnimationPlayer
 var _pose: RidePose
-var _hoof_t := 0.0
-var _dust_t := 0.0
+var _step: HorseGait
+var _pitch := 0.0
 var _rear_t := 0.0
 
 
@@ -42,6 +42,8 @@ static func saddle(lv: SideLevel, model: String, at: float, facing := -1.0, coat
 	for a in ["gallop", "walk", "idle"]:
 		r._hanim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	r._hanim.play("idle")
+	r._step = HorseGait.onto(r._horse)
+	r._step.trod.connect(r._tread)
 	r._seat = r._horse.find_child("Seat", true, false)
 	r._man = (load("res://assets/3d/cast/%s.glb" % model) as PackedScene).instantiate()
 	r._man.scale = Vector3.ONE * 1.02
@@ -104,24 +106,29 @@ func _physics_process(delta: float) -> void:
 		x += speed * dir * delta
 		_over_hurdles(delta)
 		if _hop >= 0.0:
+			_step.rest(delta)
+			_lean(clampf((Chetak.JUMP_V - Chetak.GRAVITY * _hop) * 0.030, -0.09, 0.22), 9.0, delta)
 			_stand()
 			return
-		var a := "gallop" if speed > 5.0 else ("walk" if absf(speed) > 0.4 else "idle")
-		if _hanim.current_animation != a:
-			_hanim.play(a, 0.2)
-		_hanim.speed_scale = clampf(speed / 10.0, 0.7, 1.4) if a == "gallop" else (-1.0 if speed < -0.4 else 1.0)
-		if a == "gallop":
-			var ph := _hanim.current_animation_position / maxf(0.01, _hanim.current_animation_length)
-			_pose.bob = sin(ph * TAU) * 0.07
-			_hoof_t -= delta
-			if _hoof_t <= 0.0:
-				_hoof_t = _hanim.current_animation_length / maxf(0.1, _hanim.speed_scale) * 0.5
-				Audio.sfx("hoof", 0.06, -4.0 - clampf(absf(x - level.hero.global_position.x) - 6.0, 0.0, 14.0) * 0.7)
-			_dust_t -= delta
-			if _dust_t <= 0.0:
-				_dust_t = 0.12
-				Combat3D.dust(global_position + Vector3(-0.8 * dir, 0.05, 0), 0.6)
+		_step.step(delta, speed)
+		_pose.bob = lerpf(_pose.bob, sin(_step.phase * TAU) * 0.07 if speed > HorseGait.GALLOP_FROM else 0.0, minf(1.0, 20.0 * delta))
+		_lean(atan2(level.ground_at(x + 0.6 * dir, 0.0) - level.ground_at(x - 0.6 * dir, 0.0), 1.2), 11.0, delta)
+	else:
+		_step.rest(delta)
+		_lean(0.0, 11.0, delta)
 	_stand()
+
+
+## His nose goes up the slope with him.
+func _lean(want: float, quick: float, delta: float) -> void:
+	_pitch = lerpf(_pitch, clampf(want, -0.42, 0.42), 1.0 - exp(-quick * delta))
+	_horse.basis = Basis(Vector3.RIGHT, -_pitch).scaled(Vector3.ONE * SCALE)
+
+
+func _tread(at: Vector3, front: bool) -> void:
+	Audio.sfx("hoof", 0.06, (-7.0 if front else -9.0) - clampf(absf(x - level.hero.global_position.x) - 6.0, 0.0, 14.0) * 0.7)
+	if speed > 4.5:
+		Combat3D.dust(at + Vector3(0, 0.03, 0), 0.6)
 
 
 func _over_hurdles(delta: float) -> void:

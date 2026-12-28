@@ -67,6 +67,7 @@ var _awning: MeshInstance3D
 var _rope: Node3D
 var _under: Array = []           ## the men beneath the awning
 var _doors: Array = []
+var _weights: Array[HeavyDoor] = []
 var _gaters: Array[Warrior] = [] ## the men at the street gate
 var _walls: Array = []
 var _flags: Array[ShaderMaterial] = []
@@ -487,6 +488,7 @@ func _the_court() -> void:
 		d.position = Vector3(COURT_GATE.x + s * 1.75, LOW, COURT_GATE.y + 0.4)
 		add_child(d)
 		_doors.append(d)
+		_weights.append(HeavyDoor.hang(d, s > 0.0))
 	kit.put("court", Vector3(225.1, LOW, COURT_GATE.y - 1.4))
 	kit.put("court", Vector3(233.1, LOW, COURT_GATE.y - 1.4))
 	kit.put("house_c", Vector3(201.0, LOW, -15.0))
@@ -1193,10 +1195,9 @@ func _enter_court() -> void:
 		if fmod(t, 1.6) < get_physics_process_delta_time():        # blows on the far side of the gate
 			Audio.sfx("heavy", 0.1, -8.0)
 			cam.shake(1.2)
-			for d in _doors:
-				var tw := create_tween()
-				tw.tween_property(d, "position:z", COURT_GATE.y + 0.47, 0.05)
-				tw.tween_property(d, "position:z", COURT_GATE.y + 0.4, 0.16)
+			Combat3D.dust(Vector3(COURT_GATE.x + randf_range(-1.2, 1.2), LOW + 2.6, COURT_GATE.y + 0.6), 0.6)
+			for d in _weights:
+				d.jolt(3.0)
 	if _phase != "court":
 		return
 	_gate_goes_down()
@@ -1210,15 +1211,14 @@ func _gate_goes_down() -> void:
 	for k in 4:
 		Combat3D.dust(Vector3(COURT_GATE.x + randf_range(-1.4, 1.4), LOW + randf_range(0.2, 2.0), COURT_GATE.y + 0.8), 2.2)
 		Combat3D.splinters(Vector3(COURT_GATE.x, LOW + 1.5, COURT_GATE.y + 0.7), Vector3(randf_range(-0.5, 0.5), 0.5, 1))
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_doors[0], "rotation:y", 1.72, 0.55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_doors[1], "rotation:y", -1.72, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_weights[0].swing(-1.72, 5.0)                 # in toward us: the blows came from outside
+	_weights[1].swing(1.72, 4.1)
 	hud.caption("THE GATE IS DOWN", "Amar Singh is through, and the men with him.", 1.6)
 	var first := true
 	for i in 4:                                 # few against many: his son goes first
 		var w := Warrior.enlist(self, ["amar", "mewar", "punja" if MewarCampaign.won("hills") else "mewar", "bhama"][i],
 			Vector2(COURT_GATE.x + [0.0, -0.8, 0.8, -0.3][i], COURT_GATE.y - 2.4 - i * 0.9), 1.0, i < 3)
-		band.men.append(w)
+		_come_through(w)
 		if first:
 			band.leader = w
 			w._model.scale = Vector3.ONE * 1.04
@@ -1228,6 +1228,14 @@ func _gate_goes_down() -> void:
 	for p in [[225.6, "minion"], [226.4, "minion"], [234.0, "minion"], [227.0, "minion"], [228.4, "minion"], [230.0, "soldier"], [231.4, "minion"], [232.6, "minion"], [229.2, "soldier"], [233.6, "brute"]]:
 		foe_later(p[1], p[0], LOW)
 	hud.objective("Clear the court together.")
+
+
+## Under the arch first, and only then to his place: not across the leaves and the wall.
+func _come_through(w: Warrior) -> void:
+	w.go(Vector2(w.foot.x, COURT_GATE.y + 2.9), 5.0)
+	await w.arrived
+	if is_instance_valid(w) and not w.fallen:
+		band.men.append(w)
 
 
 ## Act 6. One man has got away with a torch. When it is over Pratap is back in the court.
@@ -1555,8 +1563,8 @@ func _skip_to(to: String) -> void:
 	else:
 		for m in ["mewar", "bhama", "mewar"]:
 			band.recruit(m, Vector2(x - 2.0, -2.0))
-		_doors[0].rotation.y = 1.72
-		_doors[1].rotation.y = -1.72
+		_doors[0].rotation.y = -1.72
+		_doors[1].rotation.y = 1.72
 		_pending.clear()
 		if to != "chase":
 			_enter_terrace()

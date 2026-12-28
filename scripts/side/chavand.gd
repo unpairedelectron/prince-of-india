@@ -952,6 +952,53 @@ func _go_in(w: Warrior, after: float) -> void:
 		w.queue_free()
 
 
+## Two of the guard inside put their shoulders to the leaves.
+func _shut_the_gate() -> void:
+	var at := func(l: Array, back: float) -> Vector2:
+		var p: Vector3 = l[0].position + Basis(Vector3.UP, l[0].rotation.y) * Vector3(-l[1] * 1.5, 0, -back)
+		return Vector2(p.x, p.z)
+	var men: Array[Warrior] = []
+	for i in 2:
+		var w := Warrior.enlist(self, ["mewar", "bhil"][i], at.call(_leaves[i], 0.55), 1.0, false)
+		w.posed = true
+		if not w._blade.is_empty():
+			(w._blade.mesh as MeshInstance3D).visible = false
+		men.append(w)
+	Audio.sfx("creak", 0.05, -5.0, 1.05)
+	var t := 0.0
+	const SHUT := 1.9
+	while t < SHUT:
+		t += get_physics_process_delta_time()
+		var u := clampf(t / SHUT, 0.0, 1.0)
+		var open := 1.75 * (1.0 - u * u * (1.6 - 0.6 * u))          # hard to start, and then it runs
+		for i in 2:
+			var l: Array = _leaves[i]
+			l[0].rotation.y = l[1] * open
+			var w := men[i]
+			if is_instance_valid(w):
+				w.foot = at.call(l, 0.55)
+				w.yaw = 2.0 - l[1] * open / (PI * 0.5)       # his back to the houses, his face to the leaf
+				w.pose("push", 1.1)
+		await get_tree().physics_frame
+	for l in _leaves:
+		l[0].rotation.y = 0.0
+	Audio.sfx("gate", 0.0, -3.0)
+	Audio.sfx("heavy", 0.05, -8.0, 0.8)
+	cam.shake(2.5)
+	Combat3D.dust(Vector3(GATE, 0.1, FENCE_Z + 0.1), 1.6)
+	for w in men:
+		if is_instance_valid(w):
+			w.pose("push", 0.0)
+	var rock := create_tween()                         # they meet, and give a little
+	for x in [0.05, 0.0]:
+		rock.tween_property(_leaves[0][0], "rotation:y", x * _leaves[0][1], 0.09)
+		rock.parallel().tween_property(_leaves[1][0], "rotation:y", x * _leaves[1][1], 0.09)
+	await wait(2.0)
+	for w in men:
+		if is_instance_valid(w):
+			w.queue_free()
+
+
 ## He gets his breath back.
 func _rested() -> void:
 	bind_wounds()
@@ -962,10 +1009,7 @@ func _all_inside() -> void:
 	_rested()
 	_prompt("")
 	_token += 1
-	for l in _leaves:
-		create_tween().tween_property(l[0], "rotation:y", 0.0, 1.6).set_trans(Tween.TRANS_SINE)
-	Audio.sfx("gate", 0.0, -4.0)
-	cam.shake(2.0)
+	_shut_the_gate()
 	_unblock(HOLD.x - 1.0)
 	for w in band.men:
 		if w.clash == null:

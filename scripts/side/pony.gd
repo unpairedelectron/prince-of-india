@@ -14,6 +14,7 @@ var _pace := WALK
 var _model: Node3D
 var _anim: AnimationPlayer
 var _busy := 0.0
+var _step: HorseGait
 
 
 static func tether(lv: SideLevel, at: Vector2, facing := 1.0) -> Pony:
@@ -36,6 +37,7 @@ func _ready() -> void:
 	for a in ["idle", "idle2", "idle_headlow", "walk", "gallop"]:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	_step = HorseGait.onto(_model)
 	var vis := VisibleOnScreenEnabler3D.new()
 	vis.aabb = AABB(Vector3(-1.4, 0, -1.4), Vector3(2.8, 2.4, 2.8))
 	vis.enable_node_path = NodePath("../" + String(_model.name))
@@ -86,9 +88,10 @@ func _physics_process(delta: float) -> void:
 		else:
 			foot += to.normalized() * step
 			yaw = lerp_angle(yaw, atan2(to.x, to.y), minf(1.0, 3.5 * delta))
-			if _anim.current_animation != "walk":
-				_anim.play("walk", 0.3, _pace / 1.9)
-	elif _busy > 0.0:
+			_step.step(delta, _pace)
+	elif _step.weight > 0.0:
+		_step.rest(delta * 0.5)
+	if _busy > 0.0:
 		_busy -= delta
 		if _busy <= 0.0:
 			_rest()
