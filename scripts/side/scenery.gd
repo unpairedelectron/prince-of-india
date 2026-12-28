@@ -43,6 +43,7 @@ static var grows := {}         ## FOREST or AUTUMN while such a level is played;
 ## The wet forest's plants on the dry side of the hills: the green goes out of them.
 const SERE := Color(1.10, 0.86, 0.62)
 const SERE_TREE := Color(1.02, 0.92, 0.78)
+const SERE_PALASH := Color(0.74, 0.52, 0.56)      ## its photograph is a far brighter green than its neighbours'
 static var card_tint := Color.WHITE
 static var _lit: Array[ShaderMaterial] = []
 
@@ -223,7 +224,7 @@ func _card(prop: String, p: Vector3, size: float) -> bool:
 				add_child(_cards[wet])
 			var dry := Color.WHITE
 			if wet and grows == AUTUMN:
-				dry = SERE if String(o[0]).trim_prefix("w/") in PhotoCards.LOW else SERE_TREE
+				dry = SERE if String(o[0]).trim_prefix("w/") in PhotoCards.LOW else SERE_PALASH if o[0] == "w/palash0" else SERE_TREE
 			_cards[wet].add(String(o[0]).trim_prefix("w/"), p, o[1] * size, dry * _rng.randf_range(0.84, 1.08) * (1.0 - 0.10 * smoothstep(-8.0, -30.0, p.z)))
 			break
 	return true

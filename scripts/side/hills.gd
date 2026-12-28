@@ -303,7 +303,7 @@ func _country() -> void:
 	while x < 382.0:                                   # wet rock: shoulders on the hill, walls along the road and the ravine
 		var wall := smoothstep(140.0, 156.0, x)
 		var h := lerpf(randf_range(1.2, 2.6), randf_range(1.6, 3.2), wall)
-		_put("rock%d" % (randi() % 6), x + randf_range(-2, 2), randf_range(-15, -8), Vector3(randf_range(0.9, 1.5), randf_range(0.6, 1.0), randf_range(0.8, 1.2)) * h, h * 0.16)
+		_put("rock%d" % (randi() % 6), x + randf_range(-2, 2), randf_range(-15, -8), Vector3(randf_range(0.9, 1.5), randf_range(0.6, 1.0), randf_range(0.8, 1.2)) * h, h * 0.36)      # deep enough that no rock stands on its toe
 		x += randf_range(6.0, 13.0)
 	x = 268.0
 	while x < 380.0:                                   # cliffs of the ravine

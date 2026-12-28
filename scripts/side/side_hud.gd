@@ -262,6 +262,7 @@ func _relayout() -> void:
 
 
 var _glow := -1.0
+var _full := false
 var _told := false               ## that his courage is full, and what to do with it
 var _pads: Node2D
 var _stick: TouchStick
@@ -435,8 +436,7 @@ func bind(h: Hero3D) -> void:
 	h.veer_changed.connect(func(c, m):
 		_veer.max_value = m
 		_veer.value = c
-		if c >= m and not _told:
-			_told = _teach_power())
+		_full = c >= m)
 	h.cried.connect(func(): Game.progress["cried"] = true)
 	h.power_used.connect(func(which: String):
 		var known: Dictionary = Game.progress.get("powers", {})
@@ -519,9 +519,12 @@ func objective(t: String) -> void:
 	_obj_t = 7.0                      # long enough to read, then out of the picture
 
 
+var _toast_at := 0
+
 func toast(t: String, dur := 2.0) -> void:
 	_toast.text = t
 	_toast_t = dur
+	_toast_at = Time.get_ticks_msec()
 	_toast.position.y = _clear_line()          # at its place from the first moment, not sliding out from behind the title
 	_toast.modulate.a = 1.0
 
@@ -748,6 +751,8 @@ func cinematic(on: bool) -> void:
 		if i == 1:
 			tw.parallel().tween_property(b, "position:y", vs.y - h, 0.5)
 	if on != _cine:
+		if on and Time.get_ticks_msec() - _toast_at > 700:     # a hint from the play before does not stay over the scene
+			_toast_t = minf(_toast_t, 0.2)
 		_cine = on
 		_move_caption()
 	create_tween().tween_property(_boss_box, "modulate:a", 0.0 if on else 1.0, 0.3)      # the band would cut his bars in two
@@ -1046,6 +1051,8 @@ func _process(delta: float) -> void:
 	if riding and is_instance_valid(hero) and hero.mount is Chetak and (hero.mount as Chetak).can_rein != _reins:
 		_reins = not _reins
 		_show_buttons(true)
+	if _full and not _told and free_to_speak() and is_instance_valid(hero) and hero.state != Hero3D.S.DEAD:      # not over a title or another line
+		_told = _teach_power()
 	_horsemanship(delta)
 	_keep_speech(delta)
 	_obj_t = maxf(0.0, _obj_t - delta)

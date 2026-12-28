@@ -1,7 +1,7 @@
 # Test results
 
 
-## 1.9.0 (code 45), 28 Dec 2026: footwork, ledges, controller, horses, gates, the Arena
+## 1.9.1 (code 46), 28 Dec 2026: footwork, ledges, controller, horses, gates, the Arena
 
 **Footwork, ledges, controller (28 Dec 2026). Not tried on a phone, not tried with a real controller.**
 - **Pratap's legs.** Before, he hung in the air in one pose and stopped dead out of a run. Now he pushes off, tucks and reaches for the ground, his knees give when he lands, and he plants a foot and skids to a stop
@@ -13,7 +13,9 @@
   `title_test`: 28 checks in all seven chapters.
 - **Openings.** Every chapter opens near Pratap (Amar Singh in the last) and draws back into the place; before, it was one still, distant picture for four seconds.
 - **The commander's entrance.** Before the duel the picture goes to his face for about two seconds, his name at the foot, then back to the two of them; neither can strike meanwhile. Once, not on a second life, and
-  not where a duel begins on horseback. `entrance_test`: 30 checks in five chapters. 42 duels fought by bots before this change (average and beginner, Normal): all won within three tries.
+  not where a duel begins on horseback. `entrance_test`: 30 checks in five chapters. 42 duels fought by bots with it (average and beginner, Normal): all won within three tries, as before it.
+- **Looked at, 12 stretches in 7 chapters and the end of 5 duels.** Put right: the palash trees of the dry chapters shone bright green among the others; boulders on the forest hill stood on their
+  toes; the hint about courage came over a title or stayed into a scene; the hint about the spear came after the victory.
 - **Enemies who give ground** step backwards; before, their legs walked forwards while they went back.
 - **Clear figures** (Settings, off unless chosen): a blue edge round Pratap, an orange one round his enemies, for weak eyes and small or sunlit screens. `comfort_test`: 34 checks. It costs one more drawing of each of them; not measured on a phone.
 - **Fault found and mended:** an enemy who had been hit once was drawn twice for the rest of his life (the flash of the blow was never taken off him).
