@@ -45,7 +45,12 @@ var _pile: Array[MeshInstance3D] = []
 var _from := START
 var _eye: Node3D
 var _poleman: Warrior
-var _oar: Node3D
+var _pole: Node3D
+var _tip := Vector3.ZERO          ## where the pole's foot is, in the world
+var _planted := false
+var _lift := 0.0                  ## how far it is on its way to the next hold
+var _lift_from := Vector3.ZERO
+var _lean := 0.0
 var _hands: GripHold
 var _water: ShaderMaterial
 var _passed := {}
@@ -56,7 +61,15 @@ var _folk: Array[Warrior] = []
 var _shoaled := false
 var _wood: Scenery
 var _t := 0.0
-var _swing := 0.0
+var _heave := 0.0                 ## how far she has gone down under a weight, and how fast
+var _heave_v := 0.0
+var _pitch := 0.0                 ## bow up
+var _pitch_v := 0.0
+var _side := 0.0                  ## at the landing she is worked in to the bank
+var _stood := true
+var _under := 0.0
+var _spray := 0.0
+var _moored: Node3D
 
 
 static func plan(level: Hills) -> RaftRide:
@@ -85,6 +98,7 @@ func bed(at: float, z: float) -> float:
 # ------------------------------------------------------------------ the river (built with the level, out of sight)
 
 func _ready() -> void:
+	process_priority = 20
 	seed(1577)
 	var shade := lv.near_shade
 	var mat := lv.ground_mat
@@ -329,16 +343,67 @@ func _build_raft() -> void:
 		_pile.append(mi)
 	_eye = Node3D.new()
 	add_child(_eye)
+	_pole = _bamboo()
+	add_child(_pole)
 	_place()
+
+
+## The boatman's pole, foot at the bottom: a length of bamboo with its joints.
+const POLE := 4.7
+func _bamboo() -> Node3D:
+	var st := SurfaceTool.new()
+	var c := CylinderMesh.new()
+	c.radial_segments = 7
+	c.rings = 1
+	c.bottom_radius = 0.042
+	c.top_radius = 0.030
+	c.height = POLE
+	st.append_from(c, 0, Transform3D(Basis.IDENTITY, Vector3(0, POLE * 0.5, 0)))
+	for i in 9:
+		var j := CylinderMesh.new()
+		j.radial_segments = 7
+		j.rings = 1
+		j.bottom_radius = 0.049 - 0.0012 * i
+		j.top_radius = j.bottom_radius
+		j.height = 0.035
+		st.append_from(j, 0, Transform3D(Basis.IDENTITY, Vector3(0, 0.3 + i * 0.5, 0)))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.62, 0.50, 0.27)
+	m.roughness = 0.75
+	mi.material_override = m
+	return mi
+
+
+## A weight comes down on her, or a stone lifts her: `at` along her, + is the bow.
+func jolt(down: float, at := 0.0) -> void:
+	_heave_v -= down
+	_pitch_v -= down * at * 0.30
+
+
+func _float(delta: float) -> void:
+	_heave_v += (-_heave * 70.0 - _heave_v * 6.0) * delta
+	_heave = clampf(_heave + _heave_v * delta, -0.16, 0.10)
+	var rest := 0.022 if aground else -0.0035 * (speed - PACE if going else 0.0)     # her bow sits up on the stones
+	_pitch_v += ((rest - _pitch) * 60.0 - _pitch_v * 5.0) * delta
+	_pitch = clampf(_pitch + _pitch_v * delta, -0.07, 0.07)
 
 
 func _place() -> void:
 	var y := water_at(x) + DECK
 	var tilt := atan2(water_at(x + 2.5) - water_at(x - 2.5), 5.0)
 	var rough := _white(x)
-	_raft.position = Vector3(x, y + 0.025 * sin(_t * 2.1) + rough * 0.05 * sin(_t * 7.0), 0)
-	_raft.rotation = Vector3(0.012 * sin(_t * 1.6) + rough * 0.03 * sin(_t * 5.3), 0, tilt + 0.008 * sin(_t * 1.9) + rough * 0.02 * sin(_t * 6.1))
+	var loose := 0.25 if aground else 1.0
+	_raft.position = Vector3(x, y + _heave + loose * (0.025 * sin(_t * 2.1) + rough * 0.05 * sin(_t * 7.0)), _side)
+	_raft.rotation = Vector3(loose * (0.012 * sin(_t * 1.6) + rough * 0.03 * sin(_t * 5.3)), 0.05 * sin(clampf(-_side / 4.0, 0.0, 1.0) * PI), tilt + _pitch + loose * (0.008 * sin(_t * 1.9) + rough * 0.02 * sin(_t * 6.1)))
 	_water.set_shader_parameter("raft", Vector2(x, speed))
+	_water.set_shader_parameter("raft_z", _side)
+
+
+## Whoever stands on her goes up and down with her.
+func _deck_at(at: float) -> float:
+	return (_raft.global_transform * Vector3(at - x, 0, 0)).y - (lv.y(at))
 
 
 func _white(at: float) -> float:
@@ -362,15 +427,15 @@ func open() -> void:
 		var w := Warrior.enlist(lv, p[0], Vector2(LANDING + p[1], p[2]), -1.0, false)
 		w.rest = "idle"
 		_folk.append(w)
+	_side = 0.0
 	_poleman = Warrior.enlist(lv, "bhil", Vector2(x - 3.0, -1.0), 1.0, false)
 	_poleman.carried = true
 	_poleman.learn("kneel", "kisan")
 	if not _poleman._blade.is_empty():
 		(_poleman._blade.mesh as Node3D).visible = false
 	_poleman._anim.play("idle")
-	_oar = FortKit.single("oar")
-	_raft.add_child(_oar)
-	_oar.scale = Vector3(0.85, 1.0, 1.0)
+	_planted = false
+	_lift = 1.0
 	_hands = GripHold.give(_poleman._model)
 	hero.revive(Vector3(x + 0.6, lv.y(x) + 0.05, 0))
 	hero.rotation.y = -PI * 0.5
@@ -397,21 +462,70 @@ func _look() -> void:
 	_eye.global_position = Vector3(x + 2.5 + speed * 0.33, water_at(x) + DECK, 0)
 
 
-func _crew(_delta: float) -> void:
+## He sets the pole on the bed beside her stern, leans on it while she goes by,
+## draws it out and sets it again. In white water he only steers with it.
+func _crew(delta: float) -> void:
 	if not is_instance_valid(_poleman):
 		return
 	var low := TREES.any(func(t): return t - (x - 3.0) < 5.0 and t - (x - 3.0) > -0.8)
 	_poleman._anim.speed_scale = 1.0
 	if low != (_poleman._anim.current_animation == "kneel"):
 		_poleman._anim.play("kneel" if low else "idle", 0.25)
-	_poleman.global_position = _raft.global_transform * Vector3(-2.95, 0.03, -1.0)
-	_poleman.rotation.y = -PI * 0.5 + 0.25
-	var way := sin(_t * 1.7)
-	_oar.position = Vector3(-3.75, 0.72 if low else 1.02, -1.07)
-	_oar.rotation = Vector3(0, way * 0.12, 0.30)
+	var feet := Vector3(-2.95, 0.03, -1.0)
+	var stern := _raft.position.x - 3.0
+	var z := _side - 1.78
+	var floor_ := water_at(stern) - 0.95
+	var steer := _white(x) > 0.3
+	var want_lean := 0.0
+	if low:                                          # flat along the deck, and himself with it
+		_planted = false
+		_lift = 0.0
+		_tip = _tip.lerp(_raft.global_transform * Vector3(-5.9, 0.55, -1.45), minf(1.0, 9.0 * delta))
+		_lift_from = _tip
+	elif steer:
+		_planted = false
+		_lift = 0.0
+		_tip = _tip.lerp(Vector3(stern - 2.5, water_at(stern - 2.5) - 0.35, z + 0.35 * sin(_t * 2.3)), minf(1.0, 7.0 * delta))
+		_lift_from = _tip
+		want_lean = 0.10 * sin(_t * 2.3)
+	elif _planted:
+		var back := stern - _tip.x                    # how far she has gone past it
+		want_lean = 0.10 + 0.30 * clampf(back / 2.0, 0.0, 1.0)
+		if aground:                                   # and she does not come
+			want_lean = 0.30 + 0.10 * sin(_t * 3.4)
+		if back > 2.3:
+			_planted = false
+			_lift = 0.0
+			_lift_from = _tip
+			splash(_tip, 0.25)
+	else:
+		_lift += delta / 0.85
+		var to := Vector3(stern + (0.15 if not aground else -1.2) + speed * 0.10, floor_, z)
+		var k := smoothstep(0.0, 1.0, minf(_lift, 1.0))
+		_lift_from.x += speed * delta                 # it comes along with him
+		_tip = _lift_from.lerp(to, k) + Vector3(0, 1.75 * sin(k * PI), 0)
+		if _lift >= 1.0:
+			_planted = true
+			_tip = to
+			splash(_tip, 0.35)
+			if speed > 1.0:
+				_pitch_v += 0.045
+	_lean = lerpf(_lean, want_lean, minf(1.0, 7.0 * delta))
+	_poleman.global_position = _raft.global_transform * feet
+	_poleman.rotation = Vector3(-_lean, -PI * 0.5 + 0.30, 0)
+	# the pole runs from its foot through his hands
+	var chest := _poleman.global_transform * Vector3(-0.16, 0.62 if low else 1.22, -0.36)
+	var up := (chest - _tip).normalized()
+	_pole.global_transform = Transform3D(Basis(Quaternion(Vector3.UP, up)), _tip)
 	if _hands:
-		_hands.left = _oar.global_transform * Vector3(1.05, 0.02, 0)
-		_hands.right = _oar.global_transform * Vector3(1.45, 0.02, 0)
+		_hands.left = chest - up * 0.24
+		_hands.right = chest + up * 0.24
+
+
+## Last of all before the picture, when he has turned whichever way he will.
+func _process(_delta: float) -> void:
+	if visible and lv.hero:
+		lv.hero._model.position = lv.hero.global_basis.orthonormalized().inverse() * Vector3(0, _under, _side)
 
 
 func _physics_process(delta: float) -> void:
@@ -431,7 +545,11 @@ func _physics_process(delta: float) -> void:
 	var was := x
 	x += speed * delta
 	var step := Vector3(x - was, lv.y(x) - lv.y(was), 0)
+	if going:
+		_side = -4.1 * smoothstep(LANDING - 15.0, LANDING - 1.0, x)      # in to the bank
+	_float(delta)
 	_place()
+	_bow_wave(delta)
 	if not dead:
 		var hx := hero.global_position.x
 		hero.global_position += step
@@ -440,6 +558,12 @@ func _physics_process(delta: float) -> void:
 			hero.global_position.x += 0.7 * delta            # back to his place, clear of the helmsman
 		if going:
 			_meet(hx, hero.global_position.x)
+	var stands := hero.is_on_floor() or dead
+	if stands and not _stood:
+		jolt(0.55, clampf(hero.global_position.x - x, -2.0, 3.0))
+	_stood = stands
+	# his footing stays in midstream (there is firm ground nowhere else); what is seen of him goes with the raft
+	_under = lerpf(_under, _deck_at(hero.global_position.x) if stands else 0.0, minf(1.0, 18.0 * delta))
 	for f in boarders:
 		if is_instance_valid(f) and f.alive():
 			f.global_position += step
@@ -448,7 +572,43 @@ func _physics_process(delta: float) -> void:
 	if going and x >= LANDING - 0.4:
 		going = false
 		lv.hud.prompt("")
+		_touch_the_bank()
 		over.emit()
+
+
+## Water thrown up where she meets the rapids.
+func _bow_wave(delta: float) -> void:
+	_spray -= delta * clampf(speed / PACE, 0.0, 1.6)
+	if _spray > 0.0 or speed < 1.0:
+		return
+	var rough := _white(x)
+	_spray = 0.42 - 0.24 * rough
+	var side := 1.15 if randf() < 0.65 else -1.35
+	splash(Vector3(x + HALF + 0.05, 0, _side + side * randf_range(0.4, 1.0)), 0.22 + 0.24 * rough)
+	if rough > 0.6 and randf() < 0.35:
+		jolt(randf_range(0.15, 0.4), randf_range(0.5, 2.5))
+
+
+## She slides up on the bed under the bank; the men of the village make her fast.
+func _touch_the_bank() -> void:
+	jolt(0.35, -1.5)
+	lv.cam.shake(2.0)
+	Audio.sfx("stone", 0.1, -10.0)
+	splash(Vector3(x + HALF, 0, _side - 0.6), 0.45)
+	var post := FortKit.single("bridge_post")
+	var at := Vector3(x + 5.6, 0, -7.2)
+	at.y = bed(at.x, at.z)
+	post.position = at - Vector3(0, 0.15, 0)
+	post.scale = Vector3(0.7, 0.8, 0.7)
+	add_child(post)
+	var bow := _raft.global_transform * Vector3(3.0, 0.06, -1.3)
+	_moored = _rod(at + Vector3(0, 0.85, 0), bow)
+	_moored.visible = false
+	await lv.wait(1.3)
+	if is_instance_valid(_moored) and visible:
+		_moored.visible = true
+		Audio.sfx("creak", 0.1, -12.0, 1.2)
+		_pitch_v += 0.05
 
 
 ## What lies ahead of him, and what he has just come to.
@@ -504,6 +664,7 @@ func _bruise(by: String) -> void:
 	var hero := lv.hero
 	lv.cam.shake(5.0)
 	Audio.sfx("heavy", 0.05, -3.0)
+	jolt(0.5, -1.0)
 	hero.take_hit({"damage": 9.0 if falls == 0 else 3.0, "dir": Vector3(-1, 0, 0), "unblockable": true})
 	if sacks > 0:
 		sacks -= 1
@@ -591,6 +752,15 @@ func _run_aground() -> void:
 	Audio.sfx("heavy", 0.03, -2.0)
 	Audio.sfx("stone", 0.1, -2.0)
 	splash(Vector3(x + HALF, 0, 0.8), 1.4)
+	splash(Vector3(x + HALF, 0, -1.3), 0.9)
+	_pitch_v += 0.55
+	_heave_v += 0.35
+	for i in sacks:                                 # the load jumps
+		var s := _pile[i]
+		var sat := s.position
+		var tw := s.create_tween()
+		tw.tween_interval(0.012 * (SACKS - i))
+		tw.tween_method(func(k: float): s.position = sat + Vector3(0.05 * sin(k * PI), 0.10 * absf(sin(k * PI * 2.0)) * (1.0 - k), 0), 0.0, 1.0, 0.45)
 	lv.hud.prompt("")
 	lv.hud.toast("Aground! They come over the stones.", 2.0)
 	for f in boarders:
@@ -613,6 +783,9 @@ func _run_aground() -> void:
 	await lv.wait(0.7)
 	lv.hud.toast("She floats. On!", 1.6)
 	aground = false
+	_pitch_v -= 0.25
+	Audio.sfx("stone", 0.1, -8.0)
+	splash(Vector3(x + HALF, 0, 0.6), 0.45)
 	_from = x
 	lv.cp_pos = Vector3(x + 0.6, lv.y(x) + 0.05, 0)
 
@@ -623,11 +796,33 @@ func _aboard(kind: String) -> void:
 	boarders.append(f)
 	f.set_physics_process(false)
 	f.defeated.connect(_goes_over)
+	f._anim.speed_scale = 1.15
+	f._anim.play("run" if f._anim.has_animation("run") else "jog", 0.0)
+	var bank := Vector3(x + HALF + 6.2, bed(x + HALF + 6.2, -7.9), -7.9)
+	var a := Vector3(x + HALF + 1.5, water_at(x) + 0.05, -1.6)
+	var b := Vector3(x + 2.7, lv.y(x) + 0.02, 0)
+	var run := 0.0
+	var wet := 0.0
+	while run < 1.15:                               # down the bank and through the shallows
+		var dt := get_physics_process_delta_time()
+		run += dt
+		wet -= dt
+		if not is_instance_valid(f):
+			return
+		var at := bank.lerp(a, minf(1.0, run / 1.15))
+		at.y = maxf(bed(at.x, at.z), water_at(at.x) - 0.25)
+		at.y = lerpf(at.y, a.y, smoothstep(0.8, 1.15, run))
+		f.global_position = at
+		f.rotation.y = atan2(-(a.x - bank.x), -(a.z - bank.z))
+		if at.z > -6.3 and wet <= 0.0:
+			wet = 0.17
+			splash(at, 0.4)
+			Audio.sfx("splash", 0.2, -20.0)
+		await get_tree().physics_frame
+	f.rotation.y = PI * 0.5
 	f._anim.speed_scale = 1.0
 	f._anim.play("leap" if f._anim.has_animation("leap") else "air", 0.1)
 	Audio.sfx("jump", 0.1, -8.0)
-	var a := Vector3(x + HALF + 3.4, water_at(x) + 0.35, -1.6)
-	var b := Vector3(x + 2.7, lv.y(x) + 0.02, 0)
 	var t := 0.0
 	while t < 0.72:
 		t += get_physics_process_delta_time()
@@ -637,6 +832,7 @@ func _aboard(kind: String) -> void:
 		f.global_position = a.lerp(b, k) + Vector3(0, 1.1 * sin(k * PI), 0)
 		await get_tree().physics_frame
 	Audio.sfx("land", 0.1, -6.0)
+	jolt(0.7, 2.7)
 	f.velocity = Vector3.ZERO
 	f._go(Foe3D.S.CHASE)
 	f._cool = 0.7
@@ -700,6 +896,8 @@ func again() -> void:
 func close() -> void:
 	visible = false
 	going = false
+	if lv.hero:
+		lv.hero._model.position = Vector3.ZERO
 	for w in [_poleman] + _folk + _bowmen.map(func(m): return m[0]):
 		if is_instance_valid(w):
 			w.queue_free()
@@ -712,4 +910,4 @@ func close() -> void:
 func welcome() -> void:
 	for i in _folk.size():
 		if is_instance_valid(_folk[i]):
-			_folk[i].go(Vector2(LANDING + 0.5 + i * 1.5, -6.9), 1.7)
+			_folk[i].go(Vector2(LANDING + [5.0, 1.4, 6.6, 3.2][i % 4], [-7.4, -7.0, -7.6, -7.1][i % 4]), 2.2)

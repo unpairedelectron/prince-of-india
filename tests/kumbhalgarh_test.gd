@@ -78,10 +78,28 @@ func bone(model: Node, n: String) -> BoneAttachment3D:
 	return b
 
 
+var _lay := false
+var _hands := false
+var _first := true
+
 func to_the_ladder() -> void:
 	await open("climb")
 	Input.action_press("move_right")
+	_lay = lv._ropes.all(func(r): return absf(r[4].global_basis.y.normalized().y) < 0.1)
 	await until(func(): return lv._phase == "ladders", 300)
+	# each ladder must have a man's hands on it for as long as it is on its way up
+	var alone := 0
+	for i in 420:
+		if lv._phase != "ladders" or lv._ladders_up():
+			break
+		for k in 3:
+			var tip: float = lv._ropes[k][4].global_basis.y.normalized().y
+			if tip > 0.35 and tip < 0.97:
+				var man: Node3D = lv.hero if k == 1 else lv._ropes[k][1]
+				if absf(man.global_position.x - lv._ropes[k][0].origin.x) > 5.4 or absf(man.global_position.z - lv._ropes[k][0].origin.z) > 1.6:
+					alone += 1
+		await get_tree().physics_frame
+	_hands = alone == 0
 	Input.action_release("move_right")
 	await until(func(): return lv._phase == "climb", 500)
 
@@ -95,6 +113,9 @@ func _climb() -> void:
 
 	await to_the_ladder()
 	var hero := lv.hero
+	if _first:
+		_first = false
+		check("the ladders lay in the grass, and men raised them", _lay and _hands)
 	check("three ladders stand against the wall", lv._ropes.all(func(r): return r[4].visible))
 	check("he is on the ladder, with empty sword hand", lv.climbed < 0.6 and hero._model.find_children("*_weapon_*", "MeshInstance3D", true, false).all(func(m): return not m.visible))
 	check("only the shield and the dodge are offered", lv.hud.climbing)

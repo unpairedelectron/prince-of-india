@@ -8,6 +8,7 @@ uniform vec3 deep : source_color = vec3(0.15, 0.20, 0.15);
 uniform vec3 sky : source_color = vec3(0.62, 0.68, 0.62);
 uniform vec3 foam : source_color = vec3(0.92, 0.94, 0.90);
 uniform vec2 raft = vec2(-900.0, 0.0);          // where it is, and how fast it goes against the water
+uniform float raft_z = 0.0;
 
 varying vec3 at;
 
@@ -27,8 +28,8 @@ void fragment() {
 	float white = COLOR.r * smoothstep(0.52, 0.66, b * 0.6 + a * 0.4);
 	// the water the raft pushes aside: along its hull, and trailing behind it
 	float dx = at.x - raft.x;
-	float hull = smoothstep(4.6, 3.5, abs(dx)) * smoothstep(0.75, 0.0, abs(abs(at.z + 0.1) - 1.55));
-	float tail = smoothstep(-13.0, -3.6, dx) * step(dx, -3.6) * smoothstep(0.8, 0.0, abs(abs(at.z + 0.1) - 1.5 + dx * 0.10));
+	float hull = smoothstep(4.6, 3.5, abs(dx)) * smoothstep(0.75, 0.0, abs(abs(at.z - raft_z + 0.1) - 1.55));
+	float tail = smoothstep(-13.0, -3.6, dx) * step(dx, -3.6) * smoothstep(0.8, 0.0, abs(abs(at.z - raft_z + 0.1) - 1.5 + dx * 0.10));
 	float wake = (hull + tail * 0.8) * smoothstep(0.34, 0.60, b) * clamp(0.35 + raft.y * 0.12, 0.0, 1.0);
 	c = mix(c, foam, clamp(bank * 0.55 + white * 0.85 + wake * 0.7 + smoothstep(0.70, 0.78, w) * 0.2, 0.0, 0.95));
 	ALBEDO = c;

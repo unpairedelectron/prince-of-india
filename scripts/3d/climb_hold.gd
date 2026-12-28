@@ -12,6 +12,8 @@ var ladder := Transform3D.IDENTITY   ## y up the ladder, z away from the wall
 var at := 0.0                 ## height of his feet along it
 var guard := 0.0              ## 1: shield over his head
 var aside := 0.0              ## -1..1: swung out to one side
+var loose := 0.0              ## 1: his feet have lost the rungs
+var _t := 0.0
 var _b := {}
 
 
@@ -36,8 +38,15 @@ func _ready() -> void:
 
 ## Where the body belongs for this height on the ladder.
 func body() -> Transform3D:
-	var o := ladder * Vector3(aside * 0.34, at, OUT)
-	return Transform3D(ladder.basis * Basis(Vector3.FORWARD, aside * 0.10), o)
+	# he goes up in pulls, his weight over the foot that stands
+	var c := (at + OFFSET * 0.4) / (RUNG * 2.0) * TAU
+	var o := ladder * Vector3(aside * 0.34 + 0.045 * sin(c), at + 0.03 * sin(c * 2.0) - 0.10 * loose, OUT + 0.05 * loose)
+	return Transform3D(ladder.basis * Basis(Vector3.FORWARD, aside * 0.10 + 0.045 * sin(c) + 0.10 * loose * sin(_t * 9.0)), o)
+
+
+## Which grip this is: it changes with every hand that closes on a rung.
+func grip() -> int:
+	return floori((at + OFFSET * 0.4) / RUNG)
 
 
 ## Height above his feet of the rung this limb is on or reaching for.
@@ -52,7 +61,8 @@ func _rung(top: float, half: float) -> Vector2:
 	return Vector2(lerpf(on, w, sin(s * PI)) if s > 0.0 else on, sin(s * PI))
 
 
-func _process_modification_with_delta(_delta: float) -> void:
+func _process_modification_with_delta(delta: float) -> void:
+	_t += delta
 	if not is_inside_tree():             # the chapter is being taken down: nobody left to ask
 		return
 	var sk := get_skeleton()
@@ -82,6 +92,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 				sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i) * Quaternion(Vector3.RIGHT, f[1] * (1.0 - 0.7 * hand.y)))
 		var level := sk.get_bone_global_rest(_b[side + "Foot"]).basis
 		var q := inv * (ladder * Vector3(s * 0.12, foot.x + 0.10, 0.17 + 0.08 * foot.y))
+		if loose > 0.0:                                      # they kick for a hold
+			q += Vector3(out.x * 0.10, -0.10 + 0.16 * sin(_t * 15.0 + s * 1.6), -0.16) * loose
 		BowHold._reach(sk, _b[side + "UpLeg"], _b[side + "Leg"], _b[side + "Foot"], q, out * 0.45 + Vector3(0, 0.25, 1.0), 1.0)
 		var g := sk.get_bone_global_pose(_b[side + "Foot"])
 		g.basis = Basis(Vector3.RIGHT, 0.15) * level

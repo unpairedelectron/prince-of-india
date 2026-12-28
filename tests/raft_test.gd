@@ -99,10 +99,25 @@ func _good() -> void:
 	var hung := {}
 	var high := 0.0
 	var boarded := 0
+	var slid := 0.0
+	var pushes := 0
+	var foot := Vector3.INF
+	var apart := 0.0
 	while r.going and t < 9000:
 		ride(lv)
 		await get_tree().physics_frame
 		t += 1
+		if r._planted:
+			if foot == Vector3.INF:
+				pushes += 1
+			else:
+				slid = maxf(slid, r._tip.distance_to(foot))
+			foot = r._tip
+		else:
+			foot = Vector3.INF
+		if hero.is_on_floor():
+			var on: Vector3 = r._raft.global_transform.affine_inverse() * hero._model.global_position
+			apart = maxf(apart, maxf(absf(on.y), absf(on.z)))
 		off = maxf(off, absf(hero.global_position.x - r.x))
 		high = maxf(high, hero.global_position.y - lv.y(hero.global_position.x))
 		boarded = maxi(boarded, r.boarders.size())
@@ -111,6 +126,8 @@ func _good() -> void:
 				hung[a.get_instance_id()] = int(hung.get(a.get_instance_id(), 0)) + 1
 	let_go()
 	print("  %.0f s, trees %s, ropes %s, sacks %d, hp %.0f, falls %d" % [t / 60.0, [r.cleared.tree, r.hurts.tree], [r.cleared.rope, r.hurts.rope], r.sacks, hero.hp, r.falls])
+	check("the boatman's pole stands where he sets it", pushes > 15 and slid < 0.01, "%d pushes, %.3f m" % [pushes, slid])
+	check("his feet stay on her, down the rapids and in to the bank", apart < 0.16, "%.2f m" % apart)
 	check("he comes to the landing", not r.going and r.x > RaftRide.LANDING - 1.0)
 	check("it is a ride and not a moment", t / 60.0 > 60.0 and t / 60.0 < 150.0, "%.0f s" % (t / 60.0))
 	check("good hands bring nearly all of it", r.sacks >= 7 and r.falls == 0, "%d sacks" % r.sacks)

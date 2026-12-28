@@ -51,6 +51,9 @@ var stoners: Array[Warrior] = []  ## men on the parapet with stones
 var rollers: Array[Warrior] = []  ## men at the head of the stairs with burning logs
 var woken := false               ## the watch gave the alarm
 var climbed := 0.0
+var _on := 0.0                   ## 0..1: from the ground on to the rungs
+var _on_from: Array = [Transform3D.IDENTITY, Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _grip := 0
 var slips := 0                   ## times he fell from the ladder: each makes the next climb kinder
 var shots := 0                   ## our gun: fired, and how many struck the gate
 var struck := 0
@@ -322,8 +325,8 @@ func _under_the_wall() -> void:
 		l.position = Vector3(LADDER_X + dx, y(LADDER_X) - 0.05, WALL_Z + 2.95)
 		l.rotation.x = -0.151
 		add_child(l)
-		l.visible = false
 		_ropes.append([l.transform, null, null, 0.3, l])
+		_set_ladder(_ropes.size() - 1, LAID, 0.0)             # they lie in the grass along the wall
 	var x := -36.0
 	while x < 84.0:                                           # scrub and boulders at the foot of the wall
 		var near_ladder := absf(x - LADDER_X) < 8.0
@@ -683,28 +686,36 @@ func _to_the_ladders() -> void:
 	hud.toast("THE LADDERS!", 1.8)
 	hud.objective("Up the wall.")
 	cinematic(true)
-	await _step_to(LADDER_X)
-	var i := 0
-	for k in _ropes.size():
-		_raise(k, k * 0.22)
-	Audio.sfx("branch", 0.1, -6.0)
-	for k in [0, 2]:                              # his men take the ladders on either side
-		if i < band.men.size():
-			var w := band.men[i]
-			var r: Array = _ropes[k]
-			r[1] = w
-			r[3] = 0.3
-			w.go(Vector2(r[0].origin.x, r[0].origin.z + 1.0), 4.4)
-			i += 1
-	await wait(0.9)
-	await _walk_path([Vector3(LADDER_X, y(LADDER_X), WALL_Z + 3.7)], 4.0)
+	while band.men.size() < 2:
+		band.recruit("mewar", Vector2(LADDER_X - 14.0, -3.6))
+	for n in 2:                                   # his men take the ladders on either side
+		_ropes[n * 2][1] = band.men[n]
+		_ropes[n * 2][3] = 0.3
+	if _ladders_up():
+		for k in [0, 2]:
+			_ropes[k][1].go(Vector2(_ropes[k][0].origin.x, _ropes[k][0].origin.z + 0.8), 4.4)
+		await _step_to(LADDER_X)
+	else:
+		hero.set_physics_process(false)
+		for k in [2, 0]:
+			_raise(k, 0.25 if k == 2 else 0.6)
+		await _raise(1, 0.0)
+	await _walk_path([Vector3(LADDER_X, y(LADDER_X), WALL_Z + 3.7)], 3.2, "walk" if hero.global_position.z < -3.0 else "jog")
 	hero.rotation.y = 0.0
-	await wait(0.15)
+	var late := 0.0
+	while late < 2.5 and (not _ladders_up() or [0, 2].any(func(k): return is_instance_valid(_ropes[k][1]) and _ropes[k][1].moving())):
+		late += get_physics_process_delta_time()
+		hero._play("idle", 0.2)
+		await get_tree().physics_frame
 	if hold == null:
 		hold = ClimbHold.give(hero._model)
 	hold.ladder = _ropes[1][0]
 	hold.active = true
 	hold.guard = 0.0
+	hold.loose = 0.0
+	hold.influence = 0.0
+	_on = 0.0
+	_on_from[1] = hero.global_transform
 	_hang_cloak(hero._model)
 	climbed = 0.3
 	hold.at = climbed
@@ -717,13 +728,15 @@ func _to_the_ladders() -> void:
 		var w: Warrior = r[1]
 		if is_instance_valid(w):
 			w.halt()
+			w.posed = false
 			w.carried = true
-			w.rotation.y = 0.0
+			_on_from[k] = w.global_transform
 			if r[2] == null:
 				r[2] = ClimbHold.give(w._model)
 			if r[2]:
 				r[2].ladder = r[0]
 				r[2].active = true
+				r[2].influence = 0.0
 			if not w._blade.is_empty():
 				(w._blade.mesh as MeshInstance3D).visible = false
 			w._anim.play("idle", 0.3)
@@ -745,19 +758,115 @@ func _hang_cloak(model: Node, out := 0.36) -> void:
 		c.set_shader_parameter("near_side", 0.0)
 
 
+const LAID := 0.035              ## how steep a ladder lies in the grass
+const HANDS := 1.95              ## how high a man holds it over his head
+const FAR := 6.0                 ## where he takes it up, from its foot
+
+func _ladders_up() -> bool:
+	return _ropes.all(func(r): return r[4].has_meta("up"))
+
+
+## Steepness from the grass to upright; then how far it has gone over against the wall.
+func _set_ladder(k: int, e: float, lean: float) -> void:
+	var r: Array = _ropes[k]
+	var l: Node3D = r[4]
+	var low := 1.0 - smoothstep(0.95, 1.5, e)
+	l.basis = Basis(Vector3.RIGHT, -0.151 * lean) * Basis(Vector3.BACK, PI * 0.5 - e)
+	l.position = r[0].origin + Vector3(0, 0.27 * cos(e), 0.40 * k * low)
+
+
+## A man takes it up over his head and walks in under it to its foot, hand under
+## hand, until it stands; then it goes over by itself, and strikes the wall.
 func _raise(k: int, after: float) -> void:
-	await wait(after)
-	var l: MeshInstance3D = _ropes[k][4]
-	if l.visible:
-		return
-	l.visible = true
-	var up: float = (_ropes[k][0] as Transform3D).basis.get_euler().x
-	l.rotation.x = 1.25
-	var tw := create_tween()
-	tw.tween_property(l, "rotation:x", up, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	await tw.finished
-	Audio.sfx("stone", 0.1, -6.0)
-	Combat3D.dust(Vector3(l.position.x, y(LADDER_X) + TOP, WALL_Z + 0.9), 1.0)
+	var r: Array = _ropes[k]
+	var foot: Vector3 = r[0].origin
+	var his := k == 1
+	var w: Warrior = r[1]
+	var z := foot.z + 0.40 * k + 0.34
+	var ground := y(LADDER_X)
+	if his:
+		await _walk_path([Vector3(foot.x - FAR, ground, z)], 5.2)
+	else:
+		if absf(w.foot.x - (foot.x - FAR)) > 7.0:
+			w.foot.x = foot.x - FAR - signf(foot.x - FAR - w.foot.x) * 7.0
+		w.go(Vector2(foot.x - FAR, z), 5.6)
+		await wait(after)
+		var most := 0.0
+		while is_instance_valid(w) and w.moving() and most < 2.2:
+			most += get_physics_process_delta_time()
+			await get_tree().physics_frame
+	var g: GripHold = null
+	if his:
+		hero.empty_hands()
+		for tag in ["_weapon_", "_tegha_", "_shamshir_", "_gurz_", "_tabar_"]:
+			for mi in hero._model.find_children("*" + tag + "*", "MeshInstance3D", true, false):
+				(mi as Node3D).visible = false
+		g = GripHold.give(hero._model)
+	elif is_instance_valid(w):
+		w.halt()
+		w.posed = true
+		if not w._blade.is_empty():
+			(w._blade.mesh as MeshInstance3D).visible = false
+		g = GripHold.give(w._model)
+	const TAKE := 0.30
+	const LIFT := 0.50
+	const WALK_IN := 1.55
+	const PUSH := 0.34
+	const FALL := 0.42
+	var stage := 0
+	var t := 0.0
+	Audio.sfx("creak", 0.1, -13.0, 1.25)
+	while t < TAKE + LIFT + WALK_IN + PUSH + FALL:
+		t += get_physics_process_delta_time()
+		var up := smoothstep(0.0, 1.0, clampf((t - TAKE) / LIFT, 0.0, 1.0))
+		var c := clampf((t - TAKE - LIFT) / WALK_IN, 0.0, 1.0)
+		c = lerpf(c, smoothstep(0.0, 1.0, c), 0.6)
+		var push := clampf((t - TAKE - LIFT - WALK_IN) / PUSH, 0.0, 1.0)
+		var over := clampf((t - TAKE - LIFT - WALK_IN - PUSH) / FALL, 0.0, 1.0)
+		var d := lerpf(FAR, 0.62, c)
+		var high := lerpf(0.42, HANDS, up)
+		var e := lerpf(LAID, atan2(HANDS, FAR), up) if up < 1.0 else atan2(HANDS, d)
+		e = lerpf(e, PI * 0.5, push)
+		_set_ladder(k, e, over * over)
+		if stage == 0 and push > 0.0:
+			stage = 1
+			Audio.sfx("creak", 0.1, -11.0, 0.9)
+		var l: Node3D = r[4]
+		var s := minf(high / maxf(sin(e), 0.07), 6.0)
+		var k_hold := smoothstep(0.0, TAKE, t) * (1.0 - smoothstep(0.1, 0.7, over))
+		var walking := c > 0.02 and c < 0.97
+		var clip := "walk"
+		var pace := 1.75 if walking else 1.0
+		if not walking:
+			clip = "idle"
+		var stand := Vector3(foot.x - d, ground, lerpf(z, foot.z + 0.55, smoothstep(0.6, 1.0, c)))
+		if his:
+			hero.global_position = stand
+			hero.rotation.y = lerp_angle(hero.rotation.y, -PI * 0.5 * (1.0 - 0.8 * push), 0.2)
+			hero._play(clip, 0.2, pace)
+		elif is_instance_valid(w):
+			w.foot = Vector2(stand.x, stand.z)
+			w.yaw = 1.0 - 0.8 * push
+			w.pose(clip, pace)
+		if is_instance_valid(g):
+			var swap := 0.14 * sin(t * 11.0) if walking else 0.0      # hand under hand
+			g.left = l.global_transform * Vector3(-0.24, s + 0.16 + swap, 0.04)
+			g.right = l.global_transform * Vector3(-0.24, s - 0.16 - swap, 0.04)
+			g.k = k_hold
+		await get_tree().physics_frame
+	r[4].set_meta("up", true)
+	Audio.sfx("stone", 0.1, -5.0)
+	Audio.sfx("heavy", 0.1, -10.0)
+	cam.shake(2.5)
+	for side in [-0.25, 0.25]:
+		Combat3D.dust(Vector3(foot.x + side, ground + TOP, WALL_Z + 0.9), 0.8)
+	Combat3D.dust(foot + Vector3(0, 0.1, 0.1), 0.6)
+	if is_instance_valid(g):
+		g.queue_free()
+	if is_instance_valid(w):
+		w.posed = false
+	var tw := create_tween()                      # it comes back a hand's breadth, and lies still
+	tw.tween_method(func(q: float): _set_ladder(k, PI * 0.5, 1.0 - 0.10 * sin(q * PI) * (1.0 - q)), 0.0, 1.0, 0.30)
 
 
 ## Men with stones, up on the parapet. If the watch gave the alarm there are more.
@@ -792,7 +901,8 @@ func _climb(delta: float) -> void:
 			hud.prompt("")
 			hero.set_physics_process(true)
 		return
-	var up := _up_input()
+	_on = move_toward(_on, 1.0, delta / 0.42)
+	var up := _up_input() if _on >= 1.0 else 0.0
 	var shield := hero.input_enabled and Input.is_action_pressed("block")
 	_aside_t -= delta
 	if _aside_t <= 0.0 and hero.input_enabled and Input.is_action_just_pressed("dodge") and not shield:
@@ -804,23 +914,27 @@ func _climb(delta: float) -> void:
 	hero.stamina = minf(hero.MAX_ST, hero.stamina + (12.0 if shield else 30.0) * delta)
 	hero.stamina_changed.emit(hero.stamina, hero.MAX_ST)
 	hero._iframes = maxf(0.0, hero._iframes - delta)
+	hold.influence = smoothstep(0.0, 0.8, _on)
+	hold.loose = move_toward(hold.loose, 1.0 if _slip > 0.0 else 0.0, (12.0 if _slip > 0.0 else 4.0) * delta)
 	if _slip > 0.0:                              # struck: he loses his footing for a moment
 		_slip -= delta
 		climbed = maxf(0.3, climbed - 2.6 * delta)
 	elif shield:
 		pass
 	elif absf(up) > 0.2 and _aside_t < 0.35:
-		var was := climbed
 		climbed = clampf(climbed + up * 1.65 * delta, 0.3, TOP + 0.1)
-		if int(was / 0.72) != int(climbed / 0.72):
-			Audio.sfx("step", 0.1, -8.0)
 		if climbed > 1.6 and hud._prompt.text == "PUSH UP TO CLIMB":
 			hud.prompt("")
 	if climbed < 1.6 and hud._prompt.text == "" and _slip <= 0.0:
 		hud.prompt("PUSH UP TO CLIMB")
 	hold.at = climbed
-	var b := hold.body()
-	hero.global_transform = Transform3D(b.basis, b.origin)
+	if hold.grip() != _grip:                     # a hand and a foot have found the next rung
+		_grip = hold.grip()
+		if _slip <= 0.0 and _on >= 1.0:
+			Audio.sfx("step", 0.12, -10.0)
+			if _grip % 5 == 0:
+				Audio.sfx("creak", 0.15, -19.0, 1.5)
+	hero.global_transform = _on_to(1, hold.body())
 	hero._play("idle", 0.3)
 	_stone_t -= delta
 	if _stone_t <= 0.0 and climbed < TOP - 2.4:
@@ -829,6 +943,16 @@ func _climb(delta: float) -> void:
 	_climb_men(delta)
 	if climbed >= TOP - 0.05:
 		_over_the_wall()
+
+
+## From where he stood to his place on the ladder: a step in, and up.
+func _on_to(k: int, b: Transform3D) -> Transform3D:
+	if _on >= 1.0:
+		return b
+	var s := smoothstep(0.0, 1.0, _on)
+	var o: Transform3D = (_on_from[k] as Transform3D).orthonormalized().interpolate_with(b.orthonormalized(), s)
+	o.origin.y += 0.07 * sin(s * PI)
+	return o
 
 
 func _climb_men(delta: float) -> void:
@@ -845,11 +969,11 @@ func _climb_men(delta: float) -> void:
 		h.guard = move_toward(h.guard, 1.0 if held else 0.0, 6.0 * delta)
 		# they keep about level with him, one a little ahead and one a little behind
 		var want := climbed + (0.9 if k == 0 else -0.7)
-		if h.guard < 0.2:
+		h.influence = smoothstep(0.0, 0.8, _on)
+		if h.guard < 0.2 and _on >= 1.0:
 			r[3] = move_toward(r[3], clampf(want, 0.3, TOP), 1.8 * delta)
 		h.at = r[3]
-		var b := h.body()
-		w.global_transform = Transform3D(b.basis, b.origin)
+		w.global_transform = _on_to(k, h.body())
 
 
 func _throw_stone() -> void:
@@ -945,20 +1069,33 @@ func _over_the_wall() -> void:
 		if is_instance_valid(w):
 			w.posed = false
 			w.go(Vector2(w.foot.x + 14.0, w.foot.y), 5.0)
-	hold.active = false
+	# a hand on the stone at either side, a high step into the gap, and he is through
 	var from := hero.global_position
-	hero.rotation.y = 0.0
-	hero._act("leap" if hero._anim.has_animation("leap") else "air", 0.1, 1.2)
-	Audio.sfx("jump", 0.1, -4.0)
+	var sill := Vector3(LADDER_X - 0.15, WALL_FOOT + TOP + 0.14, WALL_Z - 0.1)
+	var g := GripHold.give(hero._model)
 	var fade := create_tween()
-	fade.tween_interval(0.25)
+	fade.tween_interval(0.85)
 	fade.tween_property(hud.fade, "color:a", 1.0, 0.4)
+	Audio.sfx("step", 0.1, -5.0)
 	var t := 0.0
-	while t < 0.7:
+	while t < 1.3:
 		t += get_physics_process_delta_time()
-		var k := minf(1.0, t / 0.7)
-		hero.global_position = from + Vector3(0, 1.9 * sin(k * PI * 0.62), -1.9 * k)
+		var k := smoothstep(0.0, 0.62, t)
+		var on := clampf((t - 0.62) / 0.68, 0.0, 1.0)
+		hold.influence = 1.0 - smoothstep(0.0, 0.5, t)
+		hero.global_position = from.lerp(sill, k) + Vector3(0, 0.22 * sin(k * PI), -1.7 * on)
+		hero.rotation = Vector3(-0.30 * sin(k * PI), 0, 0)
+		hero._play("walk", 0.25, 1.3)
+		if is_instance_valid(g):
+			g.left = sill + Vector3(-0.36, 0.95, 0.25)
+			g.right = sill + Vector3(0.36, 0.95, 0.25)
+			g.k = smoothstep(0.0, 0.2, t) * (1.0 - smoothstep(0.5, 0.75, t))
 		await get_tree().physics_frame
+	hero.rotation = Vector3.ZERO
+	hold.active = false
+	hold.influence = 1.0
+	if is_instance_valid(g):
+		g.queue_free()
 	for w in stoners:
 		if is_instance_valid(w):
 			w.queue_free()
@@ -978,21 +1115,30 @@ func _over_the_wall() -> void:
 	_cut_to(WALK.x + 6.0)
 	checkpoints.append(cp_pos)
 	_block(WALK.x + 1.0)
-	# he comes over the parapet toward us
+	# he comes down from the parapet toward us, his men on either side of him
 	hero.set_physics_process(false)
 	hero.rotation.y = PI
-	hero.global_position = Vector3(WALK.x + 6.0, 16.0, -3.2)
-	for w in band.men:
-		w.foot.y = -2.9
-	_fade(0.0, 0.5)
-	hero._act("landing" if hero._anim.has_animation("landing") else "idle", 0.0)
+	band.following = false
+	for i in band.men.size():
+		band.men[i].foot = Vector2(WALK.x + 6.0 + [-2.0, 2.3, -3.5, 3.9, -4.9][i % 5], -2.9 + 0.5 * (i % 2))
+	_fade(0.0, 0.35)
+	hero._act("air", 0.0)
+	var drop := 0.0
+	while drop < 0.42:
+		drop += get_physics_process_delta_time()
+		var q := minf(1.0, drop / 0.42)
+		hero.global_position = Vector3(WALK.x + 6.0, 16.0 + 1.25 * (1.0 - q * q), lerpf(-4.3, -3.2, q))
+		await get_tree().physics_frame
+	hero._act("landing" if hero._anim.has_animation("landing") else "idle", 0.05)
 	Audio.sfx("land", 0.1, -4.0)
+	Combat3D.dust(hero.global_position + Vector3(0, 0.05, 0), 0.8)
 	hud.caption("ON THE WALL", "The cloud lies in the valley below.\nWalls 4.5 metres thick run for miles along these ridges.", 2.2)
 	await wait(0.35)
 	await _walk_path([Vector3(WALK.x + 7.0, 16.0, 0.0)], 2.4, "walk")
 	hero.rotation.y = -PI * 0.5
 	hero.set_physics_process(true)
 	await wait(1.6)
+	band.following = true
 	cinematic(false)
 	_phase = "wall"
 	hud.objective("Along the wall to the main gate.")
@@ -1939,7 +2085,7 @@ func tick(delta: float) -> void:
 			hero.global_position.x = minf(hx, LADDER_X + 6.0)
 			if hx > LADDER_X - 6.0 and _foes(26.0, 80.0) == 0:
 				band.settle()
-			if hx > LADDER_X - 1.6 and _foes(26.0, 80.0) == 0 and band.in_fight() == 0 and hero.state == Hero3D.S.MOVE and hero.is_on_floor():
+			if hx > LADDER_X - (1.6 if _ladders_up() else 6.8) and _foes(26.0, 80.0) == 0 and band.in_fight() == 0 and hero.state == Hero3D.S.MOVE and hero.is_on_floor():
 				_to_the_ladders()
 		"yard":
 			# up to the wall and no further: whoever comes running from the road stands
