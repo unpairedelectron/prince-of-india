@@ -7,7 +7,7 @@ uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform bool vertex_tint = false;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.72, 0.42);
-uniform float rim_strength = 0.55;
+uniform float rim_strength = 0.95;
 uniform float metal = 0.0;
 // Trousers and coat-tails under a skirt (marked by tailor.py: 32 is taken off
 // UV.x) are sorted this many metres further away, so that a rising knee does

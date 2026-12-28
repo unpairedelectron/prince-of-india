@@ -14,6 +14,7 @@ const HEAVY := 1100                          ## triangles: from here on a part i
 const HEAVY_CHUNK := 13.0
 const FAR_Z := -13.0                         ## what stands behind this throws no shadow anyone could see
 ## colour, and what the shader should make of it (1 stone, 0.5 wood, 0.15 lime-wash, 0.04 cloth, 0 plain)
+const PAVED := ["landing", "ghat", "stair", "down", "court", "pier"]
 const LOOK := {
 	"stone": [Color(0.51, 0.445, 0.415), 1.0],
 	"trim": [Color(0.62, 0.50, 0.46), 0.9],
@@ -94,6 +95,8 @@ static func part(piece: String) -> ArrayMesh:
 			for i in ix:
 				var shade := col[i].r if col.size() > i else 1.0
 				var k: Color = look[0] * shade
+				if dye == "dark" and nn[i].y > 0.9 and piece in PAVED:
+					k = Color(0.15, 0.13, 0.112)      # dust and mortar between the slabs, not a black gap
 				st.set_color(Color(k.r, k.g, k.b, look[1]))
 				st.set_uv(uv[i] if uv.size() > i else Vector2.ZERO)
 				st.set_normal(nn[i])

@@ -37,6 +37,11 @@ var settings := {
 	"difficulty": "normal",     # easy / normal / hard
 	"picture": "auto",          # how finely the 3D picture is drawn (Picture)
 	"effects": "high",          # high (lights, bloom) / low (older phones)
+	"vibration": true,
+	"shake": 1.0,               # of the picture on heavy blows: 1, 0.4 or 0 (then no ink flashes either)
+	"guard_help": false,        # the dhal comes up by itself
+	"big_words": false,
+	"places": {},               # button -> [x, y] from the lower right corner (the pad: lower left) (ButtonPlaces)
 }
 
 ## Player-facing difficulty. Applied to enemies (Soldier.apply_tier), hazards and
@@ -164,12 +169,46 @@ func _setup_input() -> void:
 		jm.axis = pair[1]
 		jm.axis_value = pair[2]
 		InputMap.action_add_event(pair[0], jm)
+	# and the menus: the engine itself gives a controller no way to accept or go back
+	_add_joy("ui_accept", JOY_BUTTON_A)
+	_add_joy("ui_cancel", JOY_BUTTON_B)
+	for pair in [["ui_up", JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0], ["ui_down", JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0],
+			["ui_left", JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0], ["ui_right", JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1.0]]:
+		if InputMap.action_get_events(pair[0]).any(func(e): return e is InputEventJoypadButton):
+			continue
+		_add_joy(pair[0], pair[1])
+		var tilt := InputEventJoypadMotion.new()
+		tilt.axis = pair[2]
+		tilt.axis_value = pair[3]
+		InputMap.action_add_event(pair[0], tilt)
 
 
 func _add_joy(action: String, button: JoyButton) -> void:
 	var ev := InputEventJoypadButton.new()
 	ev.button_index = button
 	InputMap.action_add_event(action, ev)
+
+
+## A controller in his hands: the buttons on the glass go, and the words name its buttons.
+signal hands_changed
+var with_pad := false
+
+func _input(e: InputEvent) -> void:
+	var pad := with_pad
+	if e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.5):
+		pad = true
+	elif e is InputEventScreenTouch or e is InputEventKey:
+		pad = false
+	if pad != with_pad:
+		with_pad = pad
+		hands_changed.emit()
+
+
+## "Touch the SPEAR" / "Press Q" / "Press D-PAD UP".
+func how(action: String, on_glass: String) -> String:
+	if with_pad:
+		return "Press " + {"swap": "D-PAD UP", "special": "the RIGHT STICK"}.get(action, action.to_upper())
+	return on_glass if touch_controls_enabled() else "Press " + {"swap": "Q", "special": "I"}.get(action, action.to_upper())
 
 
 func touch_controls_enabled() -> bool:

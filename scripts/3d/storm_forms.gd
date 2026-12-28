@@ -63,9 +63,9 @@ static func news(level_id: String) -> String:
 
 static func say(which: String) -> String:
 	if which == "bhala":
-		return "You have the BHALA.  %s to change weapon" % ("Touch the SPEAR" if Game.touch_controls_enabled() else "Press Q")
+		return "You have the BHALA.  %s to change weapon" % Game.how("swap", "Touch the SPEAR")
 	if which == "bow":
-		return "You have the BOW.  %s twice from the sword" % ("Touch the weapon button" if Game.touch_controls_enabled() else "Press Q")
+		return "You have the BOW.  %s twice from the sword" % Game.how("swap", "Touch the weapon button")
 	var f: Dictionary = of(which)
 	return "With the %s:  %s.   %s" % ["bow" if StarForms.FORMS.has(which) else "bhala", f.name, String(f.how).get_slice(":", 0)]
 

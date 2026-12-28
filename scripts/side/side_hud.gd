@@ -100,12 +100,16 @@ func _ready() -> void:
 	_root.add_child(_toast)
 	_boss_box = VBoxContainer.new()
 	_boss_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_boss_box.position = Vector2(-370, 20)
+	_boss_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN     # longer words go inward, never off the edge
+	_boss_box.offset_left = -30.0
+	_boss_box.offset_right = -30.0
+	_boss_box.offset_top = 14.0
 	_boss_box.visible = false
 	_boss_label = UiKit.label("", 22, C_TITLE, HORIZONTAL_ALIGNMENT_RIGHT)
 	_boss_label.add_theme_constant_override("outline_size", 7)
 	_boss_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_boss_bar = HudBar.new(Color("b3261e"), 340, 18, true)
+	_boss_bar.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_guard = HudBar.new(Color("e9d9b0"), 240, 9, true)
 	_guard.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_guard.value = 0.0
@@ -164,9 +168,15 @@ func _ready() -> void:
 	_shade.fill_to = Vector2(1.0, 0.5)
 	_caption.draw.connect(func(): _caption.draw_texture_rect(_shade, Rect2(Vector2(-120, -70), _caption.size + Vector2(240, 140)), false))
 	_root.add_child(_caption)
+	for l: Label in [_toast, _obj, _prompt]:            # the same shadow behind every line: pale walls swallow pale letters
+		l.draw.connect(func():
+			if l.text != "":
+				var f := l.get_theme_font("font")
+				var wide := minf(f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x, l.size.x + 40.0)
+				RenderingServer.canvas_item_add_texture_rect(_under(l), Rect2(l.size.x * 0.5 - wide * 0.5 - 60.0, -14.0, wide + 120.0, l.size.y + 28.0), _shade.get_rid()))
 	_pause_btn = UiKit.button("II", func(): _pause())
 	_pause_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_pause_btn.position = Vector2(-74, 90)
+	_pause_btn.position = Vector2(-82, 90)
 	_pause_btn.custom_minimum_size = Vector2(52, 52)
 	_root.add_child(_pause_btn)
 	for k in ["normal", "hover", "pressed", "focus"]:
@@ -180,6 +190,9 @@ func _ready() -> void:
 	if Game.touch_controls_enabled():
 		_build_touch()
 	Game.settings_changed.connect(_relayout)
+	Game.settings_changed.connect(_word_size)
+	Game.hands_changed.connect(func(): _show_buttons(not _cine))
+	_word_size()
 	get_viewport().size_changed.connect(_relayout)      # full screen, or a folded phone opened
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0, 1)
@@ -187,6 +200,26 @@ func _ready() -> void:
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(fade)
 	create_tween().tween_property(fade, "color:a", 0.0, 1.2)
+
+
+## What is drawn beneath a label's own letters.
+func _under(l: Label) -> RID:
+	if not l.has_meta("under"):
+		var r := RenderingServer.canvas_item_create()
+		RenderingServer.canvas_item_set_parent(r, l.get_canvas_item())
+		RenderingServer.canvas_item_set_draw_behind_parent(r, true)
+		l.set_meta("under", r)
+		l.tree_exited.connect(func(): RenderingServer.free_rid(r))
+	var u: RID = l.get_meta("under")
+	RenderingServer.canvas_item_clear(u)
+	return u
+
+
+## Bigger letters, for whoever wants them.
+func _word_size() -> void:
+	var k := 1.28 if Game.settings.get("big_words", false) else 1.0
+	for w in [[_obj, 24], [_toast, 32], [_boss_label, 22], [_boss_style, 19], [_prompt, 40], [_cap_title, 40], [_cap_body, 23]]:
+		(w[0] as Label).add_theme_font_size_override("font_size", int(w[1] * k))
 
 
 ## New size or opacity from the settings: lay the buttons out again.
@@ -235,7 +268,7 @@ func _build_touch() -> void:
 		var b := TouchButton.new()
 		_pads.add_child(b)
 		b.configure(s[4] * k, s[1], s[2])
-		b.position = br + (s[3] - br) * k
+		b.position = ButtonPlaces.at(s[0], br + (s[3] - br) * k, vs, s[4] * k)
 		if s[0] == "attack":
 			b.add_to_group("attack_button")          # HeroBow aims by it
 		_btn[s[0]] = b
@@ -245,8 +278,9 @@ func _build_touch() -> void:
 		_pads.add_child(_stick)
 	_stick.radius = 105.0 * k
 	_stick.ladder = climbing
-	_stick.home = bl + Vector2(135, -135) * k
-	_stick.zone = Rect2(0, vs.y * 0.30, vs.x * 0.45, vs.y * 0.70)
+	_stick.home = ButtonPlaces.at("pad", bl + Vector2(135, -135) * k, vs, _stick.radius)
+	_stick.zone = Rect2(0 if _stick.home.x < vs.x * 0.5 else vs.x * 0.55, vs.y * 0.30, vs.x * 0.45, vs.y * 0.70)
+	_stick.keep_off = _btn.values()
 	_stick.release()
 	_show_buttons(true)
 
@@ -298,6 +332,7 @@ func horse_button(label: String) -> void:
 
 
 func _show_buttons(on: bool) -> void:
+	on = on and not Game.with_pad
 	if _stick:
 		_stick.visible = on and not _cine and only.is_empty() and (_reins or not riding)
 	for k in _btn:
@@ -370,7 +405,8 @@ func bind(h: Hero3D) -> void:
 ## Courage is full: names the first of the four powers he has not used yet.
 func _teach_power() -> bool:
 	var known: Dictionary = Game.progress.get("powers", {})
-	var sun := "touch the sun" if Game.touch_controls_enabled() else "press I"
+	var sun := Game.how("special", "touch the sun")
+	sun = sun[0].to_lower() + sun.substr(1)
 	if not known.get("cry", Game.progress.get("cried", false)):
 		toast("Courage is full.  %s:  give the war cry" % (sun[0].to_upper() + sun.substr(1)), 4.5)
 	elif not known.get("rush", false):
@@ -428,7 +464,16 @@ func objective(t: String) -> void:
 func toast(t: String, dur := 2.0) -> void:
 	_toast.text = t
 	_toast_t = dur
+	_toast.position.y = _clear_line()          # at its place from the first moment, not sliding out from behind the title
 	_toast.modulate.a = 1.0
+
+
+## Where a line may stand: clear of the title above it.
+func _clear_line() -> float:
+	var low := _root.size.y * 0.5 - 262.0
+	if not _cine and _cap_end > Time.get_ticks_msec() * 0.001 - 0.8 and _caption.position.y < _root.size.y * 0.4:      # not while it is still at the foot
+		low = maxf(low, _caption.position.y + _caption.size.y + 6.0)
+	return low
 
 
 var _form: VBoxContainer
@@ -522,6 +567,8 @@ var inked := 0                         ## for the tests
 ## the screen, so it is there only while it shows something.
 func drawn(at: Vector3, secs := 0.3, whole := false, strong := 0.75) -> void:
 	inked += 1
+	if float(Game.settings.get("shake", 1.0)) <= 0.0:
+		whole = false                     # no flashes for whoever wants a quiet picture
 	if _ink == null:
 		_ink = ColorRect.new()
 		_ink.material = ShaderMaterial.new()
@@ -765,7 +812,10 @@ func _pause() -> void:
 		bg.queue_free()
 		c.queue_free()
 	_resume = close
-	v.add_child(UiKit.button("Resume", close))
+	var on := UiKit.button("Resume", close)
+	v.add_child(on)
+	if Game.with_pad or not Game.touch_controls_enabled():
+		on.grab_focus.call_deferred()
 	v.add_child(UiKit.button("Settings", func():
 		c.visible = false
 		_resume = Callable()
@@ -821,7 +871,7 @@ func _pause() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel"):
+	if e.is_action_pressed("pause") or (e.is_action_pressed("ui_cancel") and not e is InputEventJoypadButton):      # on a controller that one is DODGE
 		_pause()
 
 
@@ -834,9 +884,7 @@ func _process(delta: float) -> void:
 	if _toast_t > 0.0:
 		_toast_t -= delta
 		_toast.modulate.a = clampf(_toast_t / 0.5, 0.0, 1.0)
-		var low := _root.size.y * 0.5 - 262.0                    # clear of the words above it
-		if not _cine and _caption.modulate.a > 0.05 and _caption.position.y < _root.size.y * 0.4:      # not while it is still at the foot
-			low = maxf(low, _caption.position.y + _caption.size.y + 6.0)
+		var low := _clear_line()
 		_toast.position.y = low if _toast.modulate.a < 0.05 or low > _toast.position.y else move_toward(_toast.position.y, low, 420.0 * delta)
 	# the special button is dim until courage is full, then it lights up
 	if _btn.has("special"):
@@ -856,6 +904,7 @@ func _process(delta: float) -> void:
 			_btn["special"].scale = Vector2.ONE * (1.28 + 0.12 * sin(Time.get_ticks_msec() * 0.012))
 		else:
 			_btn["special"].scale = Vector2.ONE * (1.06 + 0.06 * sin(Time.get_ticks_msec() * 0.005) if g >= 1.0 else 1.0)
+	_pause_btn.position.y = _boss_box.position.y + _boss_box.size.y + 10.0 if _boss_box.visible else 90.0      # clear of his bars
 	if _boss_box.visible and not is_instance_valid(_boss):
 		_boss_box.visible = false
 	elif _boss_box.visible:

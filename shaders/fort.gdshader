@@ -13,9 +13,12 @@ uniform float photo = 0.0;       // photographed wall and plaster in place of th
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float sat = 0.72;        // by moonlight stone has little colour
 varying float high;
+varying float deep;             // how far behind the line on which they fight
 
 void vertex() {
-	high = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	high = w.y;
+	deep = -w.z;
 }
 
 void fragment() {
@@ -49,8 +52,11 @@ void fragment() {
 	}
 	// rain-dark at the foot
 	c *= mix(1.0, 0.74 + 0.26 * smoothstep(0.0, 1.5, high), stone);
+	// the walls stand back from the men in front of them: less contrast, less light
+	float air = smoothstep(1.6, 7.0, deep);
+	c = mix(c, vec3(dot(c, vec3(0.32, 0.50, 0.18))) * vec3(0.98, 0.95, 0.93), 0.30 * air) * (1.0 - (0.24 - 0.17 * lime) * air);      // white walls stay white
 	ALBEDO = c * tint;
 	NORMAL_MAP = bump;
-	NORMAL_MAP_DEPTH = 0.9 * stone;
+	NORMAL_MAP_DEPTH = 0.9 * stone * (1.0 - 0.45 * air);
 	ROUGHNESS = 1.0;
 }

@@ -53,6 +53,7 @@ var _queued := false
 var _hit_done := false
 var _iframes := 0.0
 var _block_t := 0.0
+var _help_t := 0.0             ## how long the dhal stays up by itself (Settings, "Guard help")
 var _regen := 0.0
 var _model: Node3D
 var _anim: AnimationPlayer
@@ -714,12 +715,16 @@ var _air_dodge := false
 
 ## A parry, a blow slipped, one of his great powers: his blade takes fire. It
 ## cuts a fifth deeper, and the fourth cut sends the sun out before it.
-func kindle(seconds: float) -> void:
+func kindle(seconds: float, quiet := false) -> void:
 	if not _swordsman or is_nan(lane):
 		return
-	if kindled <= 0.0 and state != S.DEAD:
-		Combat3D.flash(global_position + Vector3(0, 1.4, 0.2), Color(1.0, 0.72, 0.3), 1.6, 0.0, 0.3)
-		Element.spray(_light(), global_position + Vector3(forward().x * 0.4, 1.3, 0.2), Vector3.UP, 14)
+	if kindled <= 0.0 and state != S.DEAD and not quiet:
+		var on := global_position + Vector3(forward().x * 0.4, 1.2, 0.2)       # on the steel, never in his face
+		if held == "talwar" and not _blade.is_empty():
+			var b := Combat3D.blade_world(_blade)
+			on = (b[0] as Vector3).lerp(b[1], 0.6) + Vector3(0, 0, 0.1)
+		Combat3D.flash(on, Color(1.0, 0.72, 0.3), 0.8, 0.0, 0.22)
+		Element.spray(_light(), on, Vector3.UP, 14)
 		kindled_now.emit()
 	kindled = maxf(kindled, seconds)
 
@@ -1206,6 +1211,7 @@ func _finish_target() -> Foe3D:
 
 func _st_block(delta: float) -> void:
 	_block_t += delta
+	_help_t -= delta
 	var dir := _move_input()
 	if _shielded() and mount == null:
 		# behind the shield he can still go forward, or give ground, step by step
@@ -1247,7 +1253,7 @@ func _st_block(delta: float) -> void:
 	elif mount == null and stamina >= 20.0 and _buffered("dodge"):
 		var d := _move_input()
 		_start_dodge(d if d.length() > 0.1 else -forward())
-	elif not _held("block"):
+	elif not _held("block") and _help_t <= 0.0:
 		_anim.play("idle", 0.15)
 		_go(S.MOVE)
 
@@ -1934,6 +1940,12 @@ func take_hit(info: Dictionary) -> String:
 	if src and is_instance_valid(src) and not info.has("projectile"):
 		from_dir = src.global_position - global_position
 	from_dir.y = 0
+	if Game.settings.get("guard_help", false) and state == S.MOVE and mount == null and stamina > 0.0 and not info.get("unblockable", false):
+		if absf(from_dir.x) > 0.05 and not is_nan(lane):
+			rotation.y = -signf(from_dir.x) * PI * 0.5
+		_block_t = 1.0                           # helped: the dhal is up, but it never turns the blow by itself
+		_help_t = 0.35
+		_go(S.BLOCK)
 	if state == S.BLOCK and not info.get("unblockable", false):
 		if info.get("overhead", false) or forward().dot(from_dir.normalized()) > 0.3:
 			blocked = true
@@ -1950,9 +1962,19 @@ func take_hit(info: Dictionary) -> String:
 			# parry: the blades meet, sparks fly, both fighters are thrown apart
 			if src and is_instance_valid(src) and src.has_method("on_parried") and not info.has("projectile"):
 				src.on_parried()
+			var lord: bool = src is Foe3D and (src as Foe3D).archetype == "captain" and not info.has("projectile")
 			Combat3D.sparks(at, from_dir.normalized(), 28, true)
 			Audio.sfx("parry", 0.06, 1.0)
-			Combat3D.hitstop(0.12)
+			if mount == null:                    # the moment of the fight that is all his
+				Combat3D.clash(at + from_dir.normalized() * 0.15, 1.35 if lord else 1.0, (0.55 + randf() * 0.5) * signf(from_dir.x))
+				Combat3D.dust(global_position + Vector3(-signf(from_dir.x) * 0.3, 0.05, 0), 0.8)      # his feet slide in the dust
+				Combat3D.turned_blow(0.26 if lord else 0.0)
+				if lord:
+					Audio.sfx("nagara", 0.0, -9.0, 1.1)
+					drawn.emit(at, 0.30, false)
+					get_tree().call_group("shake_camera", "close_in", (global_position.x + src.global_position.x) * 0.5, 0.34, 5.4)
+			else:
+				Combat3D.hitstop(0.12)
 			Combat3D.rumble(5.0, 45)
 			struck.emit(1.5)
 			if _swordsman and state in [S.BLOCK, S.MOVE]:
@@ -1962,7 +1984,7 @@ func take_hit(info: Dictionary) -> String:
 			veer = minf(MAX_VEER, veer + 20.0 * _sun_k)
 			veer_changed.emit(veer, MAX_VEER)
 			parries += 1
-			kindle(4.0)
+			kindle(4.0, true)
 			return "parried"
 		_use_stamina(14.0 * _block_k * float(info.get("weight", 1.0)))
 		if stamina > 0.0:

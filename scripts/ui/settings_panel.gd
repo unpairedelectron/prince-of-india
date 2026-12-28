@@ -16,69 +16,66 @@ func _ready() -> void:
 	sides.add_theme_constant_override("separation", 44)
 	page.add_child(sides)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
+	v.add_theme_constant_override("separation", 10)
 	sides.add_child(v)
 	v.add_child(_slider("Button opacity", "button_opacity", 0.15, 1.0))
 	v.add_child(_slider("Button size", "button_scale", 0.75, 1.3))
 	v.add_child(_slider("Music volume", "music_volume", 0.0, 1.0))
 	v.add_child(_slider("Effects volume", "sfx_volume", 0.0, 1.0))
-	var h := HBoxContainer.new()
-	h.add_child(_name("Touch controls"))
-	var opt := OptionButton.new()
-	for o in ["auto", "on", "off"]:
-		opt.add_item(o.capitalize())
-	opt.selected = ["auto", "on", "off"].find(Game.settings.touch_controls)
-	opt.item_selected.connect(func(i): Game.set_setting("touch_controls", ["auto", "on", "off"][i]))
-	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(opt)
-	v.add_child(h)
+	v.add_child(_choice("Touch controls", ["Auto", "On", "Off"], ["auto", "on", "off"], "touch_controls"))
+	v.add_child(_choice("Vibration", ["On", "Off"], [true, false], "vibration"))
+	if Game.touch_controls_enabled():
+		_move = UiKit.button("Move the buttons", _places)
+		v.add_child(_move)
 	v = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	v.custom_minimum_size.x = 440
+	v.add_theme_constant_override("separation", 10)
+	v.custom_minimum_size.x = 500
 	sides.add_child(v)
-	var dh := HBoxContainer.new()
-	dh.add_child(_name("Difficulty"))
-	var dopt := OptionButton.new()
 	var keys := Game.DIFFICULTY.keys()
-	for k in keys:
-		dopt.add_item(Game.DIFFICULTY[k].label)
-	dopt.selected = keys.find(Game.settings.get("difficulty", "normal"))
 	var note := UiKit.label(Game.difficulty().text, 16, Color(0.85, 0.8, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
-	dopt.item_selected.connect(func(i):
-		Game.set_setting("difficulty", keys[i])
-		note.text = Game.difficulty().text)
-	dopt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dh.add_child(dopt)
-	v.add_child(dh)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_choice("Difficulty", keys.map(func(k): return Game.DIFFICULTY[k].label), keys, "difficulty", func(_x): note.text = Game.difficulty().text))
 	v.add_child(note)
 	v.add_child(UiKit.label("Enemy speed changes from the next fight or level.", 14, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_LEFT))
-	var eh := HBoxContainer.new()
-	eh.add_child(_name("Smooth edges"))
-	var eopt := OptionButton.new()
-	eopt.add_item("On (cleaner picture)")
-	eopt.add_item("Off (faster)")
-	eopt.selected = 0 if Game.settings.get("effects", "high") == "high" else 1
-	eopt.item_selected.connect(func(i): Game.set_setting("effects", ["high", "low"][i]))
-	eopt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	eh.add_child(eopt)
-	v.add_child(eh)
-	var ph := HBoxContainer.new()
-	ph.add_child(_name("Picture"))
-	var popt := OptionButton.new()
+	v.add_child(_choice("Guard help", ["Off", "On: the dhal comes up by itself"], [false, true], "guard_help"))
+	v.add_child(_choice("Words", ["Usual size", "Bigger"], [false, true], "big_words"))
+	v.add_child(_choice("Shake, flashes", ["Full", "Gentle", "None"], [1.0, 0.4, 0.0], "shake"))
+	v.add_child(_choice("Smooth edges", ["On (cleaner picture)", "Off (faster)"], ["high", "low"], "effects"))
 	var ways := Picture.CHOICES.keys()
-	for w in ways:
-		popt.add_item(Picture.CHOICES[w])
-	popt.selected = maxi(0, ways.find(Game.settings.get("picture", "auto")))
-	popt.item_selected.connect(func(i): Game.picture.choose(ways[i]))
-	popt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ph.add_child(popt)
-	v.add_child(ph)
-	page.add_child(UiKit.button("Close", _close))
+	v.add_child(_choice("Picture", ways.map(func(w): return Picture.CHOICES[w]), ways, "picture", func(w): Game.picture.choose(w)))
+	var shut := UiKit.button("Close", _close)
+	page.add_child(shut)
+	if Game.with_pad or not Game.touch_controls_enabled():
+		shut.grab_focus.call_deferred()
+
+
+var _move: Button
+
+func _places() -> void:
+	visible = false
+	ButtonPlaces.open(self, func(): visible = true)
+
+
+## One line: a name and what may be chosen. `then` is told the value.
+func _choice(text: String, words: Array, values: Array, key: String, then := Callable()) -> Control:
+	var h := HBoxContainer.new()
+	h.add_child(_name(text))
+	var o := OptionButton.new()
+	for w in words:
+		o.add_item(w)
+	o.selected = maxi(0, values.find(Game.settings.get(key, values[0])))
+	o.item_selected.connect(func(i):
+		Game.set_setting(key, values[i])
+		if then.is_valid():
+			then.call(values[i]))
+	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(o)
+	return h
 
 
 func _name(text: String) -> Label:
 	var l := UiKit.label(text, 22, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
-	l.custom_minimum_size.x = 160
+	l.custom_minimum_size.x = 180
 	return l
 
 

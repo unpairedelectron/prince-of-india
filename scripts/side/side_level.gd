@@ -266,7 +266,7 @@ func _tell_forms(delta: float) -> void:
 		if what == "bow":
 			var tw := create_tween()
 			tw.tween_interval(6.2)
-			tw.tween_callback(func(): hud.toast("HOLD ATTACK for a full bow.  %s up or down to aim." % ("Slide your thumb" if Game.touch_controls_enabled() else "Press"), 4.5))
+			tw.tween_callback(func(): hud.toast("HOLD ATTACK for a full bow.  %s up or down to aim." % ("Slide your thumb" if Game.touch_controls_enabled() and not Game.with_pad else "Press"), 4.5))
 
 ## A checkpoint is on disk as soon as he reaches it; a fall as soon as he falls:
 ## closing the game does not undo it. He begins again whole, as after any fall.
@@ -916,7 +916,8 @@ func _advance(hx: float) -> void:
 ## ground a cloth is wound round the worst of his wounds.
 func ground_ours(_g: GroundTaken) -> void:
 	var quiet: bool = get("_phase") != "boss"        # a duel has begun meanwhile: nobody comes near him
-	hud.toast("THE GROUND IS OURS." + ("  His men bind a wound." if quiet else ""), 2.4)
+	if quiet:                                        # before a duel the words belong to the commander
+		hud.toast("THE GROUND IS OURS.  His men bind a wound.", 2.4)
 	if hero.state != Hero3D.S.DEAD and quiet:
 		hero.hp = minf(hero.MAX_HP, hero.hp + 12.0)
 		hero.health_changed.emit(hero.hp, hero.MAX_HP)

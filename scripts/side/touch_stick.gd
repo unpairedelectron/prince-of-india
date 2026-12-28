@@ -16,6 +16,7 @@ var zone := Rect2()                ## where a thumb may pick it up
 var back_only := false             ## in the saddle: only pulling back does anything
 var ladder := false                ## on a ladder: up and down (a thumb pushed forward counts as up)
 
+var keep_off := []                 ## buttons the player has moved into the pad's part of the screen
 var _finger := -1
 var _knob := Vector2.ZERO          ## -1..1
 var _seen := Vector2.ZERO          ## where the knob is drawn
@@ -38,6 +39,8 @@ func _input(e: InputEvent) -> void:
 		return
 	if e is InputEventScreenTouch:
 		if e.pressed and zone.has_point(e.position) and (_finger < 0 or _finger == e.index):
+			if keep_off.any(func(b): return is_instance_valid(b) and b.is_visible_in_tree() and e.position.distance_to(b.global_position) < b.radius):
+				return
 			_take(e.index, e.position)
 			get_viewport().set_input_as_handled()
 		elif not e.pressed and e.index == _finger:

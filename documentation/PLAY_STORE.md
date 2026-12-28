@@ -1,5 +1,5 @@
 # Google Play release guide - AJEYA
-For 1.6.0 (code 38). **YOU** marks what needs your Google account, your key or your decision.
+For 1.7.0 (code 39). **YOU** marks what needs your Google account, your key or your decision.
 
 ## Where it stands
 | Item | State |

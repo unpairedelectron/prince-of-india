@@ -9,7 +9,7 @@ uniform vec4 albedo : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform bool vertex_tint = false;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.72, 0.42);
-uniform float rim_strength = 0.55;
+uniform float rim_strength = 0.85;
 
 uniform float live = 0.0;
 #include "surface.gdshaderinc"

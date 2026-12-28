@@ -233,9 +233,72 @@ static func hitstop(seconds: float) -> void:
 		if is_equal_approx(Engine.time_scale, 0.04): Engine.time_scale = 1.0)
 
 
+## The held instant of a turned blow, and for a commander's the moment after it, slowly.
+static func turned_blow(slow := 0.0) -> void:
+	hitstop(0.11)
+	if slow <= 0.0 or not is_equal_approx(Engine.time_scale, 0.04):
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.create_timer(0.112, true, false, true).timeout.connect(func():
+		if Engine.time_scale < 0.9:                # somebody else has it in hand by now
+			return
+		Engine.time_scale = 0.33
+		tree.create_timer(slow, true, false, true).timeout.connect(func():
+			if is_equal_approx(Engine.time_scale, 0.33): Engine.time_scale = 1.0))
+
+
+static var _clash_tex: ImageTexture
+
+## Steel on the dhal: thin strokes that fly out from the spot, as a pen would draw
+## them, two of them long, lying along the line of the blow. Gone in a sixth of a second.
+static func clash(pos: Vector3, size: float, sweep := 0.6, color := Color(1.0, 0.90, 0.66)) -> void:
+	var w := _world()
+	if w == null:
+		return
+	if _clash_tex == null:
+		var n := 192
+		var c := (n - 1) * 0.5
+		var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+		var ways := [[0.0, 1.0, 0.030], [PI, 0.86, 0.026]]       # the long ones; then uneven splinters between them
+		for i in 16:
+			var turn := TAU * (i + 0.5 + 0.38 * sin(i * 5.3)) / 16.0
+			ways.append([turn, 0.24 + 0.34 * absf(sin(i * 2.9 + 0.4)), 0.010 + 0.010 * absf(cos(i * 1.7))])
+		for y in n:
+			for x in n:
+				var d := Vector2(x - c, y - c) / c
+				var ink := pow(clampf(1.0 - d.length() / 0.16, 0.0, 1.0), 0.7)
+				for q in ways:
+					var dir := Vector2.from_angle(q[0])
+					var along: float = d.dot(dir) / q[1]
+					if along > 0.0 and along < 1.0:
+						ink = maxf(ink, clampf((q[2] * pow(1.0 - along, 1.3) - absf(d.cross(dir))) * c + 0.5, 0.0, 1.0))
+				img.set_pixel(x, y, Color(1, 1, 1, ink))
+		img.generate_mipmaps()
+		_clash_tex = ImageTexture.create_from_image(img)
+	for k in 2:                                    # gold behind, white steel in front
+		var s := Sprite3D.new()
+		s.texture = _clash_tex
+		s.shaded = false
+		s.no_depth_test = true
+		s.render_priority = 5 + k
+		s.pixel_size = 0.0085
+		s.modulate = Color(color, 0.8) if k == 0 else Color.WHITE
+		w.add_child(s)
+		s.global_position = pos + Vector3(0, 0, 0.3)
+		s.rotation.z = sweep + k * 0.10
+		var wide := size * (1.25 if k == 0 else 0.9)
+		s.scale = Vector3(0.7, 0.7, 1.0) * wide
+		var tw := s.create_tween().set_parallel(true).set_ignore_time_scale(true)
+		tw.tween_property(s, "scale", Vector3(1.35, 0.55, 1.0) * wide, 0.17).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		tw.tween_property(s, "modulate:a", 0.0, 0.17).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.chain().tween_callback(s.queue_free)
+
+
 ## Camera shake and phone vibration for a blow.
 static func rumble(shake: float, ms := 0) -> void:
-	(Engine.get_main_loop() as SceneTree).call_group("shake_camera", "shake", shake)
+	shake *= float(Game.settings.get("shake", 1.0))
+	if shake > 0.0:
+		(Engine.get_main_loop() as SceneTree).call_group("shake_camera", "shake", shake)
 	if ms > 0 and Game.settings.get("vibration", true):
 		Input.vibrate_handheld(ms)
 
