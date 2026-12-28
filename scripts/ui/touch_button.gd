@@ -164,9 +164,9 @@ func _draw() -> void:
 			draw_rect(Rect2(s * 0.15, -s * 0.7, s * 0.4, s * 1.4), c)
 	if caption != "":
 		var f := ThemeDB.fallback_font
-		var fs := int(radius * (0.26 if glyph == "dodge" else 0.32))
+		var fs := int(radius * (0.26 if glyph in ["dodge", "talwar"] else 0.32))
 		var w := f.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		draw_string(f, Vector2(-w * 0.5, radius * 0.72 if glyph == "dodge" else fs * 0.35), caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, c)
+		draw_string(f, Vector2(-w * 0.5, radius * 0.72 if glyph in ["dodge", "talwar"] else fs * 0.35), caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, c)
 
 
 ## The spear or the bow about the middle; the arms page draws them too.

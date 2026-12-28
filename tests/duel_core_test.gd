@@ -46,6 +46,8 @@ func _ready() -> void:
 	balance()
 	lines()
 	lies()
+	meet()
+	wire()
 	speed()
 	print("RESULT %d/%d passed" % [ok, ok + fails])
 	get_tree().quit(1 if fails else 0)
@@ -192,7 +194,7 @@ func balance() -> void:
 	played.fill(0)
 	var unfinished := 0
 	var bouts := 0
-	var each := int(OS.get_environment("EACH")) if OS.has_environment("EACH") else 3
+	var each := int(OS.get_environment("EACH")) if OS.has_environment("EACH") else 6
 	var left := 0.0
 	for a in men:
 		for b in men:
@@ -311,6 +313,87 @@ func lies() -> void:
 		b.advance(0)
 	check("a duel somebody has tampered with is found out", a.broken and b.broken)
 	line.close()
+
+
+## Hello over a bad line; other rules; nobody there.
+func meet() -> void:
+	for k in 6:
+		var line := BadLine.new(3, 3, 25, 5, 60 + k)
+		var a := Meeting.new(0, 2, line.ends[0])
+		var b := Meeting.new(1, 6, line.ends[1])
+		var x: Rollback
+		var y: Rollback
+		for t in 600:
+			line.now += 1
+			if x == null: x = a.ready()
+			else: x.advance(C.CUT if t % 40 < 3 else 0)
+			if y == null: y = b.ready()
+			else: y.advance(C.RIGHT if t % 90 < 30 else 0)
+		if k == 0:
+			check("both have chosen, each knows whom", x != null and y != null and x.core.of(0, C.F.WHO) == 2 and x.core.of(1, C.F.WHO) == 6)
+			check("the delay suits the line", x.delay >= 1 and x.delay <= 4 and a.trip >= 5, "%d %d" % [x.delay, a.trip])
+		if x == null or y == null or not same([x.core, y.core, x, y, line]):
+			check("one in four lost: they meet and fight all the same", false, str(k))
+		line.close()
+	check("six meetings over a line that loses one in four", true)
+	var line := BadLine.new()
+	var a := Meeting.new(0, 0, line.ends[0])
+	var old := PackedByteArray()
+	old.resize(Meeting.SIZE)
+	old.encode_u32(0, Meeting.WORD)
+	old.encode_u16(4, DuelMen.RULES + 1)
+	old.encode_u8(6, 1)
+	line.ends[1].send(old)
+	check("another version is refused, in words", a.ready() == null and "versions" in a.problem)
+	a = Meeting.new(0, 0, line.ends[0])
+	for t in Meeting.PATIENCE + 2:
+		a.ready()
+	check("nobody there: he is told", a.problem == "Nobody has answered.")
+	line.close()
+
+
+## The real thing, through the network of this machine.
+func wire() -> void:
+	var host := UdpLink.new()
+	var port := 47810
+	while not host.wait_at(port, "127.0.0.1") and port < 47840:
+		port += 1
+	var guest := UdpLink.new()
+	var third := UdpLink.new()
+	check("a line is open", guest.reach("127.0.0.1", port) and third.reach("127.0.0.1", port))
+	third.send("rubbish from somebody else".to_utf8_buffer())
+	OS.delay_msec(5)
+	host.packets()
+	var a := Meeting.new(0, 0, host)
+	var b := Meeting.new(1, 1, guest)
+	var x: Rollback
+	var y: Rollback
+	var m: DuelMind
+	var n: DuelMind
+	for t in 900:
+		if x == null:
+			x = a.ready()
+			if x: m = DuelMind.new(x.core, 0, 2, 5)
+		else:
+			x.advance(m.press())
+		if y == null:
+			y = b.ready()
+			if y: n = DuelMind.new(y.core, 1, 2, 6)
+		else:
+			y.advance(n.press())
+		third.send(PackedByteArray([1, 2, 3]))
+		if t % 20 == 0:
+			OS.delay_msec(1)
+	check("two ends of a real UDP line meet", x != null and y != null)
+	for t in 300:
+		x.advance(0)
+		y.advance(0)
+		OS.delay_usec(300)
+	var end := mini(mini(x.known, y.known), mini(x.tick, y.tick) - 1)
+	check("and see the same duel", end > 600 and x._past[end] == y._past[end] and not x.broken, str(end))
+	check("a third voice is not listened to", host.strangers > 100, str(host.strangers))
+	for l in [host, guest, third]:
+		l.close()
 
 
 func speed() -> void:

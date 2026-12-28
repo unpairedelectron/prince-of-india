@@ -35,6 +35,9 @@ var _his_tick := 0
 var _his_lead := 0
 var _slow := 0
 
+var _told := {}                  ## tick -> what happened in it, as it stands now
+var _shown := {}                 ## what the eye has had already
+
 var broken := false              ## the two duels differ: never hidden, the duel counts for nothing
 var gone := false                ## nothing heard for too long
 var turned_back := 0             ## how often, and
@@ -98,7 +101,26 @@ func _play() -> void:
 		core.step(_mine[tick], h)
 	else:
 		core.step(h, _mine[tick])
+	_told[tick] = core.told.duplicate(true)
 	tick += 1
+
+
+## What is new for eyes and ears. A blow is shown at once, even if it is only
+## guessed; rounds and the end only when they are certain. Nothing is shown twice
+## because a moment was played twice.
+func news() -> Array:
+	var out := []
+	for t in range(maxi(0, tick - KEEP + 2), tick):
+		for e in _told.get(t, []):
+			var sure: bool = t <= known
+			if e[0] in ["round", "over", "time", "fight"] and not sure:
+				continue
+			var key := "%s%d" % [e[0], e[1]]
+			var last: int = _shown.get(key, -1000)
+			if t > last + 7:
+				_shown[key] = t
+				out.append(e)
+	return out
 
 
 func _again(from: int) -> void:
@@ -124,7 +146,7 @@ func _settle() -> void:
 			if _sums[t] != _his_sums[t]:
 				broken = true
 			_his_sums.erase(t)
-	for d in [_past, _used, _his]:
+	for d in [_past, _used, _his, _told]:
 		d.erase(tick - KEEP)
 	_mine.erase(mini(tick - KEEP, _acked))
 	if _sums.size() > 40:
@@ -194,6 +216,6 @@ func _read(b: PackedByteArray) -> bool:
 		if t < tick and _used.get(t, press) != press and (_worst < 0 or t < _worst):
 			_worst = t
 	var check := b.decode_u32(PACKET + n)
-	if check > 0 and not _his_sums.has(check):
+	if check > 0 and _his_sums.size() < 60 and not _his_sums.has(check):
 		_his_sums[check] = b.decode_u32(PACKET + n + 4)
 	return true

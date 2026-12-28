@@ -87,6 +87,9 @@ func _state(names: Array) -> bool:
 
 func _find() -> void:
 	mark = null
+	if man is ArenaMan:
+		mark = man.other
+		return
 	if man is Foe3D:
 		mark = man.hero if man.hero != null and not man.watching else null
 		return

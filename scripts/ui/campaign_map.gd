@@ -21,6 +21,7 @@ var _title: VBoxContainer
 var _pins: Array[Button] = []
 var _back: Button
 var _shop: Button                ## the armoury, with the gold he has
+var _ring: Button                ## duels for their own sake
 var places: Array = []          ## the stops, then Chittor
 var chosen := 0
 var raise := 1.0                ## 0..1 while a new banner goes up
@@ -77,6 +78,9 @@ func _ready() -> void:
 	_shop = UiKit.button("", _armoury, 236)
 	_shop.name = "Armoury"
 	add_child(_shop)
+	_ring = UiKit.button("Arena", _arena, 150)
+	_ring.name = "ArenaButton"
+	add_child(_ring)
 	_shop_words()
 	resized.connect(_layout)
 	_layout()
@@ -98,7 +102,7 @@ func _ready() -> void:
 
 ## A page lies over the map: "back" is meant for that.
 func _covered() -> bool:
-	return get_children().any(func(c): return (c is RewardCard or c is ArmouryPage or c is ArmsPage) and not c.is_queued_for_deletion())
+	return get_children().any(func(c): return (c is RewardCard or c is ArmouryPage or c is ArmsPage or c is ArenaPage) and not c.is_queued_for_deletion())
 
 
 func _shop_words() -> void:
@@ -111,6 +115,13 @@ func _armoury() -> void:
 	p.closed.connect(func():
 		_shop_words()
 		_shop.grab_focus())
+	add_child(p)
+
+
+func _arena() -> void:
+	var p := ArenaPage.new()
+	p.name = "ArenaPage"
+	p.closed.connect(func(): _ring.grab_focus())
 	add_child(p)
 
 
@@ -146,6 +157,7 @@ func _layout() -> void:
 	_panel.size = Vector2(PANEL_W, 0)
 	_back.position = Vector2(48 + edge.left, size.y - 88)
 	_shop.position = Vector2(48 + edge.left + 216, size.y - 88)
+	_ring.position = Vector2(48 + edge.left + 468, size.y - 88)
 	_place_panel.call_deferred()
 
 

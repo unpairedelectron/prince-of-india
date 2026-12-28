@@ -10,6 +10,10 @@
   air is a somersault, JUMP on a standing horse makes him rear and puts the small fry before him on their backs. Only where the player has the reins: not in the joust, not
   before Man Singh's elephant, not at Chetak's last leap. `horse_test`: 24 of 24.
 - One skill for each of his five blades and three shields, for gold, on the page of his arms (`data/arm_skills.gd`). `skills_test`: 26 of 26.
+- **Gold is scarce now** (`GOLD.md`): one march brings about 1,450 (before about 3,500), everything together costs 5,200. `gold_test`: 58 of 58. Without buying anything the bots still
+  won 20 of 21 fights (beginner) and 21 of 21 (average) on Normal within three tries, 42 fights at the seven commanders.
+- **The Arena**, first stage of `MULTIPLAYER_PLAN.md`: a duel against the computer from the map, and the engine for duels between two phones. `duel_core_test` 55 checks, `arena_test` 25.
+  Two simulated phones saw the same duel on six kinds of line, down to every fifth packet lost. **Not tried:** two real phones, a real network.
 
 - **The game closed after Udaipur (crash report from the phone).** Cause: the chapter was left with the **spear** in Pratap's hand. As the scene was taken down the grip of the spear still asked it for the nearest enemy; a release build closes on that. The robe and the Faujdar had nothing to do with it. It could happen on leaving any chapter with the spear out, also from the pause page.
   - Repeated on a PC with a release build: the same last line as on the phone, then signal 11.
