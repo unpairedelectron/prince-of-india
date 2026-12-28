@@ -158,20 +158,21 @@ func _ready() -> void:
 	var old: Vector2 = lv.hud._btn["attack"].global_position
 	var e := ButtonPlaces.open(self, func(): pass)
 	await frames(3)
+	check("the editor fills the screen", e.size.distance_to(vs) < 2.0, str(e.size))
 	var from: Vector2 = e._parts["attack"][0].position
-	e._gui_input(mouse(from, true))
+	get_viewport().push_input(mouse(from, true), true)
 	var m := InputEventMouseMotion.new()
 	m.position = Vector2(vs.x * 0.62, 330.0)
-	e._gui_input(m)
-	e._gui_input(mouse(m.position, false))
+	get_viewport().push_input(m, true)
+	get_viewport().push_input(mouse(m.position, false), true)
 	await frames(3)
 	var here: Vector2 = lv.hud._btn["attack"].global_position
 	check("a button goes where he slides it", here.distance_to(m.position) < 3.0, str(here))
 	from = e._parts["jump"][0].position
-	e._gui_input(mouse(from, true))
+	get_viewport().push_input(mouse(from, true), true)
 	m.position = here
-	e._gui_input(m)
-	e._gui_input(mouse(here, false))
+	get_viewport().push_input(m, true)
+	get_viewport().push_input(mouse(here, false), true)
 	await frames(20)
 	check("but not on top of another", (e._parts["jump"][0] as Node2D).position.distance_to(from) < 2.0)
 	touch(old, true)
