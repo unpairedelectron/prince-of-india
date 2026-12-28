@@ -84,6 +84,8 @@ const FRESH := {
 	"arms_won": [],          # taken from commanders (WarPrizes)
 	"sword": "talwar",
 	"shield": "dhal",
+	"hand": "talwar",        # what he fights with: "talwar" or "bhala"
+	"forms_told": [],        # forms of the bhala he has been told of (StormForms)
 	"gear": {},              # place -> the piece he wears there (Gear)
 	"gear_seen": [],         # rewards he has been shown
 	"gold": 0,
@@ -136,6 +138,7 @@ func _setup_input() -> void:
 		"pause": [KEY_ESCAPE, KEY_P],
 		"special": [KEY_I],
 		"throw": [KEY_U],
+		"swap": [KEY_Q],
 	}
 	for action in map:
 		if not InputMap.has_action(action):
@@ -153,6 +156,7 @@ func _setup_input() -> void:
 	_add_joy("pause", JOY_BUTTON_START)
 	_add_joy("special", JOY_BUTTON_RIGHT_STICK)
 	_add_joy("throw", JOY_BUTTON_LEFT_STICK)
+	_add_joy("swap", JOY_BUTTON_DPAD_UP)
 	_add_joy("gallop", JOY_BUTTON_LEFT_SHOULDER)
 	for pair in [["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
 			["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0]]:

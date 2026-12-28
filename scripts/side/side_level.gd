@@ -67,9 +67,11 @@ func _ready() -> void:
 			b.charge()
 			_his_bowmen(b))
 	hero.slipped.connect(func(): slowmo(0.35, 0.4))
+	if StormForms.bhala_open(level_id):
+		hero.give_bhala(StormForms.open(level_id))
 	hero.formed.connect(func(which: String):
-		if which == "sunset":
-			hud.great(SunForms.FORMS[which].name, Color(1.0, 0.66, 0.24), 48.0)    # above their heads: the camera is close
+		if which in ["sunset", "ruin"]:
+			hud.great(StormForms.of(which).name, Color(1.0, 0.66, 0.24) if which == "sunset" else Color(0.50, 0.96, 0.82), 48.0)    # above their heads: the camera is close
 		else:
 			hud.form(which))
 	hero.drawn.connect(func(at: Vector3, secs: float, whole: bool): hud.drawn(at, secs, whole))
@@ -237,6 +239,25 @@ func _remember_help() -> void:
 
 
 var _down := false
+var _calm := 0.0
+
+
+## The bhala, and later the form that this chapter opens: said once, when he is
+## on his feet and nobody is near.
+func _tell_forms(delta: float) -> void:
+	if hero.spear == null or duel != null:
+		return
+	var quiet := hero.mount == null and hero.input_enabled and hero.is_physics_processing() and hero.state == Hero3D.S.MOVE \
+			and not hero.at_peace and hud.free_to_speak() and hero._nearest_foe(9.0) == null
+	_calm = _calm + delta if quiet else 0.0
+	if _calm < 2.5:
+		return
+	_calm = -INF
+	var what := StormForms.news(level_id)
+	if what != "":
+		StormForms.mark(what)
+		hud.toast(StormForms.say(what), 5.5)
+		hud.point_at_swap(5.5)
 
 ## A checkpoint is on disk as soon as he reaches it; a fall as soon as he falls:
 ## closing the game does not undo it. He begins again whole, as after any fall.
@@ -833,6 +854,7 @@ func _process(delta: float) -> void:
 	_note()
 	_bank()
 	_sip()
+	_tell_forms(delta)
 	_spawn_near(hx)
 	_fetch(hx, delta)
 	_watch_standard(hx)
@@ -1070,6 +1092,8 @@ func claim(id: String, from: Foe3D, lying: WarPrize = null) -> void:
 		t += get_physics_process_delta_time()
 	hud.prompt("")
 	cinematic(true)
+	var before := hero.held
+	hero.take("talwar")                      # what he takes up is a sword or a shield
 	await _step_to(x)
 	hero._act("kneel" if hero._anim.has_animation("kneel") else "idle", 0.3)
 	await wait(0.65)
@@ -1090,6 +1114,7 @@ func claim(id: String, from: Foe3D, lying: WarPrize = null) -> void:
 		hero.dhal.raise(false)
 	hero._play("guard", 0.4)
 	await wait(1.6)
+	hero.take(before)
 	hero.set_physics_process(true)
 	cinematic(false)
 

@@ -162,6 +162,7 @@ func _hold_shield(delta: float) -> void:
 ## A walk in peace: his hands are empty.
 func be_at_peace() -> void:
 	at_peace = true
+	empty_hands()
 	for hand in ["*_RightHand", "*_LeftForeArm"]:
 		for mi in _model.find_children(hand, "MeshInstance3D", true, false):
 			(mi as Node3D).visible = false
@@ -182,7 +183,76 @@ func arm() -> void:
 			(mi as Node3D).visible = tag[a.slot] == a.mesh
 	_blade = Combat3D.blade_of(_model, tag.sword)
 	_last_blade = []
+	_empty_handed = false
+	if spear:
+		spear.show_it(with_bhala())
+		if with_bhala():
+			_blade.mesh.visible = false
 	outfit()
+
+
+# ------------------------------------------------------------------ sword or spear
+
+signal took(what: String)           ## "talwar" or "bhala"
+var held := "talwar"
+var spear: BhalaHold                ## null: he has none with him
+var storm: Array = []               ## which of StormForms.FORMS are open to him
+var _empty_handed := false          ## at the ladder, at the bow
+var _swap_t := 0.0
+var _swap_due := 0.0
+
+
+## From here on he has the bhala with him, and these forms.
+func give_bhala(forms: Array) -> void:
+	storm = forms
+	if spear == null and _swordsman:
+		spear = BhalaHold.give(self)
+	if spear and Game.progress.get("hand", "") == "bhala":
+		held = "bhala"
+		arm()
+
+
+func with_bhala() -> bool:
+	return spear != null and held == "bhala" and mount == null and not at_peace and not _empty_handed
+
+
+## This form is open, and it is the spear that he holds.
+func _knows(form: String) -> bool:
+	return form in storm and with_bhala()
+
+
+func _light() -> String:
+	return "gale" if with_bhala() else "sun"
+
+
+func _glint() -> Color:
+	return Color(0.55, 1.0, 0.88) if with_bhala() else Color(1.0, 0.82, 0.45)
+
+
+## The other one into his hands; the choice is kept. Quick, and not in the
+## middle of a blow.
+func swap() -> void:
+	if spear == null or mount != null or at_peace or _empty_handed or _swap_t > 0.0:
+		return
+	_swap_t = 0.35
+	take("talwar" if held == "bhala" else "bhala")
+	Game.progress["hand"] = held
+	Game.save_game()
+	Audio.sfx("parry", 0.05, -13.0, 0.8 if held == "bhala" else 1.3)
+	Combat3D.flash(global_position + Vector3(forward().x * 0.4, 1.3, 0.2), _glint(), 0.9, 0.0, 0.15)
+
+
+func take(what: String) -> void:
+	held = what if spear else "talwar"
+	arm()
+	took.emit(held)
+
+
+## Both hands are needed for something else. arm() gives him back what he had.
+func empty_hands() -> void:
+	_empty_handed = true
+	if spear:
+		spear.show_it(false)
 
 
 ## What he wears makes itself felt. Can be called again in the middle of a fight.
@@ -277,6 +347,13 @@ func _physics_process(delta: float) -> void:
 	kindled = maxf(0.0, kindled - delta)
 	answer_t = maxf(0.0, answer_t - delta)
 	_over_t = maxf(0.0, _over_t - delta)
+	_swap_t = maxf(0.0, _swap_t - delta)
+	if _pressed("swap"):
+		_swap_due = 0.9
+	_swap_due -= delta
+	if _swap_due > 0.0 and state in [S.MOVE, S.BLOCK] and spear:      # asked for in the middle of a cut: as soon as it is over
+		_swap_due = 0.0
+		swap()
 	if is_on_floor():
 		_air_dodge = false
 	if _regen <= 0.0 and stamina < MAX_ST and state != S.BLOCK:
@@ -312,15 +389,18 @@ func _physics_process(delta: float) -> void:
 	_hold_shield(delta)
 	if _trail:
 		var on := state in [S.ATTACK, S.HEAVY, S.SPECIAL]
-		_trail.take_up("sun" if kindled > 0.0 else "")
+		_trail.outer = 0.66 if with_bhala() else 0.0
+		_trail.take_up(_light() if kindled > 0.0 else "")
 		# only while the blade cuts: raising it paints nothing
-		_trail.on = on and (_cut == SUNSET or _cut.is_empty() or (_t > _cut.hit - 0.10 and _t < maxf(_cut.cancel, _cut.hit + 0.28)))
+		_trail.on = on and (_cut == SUNSET or _cut.is_empty() or (_t > _cut.hit - 0.10 and _t < maxf(_cut.cancel, _cut.hit + 0.28))) and not _cut.has("thrust") and (spear == null or is_nan(spear.drive))
 
 
 # ------------------------------------------------------------------ riding
 
 func mount_on(horse: Node3D) -> void:
 	mount = horse
+	if held == "bhala":                   # from the saddle it is the sword, unless the chapter gives him a spear
+		arm()
 	velocity = Vector3.ZERO
 	if _ride == null:
 		var sk: Skeleton3D = _model.find_child("Skeleton3D", true, false)
@@ -367,6 +447,8 @@ func _dress(riding: bool) -> void:
 
 func dismount(at: Vector3) -> void:
 	mount = null
+	if held == "bhala":
+		arm()
 	if _ride:
 		_ride.active = false
 	_dress(false)
@@ -421,12 +503,18 @@ func _go(s: S) -> void:
 	state = s
 	_stand_up()
 	remove_meta("sent")
+	remove_meta("shown")
 	_t = 0.0
 	_hit_done = false
 	_struck.clear()
 	_helped = false
 	_last_blade = []
 	_bite = 0.0
+	if spear:
+		spear.whirl = false
+		spear.level = false
+		spear.plunge = false
+		spear.drive = NAN
 
 
 func _brake(delta: float, k: float) -> void:
@@ -584,7 +672,7 @@ func kindle(seconds: float) -> void:
 		return
 	if kindled <= 0.0 and state != S.DEAD:
 		Combat3D.flash(global_position + Vector3(0, 1.4, 0.2), Color(1.0, 0.72, 0.3), 1.6, 0.0, 0.3)
-		Element.spray("sun", global_position + Vector3(forward().x * 0.4, 1.3, 0.2), Vector3.UP, 14)
+		Element.spray(_light(), global_position + Vector3(forward().x * 0.4, 1.3, 0.2), Vector3.UP, 14)
 		kindled_now.emit()
 	kindled = maxf(kindled, seconds)
 
@@ -618,15 +706,19 @@ func _wheel() -> void:
 	_buf = ""
 	_combo = 1
 	wheels += 1
-	formed.emit("wheel")
+	var hail := _knows("s_hail")
+	formed.emit("s_hail" if hail else "wheel")
 	_use_stamina(10.0 * _tire_k)
 	_go(S.ATTACK)
-	_cut = WHEEL
+	_cut = HAIL if hail else WHEEL
 	velocity.y = maxf(velocity.y, 2.4)
 	_snap_to_nearest_foe()
 	velocity.x = forward().x * maxf(absf(velocity.x), 2.6)
-	_act("slash", 0.04, 0.8, 0.10)
-	_begin_turn("over")
+	if hail:
+		_act("cleave", 0.05, 1.0, 0.10)
+	else:
+		_act("slash", 0.04, 0.8, 0.10)
+		_begin_turn("over")
 	Audio.sfx("swing_heavy", 0.1, -3.0, 1.2)
 
 
@@ -637,10 +729,11 @@ func _passing_cut() -> void:
 	answer_t = 0.0
 	_use_stamina(8.0 * _tire_k)
 	_go(S.ATTACK)
-	_cut = DAWN if dawn else PASS
-	formed.emit("sunrise")
+	var gust := _knows("s_step")
+	_cut = (GUST_ANSWER if gust else DAWN) if dawn else (GUST if gust else PASS)
+	formed.emit("s_step" if gust else "sunrise")
 	_snap_to_nearest_foe()
-	_act("backcut", 0.05, 1.0, _cut.from)
+	_act(_cut.clip, 0.05, 1.0, _cut.from)
 	Audio.sfx("swing_heavy" if dawn else "swing", 0.1, -2.0, 1.1)
 	if dawn:
 		_iframes = maxf(_iframes, 0.25)
@@ -670,7 +763,7 @@ func _start_attack(i: int) -> void:
 	_use_stamina((14.0 if i >= 2 else 8.0) * _tire_k)
 	_go(S.HEAVY if i >= 2 and _swordsman else S.ATTACK)
 	if _swordsman:
-		_cut = CUTS[i] if mount == null else RIDE_CUT     # one cut from the saddle: down along the flank
+		_cut = _moves(i) if mount == null else RIDE_CUT     # one cut from the saddle: down along the flank
 		_act(_cut.clip, 0.09 if i < 2 else 0.12, 1.0, _cut.from)
 	else:
 		_play(ATTACKS[i], 0.08, 1.35)
@@ -684,9 +777,46 @@ func _start_attack(i: int) -> void:
 		if m < CUT_MEETS:
 			_t = CUT_MEETS - maxf(m, 0.1)
 	Audio.sfx("swing_heavy" if i >= 2 and _swordsman else "swing", 0.12, -5.0)
-	if i == 3:
+	if i == 3 and _cut.has("round"):
 		_begin_turn("round")
-		formed.emit("noon")
+		formed.emit("s_ring" if with_bhala() else "noon")
+
+
+## The bhala: two thrusts, the shaft brought down from above, and a long lunge
+## or, once it is his, the whirlwind. It reaches a step further than the sword
+## and needs that step: on a man who stands right before him it does less.
+## thrust: how much the point rises.
+const THRUSTS := [
+	{"clip": "slash", "from": 0.07, "len": 0.70, "hit": 0.18, "cancel": 0.35, "dmg": 12.0, "reach": 3.0, "heavy": false, "step": 1.6, "thrust": 0.0},
+	{"clip": "backcut", "from": 0.06, "len": 0.72, "hit": 0.18, "cancel": 0.36, "dmg": 12.0, "reach": 3.0, "heavy": false, "step": 1.6, "thrust": 0.12},
+	{"clip": "cleave", "from": 0.08, "len": 1.02, "hit": 0.34, "cancel": 0.64, "dmg": 25.0, "reach": 3.0, "heavy": true, "step": 2.4},
+	{"clip": "slash", "from": 0.02, "len": 0.98, "hit": 0.28, "cancel": 0.72, "dmg": 20.0, "reach": 3.3, "heavy": true, "step": 4.0, "thrust": 0.04},
+]
+const WHIRL := {"clip": "backcut", "from": 0.0, "len": 0.94, "hit": 0.24, "cancel": 0.72, "dmg": 20.0, "reach": 3.0, "heavy": true, "step": 1.4, "round": true, "wide": 0.22}
+const HAIL := {"clip": "cleave", "from": 0.10, "len": 0.66, "hit": 0.22, "cancel": 0.46, "dmg": 17.0, "reach": 2.8, "heavy": false, "step": 0.0, "thrust": -0.75, "wide": 0.30}
+const GUST := {"clip": "backcut", "from": 0.06, "len": 0.62, "hit": 0.16, "cancel": 0.34, "dmg": 15.0, "reach": 3.2, "heavy": false, "step": 7.5, "thrust": 0.0}
+const GUST_ANSWER := {"clip": "backcut", "from": 0.06, "len": 0.66, "hit": 0.16, "cancel": 0.38, "dmg": 26.0, "reach": 3.4, "heavy": true, "step": 9.0, "over": true, "thrust": 0.04}
+const NEAR := 1.75                 ## closer than this the point is past him
+const NEAR_K := 0.85
+const FAR_K := 1.1
+
+
+func _moves(i: int) -> Dictionary:
+	if not with_bhala():
+		return CUTS[i]
+	return WHIRL if i == 3 and _knows("s_ring") else THRUSTS[i]
+
+
+## A thrust of his goes home: the line of light, once for each.
+func _show_thrust() -> void:
+	set_meta("shown", true)
+	var dx := signf(forward().x)
+	var up: float = 0.04 + float(_cut.thrust)
+	var lit := kindled > 0.0
+	var big: bool = _cut.heavy
+	spear.paint(3.3 if big else 2.8, 0.40 if big else 0.26, lit)
+	if lit:
+		Element.spray("gale", global_position + Vector3(dx, 1.1 + up, 0.1) + Vector3(dx, up, 0) * 1.2, Vector3(forward().x, 0.2, 0), 7)
 
 
 ## From the saddle: when in the cut the blade reaches a man beside the horse,
@@ -738,7 +868,7 @@ func _clip_len() -> float:
 func _st_attack(delta: float) -> void:
 	# a short step in behind the blade, never through the man in front
 	var f := _nearest_foe(3.5)
-	var room := f == null or absf(f.global_position.x - global_position.x) > Foe3D.SPACE + 0.05 or is_nan(lane)
+	var room := f == null or absf(f.global_position.x - global_position.x) > (2.05 if _cut.has("thrust") else Foe3D.SPACE + 0.05) or is_nan(lane)
 	if mount == null and not is_on_floor():
 		pass                                 # a cut in the air does not shorten the jump
 	elif mount == null and f == null and not is_nan(lane) and _move_input().x * forward().x > 0.3:
@@ -774,10 +904,15 @@ func _st_attack(delta: float) -> void:
 			_stand_up()
 	if mount == null and _swordsman and _bite <= 0.0 and _cut != CRY and _cut != STOOP:
 		_anim.speed_scale = _flow()
+	if _cut.has("thrust") and spear and not has_meta("shown") and _t >= _cut.hit:
+		_show_thrust()
+	elif _cut == WHIRL and not has_meta("shown") and _t >= _cut.hit - 0.08:
+		set_meta("shown", true)
+		Element.arc("gale" if kindled > 0.0 else "steel", global_position + Vector3(0, 1.15, 0.05), Element.lie(forward().x, 78.0), 2.3, 350.0, 0.34, 1.1)
 	_sweep()
 	if _combo == 3 and kindled > 0.0 and not has_meta("sent") and _t >= _cut.hit and mount == null and state == S.HEAVY:
 		set_meta("sent", true)
-		ElementWave.throw_it(self, "sun", forward().x, 14.0 * _cut_k, 7.0, 12.0)
+		ElementWave.throw_it(self, _light(), forward().x, 14.0 * _cut_k, 7.0, 12.0)
 	if _hit_done and mount == null and stamina >= 20.0 and _t > _cut.hit + 0.08 and _buffered("dodge"):
 		var d := _move_input()
 		_start_dodge(d if d.length() > 0.1 else forward())
@@ -818,6 +953,8 @@ func _flow() -> float:
 
 
 func _blade_now() -> Array:
+	if with_bhala():
+		return spear.line()
 	if mount and _ride and _ride.blade_pose != Transform3D.IDENTITY:
 		var t: Transform3D = (_blade.skeleton as Skeleton3D).global_transform * _ride.blade_pose
 		return [t * _blade.hilt, t * _blade.tip]
@@ -835,7 +972,7 @@ func _sweep() -> void:
 			_strike(_cut.reach, 75.0, _cut.dmg, _cut.heavy)
 		return
 	var now: Array = _blade_now()
-	var early := 0.12 if mount else 0.07
+	var early := 0.12 if mount else 0.0 if _cut.has("thrust") else 0.07       # a thrust strikes when it is out, not when it is drawn back
 	var late: float = 0.2 if mount else float(_cut.get("wide", 0.1))
 	if _t >= _cut.hit - early and _t <= _cut.hit + late:
 		var was: Array = _last_blade if not _last_blade.is_empty() else now
@@ -913,9 +1050,11 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 				_act("hit", 0.04, 0.7)
 		return
 	var blow := {"damage": dmg * _cut_k * (3.0 if mount != null else 1.0) * (1.2 if kindled > 0.0 else 1.0), "heavy": heavy, "dir": d, "source": self}
-	if _cut.has("over") or (_cut == WHEEL and _over_t <= 0.0):
+	if with_bhala():
+		blow.damage *= NEAR_K if absf(f.global_position.x - global_position.x) < NEAR else FAR_K
+	if _cut.has("over") or (_cut in [WHEEL, HAIL] and _over_t <= 0.0):
 		blow["over"] = true                   # not to be caught on a shield
-		if _cut == WHEEL:
+		if _cut in [WHEEL, HAIL]:
 			_over_t = 5.0
 	var res: String = f.take_hit(blow)
 	if res == "guarded":
@@ -930,8 +1069,10 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 	if res == "ignored":
 		return
 	f.flash_hit()
+	if _cut == WHIRL and f.alive() and f.archetype in ["minion", "soldier", "spear", "archer", "musket"]:
+		f.bowl_over(d)
 	if kindled > 0.0:
-		Element.spray("sun", at, sweep.normalized() if sweep.length() > 0.01 else d, 9)
+		Element.spray(_light(), at, sweep.normalized() if sweep.length() > 0.01 else d, 9)
 	Combat3D.cut_mark(at, sweep, 1.5 if heavy else 1.0)
 	Combat3D.impact(at, sweep.normalized() if sweep.length() > 0.01 else -d)
 	Audio.sfx("hit", 0.12, 1.0)
@@ -1086,7 +1227,9 @@ func _start_special(stick := 0.0) -> void:
 		var which := _choose_power(stick)
 		_spend(which)
 		if which == "rush":
-			formed.emit("ray")
+			formed.emit("s_gale" if _knows("s_gale") else "ray")
+		elif which == "cry" and _knows("s_eye"):
+			formed.emit("s_eye")
 		match which:
 			"rush": _rush()
 			"ward": _raise_ward()
@@ -1117,7 +1260,34 @@ func _war_cry() -> void:
 	_snap_to_nearest_foe()
 	_act("cleave", 0.12, 1.0)
 	_call_out()
-	Element.arc("sun", global_position + Vector3(0, 1.95, -0.5), Element.lie(forward().x), 1.7, 350.0, 0.9, 0.9)
+	if _knows("s_eye"):
+		spear.whirl = true
+		Element.arc("gale", global_position + Vector3(0, 2.0, 0.0), Element.lie(forward().x, 80.0), 2.4, 350.0, 0.5, 1.1)
+	else:
+		Element.arc(_light(), global_position + Vector3(0, 1.95, -0.5), Element.lie(forward().x), 1.7, 350.0, 0.9, 0.9)
+
+
+## The spear goes round over his head: whoever stands within its length is
+## struck once and thrown.
+const EYE := 13.0
+const EYE_FAR := 2.6
+
+func _eye(delta: float) -> void:
+	if fmod(_t, 0.16) < delta:
+		Element.arc("gale", global_position + Vector3(0, 2.0 - _t * 0.8, 0.05), Element.lie(forward().x, 80.0), 2.5, 350.0, 0.26, 1.0)
+		Audio.sfx("swing_heavy", 0.05, -4.0, 1.1)
+	for f in get_tree().get_nodes_in_group("foe3d"):
+		var d: Vector3 = f.global_position - global_position
+		if not f.alive() or f.has_meta("eyed") or absf(d.x) > EYE_FAR or absf(d.y) > 1.2:
+			continue
+		f.set_meta("eyed", true)
+		f.get_tree().create_timer(1.0, false).timeout.connect(f.remove_meta.bind("eyed"))
+		var out := Vector3(signf(d.x + 0.01), 0, 0)
+		f.take_hit({"damage": EYE * _cut_k, "heavy": true, "dir": out, "source": self, "power": true})
+		f.flash_hit()
+		Combat3D.impact(f.global_position + Vector3(0, 1.4, 0.15), out)
+		if f.alive() and f.archetype != "captain":
+			f.bowl_over(out)
 
 
 func _call_out() -> void:
@@ -1153,11 +1323,16 @@ func _rush() -> void:
 	rotation.y = atan2(-dx, 0.0)
 	stamina = MAX_ST
 	stamina_changed.emit(stamina, MAX_ST)
-	_act("slash", 0.04, 0.16 / 0.34)
+	if _knows("s_gale"):
+		spear.level = true
+		_act("slash", 0.04, 0.16 / 0.34)
+		spear.paint(_rush_left + 3.0, 0.55, true, 0.42)
+	else:
+		_act("slash", 0.04, 0.16 / 0.34)
 	Audio.sfx("swing_heavy", 0.05, 1.0, 1.15)
 	Audio.sfx("nagara", 0.05, -8.0, 1.2)
 	Combat3D.dust(global_position + Vector3(0, 0.05, 0), 1.4)
-	Combat3D.flash(_blade_now()[1], Color(1.0, 0.82, 0.45), 1.6, 0.0, 0.25)
+	Combat3D.flash(_blade_now()[1], _glint(), 1.6, 0.0, 0.25)
 
 
 func _st_rush(delta: float) -> void:
@@ -1176,6 +1351,8 @@ func _st_rush(delta: float) -> void:
 				_cut_in_passing(f, dx)
 		if _rush_left <= 0.0:
 			_t = 0.0
+			if spear:
+				spear.level = false
 			_act("cleave", 0.06, 1.0, 0.36)            # the blade follows through as he stops
 		return
 	_brake(delta, 60.0)
@@ -1189,7 +1366,10 @@ func _cut_in_passing(f: Foe3D, dx: float) -> void:
 	f.take_hit({"damage": RUSH.dmg * _cut_k, "heavy": true, "dir": Vector3(dx, 0, 0), "source": self, "shake": 1.5, "power": true})
 	f.flash_hit()
 	Combat3D.cut_mark(at, Vector3(dx, 0.25, 0), 1.7)
-	Element.arc("sun", at + Vector3(0, 0, 0.1), Element.lie(dx, 55.0 if _struck.size() % 2 else -55.0), 1.7, 200.0, 0.3)
+	if _knows("s_gale"):
+		Element.spray("gale", at, Vector3(dx, 0.3, 0), 14, 1.4)
+	else:
+		Element.arc(_light(), at + Vector3(0, 0, 0.1), Element.lie(dx, 55.0 if _struck.size() % 2 else -55.0), 1.7, 200.0, 0.3)
 	Combat3D.impact(at, Vector3(dx, 0, 0))
 	Audio.sfx("hit", 0.12, 1.0)
 	Combat3D.hitstop(0.05)
@@ -1205,9 +1385,11 @@ var _down := false
 
 
 func _stoop() -> void:
-	formed.emit("falcon")
+	formed.emit("s_sky" if _knows("s_sky") else "falcon")
 	_go(S.SPECIAL)
 	_cut = STOOP
+	if spear:
+		spear.plunge = _knows("s_sky")
 	_down = false
 	_iframes = 1.4
 	stamina = MAX_ST
@@ -1222,7 +1404,7 @@ func _stoop() -> void:
 		velocity.x = signf(go) * minf(absf(go), Combat3D.clear_run(self, signf(gap), absf(go))) / 0.42 if absf(go) > 0.05 else 0.0
 	_act("cleave", 0.08, 1.7)
 	Audio.sfx("war_cry", 0.03, -5.0, 1.15)
-	Combat3D.flash(global_position + Vector3(0, 1.9, 0.1), Color(1.0, 0.82, 0.45), 1.8, 0.0, 0.3)
+	Combat3D.flash(global_position + Vector3(0, 1.9, 0.1), _glint(), 1.8, 0.0, 0.3)
 
 
 func _st_stoop(delta: float) -> void:
@@ -1244,14 +1426,16 @@ func _st_stoop(delta: float) -> void:
 
 
 func _shock() -> void:
+	if _knows("s_sky"):                      # it comes down out of the sky with him
+		spear.streak(global_position + Vector3(0, 4.6, 0.1), 1.0, -PI * 0.5, 4.6, 1.1, true, 0.4)
 	Audio.sfx("heavy", 0.05, 3.0, 0.75)
 	Audio.sfx("nagara", 0.05, -4.0)
 	Combat3D.rumble(11.0, 110)
 	Combat3D.hitstop(0.09)
 	Combat3D.flash(global_position + Vector3(0, 0.5, 0.2), Color(1.0, 0.8, 0.45), 3.2, 0.0, 0.25)
 	GroundCrack.at(get_parent(), global_position, 4.4)
-	Element.arc("sun", global_position + Vector3(0, 0.25, 0.1), Element.lie(forward().x, 84.0), 3.4, 350.0, 0.5, 1.2)
-	Element.spray("sun", global_position + Vector3(0, 0.2, 0.2), Vector3.UP, 14, 1.4)
+	Element.arc(_light(), global_position + Vector3(0, 0.25, 0.1), Element.lie(forward().x, 84.0), 3.4, 350.0, 0.5, 1.2)
+	Element.spray(_light(), global_position + Vector3(0, 0.2, 0.2), Vector3.UP, 14, 1.4)
 	for k in 7:
 		Combat3D.dust(global_position + Vector3((k - 3) * 0.75, 0.08, 0.1), 1.6 - absf(k - 3) * 0.2)
 	for f in get_tree().get_nodes_in_group("foe3d"):
@@ -1298,6 +1482,9 @@ func ending() -> Foe3D:
 
 
 func _sunset(f: Foe3D) -> void:
+	if with_bhala():
+		_ruin(f)
+		return
 	sunsets += 1
 	_go(S.SPECIAL)
 	_cut = SUNSET
@@ -1388,6 +1575,122 @@ func _sunset(f: Foe3D) -> void:
 	_go(S.MOVE)
 
 
+## The last form of the bhala. Three thrusts too quick for any shield; a long
+## step back, and the wind gathers about the point; then he goes through the
+## man's guard from one side to the other, and stands with his back to him.
+func _ruin(f: Foe3D) -> void:
+	sunsets += 1
+	_go(S.SPECIAL)
+	_cut = SUNSET
+	_iframes = 8.0
+	velocity = Vector3.ZERO
+	kindle(8.0)
+	f.hold_for_the_end(self)
+	formed.emit("ruin")
+	sunset_began.emit(f)
+	var dx := signf(f.global_position.x - global_position.x)
+	if dx == 0.0:
+		dx = 1.0
+	rotation.y = atan2(-dx, 0.0)
+	var chest := Vector3(0, 1.25, 0.15)
+	_act("guard", 0.12)
+	spear.drive = -1.0
+	Audio.sfx("nagara", 0.0, -1.0, 0.75)
+	# to the length of the spear, on ground that is there
+	var gap := absf(f.global_position.x - global_position.x)
+	var to := global_position.x
+	if gap < 2.1:
+		to -= dx * minf(2.1 - gap, Combat3D.clear_run(self, -dx, 2.1 - gap))
+	elif gap > 2.4:
+		to += dx * minf(gap - 2.2, Combat3D.clear_run(self, dx, gap - 2.2))
+	create_tween().tween_property(self, "global_position:x", to, 0.16)
+	await _beat(0.34)
+	for i in 3:
+		if not is_instance_valid(f) or state != S.SPECIAL:
+			return
+		spear.rise = 0.24 - 0.20 * i
+		spear.drive = 1.0
+		Audio.sfx("swing", 0.05, 0.0, 1.0 + 0.12 * i)
+		await _beat(0.05)
+		if not is_instance_valid(f):
+			return
+		var up := 0.18 - 0.16 * i
+		spear.paint(3.3, 0.50, true, 0.22)
+		_ruin_hit(f, dx, up)
+		await _beat(0.08)
+		spear.drive = -1.0
+		await _beat(0.10 if i < 2 else 0.04)
+	# back, and the wind comes to the point
+	if not is_instance_valid(f) or state != S.SPECIAL:
+		return
+	var off := minf(1.3, Combat3D.clear_run(self, -dx, 1.3))
+	create_tween().tween_property(self, "global_position:x", global_position.x - dx * off, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	Combat3D.dust(global_position + Vector3(0, 0.05, 0), 1.0)
+	drawn.emit(global_position + Vector3(0, 1.3, 0), 0.6, false)
+	for i in 3:
+		var tip: Vector3 = spear.line()[1]
+		Element.arc("gale", tip, Element.lie(dx, 70.0 - 60.0 * i), 0.7 + 0.35 * i, 320.0, 0.30, 1.1)
+		Combat3D.flash(tip, Color(0.55, 1.0, 0.88), 0.9 + 0.5 * i, 0.0, 0.2)
+		Audio.sfx("swing_heavy", 0.0, -5.0 + i * 2.0, 1.4 - 0.15 * i)
+		await _beat(0.17)
+		if not is_instance_valid(f) or state != S.SPECIAL:
+			return
+	# through him
+	var from := global_position.x
+	var beyond := f.global_position.x + dx * 1.9
+	if beyond < f.ground.x + 0.4 or beyond > f.ground.y - 0.4:      # no ground there: he stops before him
+		beyond = f.global_position.x - dx * 1.35
+	spear.rise = 0.0
+	spear.drive = 1.0
+	Audio.sfx("war_cry", 0.0, -3.0, 1.1)
+	Audio.sfx("swing_heavy", 0.0, 2.0, 0.8)
+	spear.paint(absf(beyond - from) + 5.0, 0.9, true, 0.55)
+	create_tween().tween_property(self, "global_position:x", beyond, 0.10)
+	await _beat(0.07)
+	if not is_instance_valid(f):
+		return
+	_ruin_hit(f, dx, 0.0)
+	for k in 3:
+		Element.arc("gale", f.global_position + chest + Vector3(dx * (k - 1) * 0.7, 0, -0.5), Element.lie(dx, 90.0), 0.9 + 0.35 * k, 350.0, 0.5, 1.2)
+	drawn.emit(f.global_position + chest, 0.35, true)
+	Combat3D.rumble(9.0, 80)
+	if f._anim.has_animation("kneel"):
+		f._act("kneel", 0.22, 1.5)
+	await _beat(0.22)
+	spear.drive = 0.0
+	Engine.time_scale = 0.3
+	await _beat(0.62)
+	Engine.time_scale = 1.0
+	if is_instance_valid(f) and f.alive():
+		var away := signf(f.global_position.x - global_position.x)
+		GroundCrack.at(get_parent(), f.global_position, 4.0)
+		Combat3D.flash(f.global_position + chest, Color(0.6, 1.0, 0.9), 3.4, 0.0, 0.3)
+		Element.arc("gale", f.global_position + Vector3(0, 0.3, 0.1), Element.lie(dx, 84.0), 3.0, 350.0, 0.5, 1.2)
+		Audio.sfx("heavy", 0.0, 2.0, 0.7)
+		Combat3D.rumble(11.0, 130)
+		f._ending = false
+		f.take_hit({"damage": 9999.0, "heavy": false, "dir": Vector3(away, 0, 0), "source": self, "power": true})
+		struck.emit(1.5)
+		_play("guard", 0.4)
+		await _beat(0.3)
+	sunset_over.emit()
+	_iframes = 1.0
+	_go(S.MOVE)
+
+
+func _ruin_hit(f: Foe3D, dx: float, up: float) -> void:
+	var at := f.global_position + Vector3(-dx * 0.2, 1.25 + up, 0.2)
+	f.flash_hit()
+	Combat3D.impact(at, Vector3(dx, 0, 0))
+	Element.spray("gale", at, Vector3(dx, 0.3, 0), 10, 1.2)
+	Audio.sfx("hit", 0.1, 0.0)
+	Combat3D.rumble(5.0, 30)
+	f._act("knock" if f._anim.has_animation("knock") else "hithead", 0.07, 0.8, 0.0)
+	get_tree().create_timer(0.08, false, false, true).timeout.connect(func():
+		if is_instance_valid(f) and f._ending:
+			f._anim.speed_scale = 0.03)
+
+
 ## Seconds of the player's own time, however slowly the fight runs.
 func _beat(seconds: float) -> void:
 	await get_tree().create_timer(seconds, false, false, true).timeout
@@ -1469,11 +1772,15 @@ func blind(seconds: float) -> void:
 
 func _st_cry(delta: float) -> void:
 	if _t >= CRY_UP and _t < CRY_FALL:
+		if spear and spear.whirl:
+			_eye(delta)
 		_anim.speed_scale = 0.0
 		_brake(delta, 30.0)
 		return
 	if _t - delta < CRY_FALL and _t >= CRY_FALL:
 		_anim.speed_scale = 1.0
+		if spear:
+			spear.whirl = false
 		state = S.HEAVY                      # from here on it is a great cut like any other
 		Audio.sfx("swing_heavy", 0.1, -4.0)
 

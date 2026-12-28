@@ -177,6 +177,7 @@ func open() -> void:
 	hero.velocity = Vector3.ZERO
 	hero.rotation.y = -PI * 0.5
 	hero._go(Hero3D.S.MOVE)
+	hero.empty_hands()
 	for hand in ["*_RightHand", "*_LeftForeArm"]:
 		for mi in hero._model.find_children(hand, "MeshInstance3D", true, false):
 			if (mi as Node3D).visible:

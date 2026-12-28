@@ -261,3 +261,14 @@ game. It is not a record of historical borders.
 - https://wikiwand.com/simple/Battle_of_Dewair
 - https://www.rajras.in/1582-battle-of-dewair/
 - See `HISTORICAL_REFERENCES.md` for Dewair in detail
+
+## The bhala, a second weapon (1.4.0)
+Asked for by the testers: the sword alone grows stale over seven chapters. From chapter 2 on he has both, and the player changes with one button (keyboard Q, pad up) whenever he is
+not in the middle of a blow. The choice is saved. The sword loses nothing; nobody has to use the spear.
+- **How it differs:** two thrusts, the shaft from above, a long lunge. It reaches a step further than the sword and does 15 % less to a man right in front of him. He still blocks with the dhal.
+- **Forms, one more in each chapter** (once open they stay open, also when an earlier chapter is played again): 2 First Gust (ATTACK out of a roll) and the last form, Spear of
+  Destruction (heart button, commander under a tenth); 3 Falling Hail (ATTACK in a jump); 4 Whirlwind (fourth blow, all round); 5 Piercing Gale (heart, towards); 6 Sky Spear (heart, in a
+  jump); 7 Eye of the Storm (heart, at rest). A form that is not open yet is the ordinary move, never a dead button. List: Pause > Spear forms.
+- **Put away by itself:** on horseback, on the ladder, at the bow, in scenes at peace, while he picks up a captured arm.
+- **Not built:** the bow as a weapon of his own. It needs aiming on a phone screen and enemies that answer to it; the ford in chapter 3 has the only archery.
+- Code: `bhala_hold.gd` (his hands on the shaft), `storm_forms.gd` (list, what is open), `hero3d.gd` (blows). Test: `bhala_test`.

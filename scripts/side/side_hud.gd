@@ -229,6 +229,7 @@ func _build_touch() -> void:
 		["dodge", "dodge", "dodge", br + Vector2(-285, -265), 52],
 		["special", "special", "special", br + Vector2(-440, -110), 46],
 		["horse", "gallop", "interact", br + Vector2(-440, -240), 50],
+		["swap", "bhala", "swap", br + Vector2(-245, -400), 46],
 	]
 	for s in specs:
 		var b := TouchButton.new()
@@ -236,6 +237,7 @@ func _build_touch() -> void:
 		b.configure(s[4] * k, s[1], s[2])
 		b.position = br + (s[3] - br) * k
 		_btn[s[0]] = b
+	_name_swap()
 	if _stick == null:
 		_stick = TouchStick.new()
 		_pads.add_child(_stick)
@@ -306,11 +308,41 @@ func _show_buttons(on: bool) -> void:
 			show = false
 		if k == "horse" and _horse == "":
 			show = false
+		if k == "swap" and (hero == null or hero.spear == null or riding or climbing):
+			show = false
 		_btn[k].visible = show
+
+
+## The button shows what he would take into his hands.
+func _name_swap() -> void:
+	if _btn.has("swap") and hero:
+		_btn["swap"].glyph = "talwar" if hero.held == "bhala" else "bhala"
+		_btn["swap"].queue_redraw()
+	if _btn.has("attack") and hero:
+		_btn["attack"].glyph = "bhala" if hero.with_bhala() else "attack"
+		_btn["attack"].queue_redraw()
+
+
+## Rings round the button for a while: it is new.
+func point_at_swap(seconds: float) -> void:
+	if not _btn.has("swap"):
+		return
+	var b: TouchButton = _btn["swap"]
+	var tw := b.create_tween().set_loops(int(seconds / 0.7))
+	tw.tween_property(b, "scale", Vector2.ONE * 1.18, 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(b, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_SINE)
+
+
+## No words of the story on the screen at the moment.
+func free_to_speak() -> bool:
+	return not _cine and not _ended and _toast.modulate.a < 0.05 and (_caption == null or _caption.modulate.a < 0.05)
 
 
 func bind(h: Hero3D) -> void:
 	hero = h
+	h.took.connect(func(_w): _name_swap())
+	_name_swap()
+	_show_buttons(true)
 	h.health_changed.connect(func(c, m): _hp.max_value = m; _hp.value = c)
 	h.stamina_changed.connect(func(c, m): _st.max_value = m; _st.value = c)
 	h.veer_changed.connect(func(c, m):
@@ -419,8 +451,9 @@ func form(which: String) -> void:
 			l.add_theme_color_override("font_outline_color", Color(0.12, 0.03, 0.02, 0.85))
 			_form.add_child(l)
 		_root.add_child(_form)
-	_form_n.text = SunForms.FORMS[which].n
-	_form_name.text = SunForms.FORMS[which].name
+	_form_n.text = StormForms.of(which).n
+	_form_name.text = StormForms.of(which).name
+	_form_name.add_theme_color_override("font_color", Color(0.50, 0.96, 0.82) if StormForms.FORMS.has(which) else Color(1.0, 0.74, 0.30))
 	_form.position = Vector2(6, 104)
 	_form.modulate.a = 0.0
 	if _form_tw:
@@ -737,30 +770,35 @@ func _pause() -> void:
 			sc.queue_free()
 			_resume = close
 			c.visible = true)))
-	v.add_child(UiKit.button("Sword forms", func():
-		c.visible = false
-		_resume = Callable()
-		var fc := CenterContainer.new()
-		fc.process_mode = Node.PROCESS_MODE_ALWAYS
-		fc.set_anchors_preset(Control.PRESET_FULL_RECT)
-		var fp := PanelContainer.new()
-		var fv := VBoxContainer.new()
-		fv.add_theme_constant_override("separation", 5)
-		fp.add_child(fv)
-		fc.add_child(fp)
-		fv.add_child(UiKit.label("THE FORMS OF THE SUN", 30, Game.C_GOLD))
-		for k in SunForms.FORMS:
-			var one: Dictionary = SunForms.FORMS[k]
-			fv.add_child(UiKit.label("%s  ·  %s" % [one.n, one.name], 20, Color(1.0, 0.74, 0.30), HORIZONTAL_ALIGNMENT_LEFT))
-			var how := UiKit.label(one.how, 17, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
-			how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			how.custom_minimum_size.x = 860
-			fv.add_child(how)
-		fv.add_child(UiKit.button("Back", func():
-			fc.queue_free()
-			_resume = close
-			c.visible = true))
-		_root.add_child(fc)))
+	var pages := [["Sword forms", "THE FORMS OF THE SUN", SunForms.FORMS]]
+	if hero and hero.spear:
+		pages.append(["Spear forms", "THE FORMS OF THE STORM", StormForms.FORMS])
+	for page in pages:
+		v.add_child(UiKit.button(page[0], func():
+			c.visible = false
+			_resume = Callable()
+			var fc := CenterContainer.new()
+			fc.process_mode = Node.PROCESS_MODE_ALWAYS
+			fc.set_anchors_preset(Control.PRESET_FULL_RECT)
+			var fp := PanelContainer.new()
+			var fv := VBoxContainer.new()
+			fv.add_theme_constant_override("separation", 3)
+			fp.add_child(fv)
+			fc.add_child(fp)
+			fv.add_child(UiKit.label(page[1], 28, Game.C_GOLD))
+			for k in page[2]:
+				var one: Dictionary = page[2][k]
+				var shut: bool = one.has("chapter") and not k in hero.storm
+				fv.add_child(UiKit.label("%s  ·  %s" % [one.n, one.name], 19, Color("9a8f7c") if shut else (Color(0.50, 0.96, 0.82) if one.has("chapter") else Color(1.0, 0.74, 0.30)), HORIZONTAL_ALIGNMENT_LEFT))
+				var how := UiKit.label("Opens in chapter %d" % one.chapter if shut else one.how, 16, Color("9a8f7c") if shut else Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
+				how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				how.custom_minimum_size.x = 860
+				fv.add_child(how)
+			fv.add_child(UiKit.button("Back", func():
+				fc.queue_free()
+				_resume = close
+				c.visible = true))
+			_root.add_child(fc)))
 	v.add_child(UiKit.button("Restart level", func():
 		get_tree().paused = false
 		get_tree().reload_current_scene()))

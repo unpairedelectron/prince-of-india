@@ -75,6 +75,18 @@ func _draw() -> void:
 				pts.append(Vector2(-s * 0.7 + f * s * 1.6, s * 0.7 - f * s * 1.6) + Vector2(-1, -1) * f * f * 6.0)
 			draw_polyline(pts, c, 5.0)
 			draw_line(Vector2(-s * 0.95, s * 0.35), Vector2(-s * 0.35, s * 0.95), c, 5.0)
+		"bhala":
+			draw_line(Vector2(-s, s), Vector2(s * 0.45, -s * 0.45), c, 4.5, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(s * 1.15, -s * 1.15), Vector2(s * 0.76, -s * 0.30), Vector2(s * 0.40, -s * 0.40), Vector2(s * 0.30, -s * 0.76)]), c)
+			draw_circle(Vector2(s * 0.30, -s * 0.30), s * 0.17, Color(0.78, 0.22, 0.14, c.a), true, -1.0, true)
+		"talwar":
+			var arc := PackedVector2Array()
+			for i in 9:
+				var f := i / 8.0
+				arc.append(Vector2(-s * 0.55 + f * s * 1.6, s * 0.55 - f * s * 1.6) + Vector2(-1, -1) * sin(f * PI) * s * 0.18)
+			draw_polyline(arc, c, 5.0, true)
+			draw_line(Vector2(-s * 0.85, s * 0.25), Vector2(-s * 0.25, s * 0.85), c, 5.0, true)
+			draw_line(Vector2(-s * 0.55, s * 0.55), Vector2(-s, s), c, 5.0, true)
 		"block":
 			# a dhal: hide shield with a gold rim and four bosses
 			draw_circle(Vector2.ZERO, s * 1.16, Color(0.42, 0.13, 0.08, c.a), true, -1.0, true)

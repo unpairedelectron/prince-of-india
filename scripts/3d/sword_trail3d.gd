@@ -15,6 +15,7 @@ const LEAP := 1.3                ## moved further than this at once: a new strok
 var source := Callable()         ## gives [hilt, tip] in the world
 var on := false                  ## the blade is cutting
 var plain := "steel"             ## the stroke of a blade with nothing in it (Element.PLAIN)
+var outer := 0.0                 ## a spear cuts with its head: only what lies beyond this part of the line is drawn
 var element := ""                ## "" = plain; else one of Element.KINDS
 var _samples: Array = []         ## [hilt, along the blade, its length, age, weight], newest last
 var _im := ImmediateMesh.new()
@@ -88,6 +89,9 @@ func _rebuild(life: float) -> void:
 		return
 	var out := 0.62 if element != "" else 0.05
 	var low := 0.22 if element != "" else 0.5
+	if outer > 0.0:
+		out = 0.20 if element != "" else 0.02
+		low = outer
 	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in n - 1:
 		var p: Array = _samples[maxi(i - 1, 0)]
@@ -103,7 +107,7 @@ func _rebuild(life: float) -> void:
 			var w := Color(1, 1, 1, lerpf(a[4], b[4], u))
 			_im.surface_set_color(w)
 			_im.surface_set_uv(Vector2(age, 0.0))
-			_im.surface_add_vertex(hilt + dir * long * lerpf(low, 0.85, age))      # runs out to a point
+			_im.surface_add_vertex(hilt + dir * long * lerpf(low, maxf(0.85, lerpf(low, 1.0, 0.7)), age))      # runs out to a point
 			_im.surface_set_color(w)
 			_im.surface_set_uv(Vector2(age, 1.0))
 			_im.surface_add_vertex(hilt + dir * long * (1.0 + out * (1.0 - 0.5 * age)))
