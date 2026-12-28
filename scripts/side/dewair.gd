@@ -49,7 +49,7 @@ var _front: Scenery              ## what stands between us and them
 var _strips: Array = []          ## [material, colour at dawn, colour by day]
 var _mists: Array = []
 var _beacon_fire: Array = []
-var _torch: Node3D
+var _torch: HandTorch
 var _day := 0.0
 
 
@@ -455,9 +455,7 @@ func _beacon_run() -> void:
 	runner.errand_time = 3.2
 	runner.remove_from_group("foe3d")      # the band leaves him to Pratap
 	runner.add_to_group("runner3d")
-	_torch = FortKit.flame(0.5)
-	runner.add_child(_torch)
-	_torch.position = Vector3(0.32, 1.35, -0.3)
+	_torch = HandTorch.give(runner._model, 0.5, 2.2)
 	runner.errand_done.connect(_beacon_lit)
 	runner.defeated.connect(func(_f):
 		if is_instance_valid(_torch):

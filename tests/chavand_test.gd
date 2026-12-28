@@ -100,6 +100,9 @@ func ride() -> void:
 	await open("")
 	check("it is not Chetak that he rides", lv.bay != null and lv.bay.coat == "bay" and lv.hero.mount == lv.bay)
 	check("the ride starts by itself", await until(func(): return lv._phase == "ride" and lv.bay.speed > 5.0, 500))
+	var sk: Skeleton3D = lv.hero._model.find_child("Skeleton3D", true, false)
+	check("the torch is in his hand, not in the air", lv._torch != null and lv._torch.get_parent() == sk and lv._torch.gap < 0.01, "%.3f m" % lv._torch.gap)
+	check("and burns over his shoulder, clear of the horse", lv._torch.tip().y > lv.hero.global_position.y + 1.8 and lv._torch.tip().x - lv.hero.global_position.x < 0.9, str(lv._torch.tip() - lv.hero.global_position))
 	lv._pending.clear()
 	lv.bay.obstacles.clear()
 	for x in lv.LOGS:

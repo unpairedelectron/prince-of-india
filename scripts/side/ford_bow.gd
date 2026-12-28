@@ -419,14 +419,7 @@ func _next_house() -> int:
 
 
 func _torch(m: Array) -> void:
-	var hold := BoneAttachment3D.new()
-	hold.bone_name = "LeftHand"
-	(m[0]._model.find_child("Skeleton3D", true, false) as Skeleton3D).add_child(hold)
-	var fl := FortKit.flame(0.72)
-	hold.add_child(fl)
-	fl.position = Vector3(0, 0.12, 0)
-	fl.add_child(Kumbhalgarh._glow(3.2, Color(1.0, 0.42, 0.12), 0.40))
-	m[4].append(fl)
+	m[4].append(HandTorch.give(m[0]._model, 0.7, 3.2))
 
 
 func _douse(m: Array) -> void:

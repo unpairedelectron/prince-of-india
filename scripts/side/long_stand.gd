@@ -119,4 +119,4 @@ func ended() -> void:
 	text += "\n\n" + ("No stand was longer than this one." if record else "The longest stand: %d men, %d rounds." % [was.men, was.rounds])
 	lv.hud.end_card("THE RING", text, [], "To the map", func():
 		Haldighati.start_at = "stand"
-		get_tree().reload_current_scene())
+		Game.again())

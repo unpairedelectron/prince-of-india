@@ -119,6 +119,8 @@ func _twist(sk: Skeleton3D, bone: int, by: Basis) -> void:
 
 
 func _process_modification_with_delta(delta: float) -> void:
+	if not is_inside_tree():             # the chapter is being taken down: nobody left to ask
+		return
 	_left -= delta
 	var want := raised or _left > 0.0
 	k = move_toward(k, 1.0 if want else 0.0, (UP if want else DOWN) * delta)

@@ -99,6 +99,8 @@ func _find() -> void:
 
 
 func _process_modification_with_delta(delta: float) -> void:
+	if not is_inside_tree():             # the chapter is being taken down: nobody left to ask
+		return
 	if not is_instance_valid(man) or not man.is_inside_tree():
 		return
 	_t += delta

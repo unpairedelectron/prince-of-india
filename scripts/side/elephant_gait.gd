@@ -204,6 +204,8 @@ func _down(l: String) -> void:
 # ------------------------------------------------------------------ the bones
 
 func _process_modification_with_delta(_dt: float) -> void:
+	if not is_inside_tree():             # the chapter is being taken down: nobody left to ask
+		return
 	var sk := get_skeleton()
 	if sk == null or feet.is_empty() or not _b.has("FLup"):
 		return

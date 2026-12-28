@@ -124,6 +124,8 @@ func _aim(sk: Skeleton3D, bone: int, child: int, want: Vector3, weight := 1.0) -
 
 
 func _process_modification() -> void:
+	if not is_inside_tree():             # the chapter is being taken down: nobody left to ask
+		return
 	var sk := get_skeleton()
 	if sk == null or _ids.is_empty() or _ids["LeftUpLeg"] < 0:
 		return

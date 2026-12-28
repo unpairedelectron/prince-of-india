@@ -104,6 +104,8 @@ func bent() -> bool:
 
 
 func _process_modification_with_delta(delta: float) -> void:
+	if not is_inside_tree():             # the chapter is being taken down: nobody left to ask
+		return
 	draw = move_toward(draw, _goal, _rate * delta)
 	_spring_home(delta)
 	var sk := get_skeleton()

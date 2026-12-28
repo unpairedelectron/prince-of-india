@@ -464,27 +464,27 @@ func _shies() -> void:
 
 
 func _give_torch(w: Warrior) -> void:
-	var sk: Skeleton3D = w._model.find_child("Skeleton3D", true, false)
-	var hold := BoneAttachment3D.new()
-	hold.bone_name = "LeftHand"
-	sk.add_child(hold)
-	var fl := FortKit.flame(0.72)
-	hold.add_child(fl)
-	fl.position = Vector3(0, 0.12, 0)
-	fl.add_child(Kumbhalgarh._glow(3.0, Color(1.0, 0.42, 0.12), 0.36))
-	_lit.append(fl)
+	_lit.append(HandTorch.give(w._model, 0.7, 3.0))
 
 
 ## It lies in the road and goes out.
-func _drop(f: Node3D) -> void:
+func _drop(h: HandTorch) -> void:
+	var f := h.torch
 	var from := f.global_position
 	f.reparent(lv)
-	f.global_basis = Basis.from_scale(Vector3.ONE * 0.72)
+	h.queue_free()
+	var turn := f.global_basis.get_rotation_quaternion()
+	var lying := Quaternion(turn * Vector3.UP, Vector3(0.9, 0.1, 0.4).normalized()) * turn
 	var to := Vector3(from.x + randf_range(-0.6, 0.6), 0, from.z + randf_range(-0.6, 0.4))
-	to.y = lv.ground_at(to.x, to.z)
+	to.y = lv.ground_at(to.x, to.z) + 0.05
 	var tw := f.create_tween()
-	tw.tween_method(func(k: float): f.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.4, 0), 0.0, 1.0, 0.4)
-	tw.tween_property(f, "scale", Vector3.ONE * 0.05, 2.2)
+	tw.tween_method(func(k: float):
+		f.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 0.4, 0)
+		f.quaternion = turn.slerp(lying, k), 0.0, 1.0, 0.4)
+	for part in f.get_children():             # the fire dies; the stick is left
+		if not part is MeshInstance3D or part == h.fire:
+			tw.parallel().tween_property(part, "scale", Vector3.ONE * 0.05, 2.2).set_delay(0.4)
+	tw.tween_interval(1.5)
 	tw.tween_callback(f.queue_free)
 
 

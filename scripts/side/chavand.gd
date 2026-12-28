@@ -63,7 +63,7 @@ var bows: Array[Warrior] = []    ## archers behind the palisade
 var villagers: Array[Warrior] = []
 var _phase := "intro"
 var _beacons := {}               ## x -> lit
-var _torch: Node3D               ## the light at his saddle
+var _torch: HandTorch            ## in his left hand while he rides
 var _cribs: Array = []
 var _leaves: Array = []
 var _token := 0                  ## which attack is running; an old one stops when it sees a new number
@@ -296,7 +296,7 @@ func _flame(p: Vector3, size: float) -> Node3D:
 func _by_firelight(delta: float) -> void:
 	var flick := 0.2 * sin(Time.get_ticks_msec() * 0.011) + 0.12 * sin(Time.get_ticks_msec() * 0.027)
 	if _torch and is_instance_valid(_torch):
-		_lantern.global_position = _torch.global_position + Vector3(-0.1, 0.9, 2.4)      # clear of the horse's neck
+		_lantern.global_position = _torch.tip() + Vector3(0.1, 0.1, 2.6)      # clear of the horse's neck
 		_lantern.light_energy = 2.3 + flick
 		return
 	var at := hero.global_position + Vector3(0, 1.0, 0)
@@ -525,19 +525,7 @@ func _saddle() -> void:
 	bay.refused.connect(_on_refused)
 	bay.obstacles.assign(LOGS)
 	hud.set_riding(true)
-	_torch = Node3D.new()                 # an iron basket on a staff, fixed to the saddle
-	bay.add_child(_torch)
-	_torch.position = Vector3(0.34, 2.12, 0.98)
-	var staff := FortKit.single("torch")
-	staff.scale = Vector3(0.8, 0.46, 0.8)
-	staff.position.y = -1.0
-	_torch.add_child(staff)
-	var f := FortKit.flame(0.55)
-	f.position.y = 0.02
-	_torch.add_child(f)
-	var g := Kumbhalgarh._glow(2.4, Color(1.0, 0.42, 0.12), 0.34)
-	g.position.y = 0.25
-	_torch.add_child(g)
+	_torch = HandTorch.give(hero._model, 0.55, 2.4)      # the beacons are on that side; his sword arm stays free
 
 
 var _balks := {}
@@ -584,7 +572,12 @@ func _light(b: float, his: bool) -> void:
 		hud.toast(["The first beacon burns. The next hill has seen it.", "The second is lit. They are waking in the villages.", "The third! The whole range is awake."][lit - 1], 2.6)
 		var spark := FortKit.flame(0.5)
 		add_child(spark)
-		var from: Vector3 = _torch.global_position if _torch else hero.global_position + Vector3(0, 1.6, 0)
+		var from: Vector3 = _torch.tip() if _torch else hero.global_position + Vector3(0, 1.6, 0)
+		if _torch:
+			_torch.out = 1.0
+			create_tween().tween_callback(func():
+				if is_instance_valid(_torch):
+					_torch.out = 0.0).set_delay(0.55)
 		var tw := create_tween()
 		tw.tween_method(func(t: float): spark.global_position = from.lerp(top, t) + Vector3(0, sin(t * PI) * 1.1, 0), 0.0, 1.0, 0.45)
 		await tw.finished
@@ -869,17 +862,7 @@ func _send(kind: String, torch: bool) -> void:
 	f.errand = GATE + randf_range(0.6, 2.2)
 	f.errand_time = 1.6
 	f.speed = 4.0
-	var sk: Skeleton3D = f._model.find_child("Skeleton3D", true, false)
-	var hold := BoneAttachment3D.new()
-	hold.bone_name = "LeftHand"
-	sk.add_child(hold)
-	var fl := FortKit.flame(0.62)
-	fl.name = "Torch"
-	hold.add_child(fl)
-	fl.position = Vector3(0, 0.12, 0)
-	var g := Kumbhalgarh._glow(2.6, Color(1.0, 0.42, 0.12), 0.34)
-	fl.add_child(g)
-	var held := [fl]                     # in a list: he may outlive his torch
+	var held := [HandTorch.give(f._model, 0.6)]      # in a list: he may outlive his torch
 	f.defeated.connect(func(_f): _douse(held))
 	f.errand_done.connect(_throw_torch.bind(f, held))
 
@@ -893,9 +876,11 @@ func _douse(held: Array) -> void:
 func _throw_torch(f: Foe3D, held: Array) -> void:
 	if not f.alive() or _phase != "hold":
 		return
+	var from := f.global_position + Vector3(0, 1.6, 0)
+	if not held.is_empty() and is_instance_valid(held[0]):
+		from = held[0].tip()
 	_douse(held)
 	f.speed = 3.1
-	var from := f.global_position + Vector3(0, 1.6, 0)
 	var to := Vector3(GATE + [-4.6, 4.8, 9.6][burnt % 3], 1.5, FENCE_Z + 0.25)
 	var spark := FortKit.flame(0.5)
 	add_child(spark)

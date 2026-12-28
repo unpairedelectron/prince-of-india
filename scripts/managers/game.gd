@@ -471,7 +471,30 @@ func goto(path: String) -> void:
 		push_error("Missing scene: " + path)
 		path = SCENE_MENU
 	CrashGuard.crumb("load " + path.get_file())
-	get_tree().change_scene_to_file.call_deferred(path)
+	_change.call_deferred(path)
+
+
+## The same chapter from its start (or from the act that is set).
+func again() -> void:
+	goto(get_tree().current_scene.scene_file_path)
+
+
+## The old scene is deleted the moment it is taken down. The engine's own way keeps
+## it for the rest of the frame, out of the tree: whatever wakes up in there and asks
+## for its tree closes the game on a phone.
+func _change(path: String) -> void:
+	var next := load(path) as PackedScene
+	if next == null:
+		push_error("Cannot open: " + path)
+		return
+	var tree := get_tree()
+	var old := tree.current_scene
+	tree.current_scene = null
+	if old:
+		old.free()
+	var now := next.instantiate()
+	tree.root.add_child(now)
+	tree.current_scene = now
 
 
 func _notification(what: int) -> void:

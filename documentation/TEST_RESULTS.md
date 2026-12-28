@@ -1,5 +1,15 @@
 # Test results
 
+
+## After the APK of 1.8.4 (not in an APK yet)
+
+- **The game closed after Udaipur (crash report from the phone).** Cause: the chapter was left with the **spear** in Pratap's hand. As the scene was taken down the grip of the spear still asked it for the nearest enemy; a release build closes on that. The robe and the Faujdar had nothing to do with it. It could happen on leaving any chapter with the spear out, also from the pause page.
+  - Repeated on a PC with a release build: the same last line as on the phone, then signal 11.
+  - Now no hold or pose works on a scene that is gone, and `Game` deletes the old scene the moment it is taken down.
+  - `leave_test`: out of all seven chapters at many moments, from the last page too, with talwar, spear and bow, 96 of 96. Before: Udaipur failed every time.
+- **The torch on the night ride to Chavand floated.** It was fixed to the horse. Now it is in his left hand (`HandTorch`), held out as he lights a beacon; the sword arm is free. The men with torches at Dewair, Kumbhalgarh, the ford and the gate had fire on the hand and no stick: they carry the same torch.
+- Not tried on a phone.
+
 ## 1.8.4 (code 44), 28 Dec 2026: arms that are a step up, three lives against a commander, a commander who learns, names
 - **No arm takes anything away any more.** The First Talwar and the First Dhal are nought in everything; each next blade and shield is nowhere worse than the one before (`prizes_test`, 65 checks,
   `kumbhalgarh_test` and `chavand_test` measure it in the fight). New line **Force**: how much a blow wears down a commander's guard.

@@ -86,4 +86,4 @@ func over(won: bool) -> void:
 			body += "\n\nHis fastest:  %s." % words(was)
 	lv.hud.end_card("THE DUEL", body, [], "To the map", func():
 		next = id
-		get_tree().reload_current_scene(), "Fight again")
+		Game.again(), "Fight again")

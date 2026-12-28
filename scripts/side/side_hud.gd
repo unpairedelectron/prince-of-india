@@ -797,12 +797,12 @@ func end_card(t: String, body: String, suns: Array = [], on_word := "", again :=
 		else:
 			Game.goto(Game.SCENE_MAP))
 	row.add_child(on)
-	var anew := UiKit.button("Play again" if on_word == "" else again_word, again if again.is_valid() else func(): get_tree().reload_current_scene())
+	var anew := UiKit.button("Play again" if on_word == "" else again_word, again if again.is_valid() else func(): Game.again())
 	row.add_child(anew)
 	if again_first:
 		row.move_child(anew, 0)
 	if start_word != "":
-		row.add_child(UiKit.button(start_word, func(): get_tree().reload_current_scene()))
+		row.add_child(UiKit.button(start_word, func(): Game.again()))
 		row.move_child(row.get_child(-1), 1)
 	(anew if again_first else on).grab_focus.call_deferred()
 	v.add_child(row)
@@ -934,7 +934,7 @@ func _pause() -> void:
 			_root.add_child(fc)))
 	v.add_child(UiKit.button("Restart level", func():
 		get_tree().paused = false
-		get_tree().reload_current_scene()))
+		Game.again()))
 	v.add_child(UiKit.button("Main menu", func():
 		get_tree().paused = false
 		Game.goto(Game.SCENE_MENU)))
