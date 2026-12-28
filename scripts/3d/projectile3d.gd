@@ -120,37 +120,38 @@ static var _arrow: ArrayMesh
 ## One shared mesh for every arrow: a volley is many of them.
 static func arrow_model() -> Node3D:
 	if _arrow == null:
-		var shaft := SurfaceTool.new()
-		shaft.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var st := SurfaceTool.new()              # in one piece: a volley is drawn quickly
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var add := func(mesh: Mesh, at: Transform3D, c: Color) -> void:
+			var a := mesh.surface_get_arrays(0)
+			for i in a[Mesh.ARRAY_INDEX]:
+				st.set_color(c)
+				st.set_normal((at.basis * (a[Mesh.ARRAY_NORMAL][i] as Vector3)).normalized())
+				st.add_vertex(at * (a[Mesh.ARRAY_VERTEX][i] as Vector3))
 		var cy := CylinderMesh.new()
 		cy.top_radius = 0.013
 		cy.bottom_radius = 0.013
 		cy.height = 0.8
 		cy.radial_segments = 6
 		cy.rings = 1
-		shaft.append_from(cy, 0, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
-		shaft.set_material(_mat(Color(0.27, 0.17, 0.10)))
-		_arrow = shaft.commit()
-		var head := SurfaceTool.new()
-		head.begin(Mesh.PRIMITIVE_TRIANGLES)
+		add.call(cy, Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO), Color(0.27, 0.17, 0.10))
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.0
 		cone.bottom_radius = 0.022
 		cone.height = 0.08
 		cone.radial_segments = 6
 		cone.rings = 1
-		head.append_from(cone, 0, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0, -0.44)))
-		head.set_material(_mat(Color(0.6, 0.6, 0.62), 0.9, 0.3))
-		head.commit(_arrow)
-		var vanes := SurfaceTool.new()
-		vanes.begin(Mesh.PRIMITIVE_TRIANGLES)
+		add.call(cone, Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0, -0.44)), Color(0.72, 0.73, 0.77))
 		for i in 3:
 			var bx := BoxMesh.new()
 			bx.size = Vector3(0.003, 0.03, 0.11)
 			var turn := i * TAU / 3.0
-			vanes.append_from(bx, 0, Transform3D(Basis(Vector3.BACK, turn), Vector3(0, 0, 0.34) + Vector3(0, 0.022, 0).rotated(Vector3.BACK, turn)))
-		vanes.set_material(_mat(Color(0.62, 0.52, 0.38)))
-		vanes.commit(_arrow)
+			add.call(bx, Transform3D(Basis(Vector3.BACK, turn), Vector3(0, 0, 0.34) + Vector3(0, 0.022, 0).rotated(Vector3.BACK, turn)), Color(0.62, 0.52, 0.38))
+		var wood := _mat(Color.WHITE, 0.0, 0.5)
+		wood.vertex_color_use_as_albedo = true
+		wood.vertex_color_is_srgb = true
+		st.set_material(wood)
+		_arrow = st.commit()
 	var m := MeshInstance3D.new()
 	m.mesh = _arrow
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

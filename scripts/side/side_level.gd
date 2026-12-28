@@ -263,6 +263,10 @@ func _tell_forms(delta: float) -> void:
 		StormForms.mark(what)
 		hud.toast(StormForms.say(what), 5.5)
 		hud.point_at_swap(5.5)
+		if what == "bow":
+			var tw := create_tween()
+			tw.tween_interval(6.2)
+			tw.tween_callback(func(): hud.toast("HOLD ATTACK for a full bow.  %s up or down to aim." % ("Slide your thumb" if Game.touch_controls_enabled() else "Press"), 4.5))
 
 ## A checkpoint is on disk as soon as he reaches it; a fall as soon as he falls:
 ## closing the game does not undo it. He begins again whole, as after any fall.

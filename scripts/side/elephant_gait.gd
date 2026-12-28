@@ -26,6 +26,7 @@ var _from := {}
 var _air := {}                     ## leg -> 0..1 on its way, -1 when it is down
 var _free := {}                    ## leg -> it steps without the rhythm, to stand square again
 var _phase := 0.0
+var _late := {}                    ## leg -> how far on the beat was when it went up
 var _was := Vector3.INF
 var _v := 0.0
 var _acc := 0.0
@@ -119,10 +120,20 @@ func tick(dt: float) -> void:
 		var spot := _spot(l)
 		if going and not _free[l]:
 			var way := e.heading() * signf(_v)
+			var s := (u - duty) / (1.0 - duty)
+			if u >= duty and _air[l] < 0.0:       # it goes up only when two others and more carry
+				if _aloft() > 1:
+					continue
+				_from[l] = feet[l]
+				_late[l] = s
+				if s > 0.45:                      # too late for this beat: a short step of its own
+					_free[l] = true
+					_air[l] = 0.0
+					up += 1
+					heavy_side -= 1.0 if l[1] == "L" else -1.0
+					continue
 			if u >= duty:
-				if _air[l] < 0.0:
-					_from[l] = feet[l]
-				var s := (u - duty) / (1.0 - duty)
+				s = clampf((s - _late[l]) / (1.0 - _late[l]), 0.0, 1.0)
 				_air[l] = s
 				_swing(l, spot + way * (stride * duty * 0.5 + (1.0 - s) * (1.0 - duty) * stride), s, lerpf(0.24, 0.36, fast) * (1.0 - 0.4 * tired))
 			elif _air[l] >= 0.0:
@@ -130,7 +141,7 @@ func tick(dt: float) -> void:
 		elif _air[l] >= 0.0:                      # it has stopped: this one still comes down
 			_free[l] = true
 			_air[l] += dt / 0.42
-			_swing(l, spot, minf(1.0, _air[l]), 0.16)
+			_swing(l, spot + e.heading() * _v * 0.2, minf(1.0, _air[l]), 0.16)
 			if _air[l] >= 1.0:
 				_down(l)
 		elif not going and knees < 0.05 and up == 0 and _flat(feet[l], spot) > 0.24 and not LEGS.any(func(o): return _air[o] >= 0.0):
@@ -155,6 +166,11 @@ func tick(dt: float) -> void:
 		var over := -_sway.y * 0.6 - _roll.x * 1.2 if i == 0 else _side[i - 1].x
 		_trunk[i] = _spring(_trunk[i], lead * 1.04, 60.0, 9.0, dt)
 		_side[i] = _spring(_side[i], over * 1.08, 50.0, 8.0, dt)
+
+
+## How many feet are off the ground.
+func _aloft() -> int:
+	return LEGS.reduce(func(n, l): return n + (1 if _air[l] >= 0.0 else 0), 0)
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:

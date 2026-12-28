@@ -144,12 +144,22 @@ func _feet() -> void:
 	var tilt := 0.0
 	var count := func(_a, _b): steps += 1
 	g.trod.connect(count)
-	for i in 500:
+	var was := {}
+	var jerk := 0.0
+	var pace := 1.0
+	for i in 900:
 		ride(lv)
+		if i > 500:                               # and now it stops and starts, at every moment of the step
+			if i % 37 == 0:
+				pace = [0.0, 1.0, 0.9, 1.0][(i / 37) % 4]
+			e.speed = e.speed * pace
 		await get_tree().physics_frame
 		var up := 0
 		for l in ElephantGait.LEGS:
 			var at: Vector3 = g.feet[l]
+			if was.has(l):
+				jerk = maxf(jerk, at.distance_to(was[l]))
+			was[l] = at
 			if g._air[l] < 0.0:
 				if last.has(l):
 					slid = maxf(slid, at.distance_to(last[l]))
@@ -164,6 +174,7 @@ func _feet() -> void:
 	check("a foot that is down does not slide", slid < 0.005, "%.4f m" % slid)
 	check("and stands on the ground", off < 0.02, "%.3f m" % off)
 	check("never more than two are in the air", most <= 2, str(most))
+	check("no foot jumps", jerk < 0.48, "%.2f m in one step of the world" % jerk)
 	check("it leans with the hill", tilt > 0.04, "%.2f" % tilt)
 	await _done_with()
 

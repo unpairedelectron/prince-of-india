@@ -90,7 +90,6 @@ func shoot(from: Vector3, what: String, spot: Vector3, long: float, hurt := 0.0)
 	f.name = "Fire"
 	p.add_child(f)
 	f.position = Vector3(0, -0.16, -0.48)
-	f.add_child(Kumbhalgarh._glow(1.5, Color(1.0, 0.42, 0.12), 0.42))
 	var tail := MeshInstance3D.new()
 	tail.name = "Tail"
 	tail.mesh = _comet()

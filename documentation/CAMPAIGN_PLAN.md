@@ -101,7 +101,7 @@ One night, from the cloud in the valley to sunrise on the palace terrace. Each p
 | The climb | Up the ladder with the pad. Stones fall: raise the shield, or swing aside. Each fall makes the next try easier |
 | The wall | Along the wall-walk above the cloud. Burning logs roll down two flights: jump, or roll through |
 | The gate | Beat the guard, lift the beam, and Amar Singh comes in with the rest |
-| The elephant (0.14.0) | Up the barred road on the garrison's own war elephant, about 75 s, `elephant_road.gd`, start `elephant`. It walks by itself. ATTACK: the trunk breaks four bars and sweeps men aside. JUMP: it trumpets, and men with torches run. BLOCK under two flights of arrows. A mistake costs one of its six points of courage, never the way; with four or more left, half the men at the next bend have fled |
+| The elephant (0.14.0) | Up the barred road on the garrison's own war elephant, about 75 s, `elephant_road.gd`, start `elephant`. It walks by itself. ATTACK: the trunk breaks four bars and sweeps men aside. JUMP: it trumpets, and men with torches run. BLOCK under **four flights of fire arrows** (since 1.6.0): under the dhal they are turned aside, unguarded they stick and burn and cost it strength, shown in a bar. At nothing left it goes down on its knees, Pratap leaps clear and the stretch begins again with its strength full. With four of six parts left, half the men at the next bend have fled |
 | The guns | Shells fall where the ground glows: keep moving. Then take one gun and bring the palace gate down with three shots, one button |
 | Abdullah Khan | Alone. His mace costs almost twice as much to block, but his great blow sticks in the stones when it misses. The sun rises when he is half beaten |
 | The lamp | The garrison is spared, and Pratap lights the great lamp |
@@ -271,6 +271,13 @@ not in the middle of a blow. The choice is saved. The sword loses nothing; nobod
   jump); 7 Eye of the Storm (heart, at rest). A form that is not open yet is the ordinary move, never a dead button. List: Pause > Spear forms.
 - **Put away by itself:** on horseback, on the ladder, at the bow, in scenes at peace, while he picks up a captured arm.
 - Code: `bhala_hold.gd` (his hands on the shaft), `storm_forms.gd` (list, what is open), `hero3d.gd` (blows). Test: `bhala_test`.
+
+## Weight and touch (1.6.0)
+- **Elephant** (`elephant_gait.gd`): four beats, each foot planted on the real ground until it is lifted; body, head, ears, trunk and cloth follow on springs. Both elephants use it.
+- **Fire arrows** (`fire_rain.gd`): one light for the whole flight, however many arrows.
+- **Bhala** (`bhala_hold.gd`, `flex.gdshader`): the shaft bends and settles, a shield throws it back, the lunge steps in with both feet on the ground.
+- **Bow** (`bow_hold.gd`, `hero_bow.gd`): limbs bend, string hums. It still aims by itself; a thumb slid up or down on ATTACK aims higher or lower, and points of light show the way.
+- **Movement pad** (`touch_stick.gd`): follows a thumb past its rim, speed grows smoothly, a thumb left down through a scene is taken up again.
 
 ## The bow, a third weapon (1.5.0)
 Asked for after the bhala was tried on a phone and liked. From chapter 3 on the weapon button goes round: sword, spear, bow. The choice is saved, nobody has to use it.
