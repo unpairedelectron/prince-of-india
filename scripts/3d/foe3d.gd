@@ -846,12 +846,16 @@ func _face(dir: Vector3, delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), minf(1.0, 8.0 * delta))
 
 
+const WALK_CLIP := 1.09              ## m/s, for a man of the figure's own size
+
 func _play(a: String, speed := 1.0) -> void:
 	# he gives ground facing his man: his feet go backwards with him, as far as he goes
 	if a in ["walk", "jog", "run"]:
 		var on := velocity.dot(-global_basis.z)
-		if on < -0.3:
-			speed = -clampf(-on / (1.5 if a == "walk" else 3.2), 0.6, 1.6)
+		if a == "walk" and absf(on) > 0.3:         # the clip walks as fast as he does: no foot slides
+			speed = signf(on) * clampf(absf(on) / (WALK_CLIP * _model.scale.y), 0.6, 1.7)
+		elif on < -0.3:
+			speed = -clampf(-on / 3.2, 0.6, 1.6)
 	_anim.speed_scale = speed
 	if _anim.current_animation != a or not _anim.is_playing():
 		_anim.play(a, 0.2)

@@ -18,6 +18,7 @@ enum S { MOVE, ATTACK, HEAVY, BLOCK, DODGE, HURT, DEAD, SPECIAL }
 
 const WALK := 2.2
 const RUN := 5.6
+const WALK_CLIP := 1.27              ## so fast the feet of his recorded walk go back under him
 const ACCEL := 22.0
 const GRAVITY := 18.0
 const JUMP := 6.2
@@ -469,6 +470,8 @@ func _physics_process(delta: float) -> void:
 	_was_air = not is_on_floor()
 	if feet:
 		var stick := _move_input().x
+		if _anim.current_animation != "walk":
+			feet.stride = 1.0
 		feet.tell(self, velocity, is_on_floor(), state == S.MOVE and not at_peace, _turning == "" and not with_bhala() and not with_bow() and not _empty_handed, stick)
 	_hold_shield(delta)
 	if _trail:
@@ -648,7 +651,7 @@ func _st_move(delta: float) -> void:
 	elif hs > 3.5:
 		_play(_clip("sprint", "run"), 0.2, hs / RUN)
 	elif hs > 0.3:
-		_play("walk", 0.2, maxf(0.6, hs / WALK))
+		_play("walk", 0.2, feet.walk(hs, WALK_CLIP) if feet else maxf(0.6, hs / WALK))
 	else:
 		_play(_clip("guard", "idle") if _nearest_foe(8.0) else "idle", 0.25)
 	if is_on_floor() and hs > 0.8:          # a footfall each half of the stride
@@ -1357,7 +1360,7 @@ func _st_block(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, way * SHIELD_WALK, 12.0 * delta)
 			velocity.z = 0.0
 			_play("walk", 0.16)
-			_anim.speed_scale = 1.15 * signf(way * forward().x)
+			_anim.speed_scale = (feet.walk(SHIELD_WALK, WALK_CLIP) if feet else 1.15) * signf(way * forward().x)
 		else:
 			_brake(delta, 14.0)
 			if _anim.current_animation != "guard" or _anim.current_animation_position > 0.3:

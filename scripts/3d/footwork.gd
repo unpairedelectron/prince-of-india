@@ -15,6 +15,7 @@ var planted := Callable()        ## a foot digs in: (how far ahead of him)
 var gives := 0.0                 ## how far the hips are down now
 var air := 0.0                   ## how much of the leap's pose he has
 var skid := 0.0                  ## how much of the stop's
+var stride := 1.0                ## how much longer his steps are than the recorded ones
 var stops := 0                   ## for the tests
 var landings := 0
 
@@ -75,6 +76,17 @@ func tell(man: Node3D, v: Vector3, on_ground: bool, free: bool, arms: bool, wish
 
 
 var _lean := 0.0
+var _long := 1.0
+
+
+## A walk over the ground at `pace` with a clip that walks at `clip` m/s: half of the
+## difference is made up by longer steps, the rest by quicker ones, so that no foot
+## slides. Gives back how fast the clip must run.
+func walk(pace: float, clip: float) -> float:
+	var more := pace / clip
+	stride = clampf(1.0 + (more - 1.0) * 0.42, 1.0, 1.35)
+	return clampf(more / stride, 0.5, 1.9)
+
 
 func _process_modification_with_delta(delta: float) -> void:
 	if not is_inside_tree() or _b.is_empty():
@@ -84,14 +96,19 @@ func _process_modification_with_delta(delta: float) -> void:
 	air = move_toward(air, 1.0 if mine and _off else 0.0, delta * (11.0 if _off else 9.0))
 	skid = move_toward(skid, 1.0 if mine and _was else 0.0, delta * (13.0 if _was else 5.5))
 	_lean = lerpf(_lean, _push if mine else 0.0, minf(1.0, delta * 9.0))
+	_long = move_toward(_long, stride if Engine.get_physics_frames() - _told < 4 and not _off else 1.0, delta * 2.5)
 	# the hips on their spring
-	_give_v += (-gives * 210.0 - _give_v * 19.0) * delta
-	gives = clampf(gives + _give_v * delta, -0.02, GIVE)
-	if not mine and air <= 0.0 and skid <= 0.0 and absf(gives) < 0.004:
+	var left := minf(delta, 0.25)          # in small steps: after a long frame a spring overshoots, and he would kneel
+	while left > 0.0:
+		var d := minf(left, 0.02)
+		_give_v += (-gives * 210.0 - _give_v * 19.0) * d
+		gives = clampf(gives + _give_v * d, -0.02, GIVE)
+		left -= d
+	if not mine and air <= 0.0 and skid <= 0.0 and absf(gives) < 0.004 and _long < 1.01:
 		return
 	var hips := sk.get_bone_global_pose(_b.Hips)
 	var feet := [sk.get_bone_global_pose(_b.LeftFoot), sk.get_bone_global_pose(_b.RightFoot)]
-	var low := gives * (1.0 - air) + 0.11 * skid
+	var low := gives * (1.0 - air) + 0.11 * skid + 0.13 * (_long - 1.0)
 	if low > 0.002 or low < -0.002:
 		var h := hips
 		h.origin.y -= low
@@ -115,6 +132,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		var first := _lead * out > 0.0
 		var foot: Transform3D = feet[k]
 		var to := foot.origin
+		to.z = hips.origin.z + (to.z - hips.origin.z) * _long
 		if air > 0.0:
 			to = to.lerp(hips.origin + Vector3(out * 0.13, 0, 0) + _leap(up, fast, first), air)
 		if skid > 0.0:                    # the far foot digs in, the near one bends under him

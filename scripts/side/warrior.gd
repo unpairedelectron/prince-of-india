@@ -337,7 +337,7 @@ func _walk(delta: float) -> void:
 	elif _pace > 2.5:
 		play("jog", clampf(_pace / 3.2, 0.7, 1.5))
 	else:
-		play("walk", clampf(_pace / 1.5, 0.6, 1.4))
+		play("walk", clampf(_pace / (Foe3D.WALK_CLIP * _model.scale.y), 0.6, 1.7))
 
 
 func _exit_tree() -> void:

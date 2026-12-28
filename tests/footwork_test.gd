@@ -48,6 +48,35 @@ func tap(a: String) -> void:
 	Input.action_release(a)
 
 
+## How far a foot slides over the ground while it carries him, in metres a second: the
+## worst of the steps he takes in two seconds, each from heel down to toe off.
+func _slides() -> float:
+	Input.action_press("move_right")
+	await ticks(50)
+	var sk := h.feet.get_skeleton()
+	var from := [null, null]
+	var worst := 0.0
+	var steps := 0
+	var end := Engine.get_physics_frames() + 120
+	while Engine.get_physics_frames() < end:
+		await seen()
+		for k in 2:
+			var at: Vector3 = sk.global_transform * bone(["LeftToeBase", "RightToeBase"][k])
+			var down: bool = at.y - lv.y(h.global_position.x) < 0.022
+			var now := Engine.get_physics_frames()
+			if down and from[k] == null:
+				from[k] = [now, at.x, at.x]
+			elif down:
+				from[k][2] = at.x
+			elif from[k] != null:
+				if now - from[k][0] > 12:
+					steps += 1
+					worst = maxf(worst, absf(from[k][2] - from[k][1]) * 60.0 / (now - from[k][0]))
+				from[k] = null
+	print("      %d steps, at most %.2f m/s of %.2f" % [steps, worst, absf(h.velocity.x)])
+	return worst if steps > 1 else 9.0
+
+
 func _ready() -> void:
 	Game.progress = Game.FRESH.duplicate(true)
 	lv = load("res://scenes/side/dewair.tscn").instantiate()
@@ -119,6 +148,25 @@ func _ready() -> void:
 		hard = maxf(hard, h.feet.gives)
 	check("a long drop bends him lower", hard > down * 1.5 and hard <= Footwork.GIVE, "%.3f against %.3f" % [hard, down])
 	await ticks(60)
+
+	# frames of a fifth of a second, as when a phone stalls: he does not kneel by himself
+	h.feet._give_v = 0.4
+	var kneels := 0.0
+	for i in 12:
+		h.feet._process_modification_with_delta(0.2)
+		if i > 1:
+			kneels = maxf(kneels, h.feet.gives)
+	check("long frames do not bring him to his knees", kneels < 0.02, "%.3f m" % kneels)
+
+	# at a walk the foot that is down stays where it is
+	await stand(18.0)
+	h.at_peace = true                     # as in the camp: he walks, he does not run
+	var slid: float = await _slides()
+	check("no foot slides at a walk", slid < 0.40, "%.2f m/s at %.2f" % [slid, h.velocity.x])
+	h.at_peace = false
+	let_go()
+	await ticks(30)
+	check("and his stride is his own again", h.feet.stride == 1.0 and h.feet._long == 1.0)
 
 	# a tap a little before the ground
 	await tap("jump")

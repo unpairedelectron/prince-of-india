@@ -125,8 +125,12 @@ func _process_modification_with_delta(delta: float) -> void:
 	_lean = lerpf(_lean, clampf(-f.z / 5.6, -1.0, 1.2) * 0.10, minf(1.0, delta * 5.0))
 	_side = lerpf(_side, clampf(f.x / 5.6, -1.0, 1.0) * 0.08, minf(1.0, delta * 5.0))
 	# --- the blow swings out of him like a spring
-	_jolt_v += (-_jolt * 160.0 - _jolt_v * 14.0) * delta
-	_jolt += _jolt_v * delta
+	var rest := minf(delta, 0.25)          # in small steps, or a long frame throws him about
+	while rest > 0.0:
+		var bit := minf(rest, 0.02)
+		_jolt_v += (-_jolt * 160.0 - _jolt_v * 14.0) * bit
+		_jolt += _jolt_v * bit
+		rest -= bit
 	_jolt = _jolt.limit_length(0.45)
 	var breath := sin(_t * TAU * lerpf(0.27, 0.62, _wind)) * lerpf(0.012, 0.035, _wind)
 	_bend(sk, "LowerBack", Vector3(_lean * 0.5 + _jolt.x * 0.3, _jolt.y * 0.3, _side * 0.5 + _jolt.z * 0.3))
