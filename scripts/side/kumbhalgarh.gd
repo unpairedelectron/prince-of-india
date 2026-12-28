@@ -2021,6 +2021,7 @@ func start() -> void:
 		return
 	cinematic(true)
 	Audio.play_music("raat")
+	cam.open_on(hero, Vector3(1.55, 1.62, 2.25), Vector3(0.30, 1.42, 0))
 	hud.caption("KUMBHALGARH", "After Dewair.  A night with a late moon.\nThe great fort of his fathers has been in Mughal hands since 1578.\nBhamashah, his minister and an old soldier, has found a low stretch of the wall.", 3.8)
 	await wait(4.6)
 	cinematic(false)

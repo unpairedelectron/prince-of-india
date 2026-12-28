@@ -651,6 +651,7 @@ func start() -> void:
 	hero.set_physics_process(false)
 	hero._act("kneel", 0.0, 0.0)
 	hero._anim.seek(hero._anim.current_animation_length * 0.55, true)
+	cam.open_on(hero, Vector3(0.70, 0.95, 2.7), Vector3(0.25, 0.85, 0), 2.6, 2.6)
 	hud.caption("DEWAIR, 1606", "Nine years after Pratap's death. Amar Singh is Maharana, and an emperor's army is in the pass again.\nHe takes up his father's shield.", 4.0)
 	await wait(3.0)
 	hero._act("guard", 0.6)

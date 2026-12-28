@@ -1244,6 +1244,7 @@ func start() -> void:
 		return
 	cinematic(true)
 	Audio.play_music("varsha")
+	cam.open_on(hero, Vector3(1.55, 1.62, 2.25), Vector3(0.30, 1.42, 0))
 	hud.caption("THE ARAVALLI HILLS", "The rains, 1576.  The imperial army holds Gogunda, and its grain must come by the hill roads.\nRana Punja and his Bhils know every one of them.", 3.8)
 	await wait(4.4)
 	cinematic(false)

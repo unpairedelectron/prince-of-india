@@ -9,6 +9,10 @@
 - **Ledges at Udaipur** (`ledge_catch.gd`). A leap that falls a little short is not lost: he catches the edge, hangs, and pulls himself up; unhurt. JUMP pulls him up at once. Whoever runs off without a leap
   still falls. `ledge_test`: 8 checks.
 - **Jump grace.** A tenth of a second after an edge he can still jump. **Fault found and mended:** a JUMP pressed a moment too early was forgotten.
+- **Fault found and mended: the first title of every chapter was never seen.** It stood about 5,000 points above the screen, because it was placed before its words had a width; 1.8.4 has the fault too.
+  `title_test`: 28 checks in all seven chapters.
+- **Openings.** Every chapter opens near Pratap (Amar Singh in the last) and draws back into the place; before, it was one still, distant picture for four seconds.
+- **Enemies who give ground** step backwards; before, their legs walked forwards while they went back.
 - **Controller**: Settings, Controller puts any action on any button; names of Xbox and PlayStation pads. `pad_test`: 19 checks, with simulated buttons.
 - **Seen and mended in films of all seven chapters:** a dark smudge where words had been; at the ford the health bars lay over Pratap's head and the button showed a sword though he shoots a bow; purple trees behind the last duel of the Heir.
 

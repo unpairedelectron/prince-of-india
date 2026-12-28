@@ -959,6 +959,7 @@ func start() -> void:
 		return
 	cinematic(true)
 	Audio.play_music("dawn")
+	cam.open_on(hero, Vector3(1.55, 1.62, 2.25), Vector3(0.30, 1.42, 0))
 	hud.caption("DEWAIR", "Autumn, 1582.  Six years after Haldighati.\nBefore first light Pratap comes down from the hills to the Mughal post in the pass.\nHis son, Kunwar Amar Singh, leads the men beside him.", 3.8)
 	await wait(1.0)
 	for w in band.men:

@@ -1106,6 +1106,7 @@ func start() -> void:
 	hud.set_riding(true)
 	cinematic(true)
 	Audio.play_music("ghati")
+	cam.open_on(chetak, Vector3(0.9, 1.9, 5.5), Vector3(0.7, 1.9, 0), 1.6, 2.6)
 	hud.caption("HALDIGHATI", "18 June 1576.  Akbar's army under Man Singh holds the pass.\nMaharana Pratap rides at the head of the Mewar charge, on Chetak.", 3.2)
 	await wait(1.0)
 	Audio.sfx("neigh", 0.0, 0.0)

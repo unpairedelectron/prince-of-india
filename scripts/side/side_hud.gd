@@ -759,6 +759,11 @@ func caption(t: String, body := "", hold := 3.0) -> void:
 	_cap_body.text = body
 	_cap_end = Time.get_ticks_msec() * 0.001 + 0.8 + hold
 	_place_caption()
+	# the words get their width only when they are laid out: before that they count as one
+	# letter to a line, and the first title of a chapter stood far above the screen
+	_place_caption.call_deferred()
+	if is_inside_tree():
+		get_tree().process_frame.connect(_place_caption, CONNECT_ONE_SHOT)
 	_show_caption(0.8, hold)
 
 

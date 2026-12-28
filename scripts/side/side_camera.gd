@@ -40,6 +40,25 @@ func close_in(x: float, seconds: float, d := 5.0) -> void:
 	_hold = seconds
 
 
+var _first: Node3D                   ## the first picture of a chapter: him, near
+var _first_at := Vector3.ZERO        ## where the lens stands, from his feet
+var _first_aim := Vector3.ZERO
+var _first_t := 0.0
+var _first_hold := 0.0
+var _first_pull := 0.0
+
+
+## A chapter opens on `who`, near, and draws back from him into the place he stands in:
+## `hold` seconds with him (the lens creeps on), `pull` seconds back to the ordinary view.
+func open_on(who: Node3D, at: Vector3, aim: Vector3, hold := 1.3, pull := 2.8) -> void:
+	_first = who
+	_first_at = at
+	_first_aim = aim
+	_first_hold = hold
+	_first_pull = pull
+	_first_t = 0.0
+
+
 func shake(amount: float) -> void:
 	_shake = maxf(_shake, amount)
 	if amount >= 5.0:
@@ -104,5 +123,15 @@ func _process(delta: float) -> void:
 		var k := smoothstep(0.0, 1.0, _close)
 		pos = pos.lerp(Vector3(_close_x, foot + 1.45, target.global_position.z + _close_d), k)
 		aim = aim.lerp(Vector3(_close_x, foot + 0.98, target.global_position.z), k)
+	if _first:
+		_first_t += delta
+		if not is_instance_valid(_first) or _first_t >= _first_hold + _first_pull:
+			_first = null
+		else:
+			var kk := smoothstep(0.0, 1.0, clampf((_first_t - _first_hold * 0.6) / (_first_pull + _first_hold * 0.4), 0.0, 1.0))
+			var o := _first.global_position
+			var face := o + _first_at * lerpf(0.94, 1.06, minf(1.0, _first_t / maxf(0.1, _first_hold)))
+			pos = face.lerp(pos, kk)
+			aim = (o + _first_aim).lerp(aim, kk)
 	global_position = pos
 	look_at(aim, Vector3.UP)

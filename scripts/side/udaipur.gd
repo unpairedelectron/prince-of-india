@@ -1551,6 +1551,7 @@ func start() -> void:
 		return
 	cinematic(true)
 	Audio.play_music("sanjh")
+	cam.open_on(hero, Vector3(0.70, 1.60, 2.6), Vector3(0.30, 1.42, 0))
 	hud.caption("GOGUNDA AND UDAIPUR", "After Kumbhalgarh. Late in the day.\nGogunda is his again. One garrison still sits in Udaipur, his father's city,\nand the way in is across the lake.", 3.8)
 	await wait(4.4)
 	cinematic(false)

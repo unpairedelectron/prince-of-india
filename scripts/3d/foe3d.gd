@@ -847,6 +847,11 @@ func _face(dir: Vector3, delta: float) -> void:
 
 
 func _play(a: String, speed := 1.0) -> void:
+	# he gives ground facing his man: his feet go backwards with him, as far as he goes
+	if a in ["walk", "jog", "run"]:
+		var on := velocity.dot(-global_basis.z)
+		if on < -0.3:
+			speed = -clampf(-on / (1.5 if a == "walk" else 3.2), 0.6, 1.6)
 	_anim.speed_scale = speed
 	if _anim.current_animation != a or not _anim.is_playing():
 		_anim.play(a, 0.2)

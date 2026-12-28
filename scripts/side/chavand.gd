@@ -1555,6 +1555,7 @@ func start() -> void:
 	cam.target = bay
 	cinematic(true)
 	Audio.play_music("raat")
+	cam.open_on(bay, Vector3(0.6, 1.9, 5.5), Vector3(0.7, 1.9, 0), 2.6, 2.2)
 	hud.caption("CHAVAND", "December 1584.  Akbar has sent Jagannath Kachhwaha into the hills with a new army.\nThe villages must be warned before its vanguard finds them.", 4.0)
 	await wait(2.4)
 	bay.play_rear()
