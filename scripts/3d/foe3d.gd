@@ -121,6 +121,8 @@ var weight := 1.0            ## captain: what catching his blow costs, times thi
 var sticks := 0.0            ## and if his great blow finds only air, he is held fast for this long
 var element := ""            ## captain: what his blade turns to (Element.KINDS); shown when he is losing
 var tricks: BossTricks       ## captain: what nobody expects of him
+var living: LivingBody           ## breath, gaze, face
+var second := false          ## a commander's man (Champion), not a commander: no last form for him
 var quiet := false           ## 2.5D: no name label over the head (the HUD shows it)
 
 
@@ -153,6 +155,7 @@ func _ready() -> void:
 	add_child(_model)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	_swordsman = _anim.has_animation("cleave")
+	living = LivingBody.give(_model, self)
 	if _swordsman:
 		dhal = ShieldHold.give(_model)
 	if ranged:
@@ -1143,7 +1146,9 @@ func take_hit(info: Dictionary) -> String:
 		return "hit"
 	var was := hp
 	hp -= dmg
-	if archetype == "captain" and quiet and dmg < 5000.0 and not _told_end and hp <= max_hp * END and turning <= 0.0:
+	if living:
+		living.struck(info.get("dir", Vector3.ZERO), 1.0 if heavy else 0.55)
+	if archetype == "captain" and quiet and not second and dmg < 5000.0 and not _told_end and hp <= max_hp * END and turning <= 0.0:
 		# he reels: no single blow carries him past this moment
 		_told_end = true
 		hp = maxf(hp, minf(was, max_hp * END * 0.6))
@@ -1216,7 +1221,7 @@ var _told_end := false
 
 
 func at_end() -> bool:
-	return archetype == "captain" and alive() and not _ending and hp <= max_hp * END + 0.01 and quiet
+	return archetype == "captain" and not second and alive() and not _ending and hp <= max_hp * END + 0.01 and quiet
 
 
 ## He is in the middle of it and does nothing any more.

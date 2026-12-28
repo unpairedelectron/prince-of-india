@@ -719,10 +719,10 @@ func _walk_in() -> void:
 # ------------------------------------------------------------------ act 3: the courtyard
 
 func _court() -> void:
-	for p in [[317.0, "minion"], [319.0, "minion"], [321.0, "spear"], [323.0, "minion"], [325.0, "minion"], [332.0, "minion"], [334.0, "archer"],
-			[336.0, "alam"], [337.5, "minion"], [339.0, "minion"], [345.0, "brute"], [347.0, "minion"], [349.0, "minion"], [351.0, "minion"]]:
+	for p in [[332.0, "minion"], [334.0, "archer"],
+			[335.0, "alam"], [336.0, "minion"], [336.6, "minion"]]:
 		foe_later(p[1], p[0], 0.0)
-	trigger(338.0, func(): hud.objective("A brute: he cannot be blocked. DODGE his blows, then strike."))
+	GroundHold.at(self, 331.6, -2.5, [["minion", "archer", "minion"], ["minion", "soldier", "minion", "minion"]])
 	checkpoint(332.0, 0.0)
 	checkpoint(352.0, 0.0)
 	trigger(ARENA.x - 18.0, _meet_garrison)
@@ -790,6 +790,8 @@ func _meet_garrison() -> void:
 
 
 func _boss_start() -> void:
+	if Champion.bars(self, _boss_start):          # his guard stands before him
+		return
 	_phase = "boss"
 	band.may_help = false            # both sides stand and watch
 	band.limit = 371.0

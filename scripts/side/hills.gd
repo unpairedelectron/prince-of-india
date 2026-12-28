@@ -604,8 +604,9 @@ func _road() -> void:
 			ponies[g].append([x, -2.7 - (k % 2) * 0.9])
 	for p in [[154.0, "minion"], [156.5, "minion"], [159.0, "soldier"], [161.0, "minion"], [163.0, "minion"], [166.0, "archer"],
 			[187.0, "minion"], [189.0, "minion"], [191.0, "alam"], [193.0, "minion"], [195.0, "minion"], [197.0, "soldier"], [199.0, "minion"], [203.0, "archer"],
-			[222.0, "minion"], [224.0, "minion"], [226.0, "soldier"], [228.0, "minion"], [230.0, "minion"], [233.0, "brute"], [236.0, "minion"], [240.0, "archer"]]:
+			[222.0, "minion"], [224.0, "minion"], [226.0, "soldier"], [228.0, "minion"], [230.0, "minion"], [233.0, "brute"]]:
 		foe_later(p[1], p[0], 0.0)
+	GroundHold.at(self, 208.0, -2.5, [["minion", "spear", "minion"], ["minion", "soldier", "minion", "minion"]])
 	checkpoint(146.0, y(146.0))
 	checkpoint(180.0, 0.0)
 	checkpoint(214.0, 0.0)
@@ -1010,7 +1011,7 @@ func _meet_salar() -> void:
 	if boss:
 		return
 	boss = foe("captain", 430.0, y(430.0), -1.0, "The Qafila-Salar")
-	_hold_back(boss, ARENA.x + 5.5)
+	_hold_back(boss, ARENA.x + 17.5)
 	boss.max_hp = 480.0
 	boss.hp = 480.0
 	boss.damage = 11.5
@@ -1031,6 +1032,8 @@ func _meet_salar() -> void:
 
 
 func _boss_start() -> void:
+	if Champion.bars(self, _boss_start):          # his guard stands before him
+		return
 	if _phase != "clear" or boss == null:
 		return
 	_phase = "boss"

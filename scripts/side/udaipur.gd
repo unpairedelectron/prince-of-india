@@ -587,6 +587,7 @@ func _fights() -> void:
 	checkpoint(16.6, DECK)
 	checkpoint(39.0, DECK)
 	checkpoint(57.6, 2.4)
+	GroundHold.at(self, 66.5, -2.5, [["minion", "minion", "spear"], ["soldier", "minion", "archer", "minion"]])
 	checkpoint(97.6, 8.4)
 	checkpoint(126.6, 8.4)
 	checkpoint(157.0, 9.0)
@@ -1308,7 +1309,7 @@ func _enter_terrace() -> void:
 	if boss:
 		return
 	boss = foe("captain", 268.0, LOW, -1.0, "The Faujdar")
-	_hold_back(boss, ARENA.x + 6.5)
+	_hold_back(boss, ARENA.x + 16.0)
 	boss._model.scale = Vector3.ONE * 1.06
 	for mi in boss._model.find_children("*_twin_*", "MeshInstance3D", true, false):
 		(mi as Node3D).visible = false
@@ -1335,6 +1336,8 @@ func _enter_terrace() -> void:
 
 
 func _boss_start() -> void:
+	if Champion.bars(self, _boss_start):          # his guard stands before him
+		return
 	if _phase in ["boss", "won"]:
 		return
 	_enter_terrace()

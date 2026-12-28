@@ -14,6 +14,8 @@ const VILLAGE := ["kisan", "stri"]
 
 signal arrived
 
+var living: LivingBody
+
 var level: SideLevel
 var who := ""                    ## whose model he wears: "mewar", "amar", "bhama" ...
 var side := "mewar"              ## mewar | mughal
@@ -70,6 +72,8 @@ func _dress(model: String, shadow: bool) -> void:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	_blade = Combat3D.blade_of(_model)
+	if model in ["amar", "jhala", "hakim", "punja", "bhama"]:       # men with a name have a face
+		living = LivingBody.give(_model, self)
 	if archer:
 		if not _blade.is_empty():
 			(_blade.mesh as MeshInstance3D).visible = false

@@ -109,7 +109,7 @@ func _good() -> void:
 	check("he can walk, and his men come along", hero.global_position.x > x + 1.5 and lv.band.following)
 	await frames(60)
 	check("nobody and no arrow is left at the ford", lv.find_children("*", "", false, false).filter(func(n): return (n is Warrior or n is Projectile3D) and n.global_position.x > 1050.0 and not n.is_queued_for_deletion()).is_empty())
-	check("the camp waits as before", lv._foes().size() + lv._pending.size() == 23, str(lv._foes().size() + lv._pending.size()))
+	check("the camp waits as before", lv._foes().size() + lv._pending.size() == 17, str(lv._foes().size() + lv._pending.size()))
 	await _done_with()
 
 

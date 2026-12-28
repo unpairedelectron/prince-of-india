@@ -108,6 +108,7 @@ func _ready() -> void:
 	_dress(false)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	_swordsman = _anim.has_animation("cleave")
+	living = LivingBody.give(_model, self)
 	for a in ["idle", "walk", "run", "guard", "jog", "sprint", "air"]:
 		if _anim.has_animation(a):
 			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
@@ -118,6 +119,9 @@ func _ready() -> void:
 		_trail = SwordTrail3D.new()
 		_trail.source = _blade_now
 		add_child(_trail)
+
+
+var living: LivingBody            ## breath, gaze, face
 
 
 ## The shield on his left arm does the shielding, the sword waits behind it.
@@ -1998,6 +2002,8 @@ func take_hit(info: Dictionary) -> String:
 			return "blocked"
 	Audio.sfx("hurt", 0.1, -3.0)
 	hp = maxf(0.0, hp - float(info.get("damage", 10.0)) * float(Game.difficulty().damage) * _taken_k)
+	if living:
+		living.struck(info.get("dir", Vector3.ZERO), clampf(float(info.get("damage", 10.0)) / 16.0, 0.4, 1.0))
 	health_changed.emit(hp, MAX_HP)
 	_iframes = 0.6
 	if hp <= 0.0:

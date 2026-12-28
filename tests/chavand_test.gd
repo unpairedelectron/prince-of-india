@@ -227,8 +227,9 @@ func waves() -> void:
 
 func camp() -> void:
 	await open("camp")
-	check("the camp has its men", lv._pending.size() >= 20, "%d" % lv._pending.size())
+	check("the camp has its men", lv._pending.size() >= 15, "%d" % lv._pending.size())
 	lv._pending.clear()
+	Champion.dismiss(lv)
 	put(lv.ARENA.x + 6.0)
 	Input.action_press("move_right")
 	check("at the far end the commander comes on horseback", await until(func(): return lv._phase == "mounting" and lv.rider != null, 300))

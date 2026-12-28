@@ -271,7 +271,7 @@ func _people() -> void:
 
 func _grounds() -> void:
 	for p in [[20.0, "minion"], [22.0, "minion"], [24.0, "minion"], [38.0, "minion"], [40.0, "spear"], [42.0, "minion"], [56.0, "minion"], [58.0, "soldier"], [60.0, "minion"], [63.0, "minion"],
-			[92.0, "minion"], [94.0, "minion"], [97.0, "archer"], [118.0, "minion"], [120.0, "soldier"], [122.0, "minion"], [124.0, "minion"], [146.0, "minion"], [149.0, "minion"], [152.0, "alam"], [155.0, "minion"], [158.0, "minion"],
+			[118.0, "minion"], [120.0, "soldier"], [122.0, "minion"], [124.0, "minion"], [146.0, "minion"], [149.0, "minion"], [152.0, "alam"], [155.0, "minion"], [158.0, "minion"],
 			[199.0, "minion"], [201.0, "spear"], [202.5, "minion"], [218.0, "minion"], [220.0, "minion"], [236.0, "archer"], [238.0, "minion"], [239.5, "archer"], [240.0, "minion"], [241.0, "spear"], [242.0, "archer"], [243.0, "soldier"], [246.0, "minion"], [249.0, "brute"], [252.0, "minion"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	for i in GROUNDS.size():
@@ -517,7 +517,7 @@ func _meet(x: float) -> void:
 # ------------------------------------------------------------------ act 4: the duel
 
 func _begin_duel() -> void:
-	bind_wounds()
+	bind_wounds(0.7)
 	_phase = "boss"
 	_view = ""
 	var mid := (hero.global_position.x + boss.global_position.x) * 0.5

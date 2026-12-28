@@ -30,6 +30,7 @@ var _spear_told := false
 var _won_before := false
 var new_robes: Array = []        ## what the suns of this chapter have opened
 var fell := 0                    ## how often the hero was struck down
+var voices: Voices               ## who says what
 var duel: DuelAgain              ## set when only the duel is fought again
 var whole := true                ## played from its beginning, not from a test shortcut
 var back_in := {}                ## the record he goes on from (Halfway), if he does
@@ -92,7 +93,11 @@ func _ready() -> void:
 	if not back_in.is_empty():
 		set_start(back_in.act)
 		_bring_back()
+	Champion.post(self)
 	start()
+	voices = Voices.new()
+	add_child(voices)
+	voices.attend(self)
 	if not back_in.is_empty():       # a level opened at an act counts its own things anew
 		_bring_back()
 		whole = true
@@ -851,7 +856,7 @@ func _process(delta: float) -> void:
 			t[2] = true
 			(t[1] as Callable).call()
 	for c in checkpoints:
-		if hx >= c.x and c.x > cp_pos.x:
+		if hx >= c.x and c.x > cp_pos.x and Champion.fighting(self) == null:
 			cp_pos = c
 			_felled.clear()
 			if _may_advance():
@@ -1017,10 +1022,10 @@ func _on_hero_died() -> void:
 ## Between two fights, when it is quiet, his men see to his wounds. This is the
 ## only way he is made whole, short of beginning again at a checkpoint: never
 ## while a fight lasts.
-func bind_wounds() -> void:
-	if hero.hp < hero.MAX_HP - 0.5:
+func bind_wounds(most := 1.0) -> void:
+	if hero.hp < hero.MAX_HP * most - 0.5:
 		hud.toast("His men bind his wounds.", 2.0)
-	hero.hp = hero.MAX_HP
+	hero.hp = maxf(hero.hp, hero.MAX_HP * most)
 	hero.stamina = hero.MAX_ST
 	hero.health_changed.emit(hero.hp, hero.MAX_HP)
 	hero.stamina_changed.emit(hero.stamina, hero.MAX_ST)
@@ -1036,6 +1041,10 @@ func on_death() -> void:
 		hero.revive(cp_pos)
 		hero.rotation.y = -PI * 0.5
 		_as_it_was()
+		for c in get_tree().get_nodes_in_group("champion"):
+			c.again()
+		for g in get_tree().get_nodes_in_group("ground_hold"):
+			g.again()
 		_purse = 0                       # they are all back, and their gold with them
 		_drunk = false
 		_aided = false
@@ -1169,7 +1178,7 @@ func _watch_duel(f: Foe3D) -> void:
 		hud.toast("His guard is broken!", 1.5))
 	f.nearly_done.connect(func(): slowmo(0.35, 0.5))
 	f.defeated.connect(func(_f):
-		_spoils += Gear.PAY.boss if _pays else 0
+		_spoils += (Gear.PAY.second if f.second else Gear.PAY.boss) if _pays else 0
 		cam.close_in(lerpf(hero.global_position.x, f.global_position.x, 0.55), 1.75, 4.0)
 		hud.clear_view(1.9))
 

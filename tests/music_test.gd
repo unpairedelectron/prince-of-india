@@ -75,6 +75,7 @@ func _ready() -> void:
 	var lv: Haldighati = load("res://scenes/side/haldighati.tscn").instantiate()
 	add_child(lv)
 	await frames(200)
+	Champion.dismiss(lv)
 	lv.hero.global_position.x = Haldighati.ARENA.x + 6.0
 	for i in 600:
 		await frames(1)

@@ -21,6 +21,7 @@ var came: Array[Foe3D] = []
 var _sent := 0
 var _top := 0.0
 var _turned := false
+var _placed := false
 var _wall: StaticBody3D          ## he does not leave it to them: only he feels it
 
 
@@ -30,6 +31,7 @@ static func at(level: SideLevel, where: float, z: float, back: Array) -> GroundH
 	g.x = where
 	g.waves = back
 	level.add_child(g)
+	g.add_to_group("ground_hold")
 	g.global_position = Vector3(where, level.ground_at(where, z) - 0.05, z)
 	g._make()
 	g.visible = true
@@ -58,6 +60,12 @@ func _physics_process(delta: float) -> void:
 	if done or lv.hero == null:
 		return
 	var h := lv.hero
+	if not _placed:                  # begun beyond it: a test shortcut, or the game taken up again
+		_placed = true
+		h.collision_mask |= 1 << 9
+		if h.global_position.x > x + NEAR or lv.duel != null:
+			_leave_it()
+			return
 	var was := by_it
 	by_it = h.state != Hero3D.S.DEAD and h.input_enabled and absf(h.global_position.x - x) < NEAR
 	if by_it and not was:
@@ -84,6 +92,13 @@ func _physics_process(delta: float) -> void:
 		_ours()
 
 
+func _leave_it() -> void:
+	done = true
+	_wall.queue_free()
+	_cloth.position.y = _top
+	SideLevel.turn_flag(_mat, 1.0)
+
+
 func _send(who: Array) -> void:
 	lv.hud.toast("THEY WANT IT BACK", 1.8)
 	Audio.sfx("warn", 0.02, -5.0)
@@ -103,6 +118,7 @@ func _ours() -> void:
 	Combat3D.dust(global_position + Vector3(0, 0.1, 0.1), 1.3)
 	Combat3D.rumble(3.0, 40)
 	Audio.sfx("victory", 0.0, -9.0)
+	lv.voices.say("men_ground", null, 2)
 	for w: Warrior in lv.get("band").men:
 		if is_instance_valid(w) and w.free_to_fight() and absf(w.foot.x - x) < 9.0:
 			w.hail(1.2)

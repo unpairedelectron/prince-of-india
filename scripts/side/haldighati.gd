@@ -466,11 +466,13 @@ func _act1() -> void:
 func _act2() -> void:
 	# many small men: Pratap has the nearest, his comrades the rest
 	for p in [[313.0, "minion"], [315.5, "minion"], [317.0, "soldier"], [318.5, "minion"], [326.0, "minion"], [327.5, "minion"], [329.0, "soldier"], [330.5, "minion"],
-			[352.0, "minion"], [354.0, "minion"], [360.0, "minion"], [362.0, "soldier"], [366.0, "archer"],
-			[382.0, "minion"], [384.0, "minion"], [386.0, "soldier"], [388.0, "minion"], [392.0, "brute"], [394.5, "minion"], [396.0, "minion"]]:
+			[352.0, "minion"], [354.0, "minion"], [360.0, "minion"], [362.0, "soldier"], [366.0, "archer"], [369.0, "brute"], [370.5, "minion"], [379.0, "minion"], [380.5, "minion"], [381.5, "soldier"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	trigger(340.0, func(): hud.objective("Up the rocks. Archers hold the ledge."))
-	trigger(380.0, func(): hud.objective("A brute: he cannot be blocked. DODGE his blows, then strike."))
+	GroundHold.at(self, 333.0, -2.5, [["minion", "minion", "minion"], ["minion", "soldier", "minion", "minion"]])
+	GroundHold.at(self, 357.0, -2.5, [["minion", "archer", "minion"], ["minion", "soldier", "minion", "minion"]])
+	trigger(308.0, func(): hud.toast("Their standard stands in the ghati. Hold the ground beside it.", 3.0))
+	trigger(364.0, func(): hud.objective("A brute: he cannot be blocked. DODGE his blows, then strike."))
 	checkpoint(335.0, 0.0)
 	checkpoint(398.0, 0.0)
 	boss = foe("captain", 438.0, 0.0, -1.0, "Bahlol Khan")
@@ -516,6 +518,8 @@ func _dismount() -> void:
 
 
 func _boss_start() -> void:
+	if Champion.bars(self, _boss_start):          # his guard stands before him
+		return
 	_phase = "boss"
 	# both sides stand and watch: this is between the two of them
 	band.may_help = false

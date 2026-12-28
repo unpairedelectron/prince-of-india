@@ -60,6 +60,7 @@ func _ready() -> void:
 		var b: Foe3D = lv.boss
 		check("%s: he waits behind the line" % c[0], b.ground.x > lv.ARENA.x + c[2], "%.1f" % (b.ground.x - lv.ARENA.x))
 		if c[0] == "dewair":
+			Champion.dismiss(lv)
 			for t in lv._triggers:
 				if t[0] < lv.ARENA.x: t[2] = true
 			lv.hero.global_position = Vector3(lv.ARENA.x + 2.0, 0.2, 0)

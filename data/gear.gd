@@ -124,7 +124,7 @@ static func worth(id: String) -> float:
 
 ## What men and deeds are worth. A fight in the ring or a duel fought again pays
 ## nothing: neither can be worked for gold.
-const PAY := {"minion": 2, "soldier": 5, "archer": 5, "spear": 5, "brute": 15, "boss": 40}
+const PAY := {"minion": 2, "soldier": 5, "archer": 5, "spear": 5, "brute": 15, "second": 20, "boss": 40}
 const PAY_CHAPTER := 150         ## for a chapter won, once
 const PAY_SUN := 50              ## for each of its suns, once
 

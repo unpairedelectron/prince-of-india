@@ -551,7 +551,7 @@ func _fights() -> void:
 	# the wall
 	for p in [[131.0, "minion"], [133.0, "minion"], [147.0, "minion"], [149.0, "soldier"], [151.0, "minion"], [153.0, "minion"], [164.0, "archer"],
 			[181.0, "minion"], [183.0, "soldier"], [185.0, "minion"], [203.0, "minion"], [205.0, "minion"], [207.0, "spear"], [209.0, "minion"],
-			[229.0, "minion"], [231.0, "minion"], [234.0, "brute"], [237.0, "minion"], [246.0, "archer"], [251.0, "minion"], [253.0, "spear"], [255.0, "minion"]]:
+			[229.0, "minion"], [231.0, "minion"], [233.0, "brute"]]:
 		foe_later(p[1], p[0], y(p[0]))
 	# the yard
 	for p in [[341.0, "minion"], [343.0, "minion"], [346.0, "soldier"], [349.0, "minion"], [351.0, "minion"], [357.0, "spear"], [359.0, "minion"], [364.0, "archer"]]:
@@ -1534,7 +1534,7 @@ func _enter_terrace() -> void:
 	if boss:
 		return
 	boss = foe("captain", 522.0, HIGH, -1.0, "Abdullah Khan")
-	_hold_back(boss, ARENA.x + 8.5)
+	_hold_back(boss, ARENA.x + 18.5)
 	boss._model.scale = Vector3.ONE * 1.07
 	boss.max_hp = 500.0
 	boss.hp = 500.0
@@ -1564,6 +1564,8 @@ func _enter_terrace() -> void:
 
 
 func _boss_start() -> void:
+	if Champion.bars(self, _boss_start):          # his guard stands before him
+		return
 	if _phase in ["boss", "won"] or boss == null:
 		return
 	_phase = "boss"

@@ -209,6 +209,7 @@ func _wall() -> void:
 	check("reached, the two men draw their swords", lv.rollers.is_empty() and foes().size() + lv.band.in_fight() >= 2, "%d for him, %d for his men" % [foes().size(), lv.band.in_fight()])
 	for f in foes():
 		f.queue_free()
+	Champion.dismiss(lv)
 	put(250.0)
 	await frames(10)
 	Input.action_press("move_right")

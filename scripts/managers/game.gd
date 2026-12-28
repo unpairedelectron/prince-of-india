@@ -33,6 +33,8 @@ var settings := {
 	"button_scale": 1.0,
 	"music_volume": 0.7,
 	"sfx_volume": 0.9,
+	"voice_volume": 1.0,
+	"voices": "hi",             # hi / en / off (the words are always written in English)
 	"touch_controls": "auto",   # auto / on / off
 	"difficulty": "normal",     # easy / normal / hard
 	"picture": "auto",          # how finely the 3D picture is drawn (Picture)

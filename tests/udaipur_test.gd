@@ -221,6 +221,7 @@ func _roofs() -> void:
 	put(136.0)
 	await frames(30)
 	check("without the trick they simply fight him", lv._under.all(func(f): return f.is_physics_processing()))
+	Champion.dismiss(lv)
 	for x in [110.0, 122.4, 169.6, 182.0]:
 		clear(100, 200)
 		put(x)
