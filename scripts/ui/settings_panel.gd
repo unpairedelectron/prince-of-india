@@ -48,6 +48,11 @@ func _ready() -> void:
 		_move = UiKit.button("Move the buttons", _places)
 		_move.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		foot.add_child(_move)
+	if Game.with_pad or not Input.get_connected_joypads().is_empty():
+		var pad := UiKit.button("Controller", _pad)
+		pad.name = "Pad"
+		pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		foot.add_child(pad)
 	shut.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(shut)
 	if Game.with_pad or not Game.touch_controls_enabled():
@@ -59,6 +64,13 @@ var _move: Button
 func _places() -> void:
 	visible = false
 	ButtonPlaces.open(self, func(): visible = true)
+
+
+func _pad() -> void:
+	visible = false
+	PadPage.open(self, func():
+		visible = true
+		(find_child("Pad", true, false) as Button).grab_focus())
 
 
 ## One line: a name and what may be chosen. `then` is told the value.

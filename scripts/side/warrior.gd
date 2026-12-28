@@ -310,6 +310,10 @@ func _physics_process(delta: float) -> void:
 	_stand()
 
 
+var feet: Footwork                  ## his legs in a leap: made for the first one
+var _no_feet := false
+
+
 func _walk(delta: float) -> void:
 	var to := _goal - foot
 	var step := _pace * delta
@@ -321,7 +325,14 @@ func _walk(delta: float) -> void:
 	foot += to.normalized() * step
 	if absf(to.x) > 0.25:
 		face(to.x)
-	if level.over_gap(foot.x):           # from boat to boat, from roof to roof
+	var off := level.over_gap(foot.x)
+	if off and feet == null and _model and not _no_feet:
+		feet = Footwork.give(_model)
+		_no_feet = feet == null
+	if feet:
+		var high := level.ground_at(foot.x, foot.y)
+		feet.tell(self, Vector3(to.normalized().x * _pace, (high - global_position.y) / delta, 0), not off, true, archer == false, signf(to.x))
+	if off:                              # from boat to boat, from roof to roof
 		play("air")
 	elif _pace > 2.5:
 		play("jog", clampf(_pace / 3.2, 0.7, 1.5))

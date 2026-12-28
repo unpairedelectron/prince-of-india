@@ -41,6 +41,7 @@ var settings := {
 	"shake": 1.0,               # of the picture on heavy blows: 1, 0.4 or 0 (then no ink flashes either)
 	"guard_help": false,        # the dhal comes up by itself
 	"big_words": false,
+	"pad": {},                  # action -> button of the controller (PadMap)
 	"places": {},               # button -> [x, y] from the lower right corner (the pad: lower left) (ButtonPlaces)
 }
 
@@ -128,6 +129,7 @@ func _ready() -> void:
 	if OS.has_feature("mobile"):
 		settings.effects = "low"      # phones start on Low; High is a choice in Settings
 	load_game()
+	PadMap.apply()
 	if CrashGuard.safe_mode():
 		settings.effects = "low"
 	picture = Picture.new()
@@ -163,17 +165,12 @@ func _setup_input() -> void:
 			ev.physical_keycode = key
 			InputMap.action_add_event(action, ev)
 	# Gamepad (useful on desktop and Android with controllers).
-	_add_joy("jump", JOY_BUTTON_A)
-	_add_joy("attack", JOY_BUTTON_X)
-	_add_joy("block", JOY_BUTTON_RIGHT_SHOULDER)
-	_add_joy("dodge", JOY_BUTTON_B)
-	_add_joy("interact", JOY_BUTTON_Y)
 	_add_joy("pause", JOY_BUTTON_START)
-	_add_joy("special", JOY_BUTTON_RIGHT_STICK)
-	_add_joy("throw", JOY_BUTTON_LEFT_STICK)
-	_add_joy("swap", JOY_BUTTON_DPAD_UP)
-	_add_joy("gallop", JOY_BUTTON_LEFT_SHOULDER)
-	for pair in [["final", JOY_AXIS_TRIGGER_RIGHT, 1.0], ["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
+	_add_joy("move_left", JOY_BUTTON_DPAD_LEFT)
+	_add_joy("move_right", JOY_BUTTON_DPAD_RIGHT)
+	_add_joy("move_down", JOY_BUTTON_DPAD_DOWN)
+	# the rest is the player's own choice: PadMap.apply(), when the save has been read
+	for pair in [["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
 			["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0]]:
 		var jm := InputEventJoypadMotion.new()
 		jm.axis = pair[1]
@@ -217,7 +214,8 @@ func _input(e: InputEvent) -> void:
 ## "Touch the SPEAR" / "Press Q" / "Press D-PAD UP".
 func how(action: String, on_glass: String) -> String:
 	if with_pad:
-		return "Press " + {"swap": "D-PAD UP", "special": "the RIGHT STICK", "final": "the RIGHT TRIGGER"}.get(action, action.to_upper())
+		var b := PadMap.name_of(action)
+		return "Press " + (b if b != "" else action.to_upper())
 	return on_glass if touch_controls_enabled() else "Press " + {"swap": "Q", "special": "I", "final": "H"}.get(action, action.to_upper())
 
 

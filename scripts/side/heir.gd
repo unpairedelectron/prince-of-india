@@ -126,7 +126,7 @@ func dress_hero() -> void:
 ## 0 = the sun is low, 1 = it is gone behind the hills.
 func _evening(k: float) -> void:
 	_dusk = k
-	var haze := Color("e9b98a").lerp(Color("b9748a"), k)
+	var haze := Color("e9b98a").lerp(Color("a5705a"), k)          # dust in the last light, not a purple mist: the trees stay trees
 	env.background_color = haze
 	env.fog_light_color = haze
 	env.fog_density = lerpf(0.0046, 0.0064, k)

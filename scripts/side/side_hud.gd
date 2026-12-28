@@ -211,7 +211,10 @@ func _ready() -> void:
 		_build_touch()
 	Game.settings_changed.connect(_relayout)
 	Game.settings_changed.connect(_word_size)
-	Game.hands_changed.connect(func(): _show_buttons(not _cine))
+	Game.hands_changed.connect(func():
+		_show_buttons(not _cine)
+		if Game.with_pad and not _cine and not _ended and not get_tree().paused:
+			toast(PadMap.legend(), 5.0))
 	_word_size()
 	get_viewport().size_changed.connect(_relayout)      # full screen, or a folded phone opened
 	fade = ColorRect.new()
