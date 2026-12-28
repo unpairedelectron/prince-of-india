@@ -3,6 +3,13 @@
 
 ## After the APK of 1.8.4 (not in an APK yet)
 
+**The ladders and the raft (28 Dec 2026). Not tried on a phone.**
+- **Ladders at Kumbhalgarh.** Before, they stood up with nobody near them, Pratap was on the rungs in one frame, and at the top he flew over the wall. Now Pratap and two men take them up out of the grass and walk
+  them up; he steps on, climbs in pulls, loses his footing when a stone strikes him, and goes through the gap in the parapet. `kumbhalgarh_test`: 56 checks.
+- **The raft in the hills.** Before, the boatman held his pole in the air, the men at the shoal appeared above the stones, and the ride ended in midstream. Now he sets the pole and pushes (it does not slip on the bed),
+  the raft gives under weight and rides up on the shoal, the men wade out from the bank, and she is made fast at the landing. `raft_test`: 21 checks.
+- Whole suite, 58 files: clean, except the four known engine messages of `physics3d` (13 of 13 checks pass).
+
 **The road to the duels: horses, gates, saddle, elephant (28 Dec 2026). Not tried on a phone.**
 - **Horses** (`horse_gait.gd`; Chetak, enemy riders, pack ponies). Before, the hooves slid: at a walk they went back about 1 m/s under a horse doing 2.6. Now a hoof that is down stays on its spot; walk, trot
   (new, there is no clip for it) and gallop by speed; the body follows the slope and the arc of a jump; hoof sound and dust come where and when a hoof lands. `gait_test`: slides under 6 cm at 1.2, 2.1, 4, 6.4 and 10 m/s.
