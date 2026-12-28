@@ -1990,7 +1990,8 @@ func take_hit(info: Dictionary) -> String:
 			parries += 1
 			kindle(4.0, true)
 			return "parried"
-		_use_stamina(14.0 * _block_k * float(info.get("weight", 1.0)))
+		# seven arrows of one flight must not wear out an arm that did what was asked of it
+		_use_stamina(14.0 * _block_k * float(info.get("weight", 0.35 if info.get("overhead", false) and info.has("projectile") else 1.0)))
 		if stamina > 0.0:
 			Combat3D.sparks(at, from_dir.normalized(), 12)
 			Audio.sfx("block", 0.08, -2.0)

@@ -1,5 +1,33 @@
 # Test results
 
+## 1.8.0 (code 40), 28 Dec 2026: voices, living faces, mini-bosses
+All on Linux, headless or software rendering. **Not tried on any phone yet. The voices have not been heard by the developer:** a speech recogniser listened to them.
+- All 48 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `champion_test`, 31 checks. Nine older tests set the hero down behind a
+  mini-boss or counted the men of a place; they were changed to the new road, their checks were not made easier.
+- **All seven chapters played from beginning to end** by a practised bot (it rarely falls, a person takes longer), seconds of play before and now:
+
+| Chapter | Commander's fight begins | Whole chapter |
+|---|---|---|
+| Haldighati | 72 -> 118 | 254 -> 293 |
+| Hills | 145 -> 223 | 328 -> 415 |
+| Dewair | 152 -> 196 | 255 -> 299 |
+| Kumbhalgarh | 257 -> 328 | 325 -> 392 |
+| Udaipur | 229 -> 263 | 306 -> 398 |
+| Chavand | 270 -> 308 | 444 -> 418 (it fell twice before, not now) |
+| Amar Singh | 207 -> 271 | 245 -> 363 |
+| **Together** | **+28 %** | **+20 %** (36 -> 43 minutes) |
+
+- **Tries per mini-boss** (Normal, first try begun with 80 of 100 strength), 2 fights each, all 13 men: average player 1 or 2, the Captain of the Camp 3; beginner 1 to 3, nobody more. The
+  Captain of the Wall was measured with one fight of the average player only: the measuring script could not set the other fights up. He is beaten in every full run.
+- **Tries per commander**, average player, talwar, 3 fights each: 1.3, 1.3, 1.7, 1.3, 1.7, 1.3, all in 3 or fewer (1.7.0: 1.7, 1.0, 1.7, 1.3, 1.3, 1.0). These fights begin whole; in a real run he may
+  bring wounds (never under 62 of 100 on the first try, whole again after a fall). Beginner, spear and bow were not measured again for 1.8.0.
+- **Found by the bots and mended:** a mini-boss could be pushed to where no blade reached him, or off a roof; one began while the hero ran over the same ground in another scene.
+- **An old fault, found by a test that failed now and then** (1 run in 9 with 1.7.0 too): the seven arrows of the Qafila-Salar's volley could wear out a shield that was held up in time, and the rest
+  went through. Arrows from the sky now weigh a third on the shield; nine runs of nine pass and the shield lets none through. His fight was measured before this, so it is now slightly easier than the table says.
+- **Voices:** 62 lines, each in Hindi and English, 124 files, 2.4 MB. What the recogniser understood was compared with the text, line by line; the worst were rewritten or spoken again.
+  Hindi names and short cries are heard less surely than English.
+- **Cost:** breath, gaze and faces add about 0.3 ms a frame for 13 to 21 men (headless, this computer). The speed on a phone is not measured.
+
 ## 1.7.0 (code 39), 28 Dec 2026: beside a premium game (see COMPARISON.md)
 All on Linux, headless or software rendering. **Not tried on any phone yet, and no real controller was used: its buttons were sent by the test.**
 - All 47 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `comfort_test`, 31 checks: the parry, guard help, shake, word size,

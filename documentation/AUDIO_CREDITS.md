@@ -45,3 +45,8 @@ lower since 0.5.1 and a limiter sits on the output, because a dozen blades at on
 Measured, **not heard by the developer** (no speakers here): 80-112 s a piece, -21 to -23 LUFS (the old ones about
 -18 to -19), no clipping, loops without a step, 2-5 kHz turned down on the sitar and flute. **Whether it is pleasant is
 for a person to say.**
+
+## Voices (1.8.0)
+124 files, 62 lines in Hindi and in English. **Made by computer, no person was recorded and no real voice was copied.** The speaker is Kokoro-82M v1.0 (hexgrad), Apache License 2.0,
+taken from the releases of `k2-fsa/sherpa-onnx`; its licence file came with it. Each man is a mixture of several of its voices, then pitch, size, a little room and level with ffmpeg
+(`tools/audio_pipeline/make_voices.py`). The model itself is not in the game. The Hindi Piper voice "pratham" was left out: its recordings seem not to be free for commercial use.

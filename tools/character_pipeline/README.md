@@ -43,3 +43,8 @@ Bodies and faces are realistic (MakeHuman). The costumes are procedural approxim
 not final art. Beards and moustaches are our own strand cards. For release quality a character
 artist should model the costumes (or retopologise sculpted garments) on these same rigs;
 the retargeting and game code stay the same.
+
+## Faces and hair (1.8.0)
+After a model is built: `paint_hair.py <makehuman/data> <skin.png>` (once, on the unpainted picture) and
+`face_shapes.py <makehuman/data> <model.glb>` (refuses a model that already has shapes). Both need MakeHuman's
+`data` folder (`3dobjs/base.obj`, `targets/expression`), CC0.

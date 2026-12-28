@@ -14,9 +14,10 @@ Its side comes from Ubisoft's own announcements and from reviews, read as search
 | Seeing who is who | - | walls as bright as the men | walls stand back, the men have a stronger edge of light |
 
 ## Where we stay behind, and why
-- **Hand-made animation and faces.** Ours are bought or free movements, mended by code. This is the largest gap that is left, and it takes an animator.
-- **Voices.** We have none. Recorded Hindi and English lines would add more than any other single thing.
-- **Length.** Theirs is a large connected world, ours seven chapters.
+- **Hand-made animation and faces.** Ours are bought or free movements, mended by code. Since 1.8.0 heads turn to the opponent, chests breathe, bodies give under a blow, eyes blink and
+  mouths move with the words. That is still not what an animator makes by hand, pose for pose.
+- **Voices.** Since 1.8.0 every named man speaks, in Hindi or English, made by a computer. Actors would be better: the lines are in `data/voices.json`, a recording can replace each file.
+- **Length.** Theirs is a large connected world, ours seven chapters, since 1.8.0 about a fifth longer, with thirteen mini-bosses.
 - **Known speed on many phones.** Ours has only been drawn on a computer here and on the tester's own phone; the closed test has to show it.
 - **Controls that can be reassigned** on a controller: not built.
 

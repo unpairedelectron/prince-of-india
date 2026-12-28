@@ -190,6 +190,10 @@ static func dress(model: Node3D, dye: Color) -> void:
 
 
 func _watch() -> void:
+	var hx := lv.hero.global_position.x
+	if hx < who.ground.x - 6.0 or hx > who.ground.y + 6.0:      # a scene took the hero away: nobody is walled in
+		again()
+		return
 	for f in _men + [man]:                          # nor is he thrown off the roof, or out of the hero's reach
 		if is_instance_valid(f) and f.alive():
 			var at := clampf(f.global_position.x, who.ground.x + 0.5, who.ground.y - 0.5)

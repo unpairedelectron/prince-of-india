@@ -26,9 +26,6 @@ func _ready() -> void:
 	v.add_child(_choice("Voices", ["Hindi", "English", "Off, only written"], ["hi", "en", "off"], "voices"))
 	v.add_child(_choice("Touch controls", ["Auto", "On", "Off"], ["auto", "on", "off"], "touch_controls"))
 	v.add_child(_choice("Vibration", ["On", "Off"], [true, false], "vibration"))
-	if Game.touch_controls_enabled():
-		_move = UiKit.button("Move the buttons", _places)
-		v.add_child(_move)
 	v = VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	v.custom_minimum_size.x = 500
@@ -46,7 +43,15 @@ func _ready() -> void:
 	var ways := Picture.CHOICES.keys()
 	v.add_child(_choice("Picture", ways.map(func(w): return Picture.CHOICES[w]), ways, "picture", func(w): Game.picture.choose(w)))
 	var shut := UiKit.button("Close", _close)
-	page.add_child(shut)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 16)
+	page.add_child(foot)
+	if Game.touch_controls_enabled():
+		_move = UiKit.button("Move the buttons", _places)
+		_move.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		foot.add_child(_move)
+	shut.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(shut)
 	if Game.with_pad or not Game.touch_controls_enabled():
 		shut.grab_focus.call_deferred()
 

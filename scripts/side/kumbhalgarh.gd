@@ -571,6 +571,7 @@ func _fights() -> void:
 	trigger(ARENA.x + 6.0, _boss_start)
 	checkpoint(28.0, y(28.0))
 	checkpoint(160.0, y(160.0))
+	GroundHold.at(self, 154.0, -2.2, [["minion", "minion", "spear"], ["soldier", "minion", "archer", "minion"]])
 	checkpoint(216.0, y(216.0))
 	checkpoint(412.0, y(412.0))
 	checkpoint(447.0, HIGH)

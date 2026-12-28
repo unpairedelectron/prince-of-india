@@ -291,3 +291,18 @@ Asked for after the bhala was tried on a phone and liked. From chapter 3 on the 
   an ordinary shot or the rain. List: Pause > Bow forms. Heart with the stick away from the enemy is still the shield of the sun.
 - **Put away by itself:** on horseback, on the ladder, at the ford (that scene has its own bow), in scenes at peace, while he picks up a captured arm.
 - Code: `hero_bow.gd` (shots, quiver, powers), `star_forms.gd` (list), `bow_hold.gd` (his arms). Test: `hero_bow_test`.
+
+## Before the commander (1.8.0)
+Asked for because the commanders came too early. All of it is **GAMEPLAY - FICTIONAL**: the men have ranks, no names, and no source is claimed for them.
+- **Mini-bosses** (`data/champions.gd`, `champion.gd`): thirteen, one in Haldighati, two in every other chapter. Each has a bar, a coat, a trick and cuts of his own; the road is shut
+  until he falls; his men come at two thirds and at one third of his strength. He pays 20 gold (a commander 40).
+- **The restriction:** the last one of each chapter stands before the commander, whose fight cannot begin while he stands.
+- **The wounds:** only the worst are bound after him (to 62 of 100); the rest goes with the hero into the commander's fight. After a fall both are whole, as always.
+- **Ground to take** (`ground_hold.gd`), known from Amar Singh's battle: now also in Haldighati (2), the hills, Dewair, Kumbhalgarh, Udaipur and Chavand.
+- Test: `champion_test`.
+
+## Voices and faces (1.8.0)
+- **Voices** (`voices.gd`, `data/voices.json`): Hindi first, English or none in Settings, own volume, the words always written in English. One man speaks at a time, the music steps back.
+  To replace a line by an actor: put his recording in `assets/audio/voice/hi/<id>.ogg` and run the end of `tools/audio_pipeline/make_voices.py` for the mouth.
+- **Bodies** (`living_body.gd`): laid over every clip: gaze, breath, lean, the jolt of a blow; clips of the named men run in curves instead of straight pieces.
+- **Faces** (`tools/character_pipeline/face_shapes.py`): eight shapes on twelve models. Common soldiers have no moving faces, to keep the picture fast.

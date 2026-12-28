@@ -142,3 +142,10 @@ A MakeHuman beard pack was tried and left out: its page says CC0 but some files 
 | Light on the blades | `shaders/element_noise.gdshaderinc`, `element_trail.gdshader`, `element_arc.gdshader`, `ink.gdshader` | Painted strokes and the one frame in ink are our own work; the noise is adapted from EDGEFLUX in `kai777123/godot-4-free-vfx`, MIT, (c) 2026 gennai. Notice in `assets/ui/fonts/edgeflux_shaders_MIT.txt`, shown under Credits > Licences |
 | Battle layer of Amar Singh's music | `assets/audio/music/virasat_fight.ogg` | Original composition; instruments as the other music |
 | War elephant | `assets/3d/elephant/elephant.glb` | Rebuilt by our own `build_elephant.py`: no sword, a trunk that strikes |
+
+## 1.8.0
+| What | File | Source and licence |
+|---|---|---|
+| Faces that move | in `assets/3d/cast/*.glb` of twelve named men | MakeHuman expression targets, CC0, laid on by our own `face_shapes.py` |
+| Hair at the temples | `assets/3d/cast/*_skin_*.png` | Painted by our own `paint_hair.py` |
+| Voices | `assets/audio/voice/{hi,en}/*.ogg` | Our own words, spoken by Kokoro-82M v1.0, Apache License 2.0; see AUDIO_CREDITS.md |
