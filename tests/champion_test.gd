@@ -1,5 +1,5 @@
 extends Node
-## The men who stand before a commander (Champion), what they say (Voices) and the
+## The men who stand before a commander (Champion), and the
 ## life in their bodies (LivingBody).
 ## Run: godot --headless --path . --fixed-fps 60 res://tests/champion_test.tscn
 
@@ -61,7 +61,7 @@ func put(x: float) -> void:
 
 
 func _ready() -> void:
-	_words()
+	_doors()
 	await _the_fight()
 	await _shortcuts()
 	await _body()
@@ -70,25 +70,7 @@ func _ready() -> void:
 	get_tree().quit(int(_bad > 0))
 
 
-func _words() -> void:
-	var all := Voices.lines()
-	var missing := []
-	for id: String in all:
-		for l in ["hi", "en"]:
-			if not ResourceLoader.exists(Voices.file(id, l)) or String(Voices._shape.get(id + "_" + l, "")).length() < 15:
-				missing.append(id + "_" + l)
-	check("every line is there in both languages", missing.is_empty(), "%d lines %s" % [all.size(), str(missing)])
-	var silent := []
-	for level: String in Champions.ALL:
-		for w: Dictionary in Champions.of(level):
-			if not all.has(w.id):
-				silent.append(w.id)
-		for what in ["_meet", "_half", "_end"]:
-			if not all.has(Voices.COMMANDER[level] + what):
-				silent.append(level + what)
-		if not all.has(Voices.OPENING[level]):
-			silent.append(level)
-	check("every one of them has his words", silent.is_empty(), str(silent))
+func _doors() -> void:
 	var doors := Champions.ALL.keys().filter(func(l): return not Champions.of(l).any(func(w): return w.get("door", false)))
 	check("before every commander stands a man of his", Champions.ALL.size() == 7 and doors.is_empty())
 
@@ -109,7 +91,7 @@ func _the_fight() -> void:
 	put(c.who.ground.x + 5.0)
 	check("the fight begins when the hero comes in", await until(func(): return c.on, 240))
 	await frames(20)
-	check("he has a bar of his own and speaks", lv.hud._boss == c.man and lv.voices.last == "shield")
+	check("he has a bar of his own", lv.hud._boss == c.man)
 	check("his cloth is his own, and he has no last form", c.man.second and not c.man.at_end())
 	check("he is no commander: his strength is less than half", c.man.max_hp < lv.boss.max_hp * 0.7, "%.0f of %.0f" % [c.man.max_hp, lv.boss.max_hp])
 	check("the commander looks on", not lv.boss.is_physics_processing() and lv.boss.global_position.x >= c.who.ground.y + 3.9, "%s %.2f" % [lv.boss.is_physics_processing(), lv.boss.global_position.x])
@@ -150,7 +132,6 @@ func _the_fight() -> void:
 	put(360.0)
 	check("then the commander comes", await until(func(): return lv._phase == "boss", 600))
 	check("and the hero brings his wounds with him", lv.hero.hp < lv.hero.MAX_HP * 0.8, "%.0f" % lv.hero.hp)
-	check("the commander speaks, and is answered", await until(func(): return "kiladar_meet" in lv.voices.spoken, 600) and await until(func(): return lv.voices.last.begins_with("pratap_answer"), 500), str(lv.voices.spoken))
 
 
 func _shortcuts() -> void:
@@ -186,12 +167,6 @@ func _body() -> void:
 		got[0] = (g.basis.orthonormalized() * h.living._rest).normalized())
 	await frames(10)
 	check("he looks at the man before him", got[0].x > 0.6 and absf(got[0].y) < 0.45, "%s floor %s proc %s turned %.2f mark %s state %d clip %s" % [got[0], h.is_on_floor(), h.is_physics_processing(), h.living._turn.get_angle(), h.living.mark, h.state, h._anim.current_animation])
-	h.living.speak("999999999999999999999999999999".to_ascii_buffer())
-	await frames(20)
-	var mouth: float = h.living._at.open[0]
-	check("his mouth moves when he speaks", mouth > 0.2 and mouth <= LivingBody.OPEN + 0.01, "%.2f" % mouth)
-	await frames(100)
-	check("and closes again", h.living._at.open[0] < 0.2, "%.2f" % h.living._at.open[0])
 	var shut := [0.0]
 	for i in 400:
 		await get_tree().physics_frame
@@ -204,9 +179,3 @@ func _body() -> void:
 	check("a blow goes through him", h.living._jolt.length() > 0.05, "%.2f" % h.living._jolt.length())
 	await frames(90)
 	check("and he stands straight again", h.living._jolt.length() < 0.02, "%.3f %s" % [h.living._jolt.length(), h.living._jolt_v])
-	var was: Variant = Game.settings.voices
-	Game.settings.voices = "off"
-	lv.voices._quiet = 0.0
-	lv.voices.say("pratap_answer_3", h, 3)
-	check("voices off: the words are still written", not lv.voices._p.playing and lv.hud._words.text.contains("I will not step back"))
-	Game.settings.voices = was

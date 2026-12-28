@@ -1,5 +1,11 @@
 # Test results
 
+## 1.8.1 (code 41), 28 Dec 2026: the voices taken out
+The owner did not find the computer-made voices good enough. Gone with them: 124 sound files, the written lines, the two rows in Settings, the moving of the mouth to words, the credit
+and the licence. The mini-bosses, the longer road, the faces, the breath and the gaze of 1.8.0 are untouched, and so are its measurements below.
+- All 48 test files, none failed (`physics3d`: the four known picture errors). `champion_test` lost the checks about voices and has 26 left.
+- Not tried on a phone.
+
 ## 1.8.0 (code 40), 28 Dec 2026: voices, living faces, mini-bosses
 All on Linux, headless or software rendering. **Not tried on any phone yet. The voices have not been heard by the developer:** a speech recogniser listened to them.
 - All 48 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `champion_test`, 31 checks. Nine older tests set the hero down behind a

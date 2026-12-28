@@ -118,7 +118,6 @@ func _ours() -> void:
 	Combat3D.dust(global_position + Vector3(0, 0.1, 0.1), 1.3)
 	Combat3D.rumble(3.0, 40)
 	Audio.sfx("victory", 0.0, -9.0)
-	lv.voices.say("men_ground", null, 2)
 	for w: Warrior in lv.get("band").men:
 		if is_instance_valid(w) and w.free_to_fight() and absf(w.foot.x - x) < 9.0:
 			w.hail(1.2)

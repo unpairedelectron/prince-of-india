@@ -121,7 +121,6 @@ func _begin() -> void:
 	lv.hud.caption(String(who.name).to_upper(), who.words, 2.0)
 	lv.hud.objective("Defeat %s." % _mid(who.name))
 	Audio.sfx("warn", 0.02, -4.0)
-	lv.voices.say(who.id, man, 3)
 
 
 func _mid(n: String) -> String:
@@ -209,7 +208,6 @@ func _watch() -> void:
 		var g: Vector2 = who.ground
 		lv.hud.toast("HE CALLS HIS MEN", 1.6)
 		Audio.sfx("warn", 0.03, -5.0)
-		lv.voices.say("foe_call_1", man, 2)
 		man.hold_off = maxf(man.hold_off, 1.6)
 		for i in men[_sent].size():
 			var x: float = g.y - 0.8 - i * 0.9 if i % 2 == 0 else g.x + 0.8 + i * 0.5

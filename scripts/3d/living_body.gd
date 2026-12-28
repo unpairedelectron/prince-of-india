@@ -2,7 +2,7 @@ class_name LivingBody
 extends SkeletonModifier3D
 ## What the recorded clips leave out: a man breathes, looks at the man he is
 ## fighting, leans into his run, gives where he is struck; he blinks, frowns behind
-## his shield, bares his teeth in a cut, and his mouth moves when he speaks.
+## his shield, bares his teeth in a cut, pants when he is tired.
 ## Laid over every clip, before the arms are placed (ShieldHold and the others).
 ## The face needs a model with shapes (tools/character_pipeline/face_shapes.py).
 
@@ -10,12 +10,9 @@ const FAR := 9.0                 ## he takes notice of a man this near
 const TURN := 1.2                ## radians his head goes round
 const SEEN := 0.55               ## he shows the watcher so much of his face
 const EYES := 0.436              ## one unit of the eye shapes: 25 degrees
-const OPEN := 0.45               ## the jaw's furthest: beyond it the beard tears
 
 var man: Node3D                  ## Hero3D, Foe3D or Warrior
 var mark: Node3D                 ## whom he looks at
-var said := PackedByteArray()    ## how loud the line is, 25 times a second
-var _said_t := 0.0
 var _t := randf() * 10.0
 var _wind := 0.0                 ## out of breath, 0..1
 var _turn := Quaternion.IDENTITY
@@ -78,15 +75,6 @@ func struck(dir: Vector3, power: float) -> void:
 	var d := man.global_basis.inverse() * dir.normalized() if dir.length() > 0.01 else Vector3(0, 0, 1)
 	_jolt_v += Vector3(d.z * 7.0, d.x * 5.0, -d.x * 6.0) * power
 	_blink = 0.0
-
-
-func speak(loud: PackedByteArray) -> void:
-	said = loud
-	_said_t = 0.0
-
-
-func speaking() -> bool:
-	return _said_t * 25.0 < said.size()
 
 
 func _state(names: Array) -> bool:
@@ -197,7 +185,7 @@ func _bend(sk: Skeleton3D, bone: String, by: Vector3) -> void:
 func _face(delta: float, dead: bool, at_work: bool, ex: float, ey: float) -> void:
 	if not _full:
 		return
-	var want := {"blink": 0.0, "frown": 0.12, "lift": 0.0, "open": 0.0, "snarl": 0.0, "round": 0.0}
+	var want := {"blink": 0.0, "frown": 0.12, "lift": 0.0, "open": 0.0, "snarl": 0.0}
 	_blink -= delta
 	if _blink < 0.0:
 		want.blink = 1.0
@@ -224,21 +212,13 @@ func _face(delta: float, dead: bool, at_work: bool, ex: float, ey: float) -> voi
 		want.frown = 0.5
 	if not dead and _wind > 0.55 or low and not dead:
 		want.open = maxf(want.open, 0.12 + 0.08 * sin(_t * 4.0))
-	if speaking() and not dead:
-		var i := int(_said_t * 25.0)
-		_said_t += delta
-		var k := (said[i] - 48) / 9.0
-		want.open = maxf(want.open * 0.4, k * OPEN)
-		want.round = clampf(sin(_t * 9.0) * 0.5, 0.0, 0.5) * k
-		want.snarl *= 0.4
-		want.lift = 0.35 * k
 	want.look_x = clampf(ex / EYES, -1.0, 1.0)
 	want.look_y = clampf(-ey / EYES, -0.7, 0.7)
 	for s: String in want:
 		if not _at.has(s):
 			_at[s] = [0.0, -1.0]
 		var a: Array = _at[s]
-		var pace := 30.0 if s == "blink" else (22.0 if s in ["open", "round"] else 11.0)
+		var pace := 30.0 if s == "blink" else (22.0 if s == "open" else 11.0)
 		a[0] = lerpf(a[0], want[s], minf(1.0, delta * pace))
 		if absf(a[0] - a[1]) < 0.015:
 			continue

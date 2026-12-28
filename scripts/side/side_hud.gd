@@ -461,36 +461,6 @@ func objective(t: String) -> void:
 	_obj_t = 7.0                      # long enough to read, then out of the picture
 
 
-## What a man says, in English, over the middle of the lower edge between the thumbs.
-func subtitle(who: String, words: String, dur: float) -> void:
-	if _words == null:
-		_words = UiKit.label("", 24, Color(0.97, 0.93, 0.84))
-		_words.add_theme_font_override("font", UiKit.BODY)
-		_words.add_theme_constant_override("outline_size", 8)
-		_words.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-		_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_root.add_child(_words)
-	_words.text = ("%s:  %s" % [who, words]) if who != "" else words
-	var wide := minf(620.0, _root.size.x * 0.46)
-	_words.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_words.offset_left = -wide * 0.5
-	_words.offset_right = wide * 0.5
-	_words.offset_top = -92.0
-	_words.offset_bottom = -20.0
-	_words.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	if _words_tw:
-		_words_tw.kill()
-	_words.modulate.a = 1.0
-	_words_tw = create_tween()
-	_words_tw.tween_interval(dur)
-	_words_tw.tween_property(_words, "modulate:a", 0.0, 0.4)
-
-
-var _words: Label
-var _words_tw: Tween
-
-
 func toast(t: String, dur := 2.0) -> void:
 	_toast.text = t
 	_toast_t = dur

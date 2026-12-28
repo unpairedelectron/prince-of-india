@@ -301,8 +301,7 @@ Asked for because the commanders came too early. All of it is **GAMEPLAY - FICTI
 - **Ground to take** (`ground_hold.gd`), known from Amar Singh's battle: now also in Haldighati (2), the hills, Dewair, Kumbhalgarh, Udaipur and Chavand.
 - Test: `champion_test`.
 
-## Voices and faces (1.8.0)
-- **Voices** (`voices.gd`, `data/voices.json`): Hindi first, English or none in Settings, own volume, the words always written in English. One man speaks at a time, the music steps back.
-  To replace a line by an actor: put his recording in `assets/audio/voice/hi/<id>.ogg` and run the end of `tools/audio_pipeline/make_voices.py` for the mouth.
+## Bodies and faces (1.8.0)
+(The computer-made voices of 1.8.0 were taken out in 1.8.1 at the owner's wish, with their setting, their written lines and their credits.)
 - **Bodies** (`living_body.gd`): laid over every clip: gaze, breath, lean, the jolt of a blow; clips of the named men run in curves instead of straight pieces.
 - **Faces** (`tools/character_pipeline/face_shapes.py`): eight shapes on twelve models. Common soldiers have no moving faces, to keep the picture fast.

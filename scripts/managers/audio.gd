@@ -154,18 +154,7 @@ func _loud(p: AudioStreamPlayer, db: float) -> void:
 		p.volume_db = db
 
 
-## A man speaks: the music steps back for so long.
-func hush(sec: float) -> void:
-	_hushed = maxf(_hushed, sec)
-
-
-var _hushed := 0.0
-var _under := 1.0
-
-
 func _mix(delta: float) -> void:
-	_hushed -= delta
-	_under = move_toward(_under, 0.5 if _hushed > 0.0 else 1.0, delta * 2.5)
 	_heat = move_toward(_heat, _want, delta / (FIGHT_RISE if _want > _heat else FIGHT_FALL))
 	for d in _decks:
 		if not d.base.playing and not d.up:
@@ -175,7 +164,7 @@ func _mix(delta: float) -> void:
 			d.base.stop()
 			d.fight.stop()
 			continue
-		var k: float = sqrt(d.gain) * _under * Game.settings.music_volume
+		var k: float = sqrt(d.gain) * Game.settings.music_volume
 		_loud(d.base, MUSIC_DB + linear_to_db(maxf(k * (1.0 - 0.2 * _heat), 0.0001)))
 		if d.up or not d.fight.playing:
 			_loud(d.fight, MUSIC_DB + linear_to_db(maxf(k * _heat, 0.0001)))

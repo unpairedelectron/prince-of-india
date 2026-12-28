@@ -30,7 +30,6 @@ var _spear_told := false
 var _won_before := false
 var new_robes: Array = []        ## what the suns of this chapter have opened
 var fell := 0                    ## how often the hero was struck down
-var voices: Voices               ## who says what
 var duel: DuelAgain              ## set when only the duel is fought again
 var whole := true                ## played from its beginning, not from a test shortcut
 var back_in := {}                ## the record he goes on from (Halfway), if he does
@@ -95,9 +94,6 @@ func _ready() -> void:
 		_bring_back()
 	Champion.post(self)
 	start()
-	voices = Voices.new()
-	add_child(voices)
-	voices.attend(self)
 	if not back_in.is_empty():       # a level opened at an act counts its own things anew
 		_bring_back()
 		whole = true

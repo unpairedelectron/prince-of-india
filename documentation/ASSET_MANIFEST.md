@@ -148,4 +148,3 @@ A MakeHuman beard pack was tried and left out: its page says CC0 but some files 
 |---|---|---|
 | Faces that move | in `assets/3d/cast/*.glb` of twelve named men | MakeHuman expression targets, CC0, laid on by our own `face_shapes.py` |
 | Hair at the temples | `assets/3d/cast/*_skin_*.png` | Painted by our own `paint_hair.py` |
-| Voices | `assets/audio/voice/{hi,en}/*.ogg` | Our own words, spoken by Kokoro-82M v1.0, Apache License 2.0; see AUDIO_CREDITS.md |

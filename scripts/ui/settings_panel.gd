@@ -22,8 +22,6 @@ func _ready() -> void:
 	v.add_child(_slider("Button size", "button_scale", 0.75, 1.3))
 	v.add_child(_slider("Music volume", "music_volume", 0.0, 1.0))
 	v.add_child(_slider("Effects volume", "sfx_volume", 0.0, 1.0))
-	v.add_child(_slider("Voices volume", "voice_volume", 0.0, 1.0))
-	v.add_child(_choice("Voices", ["Hindi", "English", "Off, only written"], ["hi", "en", "off"], "voices"))
 	v.add_child(_choice("Touch controls", ["Auto", "On", "Off"], ["auto", "on", "off"], "touch_controls"))
 	v.add_child(_choice("Vibration", ["On", "Off"], [true, false], "vibration"))
 	v = VBoxContainer.new()
