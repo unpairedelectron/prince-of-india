@@ -43,7 +43,8 @@
   - Heads: a turn too small to measure gave an engine error for one frame.
   - The black bands of a scene cut the commander's bars in two; the bars go now.
 - All 50 test files, none failed (`physics3d`: the four known picture errors).
-- No APK made of this state. Not tried on a phone.
+- APK made of this state for the phone: 119,366,485 bytes, arm64, target Android 16, signed with the **test** key (not for the Play Store). All seven chapters load from the finished package.
+- Not tried on a phone.
 
 ## 1.8.3 (code 43), 28 Dec 2026: the button of the final blow
 - **The final blow has a button of its own**, large and red: it shows when a commander has a tenth of his strength left, is dim and says GO TO HIM while he is out of reach, and a press
