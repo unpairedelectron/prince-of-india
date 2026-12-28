@@ -82,6 +82,48 @@ static func sun(on: CanvasItem, at: Vector2, r: float, c: Color, ring := Color(0
 		on.draw_circle(at, r * 0.10, ring, true, -1.0, true)
 
 
+## His lives: a heart for each, dark once it is spent.
+class Lives extends Control:
+	var left := 0:
+		set(v):
+			if v < left:
+				_gone = 1.0
+			left = v
+			queue_redraw()
+	var most := 3
+	var _gone := 0.0
+	static var _shape := PackedVector2Array()
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(90, 21)
+		mouse_filter = MOUSE_FILTER_IGNORE
+		if _shape.is_empty():
+			for i in 28:
+				var a := TAU * i / 28.0
+				_shape.append(Vector2(16.0 * pow(sin(a), 3.0), -(13.0 * cos(a) - 5.0 * cos(2.0 * a) - 2.0 * cos(3.0 * a) - cos(4.0 * a))) / 16.0)
+
+	func _process(delta: float) -> void:
+		if _gone > 0.0:
+			_gone = maxf(0.0, _gone - delta * 0.6)
+			queue_redraw()
+
+	func _heart(c: Vector2, r: float, inside: Color, rim: Color, wide := 1.8) -> void:
+		var p := Transform2D(0.0, Vector2.ONE * r, 0.0, c) * _shape
+		if inside.a > 0.0:
+			draw_colored_polygon(p, inside)
+		p.append(p[0])
+		draw_polyline(p, rim, wide, true)
+
+	func _draw() -> void:
+		for i in most:
+			var c := Vector2(13.0 + i * 28.0, 10.0)
+			_heart(c, 10.0, Color("c8322b") if i < left else Color(0.05, 0.04, 0.09, 0.72), Color(Game.C_GOLD, 0.95 if i < left else 0.5))
+			if i < left:
+				draw_circle(c + Vector2(-4.2, -3.4), 1.9, Color(1, 0.86, 0.8, 0.85), true, -1.0, true)
+			elif i == left and _gone > 0.0:                 # the one just lost
+				_heart(c, 10.0 + 16.0 * (1.0 - _gone), Color(0, 0, 0, 0), Color(1.0, 0.45, 0.25, _gone), 3.0)
+
+
 ## Courage: a ring that fills round the sun. Full, the sun shines.
 class Courage extends Control:
 	var max_value := 100.0

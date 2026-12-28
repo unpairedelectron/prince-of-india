@@ -214,6 +214,7 @@ func _ready() -> void:
 	lv.hero.hp = 25.0
 	await frames(3)
 	check("then nothing is given", lv.hero.hp <= 25.0)
+	lv.lives = 9                                     # more falls than three, as on Easy
 	for i in 3:
 		await lose()
 		await frames(40)

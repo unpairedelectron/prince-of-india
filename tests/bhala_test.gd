@@ -122,6 +122,22 @@ func _ready() -> void:
 	check("and round to the sword again", h.held == "talwar" and sword.visible)
 	await hold("bhala")
 
+	# --- taken in hand it goes round once, and any blow breaks that off
+	await clear()
+	await hold("talwar")
+	await frames(30)
+	h.take("bhala")
+	await frames(6)
+	check("taken in hand it goes round at his side", h.spear._mode == "round" and h.spear.slack < 0.12, "%s %.2f" % [h.spear._mode, h.spear.slack])
+	await tap("attack")
+	await frames(3)
+	check("a thrust does not wait for it", h.spear._mode == "thrust", h.spear._mode)
+	await frames(60)
+	await hold("talwar")
+	h.take("bhala")
+	await frames(40)
+	check("and it comes to rest with the point ahead", h.spear._mode == "guard", h.spear._mode)
+	await clear()
 	# --- it has weight
 	h.take("bhala")
 	await clear()

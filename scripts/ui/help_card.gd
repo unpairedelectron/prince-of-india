@@ -1,6 +1,6 @@
 class_name HelpCard
 extends CanvasLayer
-## After three falls to the same commander: help, free and only if it is wanted,
+## After three falls to the same commander, or on the last life: help, free and only if it is wanted,
 ## and one thing from the armoury he can pay for. The game waits meanwhile.
 
 var _lv: SideLevel
@@ -34,8 +34,11 @@ func _ready() -> void:
 	v.add_theme_constant_override("separation", 12)
 	p.add_child(v)
 	v.add_child(UiKit.label("A hard fight", 38, Color("fff0cc")))
-	v.add_child(_para("%s has struck him down %d times. Do you want help? When Pratap is badly hurt, his wound is bound once in every try: %d health. It is free, and it costs no sun." % [_who.display_name, _lv._lost, int(SideLevel.AID)]
-		if _lv.level_id != "heir" else "%s has struck him down %d times. Do you want help? When Amar Singh is badly hurt, his wound is bound once in every try: %d health. It is free, and it costs no sun." % [_who.display_name, _lv._lost, int(SideLevel.AID)]))
+	var often := "once" if _lv._lost == 1 else "twice" if _lv._lost == 2 else "%d times" % _lv._lost
+	if _lv.counts_lives() and _lv.lives == 0:
+		v.add_child(_para("This is the last life. Fall again, and the chapter begins from its first step.", 20, Game.C_SAFFRON))
+	v.add_child(_para("%s has struck him down %s. Do you want help? When Pratap is badly hurt, his wound is bound once in every try: %d health. It is free, and it costs no sun." % [_who.display_name, often, int(SideLevel.AID)]
+		if _lv.level_id != "heir" else "%s has struck him down %s. Do you want help? When Amar Singh is badly hurt, his wound is bound once in every try: %d health. It is free, and it costs no sun." % [_who.display_name, often, int(SideLevel.AID)]))
 	var id := Gear.advice()
 	if id != "":
 		_buy = UiKit.button("Buy the %s:  %d of %d gold" % [Gear.ALL[id].name, Gear.ALL[id].price, Gear.gold()], func(): _bought(id), 0)

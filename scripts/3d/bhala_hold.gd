@@ -50,6 +50,9 @@ var _press := 0.0                ## how much the shaft bows under a thrust that 
 var _press_v := 0.0
 var _hair := Vector3.ZERO
 var _hair_v := Vector3.ZERO
+const TURN := 0.46                ## taken in hand he lets it go round once at his side
+var _show := 0.0
+var _alive := 0.0
 
 
 static func give(h: Hero3D) -> BhalaHold:
@@ -86,6 +89,7 @@ func show_it(on: bool) -> void:
 	active = on
 	spear.visible = on
 	push = 0.0
+	_show = TURN if on and is_instance_valid(hero) and hero.state == Hero3D.S.MOVE and hero.is_on_floor() and hero.is_inside_tree() and hero.input_enabled else 0.0
 	_mode = ""
 	_tip = Vector3.INF
 	_back = 0.0
@@ -186,6 +190,8 @@ func _wanted() -> String:
 		return "shield"
 	if clip == "roll" or clip == "air":
 		return "trail"
+	if _show > 0.0 and hero.state == Hero3D.S.MOVE and clip in STANDING:
+		return "round"
 	return "guard" if clip in STANDING else "follow"
 
 
@@ -208,7 +214,11 @@ func _process_modification_with_delta(delta: float) -> void:
 	var sk := get_skeleton()
 	if sk == null or _b.is_empty() or _b.LeftHand < 0 or not is_instance_valid(hero):
 		return
+	_show = maxf(0.0, _show - delta)
+	_alive += delta
 	var mode := _wanted()
+	if mode != "round":
+		_show = 0.0                            # any blow, step or shield breaks it off
 	if mode != _mode:
 		_from_rear = _was_rear
 		_from_dir = _was_dir
@@ -229,7 +239,7 @@ func _process_modification_with_delta(delta: float) -> void:
 			var fast := 0.45 if String(hero._anim.current_animation) in ["run", "sprint", "jog"] else 1.0
 			side = (0.75 - 0.45 * maxf(push, 0.0) + 0.15 * maxf(-push, 0.0)) * fast
 			both = 1.0
-		"shield":
+		"shield", "round":
 			side = 0.0
 	_twist = move_toward(_twist, side, 7.0 * delta)
 	if _twist > 0.0:                          # the left shoulder leads; the thrust turns him in
@@ -244,6 +254,9 @@ func _process_modification_with_delta(delta: float) -> void:
 		"guard", "thrust":
 			var tilt: float = 0.0 if mode != "thrust" else float(hero._cut.get("thrust", 0.0)) if is_nan(drive) else rise
 			dir = (FORE - REAR).normalized().slerp(Vector3(0, 0.04 + tilt, 1).normalized(), clampf(absf(push), 0.0, 1.0))
+			if mode == "guard":                # it lives in his hands: he breathes, he strides
+				var stride := 1.0 if String(hero._anim.current_animation) in ["idle", "guard"] else 2.6
+				dir = (dir + Vector3(0.010 * sin(_alive * 1.1), (0.013 * sin(_alive * 1.9) + 0.006 * sin(_alive * 3.1)) * stride, 0)).normalized()
 			rear = low + REAR + dir * (0.50 * maxf(push, 0.0) - 0.26 * maxf(-push, 0.0)) + Vector3(0, 0.16, 0) * maxf(push, 0.0)
 		"plunge":
 			dir = Vector3(0, -1.0, 0.34).normalized()
@@ -253,6 +266,10 @@ func _process_modification_with_delta(delta: float) -> void:
 			_spin += 15.0 * delta
 			dir = Vector3(sin(_spin), 0.05, cos(_spin)).normalized()
 			rear = low + Vector3(-0.12, 2.02, 0.10)
+		"round":                               # once round beside him, held at its middle, and the point comes to rest ahead
+			var a := TAU * (1.0 - smoothstep(0.0, 1.0, 1.0 - _show / TURN)) + 0.16
+			dir = Vector3(-0.10, sin(a), cos(a)).normalized()
+			rear = low + Vector3(-0.36, 1.36, 0.20)
 		"shield":
 			dir = Vector3(0.0, 0.16, 1.0).normalized()
 			rear = low + Vector3(-0.27, 1.02, -0.06)
@@ -265,9 +282,9 @@ func _process_modification_with_delta(delta: float) -> void:
 		dir = _from_dir.slerp(dir, w).normalized() if _from_dir.dot(dir) > -0.99 else dir
 	_was_rear = rear - low
 	_was_dir = dir
-	_choke = move_toward(_choke, _room(), (16.0 if mode == "thrust" else 7.0) * delta)
+	_choke = GRIP - 0.02 if mode == "round" else move_toward(_choke, _room(), (16.0 if mode == "thrust" else 7.0) * delta)
 	var ahead := GRIP - _choke + HEAD
-	if hero.is_on_floor() and not whirl and hero._turning != "over":    # neither end goes into the earth
+	if hero.is_on_floor() and not whirl and mode != "round" and hero._turning != "over":    # neither end goes into the earth
 		var lowest := (0.06 - rear.y) / ahead
 		if dir.y < lowest:
 			dir = _tilted(dir, lowest)

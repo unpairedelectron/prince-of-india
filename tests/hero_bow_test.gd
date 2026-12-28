@@ -204,7 +204,6 @@ func _ready() -> void:
 	# --- the quiver
 	await clear()
 	f = await man("soldier", 1.6)
-	h.bow._since = 0.0
 	var low := 99
 	for i in 11:
 		await tap("attack")
@@ -213,17 +212,45 @@ func _ready() -> void:
 	check("ten quick shots and it is empty", low == 0, "%d" % low)
 	await frames(40)
 	h.bow.left = 0
-	h.bow._since = 0.0
 	var was := f.hp
 	await tap("attack")
 	await frames(25)
 	check("with none left he strikes with the bow itself", f.hp < was and h.bow.hold.aside, "%.1f" % (was - f.hp))
 	await frames(40)
 	check("and holds it as before", not h.bow.hold.aside and h.state == Hero3D.S.MOVE)
-	h.bow.left = 0
-	h.bow._since = 0.0
-	await frames(60 * 12)
-	check("the arrows come back while he does not shoot", h.bow.left == HeroBow.QUIVER)
+	h.bow.left = 3
+	await frames(60 * 6)
+	check("ten are ten: none comes back by itself", h.bow.left == 3)
+	h.veer = h.MAX_VEER
+	await tap("special")
+	await frames(110)
+	check("nor by a power", h.bow.left <= 3, str(h.bow.left))
+	lv._fill_quiver()
+	check("a checkpoint or a duel fills the quiver", h.bow.left == HeroBow.QUIVER)
+
+	# --- when his guard is down
+	await clear()
+	f = await man("captain", 6.0)
+	f.state = Foe3D.S.TRICK                       # neither guarding nor open
+	was = f.hp
+	await full()
+	await frames(40)
+	var plain := was - f.hp
+	await clear()
+	f = await man("captain", 6.0)
+	f.state = Foe3D.S.STAGGER
+	was = f.hp
+	await full()
+	await frames(40)
+	check("an arrow into the opening bites half as deep again", plain > 20.0 and absf((was - f.hp) / plain - HeroBow.OPENED) < 0.03 and h.bow.openings > 0, "%.1f and %.1f" % [plain, was - f.hp])
+	h.bow.refill()
+	lv._say_open()
+	check("and he is told so", lv.hud._toast.text.contains("SHOOT NOW"))
+	h.bow.left = 1
+	await tap("attack")
+	await frames(40)
+	check("an empty quiver is said once", lv.hud._toast.text.contains("quiver is empty"), lv.hud._toast.text)
+	h.bow.refill()
 
 	# --- what is in the way
 	await clear()

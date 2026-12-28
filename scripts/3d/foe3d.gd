@@ -868,6 +868,15 @@ func _show_trail() -> void:
 		_trail.on = false
 
 
+## No shield between him and an arrow: his guard is broken, he reels, or his
+## great blow has found only air.
+func is_open() -> bool:
+	return broken or state == S.STAGGER or (state == S.RECOVER and _open)
+
+
+var was_open := false              ## as the last arrow reached him
+
+
 ## Captain only: parries and heavy cuts wear his guard down until it breaks.
 func add_posture(v: float) -> bool:
 	if archetype != "captain" or broken:
@@ -1143,6 +1152,10 @@ func take_hit(info: Dictionary) -> String:
 		velocity.x = info.get("dir", Vector3.ZERO).x * 2.2
 		return "guarded"
 	var dmg := float(info.get("damage", 10.0)) * (1.8 if broken else 1.0)
+	if arrow:
+		was_open = is_open()
+		if was_open:
+			dmg *= HeroBow.OPENED
 	if _ending:
 		return "hit"
 	var was := hp

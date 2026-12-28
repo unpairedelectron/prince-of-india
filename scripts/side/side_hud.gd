@@ -41,6 +41,7 @@ var climbing := false
 var peace := false
 var last_page := ""                ## the page of the story that follows, instead of the map
 var _vitals: Control
+var _lives: HudBar.Lives
 var _gold: GoldCount             ## seen only for a moment after it has grown
 var _gold_tw: Tween
 var only: Array = []               ## at the gun: nothing to press but these
@@ -77,6 +78,9 @@ func _ready() -> void:
 	bars.add_theme_constant_override("separation", 5)
 	bars.add_child(_hp)
 	bars.add_child(_st)
+	_lives = HudBar.Lives.new()
+	_lives.visible = false
+	bars.add_child(_lives)
 	tl.add_child(_veer)
 	tl.add_child(bars)
 	_obj = UiKit.label("", 24, C_TITLE)
@@ -294,6 +298,13 @@ func _build_touch() -> void:
 	_show_buttons(true)
 
 
+## How often he may still come back; -1 where nobody counts.
+func show_lives(n: int) -> void:
+	_lives.visible = n >= 0
+	if n >= 0:
+		_lives.left = n
+
+
 func set_riding(on: bool) -> void:
 	riding = on
 	if _stick:
@@ -482,7 +493,7 @@ func toast(t: String, dur := 2.0) -> void:
 ## Where a line may stand: clear of the title above it.
 func _clear_line() -> float:
 	var low := _root.size.y * 0.5 - 262.0
-	if not _cine and _cap_end > Time.get_ticks_msec() * 0.001 - 0.8 and _caption.position.y < _root.size.y * 0.4:      # not while it is still at the foot
+	if not _cine and (_cap_end > Time.get_ticks_msec() * 0.001 - 0.8 or _caption.modulate.a > 0.05) and _caption.position.y < _root.size.y * 0.4:      # not while it is still at the foot
 		low = maxf(low, _caption.position.y + _caption.get_combined_minimum_size().y + 6.0)
 	return low
 
@@ -715,7 +726,7 @@ func _move_caption() -> void:
 		_cap_tw.tween_callback(func(): _place_caption(); _show_caption(0.25, left - 0.4))
 
 
-func end_card(t: String, body: String, suns: Array = [], on_word := "", again := Callable(), again_word := "Stand again") -> void:
+func end_card(t: String, body: String, suns: Array = [], on_word := "", again := Callable(), again_word := "Stand again", again_first := false) -> void:
 	_ended = true
 	cinematic(true)
 	var p := PanelContainer.new()
@@ -743,8 +754,11 @@ func end_card(t: String, body: String, suns: Array = [], on_word := "", again :=
 		else:
 			Game.goto(Game.SCENE_MAP))
 	row.add_child(on)
-	row.add_child(UiKit.button("Play again" if on_word == "" else again_word, again if again.is_valid() else func(): get_tree().reload_current_scene()))
-	on.grab_focus.call_deferred()
+	var anew := UiKit.button("Play again" if on_word == "" else again_word, again if again.is_valid() else func(): get_tree().reload_current_scene())
+	row.add_child(anew)
+	if again_first:
+		row.move_child(anew, 0)
+	(anew if again_first else on).grab_focus.call_deferred()
 	v.add_child(row)
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)

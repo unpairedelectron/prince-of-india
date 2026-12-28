@@ -6,8 +6,10 @@ extends RefCounted
 ##   x     the checkpoint in it
 ##   hp    his health as he reached it, so that closing the game heals nobody
 ##   fell  how often he was struck down so far
+##   lives how often he may still come back to a checkpoint
 ##   kept  what the level counts for its deed
-## It goes when the chapter is finished, or begun again from the beginning.
+## It goes when the chapter is finished, begun again from the beginning,
+## or lost with the last life.
 
 ## The acts of each chapter in their order: what is noted never goes back.
 const ORDER := {

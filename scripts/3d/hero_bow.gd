@@ -3,15 +3,15 @@ extends Node
 ## Pratap with the bow. ATTACK draws it: let go at once and it is a quick arrow,
 ## which a shield stops; hold it until the bow is full and the arrow strikes like
 ## a heavy blow. While he draws he can walk, but he has no guard. He has ten
-## arrows; they come back to him while he does not shoot. With none left he
-## strikes with the bow itself, so the button always does something. The dhal
+## arrows for a fight, and no more: a full quiver again at a checkpoint and
+## before a duel. They bite deepest while a man's guard is down (OPENED). With
+## none left he strikes with the bow itself, so the button always does something. The dhal
 ## comes off his back for BLOCK. A child of the hero, who hands over to it
 ## whenever his blow is one of these (`_cut.bow`).
 
 signal changed                    ## the number of arrows
 const QUIVER := 10
-const BACK := 1.0                 ## seconds for one arrow to come back
-const WAIT := 0.9                 ## after the last shot
+const OPENED := 1.5               ## an arrow into a man whose guard is down (Foe3D.is_open)
 const READY := 0.22               ## sooner than this no arrow leaves the string
 const FULL := 0.55                ## so long until the bow is full
 const FAR := 10.5                 ## nobody further off is aimed at: he would be out of the picture
@@ -37,9 +37,8 @@ var hold: BowHold
 var stars: Array = []             ## which of StarForms.FORMS are open
 var left := QUIVER
 var shots := 0                    ## for the tests
+var openings := 0
 var quiver: BoneAttachment3D
-var _home := 0.0
-var _since := 9.0
 var _how := ""                    ## "", "step", "over" or "fall"
 var _gone := -1.0                 ## when the arrow left
 var _full := false
@@ -222,17 +221,7 @@ func went(s: int) -> void:
 	guard(s == Hero3D.S.BLOCK)
 
 
-func _physics_process(delta: float) -> void:
-	_since += delta
-	if left >= QUIVER or _since < WAIT:
-		return
-	_home += delta
-	if _home >= BACK:
-		_home = 0.0
-		left += 1
-		changed.emit()
-
-
+## At a checkpoint, before a duel, and when he begins again.
 func refill() -> void:
 	left = QUIVER
 	changed.emit()
@@ -361,7 +350,7 @@ func _show_way(v: Vector3, k: float) -> void:
 		var seen := absf(p.x - at.x) < stop and p.y > hero.global_position.y - 0.4
 		var s := 1.0 - 0.022 * i
 		_dots.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * s), p + Vector3(0, 0, 0.12)))
-		var c := hero._glint() if _full else Color(1.0, 0.95, 0.85)
+		var c := Color(1.0, 0.72, 0.22) if f and f.is_open() else hero._glint() if _full else Color(1.0, 0.95, 0.85)      # gold: now
 		c.a = (k * (1.0 if _full else 0.75) * (1.0 - i / 28.0)) if seen else 0.0
 		_dots.multimesh.set_instance_color(i, c)
 
@@ -449,8 +438,6 @@ func _walk(delta: float) -> void:
 
 func loose(v: Vector3, great: bool, over := false, through := false, dmg := -1.0) -> Projectile3D:
 	left = maxi(0, left - 1)
-	_since = 0.0
-	_home = 0.0
 	shots += 1
 	changed.emit()
 	hold.loose()
@@ -500,6 +487,13 @@ func home(f: Foe3D, res: String, p: Projectile3D) -> void:
 		return
 	if res == "ignored" or p.power:
 		return
+	if f.was_open and not p.has_meta("told"):               # into the opening: seen, heard and felt
+		p.set_meta("told", true)
+		openings += 1
+		var at := f.global_position + Vector3(0, 1.25, 0.15)
+		Element.arc("star", at, Element.lie(signf(p.vel.x), 90.0), 0.9, 350.0, 0.28, 1.1)
+		Combat3D.flash(at, Color(1.0, 0.82, 0.4), 2.0, 0.0, 0.18)
+		Audio.sfx("guard_break", 0.05, -8.0, 1.4)
 	Audio.sfx("heavy", 0.06, -3.0 if p.heavy or res == "killed" else -9.0, 0.8)
 	hero._feel(0.05 if p.heavy or res == "killed" else 0.0, 4.0 if p.heavy else 2.0, 30 if p.heavy else 12)
 	hero.veer = minf(hero.MAX_VEER, hero.veer + (6.0 if p.heavy else 3.5) * hero._sun_k)
@@ -554,7 +548,6 @@ func power(which: String) -> void:
 	hero._iframes = 1.2
 	hero.stamina = hero.MAX_ST
 	hero.stamina_changed.emit(hero.stamina, hero.MAX_ST)
-	refill()
 	_turn_to(mark())
 	hero._act("guard", 0.12)
 	Audio.sfx("nagara", 0.05, -5.0, 1.1)

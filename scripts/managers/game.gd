@@ -48,11 +48,11 @@ var settings := {
 ## healing (MissionCampaign). "tokens" = extra enemies allowed to attack at once.
 const DIFFICULTY := {
 	"easy": {"label": "Easy", "damage": 0.3, "windup": 1.4, "foe_health": 0.55, "hazard": 0.6, "tokens": 0, "gap": 1.3, "heal": 1.5,
-		"text": "For the story. Enemies hit softer, wind up slower, and commanders have less strength."},
+		"text": "For the story. Enemies hit softer, wind up slower, and commanders have less strength. Lives without limit."},
 	"normal": {"label": "Normal", "damage": 1.0, "windup": 1.0, "foe_health": 1.0, "hazard": 1.0, "tokens": 0, "gap": 0.9, "heal": 1.0,
-		"text": "The intended challenge."},
+		"text": "The intended challenge. Three lives in each chapter."},
 	"hard": {"label": "Hard", "damage": 1.3, "windup": 0.9, "foe_health": 1.1, "hazard": 1.3, "tokens": 0, "gap": 0.75, "heal": 0.8,
-		"text": "For masters. Enemies hit harder and attack with barely a pause."},
+		"text": "For masters. Enemies hit harder and attack with barely a pause. Three lives in each chapter."},
 }
 
 
@@ -76,6 +76,7 @@ const FRESH := {
 	"premium": [],
 	"meta": {},
 	"side_done": {},         # chapters won
+	"open_told": 0,          # how often he was told that an open guard is the moment for an arrow
 	"halfway": {},           # chapter -> where he is in it (Halfway)
 	"last_in": "",           # the chapter he was in last
 	"suns": {},              # chapter -> [won, never fell, the deed]

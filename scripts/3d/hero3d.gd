@@ -220,6 +220,7 @@ var bow: HeroBow                    ## null: he has none with him
 var _empty_handed := false          ## at the ladder, at the bow of the ford
 var _swap_t := 0.0
 var _swap_due := 0.0
+var full_thrusts := 0
 var _final_due := 0.0              ## the final blow is asked for
 
 
@@ -877,7 +878,10 @@ func _start_attack(i: int) -> void:
 		var m := _time_to_meet()
 		if m < CUT_MEETS:
 			_t = CUT_MEETS - maxf(m, 0.1)
-	Audio.sfx("swing_heavy" if i >= 2 and _swordsman else "swing", 0.12, -5.0)
+	if with_bhala() and _cut.has("thrust"):        # a point goes through the air with less noise than an edge, and sharper
+		Audio.sfx("swing_heavy" if i >= 2 else "swing", 0.08, -7.0 if i < 2 else -4.0, 1.45 if i < 2 else 1.25)
+	else:
+		Audio.sfx("swing_heavy" if i >= 2 and _swordsman else "swing", 0.12, -5.0)
 	if i == 3 and _cut.has("round"):
 		_begin_turn("round")
 		formed.emit("s_ring" if with_bhala() else "noon")
@@ -916,6 +920,8 @@ func _show_thrust() -> void:
 	var lit := kindled > 0.0
 	var big: bool = _cut.heavy
 	spear.paint(3.3 if lit else 0.0, (0.40 if big else 0.26) if lit else 0.24 if big else 0.16, lit)
+	if big and is_on_floor():                       # the rear foot drives him
+		Combat3D.dust(global_position + Vector3(-dx * 0.5, 0.05, 0), 0.9)
 	if lit:
 		Element.spray("gale", global_position + Vector3(dx, 1.1 + up, 0.1) + Vector3(dx, up, 0) * 1.2, Vector3(forward().x, 0.2, 0), 7)
 
@@ -1167,6 +1173,10 @@ func _land(f: Foe3D, at: Vector3, dmg: float, heavy: bool, sweep: Vector3) -> vo
 		if _cut.has("thrust"):                 # what is struck is struck at the point
 			at = Vector3(clampf(end.x, minf(global_position.x, f.global_position.x - d.x * 0.18), maxf(global_position.x, f.global_position.x - d.x * 0.18)), clampf(end.y, f.global_position.y + 0.8, f.global_position.y + 1.6), end.z + 0.1)
 			spear.met(res == "guarded", heavy)
+			if res != "guarded" and res != "ignored" and absf(f.global_position.x - global_position.x) >= NEAR and _cut.has("thrust"):
+				# at the full length of the spear: that is where it is strongest, and it shows
+				full_thrusts += 1
+				Element.arc("gale", at + Vector3(d.x * 0.25, 0, 0), Element.lie(d.x, 90.0), 0.55 if heavy else 0.38, 350.0, 0.20, 0.8)
 	if res == "guarded":
 		# steel meets steel: sparks, a clang, and our blade is thrown back
 		contacts_steel += 1

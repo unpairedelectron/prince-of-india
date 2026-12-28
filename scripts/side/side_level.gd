@@ -30,6 +30,8 @@ var _spear_told := false
 var _won_before := false
 var new_robes: Array = []        ## what the suns of this chapter have opened
 var fell := 0                    ## how often the hero was struck down
+const LIVES := 3                 ## so often he comes back to a checkpoint; the next fall begins the chapter again
+var lives := LIVES
 var duel: DuelAgain              ## set when only the duel is fought again
 var whole := true                ## played from its beginning, not from a test shortcut
 var back_in := {}                ## the record he goes on from (Halfway), if he does
@@ -71,6 +73,8 @@ func _ready() -> void:
 		hero.give_bhala(StormForms.open(level_id))
 		if StarForms.bow_open(level_id):
 			hero.give_bow(StarForms.open(level_id))
+	if hero.bow:
+		hero.bow.changed.connect(_watch_quiver)
 	hero.formed.connect(func(which: String):
 		if which in ["sunset", "ruin", "pole"]:
 			hud.great(StormForms.of(which).name, hud.tint(which), 48.0)    # above their heads: the camera is close
@@ -98,6 +102,7 @@ func _ready() -> void:
 		_bring_back()
 		whole = true
 		_noted = _place()
+	hud.show_lives(lives if counts_lives() else -1)
 
 
 func _exit_tree() -> void:
@@ -268,6 +273,8 @@ func _tell_forms(delta: float) -> void:
 			var tw := create_tween()
 			tw.tween_interval(6.2)
 			tw.tween_callback(func(): hud.toast("HOLD ATTACK for a full bow.  %s up or down to aim." % ("Slide your thumb" if Game.touch_controls_enabled() and not Game.with_pad else "Press"), 4.5))
+			tw.tween_interval(5.2)
+			tw.tween_callback(func(): hud.toast("TEN ARROWS for a fight.  Keep them for when his guard is down.", 5.0))
 
 ## A checkpoint is on disk as soon as he reaches it; a fall as soon as he falls:
 ## closing the game does not undo it. He begins again whole, as after any fall.
@@ -275,8 +282,12 @@ func _note() -> void:
 	var fallen := hero.state == Hero3D.S.DEAD
 	if fallen and not _down and not duel and not _done and _noted != "" and not Halfway.of(level_id).is_empty():
 		var r := Halfway.of(level_id)
-		r.fell = fell + 1
-		r.hp = hero.MAX_HP
+		if counts_lives() and lives <= 0:
+			Halfway.clear(level_id)
+		else:
+			r.fell = fell + 1
+			r.lives = lives - int(counts_lives())
+			r.hp = hero.MAX_HP
 		Game.save_game()
 	_down = fallen
 	if duel or _done or level_id == "" or hero.state == Hero3D.S.DEAD:
@@ -289,12 +300,13 @@ func _note() -> void:
 	var also := {}
 	for k in kept():
 		also[k] = get_indexed(k)
-	Halfway.put(level_id, {"act": act(), "x": cp_pos.x, "hp": hero.hp, "fell": fell, "kept": also, "lost": _lost, "help": _help})
+	Halfway.put(level_id, {"act": act(), "x": cp_pos.x, "hp": hero.hp, "fell": fell, "lives": lives, "kept": also, "lost": _lost, "help": _help})
 	Game.save_game()
 
 
 func _bring_back() -> void:
 	fell = int(back_in.get("fell", 0))
+	lives = clampi(int(back_in.get("lives", LIVES)), 0, LIVES)
 	_lost = int(back_in.get("lost", 0))
 	_help = back_in.get("help", false) == true
 	for k in kept():
@@ -855,6 +867,7 @@ func _process(delta: float) -> void:
 		if hx >= c.x and c.x > cp_pos.x and Champion.fighting(self) == null:
 			cp_pos = c
 			_felled.clear()
+			_fill_quiver()
 			if _may_advance():
 				_ground_due = c.x
 			else:
@@ -1027,8 +1040,60 @@ func bind_wounds(most := 1.0) -> void:
 	hero.stamina_changed.emit(hero.stamina, hero.MAX_ST)
 
 
+## Three lives for a chapter, on Normal and Hard. Not in the ring, not in a duel
+## fought again, and not on Easy: that is there for the story.
+func counts_lives() -> bool:
+	return _pays and Game.settings.get("difficulty", "normal") != "easy"
+
+
+## No life left: the chapter begins again from its first step.
+func _spent() -> void:
+	_done = true
+	Audio.stop_all_loops()
+	hud.quiet_words()
+	hud.last_page = ""
+	hud.end_card("The last life is spent", "%s has come back three times. The chapter begins again from its first step.\n\nWhat he has won stays his: gold, arms and robes. On Easy (Settings) there is no limit to his lives." % ("Pratap" if level_id != "heir" else "Amar Singh"), [], "To the map", Callable(), "Begin the chapter again", true)
+
+
+## Ten arrows for a fight: a full quiver at a checkpoint, before a duel, and for every try.
+func _fill_quiver() -> void:
+	_dry_told = false
+	if hero and hero.bow:
+		hero.bow.refill()
+
+
+var _dry_told := false
+
+func _watch_quiver() -> void:
+	if hero.bow.left <= 0 and not _dry_told and hero.with_bow():
+		_dry_told = true
+		hud.toast("The quiver is empty.  %s to change weapon" % Game.how("swap", "Touch the SWORD"), 2.6)
+		hud.point_at_swap(2.6)
+
+
+## His guard is down. With arrows left that is the moment for them.
+func _say_open() -> void:
+	if hero.bow == null or hero.bow.left <= 0:
+		hud.toast("His guard is broken!", 1.5)
+	elif hero.with_bow():
+		hud.toast("His guard is down:  SHOOT NOW", 1.7)
+	else:
+		var told := int(Game.progress.get("open_told", 0))
+		if told < 4:                         # until he knows it
+			Game.progress["open_told"] = told + 1
+			hud.toast("His guard is down!  An ARROW bites deepest now", 2.2)
+			hud.point_at_swap(2.1)
+		else:
+			hud.toast("His guard is broken!", 1.5)
+
+
 ## Override to change what a death does (default: back to the last checkpoint).
 func on_death() -> void:
+	if counts_lives():
+		if lives <= 0:
+			_spent()
+			return
+		lives -= 1
 	var tw := create_tween()
 	tw.tween_property(hud.fade, "color:a", 1.0, 0.4)
 	tw.tween_callback(func():
@@ -1041,12 +1106,25 @@ func on_death() -> void:
 			c.again()
 		for g in get_tree().get_nodes_in_group("ground_hold"):
 			g.again()
+		_fill_quiver()
 		_purse = 0                       # they are all back, and their gold with them
 		_drunk = false
 		_aided = false
 		on_respawn()
+		_say_lives()
 		_say_what_works())
 	tw.tween_property(hud.fade, "color:a", 0.0, 0.5)
+
+
+## How many are left, where nobody can miss it: under it the line that helps.
+func _say_lives() -> void:
+	if not counts_lives():
+		return
+	hud.show_lives(lives)
+	if lives > 0:
+		hud.caption("%s LEFT" % ("ONE LIFE" if lives == 1 else "TWO LIVES"), "", 1.6)
+	else:
+		hud.caption("THE LAST LIFE", "Fall again, and the chapter begins from its first step.", 2.6)
 
 
 const WORKS := ["BLOCK just as his blow falls. Then strike.", "His great blow cannot be blocked. DODGE it, then strike.",
@@ -1063,7 +1141,7 @@ func _say_what_works() -> void:
 	hud.toast(WORKS[_lost % WORKS.size()], 3.4)
 	_lost += 1
 	_remember_help()
-	if _lost % 3 == 0 and not _help:
+	if not _help and (_lost % 3 == 0 or (counts_lives() and lives == 0)):
 		HelpCard.ask(self, b)
 
 
@@ -1164,6 +1242,7 @@ func _watch_duel(f: Foe3D) -> void:
 	_rival = f
 	f.max_hp *= float(Game.difficulty().foe_health)
 	f.hp = f.max_hp
+	_fill_quiver()
 	if duel:
 		duel.begin(f)
 	f.guard_broken.connect(func():
@@ -1171,7 +1250,7 @@ func _watch_duel(f: Foe3D) -> void:
 			return
 		slowmo(0.4, 0.4)
 		cam.close_in((hero.global_position.x + f.global_position.x) * 0.5, 0.6, 5.4)
-		hud.toast("His guard is broken!", 1.5))
+		_say_open())
 	f.nearly_done.connect(func(): slowmo(0.35, 0.5))
 	f.defeated.connect(func(_f):
 		_spoils += (Gear.PAY.second if f.second else Gear.PAY.boss) if _pays else 0

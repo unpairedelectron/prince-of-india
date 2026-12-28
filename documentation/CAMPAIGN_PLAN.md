@@ -282,7 +282,8 @@ not in the middle of a blow. The choice is saved. The sword loses nothing; nobod
 ## Weight and touch (1.6.0)
 - **Elephant** (`elephant_gait.gd`): four beats, each foot planted on the real ground until it is lifted; body, head, ears, trunk and cloth follow on springs. Both elephants use it.
 - **Fire arrows** (`fire_rain.gd`): one light for the whole flight, however many arrows.
-- **Bhala** (`bhala_hold.gd`, `flex.gdshader`): the shaft bends and settles, a shield throws it back, the lunge steps in with both feet on the ground.
+- **Bhala** (`bhala_hold.gd`, `flex.gdshader`): the shaft bends and settles, a shield throws it back, the lunge steps in with both feet on the ground. Since 1.8.3 it goes round once at his side when
+  he takes it in hand (any blow breaks that off), sways with his breath and stride, has a sharper sound than the sword, dust under the rear foot in the lunge, and a ring of wind where it strikes at full length.
 - **Bow** (`bow_hold.gd`, `hero_bow.gd`): limbs bend, string hums. It still aims by itself; a thumb slid up or down on ATTACK aims higher or lower, and points of light show the way.
 - **Movement pad** (`touch_stick.gd`): follows a thumb past its rim, speed grows smoothly, a thumb left down through a scene is taken up again.
 
@@ -290,7 +291,10 @@ not in the middle of a blow. The choice is saved. The sword loses nothing; nobod
 Asked for after the bhala was tried on a phone and liked. From chapter 3 on the weapon button goes round: sword, spear, bow. The choice is saved, nobody has to use it.
 - **No aiming with the thumb:** he shoots at the nearest man before him (up to 10.5 m), or at one who is upon him from behind. Tap ATTACK: a quick arrow, which a raised shield stops. Hold
   it (0.55 s) until the bow is full: it strikes like a heavy blow, three times as hard. While he draws he can only walk and has no guard; dodge or block breaks the draw off.
-- **Ten arrows**, shown as marks round the attack button. One comes back every second while he does not shoot. With none left the button strikes with the bow itself, so it is never dead.
+- **Ten arrows for a fight** (since 1.8.3), shown as marks round the attack button. None comes back by itself: a full quiver again at a checkpoint, before a duel and for every try. With none left the button
+  strikes with the bow itself, so it is never dead, and the game says once that the quiver is empty.
+- **Into the opening:** an arrow into a man whose guard is broken, who reels, or whose great blow has found only air strikes half as hard again (`HeroBow.OPENED`, on top of the 1.8 that every blow has
+  against a broken guard). The game says so when the guard breaks; the points of light that show the arrow's way turn gold.
 - **Block** still uses the dhal: the bow goes into the other hand for so long.
 - **Commanders** meet an arrow like a cut: light ones on the shield, and they learn from repeated ones. Running away and shooting does not win a duel (0 of 5 in the bot runs), nor does hammering (0 of 5).
 - **Forms, one or more in each chapter:** 3 Shooting Star (ATTACK out of a roll), Rain of Stars (heart, at rest) and the last form, the Pole Star (heart, commander under a tenth); 4 Falling
@@ -312,3 +316,11 @@ Asked for because the commanders came too early. All of it is **GAMEPLAY - FICTI
 (The computer-made voices of 1.8.0 were taken out in 1.8.1 at the owner's wish, with their setting, their written lines and their credits.)
 - **Bodies** (`living_body.gd`): laid over every clip: gaze, breath, lean, the jolt of a blow; clips of the named men run in curves instead of straight pieces.
 - **Faces** (`tools/character_pipeline/face_shapes.py`): eight shapes on twelve models. Common soldiers have no moving faces, to keep the picture fast.
+
+## Three lives (1.8.3)
+Asked for by the owner: who can come back to a checkpoint for ever has nothing to lose.
+- On Normal and Hard he comes back to a checkpoint three times in a chapter. The next fall ends it: the chapter begins again from its first step. What is won stays: gold on record, arms, robes.
+- Hearts under his bars, "TWO LIVES LEFT" as he gets up, and a page at the end. On Easy nobody counts. Not in the ring, not in a duel fought again. A lost chase or raft is no fall, as before.
+- Lives are on disk from the moment he falls (`Halfway`, `lives`): closing the game gives none back. Records from before 1.8.3 begin with three.
+- On the last life the free help (`HelpCard`) is offered in the duel, also before the third fall to that commander.
+- Code: `side_level.gd` (`LIVES`, `counts_lives`, `_spent`), `HudBar.Lives`. Test: `lives_test`.
