@@ -18,6 +18,8 @@
   toes; the full moon stood behind the health bar, pressed flat (now round, in open sky, at Chavand and Kumbhalgarh); torchlight painted a bay horse brick-red; the hint about courage came over a title or stayed into a scene; the hint about the spear came after the victory.
 - **Pages on a phone.** In 1.9.0 and 1.9.1 the settings page was 25 points taller than the screen, and "Close" was cut (the new line "Clear figures"); put right, and `comfort_test` (36 checks) now measures it.
   The chapter cards show their whole line; six rewards at once keep a margin.
+- **Every page, three shapes of screen.** New `page_test` (99 checks): all pages of the menu, map (nothing won, everything won), rewards, armoury, arena, arms, robes, pause, help and controller at 16:9, a long phone and a 4:3 tablet; no word or button outside. It fails on the settings page of 1.9.1, as it should.
+- **Cost against 1.8.4,** same machine without a graphics chip, the same six places: 133/130, 134/130, 147/145, 136/136, 243/245, 139/141 ms: no difference that means anything. Udaipur is the slowest here because of edge smoothing in software (289 ms with, 92 without). Not measured on a phone.
 - **Enemies who give ground** step backwards; before, their legs walked forwards while they went back.
 - **Clear figures** (Settings, off unless chosen): a blue edge round Pratap, an orange one round his enemies, for weak eyes and small or sunlit screens. `comfort_test`: 34 checks. It costs one more drawing of each of them; not measured on a phone.
 - **Fault found and mended:** an enemy who had been hit once was drawn twice for the rest of his life (the flash of the blow was never taken off him).
