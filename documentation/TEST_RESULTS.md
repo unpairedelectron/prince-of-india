@@ -8,7 +8,7 @@
 - **Bhala:** goes round once as it is taken in hand, breathes with him, shows a thrust at full length (`bhala_test`).
 - Found on the way, older than this version: right after a title a message could be written far below the edge of the screen, and long ones stood off the middle. Mended, and
   `comfort_test` now looks at both.
-- No APK made of this state yet: the owner is still sending changes.
+- APK made of this state for the phone: 119,341,609 bytes, arm64, target Android 16, signed with the **test** key (not for the Play Store). All seven chapters load from the finished package.
 - All 49 test files, none failed (`physics3d`: the four known picture errors).
 - Commander fights by the average bot on Normal, tries by commander on average and share won within three: sword 1.0 to 2.0, 18 of 18; bow with ten arrows, then the sword, 1.0 to 1.8, 20 of 20;
   bhala 1.0 to 3.0, 22 of 24. The bot ends them with the sun button, which still works; the button of the final blow is checked in `moves_test`.
