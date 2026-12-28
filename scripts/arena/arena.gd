@@ -11,6 +11,7 @@ const TICK := 1.0 / 60.0
 static var mine := "pratap"
 static var his := "bahlol"
 static var level := 1
+static var net: ArenaNet         ## the line to the server, while he duels another player
 
 var core: DuelCore
 var fight: RefCounted
@@ -22,6 +23,7 @@ var _shake := 0.0
 var _at := Vector2(0.0, 7.0)     ## where the lens looks, and from how far
 var _backs := 0
 var over := false
+var _ended := 0.0
 
 
 func _ready() -> void:
@@ -44,7 +46,10 @@ func _ready() -> void:
 	_lens.far = 900.0
 	add_child(_lens)
 	_lens.current = true
+	if net and net.st == ArenaNet.St.FOUND and fight == null:
+		fight = net.fight
 	if fight == null:
+		net = null
 		core = DuelCore.new(DuelMen.ORDER.find(mine), DuelMen.ORDER.find(his))
 		fight = OnePhone.new(core, DuelMind.new(core, 1, level, randi()))
 	else:
@@ -68,10 +73,49 @@ func _ready() -> void:
 
 
 static func open(a: String, b: String, how: int) -> void:
+	hang_up()
 	mine = a
 	his = b
 	level = how
 	Game.goto(SCENE)
+
+
+## Found: into the ring with him.
+static func meet(n: ArenaNet) -> void:
+	net = n
+	mine = DuelMen.ORDER[n.man]
+	Game.goto(SCENE)
+
+
+static func hang_up() -> void:
+	if net:
+		net.leave()
+		net.close()
+	net = null
+
+
+## The server speaks last: it has played the duel along, and says who has won it.
+func _line(delta: float) -> bool:
+	net.poll(Time.get_ticks_msec())
+	match net.st:
+		ArenaNet.St.FOUND:
+			net.loaded()
+			board.wait("WAITING FOR THE OTHER")
+			return false
+		ArenaNet.St.FIGHTING:
+			if fight.tick - fight.known > Rollback.WINDOW and fight.tick > 30 and not over:
+				_ended += delta
+				if _ended > 0.8:
+					board.wait("THE LINE IS BAD")
+			else:
+				_ended = 0.0
+				board.wait("")
+			return true
+	if not board.done:
+		over = true
+		board.wait("")
+		board.finish_line(net)
+	return false
 
 
 func shake(k: float) -> void:
@@ -83,6 +127,8 @@ func _process(delta: float) -> void:
 		return
 	# its own clock: the duel must run at the same pace on every phone, whatever a picture takes
 	_part = minf(_part + delta / TICK, 6.0)
+	if net and not _line(delta):
+		_part = 0.0
 	while _part >= 1.0:
 		_part -= 1.0
 		fight.advance(board.press())
@@ -180,4 +226,5 @@ func _tell(e: Array) -> void:
 			board.say("BOTH ARE DOWN" if e[2] == 3 else "THE ROUND IS YOURS" if e[2] == me + 1 else "THE ROUND IS HIS", 2.2)
 		"over":
 			over = true
-			board.finish(e[2])
+			if net == null:
+				board.finish(e[2])

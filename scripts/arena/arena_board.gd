@@ -21,6 +21,8 @@ var _stick: TouchStick
 var _sun: TouchButton
 var _page: Control
 var _pause: Button
+var _wait: Label
+var done := false                ## the last page is open
 
 
 func _ready() -> void:
@@ -64,6 +66,11 @@ func _ready() -> void:
 	_word.modulate.a = 0.0
 	_word.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_word)
+	_wait = UiKit.label("", 24, Color("fff0cc"))
+	_wait.add_theme_constant_override("outline_size", 8)
+	_wait.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_wait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_wait)
 	_pause = UiKit.button("II", stop, 56)
 	_pause.focus_mode = Control.FOCUS_NONE
 	_root.add_child(_pause)
@@ -93,6 +100,8 @@ func _lay() -> void:
 	_clock.position = Vector2(mid - 60, 34)
 	_word.size = Vector2(vs.x, 60)
 	_word.position = Vector2(0, vs.y * 0.24)
+	_wait.size = Vector2(vs.x, 34)
+	_wait.position = Vector2(0, vs.y * 0.40)
 	_pause.position = Vector2(vs.x - 70 - e.right, 14)
 	if _pads:
 		_place()
@@ -219,6 +228,10 @@ func stop() -> void:
 		return
 	if arena.fight is OnePhone:
 		get_tree().paused = true
+	if arena.net:
+		_open("THE DUEL GOES ON", "He does not wait: another player stands before you.", [
+			["Back to it", on, "On"], ["Give up the duel", leave, "Leave"]])
+		return
 	_open("PAUSE", "First to win two rounds.  A shield raised at the last moment throws a blow back.\nA great blow goes through a shield: cut first, or dodge.", [
 		["Go on", on, "On"], ["Leave the arena", leave, "Leave"]])
 
@@ -230,10 +243,54 @@ func on() -> void:
 
 func leave() -> void:
 	get_tree().paused = false
+	Arena.hang_up()
 	Game.goto(Game.SCENE_MAP)
 
 
+## Small words in the middle while something is waited for. "": nothing.
+func wait(words: String) -> void:
+	if _wait.text != words:
+		_wait.text = words
+
+
+const WHY := {ArenaWords.Why.HE_LEFT: "He has left the duel.", ArenaWords.Why.YOU_LEFT: "You were away too long: the duel is his.",
+		ArenaWords.Why.NOT_LOADED: "The other phone did not come. Nothing counts.", ArenaWords.Why.DIFFERED: "The two phones did not agree. The server has decided.",
+		ArenaWords.Why.TOO_LONG: "The line was lost. Nothing counts."}
+
+
+## The end of a duel against another player, as the server says it.
+func finish_line(n: ArenaNet) -> void:
+	done = true
+	_close()
+	_pause.visible = false
+	n.close()
+	var title := "THE LINE IS LOST"
+	var words := n.problem
+	if n.st == ArenaNet.St.ENDED:
+		var r := n.result
+		title = ["NO DUEL", "VICTORY", "DEFEAT", "NOBODY HAS WON"][clampi(r.outcome, 0, 3)]
+		words = WHY.get(r.why, "%d : %d in rounds." % [arena.core.s[C.G.WON_A + arena.me], arena.core.s[C.G.WON_B - arena.me]])
+		if r.ranked:
+			Game.progress["arena_rank"] = r.now
+			Game.progress["arena_duels"] = r.duels
+			Game.save_game()
+			words += "\n" + ArenaNet.standing(r.now, r.duels) + ("  (%+d)" % (r.now - r.old) if r.duels > ArenaNet.PLACING else "")
+		elif r.outcome > 0:
+			words += "\nThis duel did not count for rank."
+		if r.outcome == 1:
+			Audio.sfx("victory", 0.0, -2.0)
+	_open(title, words, [["Next opponent", seek, "Next"], ["Back to the map", leave, "Leave"]])
+
+
+func seek() -> void:
+	Arena.hang_up()
+	var s := ArenaSeek.new()
+	s.name = "Seek"
+	_root.add_child(s)
+
+
 func finish(who: int) -> void:
+	done = true
 	_close()
 	_pause.visible = false
 	var title := "NOBODY HAS WON" if who == 3 else "VICTORY" if who == arena.me + 1 else "DEFEAT"
@@ -248,10 +305,14 @@ func _notification(what: int) -> void:
 	if not is_inside_tree():
 		return
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _root.has_node("Seek"):
+			return
 		if get_tree().paused:
 			on()
 		elif arena.over:
 			leave()
+		elif _page:
+			on()
 		else:
 			stop()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("mobile"):

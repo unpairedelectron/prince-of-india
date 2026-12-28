@@ -1,6 +1,5 @@
 # Chapters 2 to 7 by download: the small test APK only
-Since 27 Dec 2026 the bundle for Google Play (presets "Android" and "Android Unsigned") holds **every chapter** and has no internet
-permission. When a phone changes to it, the game removes the parts it had downloaded. What follows is about the presets "Android APK" and "Android Debug".
+Since 27 Dec 2026 the bundle for Google Play (presets "Android" and "Android Unsigned") holds **every chapter** and downloads nothing. When a phone changes to it, the game removes the parts it had downloaded. What follows is about the presets "Android APK" and "Android Debug".
 
 That package holds the menu, Haldighati and the endless ring. `scripts/managers/extras.gd` fetches the rest
 from the address in `data/extras.json`, checks each part's SHA-256 and mounts it. Parts hold pictures, models and

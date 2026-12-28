@@ -97,6 +97,9 @@ const FRESH := {
 	"gear_seen": [],         # rewards he has been shown
 	"gold": 0,
 	"gold_found": {},        # chapter -> what its small men have brought so far (Gear.HELD)
+	"arena_key": "",         # his number in the arena against other players (ArenaNet.secret); "" until he looks for one
+	"arena_rank": 0,         # his strength there, as the server last said it
+	"arena_duels": 0,
 	"paid": {},              # chapter -> [won, sun, sun, sun]: what has brought its gold (Gear.settle)
 	"bought": [],            # gear from the armoury
 	"skills": [],            # what masters have taught him about his arms (ArmSkills)
@@ -317,8 +320,13 @@ func has_continue() -> bool:
 	return progress.current_mission != "" and MISSIONS.has(progress.current_mission)
 
 
+## The story from its beginning. His number in the arena stays: it has its own way out (ArenaPage).
 func reset_progress() -> void:
+	var keep := {}
+	for k in ["arena_key", "arena_rank", "arena_duels"]:
+		keep[k] = progress.get(k, FRESH[k])
 	progress = FRESH.duplicate(true)
+	progress.merge(keep, true)
 	save_game()
 
 

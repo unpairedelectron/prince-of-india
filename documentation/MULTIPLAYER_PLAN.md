@@ -1,6 +1,6 @@
 # The Arena: duels between players
 
-Written 28 Dec 2026. Stage 1 is built and tested; everything after it is a plan. GAMEPLAY - FICTIONAL: the men of the arena never met like this.
+Written 28 Dec 2026. **Built and tested here: the duel, and finding an opponent anywhere over a server (`server/`).** No server is rented yet, and no two real phones have played. The rest is a plan. GAMEPLAY - FICTIONAL: the men of the arena never met like this.
 Not legal or tax advice.
 
 ## In short
@@ -58,6 +58,11 @@ Phones on mobile networks can hardly reach each other directly [2], so a machine
 - First place: **Mumbai**. A second one (Singapore, Europe) only when there are players.
 - An old measurement of Nakama's makers: about 20,000 open connections on one processor with 3 GB [4]. The arena will not begin with a tenth of that. Prices of servers change: **I have not checked any**, and rent nothing without your word.
 
+### As built
+Smaller than the proposal: **one program** does all three (no Nakama), because a random number, a strength and a count are all it has to keep. Nakama or the like comes back into question with seasons and a shop.
+Who presses "Find an opponent" waits in a queue. Every quarter of a second the server pairs the closest in strength: within 120 points at once, 20 more for every second, after 45 s anybody. Up to 200 ms from phone to phone counts for rank; up to 320 ms is matched after 10 s but does not count; beyond that nobody is matched, so **players on opposite sides of the world meet only if their line is good enough**. After 30 s alone the computer is offered, and called the computer.
+Not built: eight phrases, reports, "never again", friends' codes, watching for programs that parry, first ten duels among the new, coming back after the app was closed (within 8 s the duel simply goes on).
+
 ## 4. Who meets whom
 - **Rating** (Glicko-2): one number for strength, one for how sure it is. It is not shown; shown are ranks: Sipahi, Sowar, Naik, Jamadar, Sardar, Rawat, each in three steps. (Ranks fictional in their order.)
 - Matching looks for a near rating **and** a good line. It widens slowly: after 10 s a little, after 30 s more, after 45 s it offers a duel with the computer, **and says that it is the computer**. Never a computer posing as a person.
@@ -95,8 +100,8 @@ An honest risk: a duel needs somebody at the other end at the same minute. With 
 | | What | Done when | Needs you |
 |---|---|---|---|
 | **1. The duel** | Rules, two phones over a bad line, real UDP between two ends, duels against the computer at four levels, from the map | **Built.** `duel_core_test`, `arena_test`. Still to do: feel on a real phone | Play it, say what feels wrong |
-| **2. Two phones in one room** | Play over the same Wi-Fi with a code; permission for the network; sound and picture on weak phones | 50 duels on two real phones, no break-off, both say "it felt direct" | A word to switch the network permission on; two phones |
-| **3. Online, closed** | Post, referee and desk in Mumbai; guest account and its deletion; friendly and ranked; reports | 20 testers, 1,000 duels: under 1% broken off, 9 of 10 within 200 ms, the referee agrees with the phones every time | Server account and its cost, privacy policy, lawyer on children's data |
+| **2. Find an opponent, anywhere** | Button "Find an opponent"; server that matches by strength and line, passes on, judges, keeps rank; leaving, bad lines, cheats; deleting the record | **Built.** `arena_server_test`, `arena_line_test`. The Wi-Fi-with-a-code step was dropped: the user wants automatic matching | - |
+| **3. Online, closed** | The server in Mumbai; two phones, then 20 testers; reports; encryption | 1,000 duels: under 1% broken off, 9 of 10 within 200 ms, the referee agrees with the phones every time | Server account and its cost, an APK with its address, privacy policy, lawyer on children's data |
 | **4. Open** | Seasons, ranks, eight phrases, watched cheats, a second place | A month without a day of standing still | Store texts, who answers reports |
 | **5. Shop** | Looks | Test purchases as in `BILLING_DESIGN.md` | Payments profile, prices |
 
@@ -104,11 +109,11 @@ Each stage is worth having alone. After stage 1 the game has an arena even if no
 
 ## 10. YOU decide
 1. Is "money buys looks, never strength" right for the arena? Everything above rests on it.
-2. May stage 2 switch on the network permission? The store page's "no internet" then has to go.
-3. Who pays for and owns the server account in stage 3?
+2. ~~Network permission~~: decided, it is on. The texts for the store are changed.
+3. Who pays for and owns the server account? How it is set up: `server/README.md`.
 
 ## What is where
-`scripts/arena/`: `duel_men` (the eight, numbers), `duel_core` (the rules), `rollback` (two phones), `meeting` (hello), `udp_link` (the line; not reachable from the game yet), `bad_line` (a bad line for tests), `duel_mind` (the computer), `arena`, `arena_man`, `arena_board`, `arena_page` (what is seen).
+`scripts/arena/`: `duel_men` (the eight, numbers), `duel_core` (the rules), `rollback` (two phones), `meeting` (hello), `udp_link` (the line; not reachable from the game yet), `bad_line` (a bad line for tests), `duel_mind` (the computer), `arena`, `arena_man`, `arena_board`, `arena_page`, `arena_seek` (what is seen), `arena_net`, `server_wire`, `arena_words` (phone and server), `arena_rank` (Glicko-2). `server/`: the server and how it is set up.
 `DuelMen.RULES` must go up with every change of rule or number: two phones only fight if it is the same.
 
 ## Sources

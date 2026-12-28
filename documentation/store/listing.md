@@ -44,7 +44,7 @@ Historical Codex tells more. The wars were between kingdoms and empires; no enem
 or a people.
 
 FAIR
-Free. No ads, nothing to buy, no account. All seven chapters are inside and play without
+Free. No ads, nothing to buy, no sign-up. All seven chapters are inside and play without
 a connection.
 
 **Category:** Action. **Tags:** Action, Fighting, Single player, Offline, Stylised.

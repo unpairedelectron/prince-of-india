@@ -10,6 +10,10 @@ var _his: Array[Button] = []
 var _how: Array[Button] = []
 var _say: Label
 var _done: Button
+var _rank: Label
+var _strike: Button
+var _sure := false
+var _out: ArenaNet               ## while he is being struck out
 
 
 func _ready() -> void:
@@ -23,12 +27,12 @@ func _ready() -> void:
 	mid.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(mid)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 7)
+	v.add_theme_constant_override("separation", 5)
 	mid.add_child(v)
 	v.add_child(UiKit.label("The Arena", 40, Color("fff0cc")))
-	v.add_child(UiKit.label("A duel against the computer. Everybody is equally strong here: no gear, no skills, no gold.", 18))
+	v.add_child(UiKit.label("Everybody is equally strong here: no gear, no skills, no gold.   GAMEPLAY - FICTIONAL: these men never met like this.", 16))
 	_mine = _row(v, "You fight as", func(i): Arena.mine = DuelMen.ORDER[i])
-	_his = _row(v, "Against", func(i): Arena.his = DuelMen.ORDER[i])
+	_his = _row(v, "Against the computer", func(i): Arena.his = DuelMen.ORDER[i])
 	_say = UiKit.label("", 18, Color(Game.C_GOLD))
 	v.add_child(_say)
 	v.add_child(UiKit.label("A shield raised at the last moment throws a cut back.  A great blow goes through a shield.  A quick cut stops a great blow.", 17))
@@ -51,10 +55,28 @@ func _ready() -> void:
 	_done = UiKit.button("Back", _close, 200)
 	_done.name = "Done"
 	foot.add_child(_done)
-	var go := UiKit.button("Fight", func(): Arena.open(Arena.mine, Arena.his, Arena.level), 260)
+	var go := UiKit.button("Fight the computer", func(): Arena.open(Arena.mine, Arena.his, Arena.level), 280)
 	go.name = "Fight"
 	foot.add_child(go)
-	v.add_child(UiKit.label("GAMEPLAY - FICTIONAL: these men never met like this.", 14, Color(Game.C_GOLD, 0.8)))
+	if ArenaNet.address() != "":                         # no server, no button
+		var find := UiKit.button("Find an opponent", func():
+			var s := ArenaSeek.new()
+			s.name = "Seek"
+			add_child(s), 280)
+		find.name = "Find"
+		find.add_theme_color_override("font_color", Color("ffcf5e"))
+		foot.add_child(find)
+		_rank = UiKit.label("", 17, Color(Game.C_GOLD))
+		var last := HBoxContainer.new()
+		last.alignment = BoxContainer.ALIGNMENT_CENTER
+		last.add_theme_constant_override("separation", 24)
+		v.add_child(last)
+		last.add_child(_rank)
+		_strike = UiKit.button("Delete my arena record", _delete, 300)
+		_strike.name = "Delete"
+		_strike.custom_minimum_size.y = 36
+		_strike.add_theme_font_size_override("font_size", 16)
+		last.add_child(_strike)
 	_mark()
 	go.grab_focus.call_deferred()
 
@@ -88,7 +110,49 @@ func _mark() -> void:
 	_say.text = "%s:  %s          %s:  %s" % [DuelMen.MEN[Arena.mine].name, DuelMen.MEN[Arena.mine].style, DuelMen.MEN[Arena.his].name, DuelMen.MEN[Arena.his].style]
 
 
+## His number, strength and count: out of the server's book and out of the phone.
+func _delete() -> void:
+	if _out:
+		return
+	if not _sure:
+		_sure = true
+		_strike.text = "Really delete it? Press again"
+		return
+	_out = ArenaNet.new(ServerWire.new(ArenaNet.address()), ArenaNet.secret(false), 0, true)
+	_strike.text = "Deleting..."
+
+
+func _process(_delta: float) -> void:
+	if _rank == null:
+		return
+	if _out:
+		_out.poll(Time.get_ticks_msec())
+		if _out.st in [ArenaNet.St.DELETED, ArenaNet.St.FAILED]:
+			if _out.st == ArenaNet.St.DELETED:
+				for k in ["arena_key", "arena_rank", "arena_duels"]:
+					Game.progress[k] = Game.FRESH[k]
+				Game.save_game()
+			else:
+				_rank.text = "Not deleted: " + _out.problem
+			_out.close()
+			_out = null
+			_sure = false
+			_strike.text = "Delete my arena record"
+			if str(Game.progress.arena_key) == "":
+				_rank.text = "Your arena record is deleted."
+				_strike.visible = false
+		return
+	var has := str(Game.progress.get("arena_key", "")) != ""
+	if _rank.text == "":
+		_rank.text = ArenaNet.standing(int(Game.progress.arena_rank), int(Game.progress.arena_duels))
+	_strike.visible = has
+
+
 func _close() -> void:
+	if has_node("Seek"):
+		return
+	if _out:
+		_out.close()
 	closed.emit()
 	queue_free()
 
