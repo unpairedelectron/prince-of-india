@@ -43,8 +43,11 @@ Then upload that file. Play signs the app itself afterwards (Play App Signing).
 4. Testing > Closed testing: upload the bundle, add 12 or more testers by email. After 14 days: apply for production.
 
 ## Data safety answers
-The game now asks for the internet permission, for duels against other players. **The next release must not go out with that permission
-unless a server stands** (`ajeya/arena_server` in `project.godot`): without one, set `permissions/internet=false` in both store presets and answer "none".
+**First release, online duels "coming soon":** data collected **none**, shared **none**, no internet permission; privacy policy `store/privacy_policy.md`;
+"users interact" **no**. The store page (text, pictures, video) must not mention online play: it is not there yet.
+
+**The update that switches it on**, all together: server running, `ajeya/arena_server` in `project.godot`, `permissions/internet=true` in presets
+"Android" and "Android Unsigned", `store/privacy_policy_online.md` in place of the other, the answers below, "users interact" **yes**.
 
 With the arena online (my reading of the form; YOU check it):
 - Collected: **User IDs** (a random number) and **other actions in the game** (strength, number of duels). Purpose: app functionality. Optional: yes, only for who looks for an opponent.
@@ -53,7 +56,7 @@ With the arena online (my reading of the form; YOU check it):
 
 ## Content rating answers
 Fighting with swords and bows against human characters; no blood, no gore (a blow raises pale dust); the beaten fall or kneel. No sexual
-content, gambling, chat, location, or purchases. Players meet online (arena): answer **yes** to "users interact"; they can send each other nothing but the fight. Real historical persons and events, labelled.
+content, gambling, chat, location, or purchases. "Users interact": see Data safety; players could send each other nothing but the fight. Real historical persons and events, labelled.
 
 ## Building
 Godot 4.5.2 with its export templates, JDK 17, Android SDK platforms 35 and 36, build-tools 35.0.1.

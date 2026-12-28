@@ -14,7 +14,7 @@
   won 20 of 21 fights (beginner) and 21 of 21 (average) on Normal within three tries, 42 fights at the seven commanders.
 - **The Arena**, first stage of `MULTIPLAYER_PLAN.md`: a duel against the computer from the map, and the engine for duels between two phones. `duel_core_test` 55 checks, `arena_test` 25.
   - **Against other players, anywhere** (`MULTIPLAYER_PLAN.md`, stage 2): `arena_server_test` 51 checks (matching, bad lines, leaving, change of network, cheats, floods, 40 players at once, a real server
-    process), `arena_line_test` 15 checks (the player's own way from the button to the result and to deleting his record). Internet permission is on in all Android presets. **Not tried:** a rented server, real phones.
+    process), `arena_line_test` 16 checks (the player's own way from the button to the result and to deleting his record). Until a server stands the page says "Online duels: coming soon" and the store presets have no internet permission. **Not tried:** a rented server, real phones.
   Two simulated phones saw the same duel on six kinds of line, down to every fifth packet lost. **Not tried:** two real phones, a real network.
 
 - **The game closed after Udaipur (crash report from the phone).** Cause: the chapter was left with the **spear** in Pratap's hand. As the scene was taken down the grip of the spear still asked it for the nearest enemy; a release build closes on that. The robe and the Faujdar had nothing to do with it. It could happen on leaving any chapter with the spear out, also from the pause page.

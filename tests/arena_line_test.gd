@@ -61,6 +61,7 @@ func _ready() -> void:
 	add_child(page)
 	await get_tree().process_frame
 	check("without a server there is no button for it", ProjectSettings.get_setting(ArenaNet.SETTING, "") != "" or page.find_child("Find", true, false) == null)
+	check("instead it says that they are coming, and that cannot be pressed", ArenaNet.address() != "" or (page.find_child("Soon", true, false) as Button).disabled)
 	page.free()
 	var port := 47800 + randi() % 90
 	OS.set_environment("ARENA_SERVER", "127.0.0.1:%d" % port)

@@ -109,7 +109,7 @@ Each stage is worth having alone. After stage 1 the game has an arena even if no
 
 ## 10. YOU decide
 1. Is "money buys looks, never strength" right for the arena? Everything above rests on it.
-2. ~~Network permission~~: decided, it is on. The texts for the store are changed.
+2. ~~Network permission~~: decided: on with the update that switches online play on. Until then the game says "coming soon" (`PLAY_STORE.md`).
 3. Who pays for and owns the server account? How it is set up: `server/README.md`.
 
 ## What is where

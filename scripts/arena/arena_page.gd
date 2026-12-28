@@ -58,7 +58,14 @@ func _ready() -> void:
 	var go := UiKit.button("Fight the computer", func(): Arena.open(Arena.mine, Arena.his, Arena.level), 280)
 	go.name = "Fight"
 	foot.add_child(go)
-	if ArenaNet.address() != "":                         # no server, no button
+	if ArenaNet.address() == "":                         # no server yet: said plainly, and nothing to press
+		var soon := UiKit.button("Online duels: coming soon", Callable(), 330)
+		soon.name = "Soon"
+		soon.disabled = true
+		soon.focus_mode = FOCUS_NONE
+		foot.add_child(soon)
+		v.add_child(UiKit.label("Duels against other players are being prepared. Until then, train against the computer.", 16, Color(Game.C_GOLD)))
+	else:
 		var find := UiKit.button("Find an opponent", func():
 			var s := ArenaSeek.new()
 			s.name = "Seek"

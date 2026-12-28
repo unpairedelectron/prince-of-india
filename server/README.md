@@ -11,7 +11,7 @@ Web hosts that only take web requests (Vercel, Cloudflare Workers, Replit and th
 ```bash
 curl -fsSL https://raw.githubusercontent.com/unpairedelectron/prince-of-india/claude/sharp-albattani-8tljcb/server/install.sh | sudo BRANCH=claude/sharp-albattani-8tljcb bash
 ```
-3. Put `name:47800` into `ajeya/arena_server` in `project.godot` and build the game. Only then does it show "Find an opponent".
+3. Put `name:47800` into `ajeya/arena_server` in `project.godot` and build the game. Only then does it show "Find an opponent" in place of "coming soon". What else belongs to that update: `documentation/PLAY_STORE.md`, Data safety.
 
 **Bring up to date:** the same command. It throws running duels away: do it when few play. When `DuelMen.RULES` has gone up, players with the old game are told to update.
 **What it does now:** `journalctl -u ajeya-arena -n 20` (a line a minute: waiting, duels, fought, void).
