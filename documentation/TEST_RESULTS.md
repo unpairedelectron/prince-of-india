@@ -3,6 +3,9 @@
 ## 1.8.3 (code 43), 28 Dec 2026: the button of the final blow
 - **The final blow has a button of its own**, large and red: it shows when a commander has a tenth of his strength left, is dim and says GO TO HIM while he is out of reach, and a press
   in the middle of a cut is remembered for two seconds. For five seconds ordinary cuts cannot end him, so nobody loses it by striking on (`moves_test`). It used to share the sun button.
+- Found on the way, older than this version: right after a title a message could be written far below the edge of the screen, and long ones stood off the middle. Mended, and
+  `comfort_test` now looks at both.
+- No APK made of this state yet: the owner is still sending changes.
 - All 48 test files, none failed (`physics3d`: the four known picture errors).
 - 18 commander fights by the average bot on Normal, with the sword he rode out with: 1.0 to 2.3 tries by commander on average, 17 of 18 won within three. The bot ends them with the
   sun button, which still works; the new button itself is checked in `moves_test`. Not tried on a phone.

@@ -152,6 +152,15 @@ func _ready() -> void:
 	check("the commander's name stays on the screen", box.end.x <= vs.x and box.position.x > vs.x * 0.5, str(box))
 	check("and the pause button clear of his bar", not lv.hud._pause_btn.get_global_rect().intersects(lv.hud._boss_bar.get_global_rect()))
 	Game.set_setting("big_words", false)
+	lv.cinematic(false)
+	lv.hud.caption("THE COURTYARD", "The sun is up. The garrison makes its stand.", 3.0)
+	lv.hud.toast("HE IS SPENT.  Give him the FINAL BLOW", 3.0)
+	await frames(6)
+	var line := lv.hud._toast.get_global_rect()
+	var title := lv.hud._caption.get_global_rect()
+	check("a message under a title stays on the screen", line.end.y < vs.y * 0.5 and title.size.y < vs.y * 0.3, "%s %s" % [line, title])
+	check("below the title, in the middle", line.position.y >= title.end.y and absf(line.get_center().x - vs.x * 0.5) < 3.0, "%s %s" % [line, title])
+	await frames(260)
 
 	# --- the buttons where he wants them
 	lv.cinematic(false)

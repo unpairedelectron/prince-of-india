@@ -96,6 +96,9 @@ func _ready() -> void:
 	_toast.set_anchors_preset(Control.PRESET_CENTER)
 	_toast.position = Vector2(-350, -262)
 	_toast.custom_minimum_size = Vector2(700, 0)
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.offset_left = 0.0              # from the middle out to both sides, however long the words
+	_toast.offset_right = 0.0
 	_toast.add_theme_constant_override("outline_size", 8)
 	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_root.add_child(_toast)
@@ -169,6 +172,8 @@ func _ready() -> void:
 	_shade.fill_to = Vector2(1.0, 0.5)
 	_caption.draw.connect(func(): _caption.draw_texture_rect(_shade, Rect2(Vector2(-120, -70), _caption.size + Vector2(240, 140)), false))
 	_root.add_child(_caption)
+	# its lines are first measured without a width and come out a thousand px tall: back to what they need
+	_caption.minimum_size_changed.connect(func(): _caption.reset_size.call_deferred())
 	for l: Label in [_toast, _obj, _prompt]:            # the same shadow behind every line: pale walls swallow pale letters
 		l.draw.connect(func():
 			if l.text != "":
@@ -478,7 +483,7 @@ func toast(t: String, dur := 2.0) -> void:
 func _clear_line() -> float:
 	var low := _root.size.y * 0.5 - 262.0
 	if not _cine and _cap_end > Time.get_ticks_msec() * 0.001 - 0.8 and _caption.position.y < _root.size.y * 0.4:      # not while it is still at the foot
-		low = maxf(low, _caption.position.y + _caption.size.y + 6.0)
+		low = maxf(low, _caption.position.y + _caption.get_combined_minimum_size().y + 6.0)
 	return low
 
 
@@ -892,7 +897,7 @@ func _final_blow() -> void:
 	var way := Game.how("final", "")
 	if there != ending or near != _near_end:
 		if there and not ending:
-			toast("HE CAN HARDLY STAND.  " + ("Give him the FINAL BLOW" if way == "" else way + ": the FINAL BLOW"), 3.0)
+			toast("HE IS SPENT.  " + ("Give him the FINAL BLOW" if way == "" else way + ": the FINAL BLOW"), 3.0)
 			Audio.sfx("warn", 0.0, -3.0, 0.8)
 		ending = there
 		_near_end = near
