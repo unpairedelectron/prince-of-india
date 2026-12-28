@@ -3,12 +3,18 @@
 ## 1.8.3 (code 43), 28 Dec 2026: the button of the final blow
 - **The final blow has a button of its own**, large and red: it shows when a commander has a tenth of his strength left, is dim and says GO TO HIM while he is out of reach, and a press
   in the middle of a cut is remembered for two seconds. For five seconds ordinary cuts cannot end him, so nobody loses it by striking on (`moves_test`). It used to share the sun button.
+- **Three lives** for a chapter on Normal and Hard, none counted on Easy (`lives_test`, 13 checks: on disk as he falls, not given back by closing the game, the last life, the page at the end, Easy).
+- **Ten arrows** for a fight, none comes back by itself; half as deep again into an open guard, and the game says when that is (`hero_bow_test`).
+- **Bhala:** goes round once as it is taken in hand, breathes with him, shows a thrust at full length (`bhala_test`).
 - Found on the way, older than this version: right after a title a message could be written far below the edge of the screen, and long ones stood off the middle. Mended, and
   `comfort_test` now looks at both.
 - No APK made of this state yet: the owner is still sending changes.
-- All 48 test files, none failed (`physics3d`: the four known picture errors).
-- 18 commander fights by the average bot on Normal, with the sword he rode out with: 1.0 to 2.3 tries by commander on average, 17 of 18 won within three. The bot ends them with the
-  sun button, which still works; the new button itself is checked in `moves_test`. Not tried on a phone.
+- All 49 test files, none failed (`physics3d`: the four known picture errors).
+- Commander fights by the average bot on Normal, tries by commander on average and share won within three: sword 1.0 to 2.0, 18 of 18; bow with ten arrows, then the sword, 1.0 to 1.8, 20 of 20;
+  bhala 1.0 to 3.0, 22 of 24. The bot ends them with the sun button, which still works; the button of the final blow is checked in `moves_test`.
+- How often such a player would lose the last life, reckoned from the falls in these fights and those before the commander: about 6 chapters in 100 at Kumbhalgarh, hardly ever elsewhere. A rough
+  figure: two fights for each of the smaller commanders, and falls on the road are not in it.
+- Not tried on a phone.
 
 ## 1.8.2 (code 42), 28 Dec 2026: the arms of Pratap
 - New arms page with names, tales, points and attack patterns; the arms taken from commanders now do in the fight what the page says (`prizes_test`, `chavand_test`, `kumbhalgarh_test` measure it).
