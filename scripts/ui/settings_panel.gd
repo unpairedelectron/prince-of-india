@@ -36,6 +36,7 @@ func _ready() -> void:
 	v.add_child(UiKit.label("Enemy speed changes from the next fight or level.", 14, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_LEFT))
 	v.add_child(_choice("Guard help", ["Off", "On: the dhal comes up by itself"], [false, true], "guard_help"))
 	v.add_child(_choice("Words", ["Usual size", "Bigger"], [false, true], "big_words"))
+	v.add_child(_choice("Clear figures", ["Off", "On: an edge round the fighters"], [false, true], "clear_figures"))
 	v.add_child(_choice("Shake, flashes", ["Full", "Gentle", "None"], [1.0, 0.4, 0.0], "shake"))
 	v.add_child(_choice("Smooth edges", ["On (cleaner picture)", "Off (faster)"], ["high", "low"], "effects"))
 	var ways := Picture.CHOICES.keys()

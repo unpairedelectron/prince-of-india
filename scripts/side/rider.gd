@@ -49,6 +49,8 @@ static func saddle(lv: SideLevel, model: String, at: float, facing := -1.0, coat
 	r._man.scale = Vector3.ONE * 1.02
 	r.add_child(r._man)
 	PaintedLook.apply(r._man)
+	if model not in ["mewar", "amar"]:
+		ClearFigures.mark(r._man, ClearFigures.FOE)
 	r._manim = r._man.find_child("AnimationPlayer", true, false)
 	r._manim.get_animation("idle").loop_mode = Animation.LOOP_LINEAR
 	r._manim.play("idle")

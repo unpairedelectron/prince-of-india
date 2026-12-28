@@ -41,6 +41,7 @@ var settings := {
 	"shake": 1.0,               # of the picture on heavy blows: 1, 0.4 or 0 (then no ink flashes either)
 	"guard_help": false,        # the dhal comes up by itself
 	"big_words": false,
+	"clear_figures": false,     # a bright edge round Pratap and round his enemies (ClearFigures)
 	"pad": {},                  # action -> button of the controller (PadMap)
 	"places": {},               # button -> [x, y] from the lower right corner (the pad: lower left) (ButtonPlaces)
 }
@@ -235,6 +236,8 @@ func apply_smoothing() -> void:
 
 func set_setting(key: String, value) -> void:
 	settings[key] = value
+	if key == "clear_figures":
+		ClearFigures.refresh(get_tree())
 	apply_smoothing()
 	Audio.apply_volumes()
 	settings_changed.emit()

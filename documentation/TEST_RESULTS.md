@@ -13,6 +13,9 @@
   `title_test`: 28 checks in all seven chapters.
 - **Openings.** Every chapter opens near Pratap (Amar Singh in the last) and draws back into the place; before, it was one still, distant picture for four seconds.
 - **Enemies who give ground** step backwards; before, their legs walked forwards while they went back.
+- **Clear figures** (Settings, off unless chosen): a blue edge round Pratap, an orange one round his enemies, for weak eyes and small or sunlit screens. `comfort_test`: 34 checks. It costs one more drawing of each of them; not measured on a phone.
+- **Fault found and mended:** an enemy who had been hit once was drawn twice for the rest of his life (the flash of the blow was never taken off him).
+- **Words off the screen:** a bot walked parts of all seven chapters (75 seconds each, and four later acts) and every visible word was measured: none outside.
 - **Controller**: Settings, Controller puts any action on any button; names of Xbox and PlayStation pads. `pad_test`: 19 checks, with simulated buttons.
 - **Seen and mended in films of all seven chapters:** a dark smudge where words had been; at the ford the health bars lay over Pratap's head and the button showed a sword though he shoots a bow; purple trees behind the last duel of the Heir.
 

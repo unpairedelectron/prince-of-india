@@ -1300,12 +1300,13 @@ func flash_hit() -> void:
 		_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		for m in _model.find_children("*", "MeshInstance3D", true, false):
-			(m as MeshInstance3D).material_overlay = _flash_mat
+	for m in _model.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).material_overlay = _flash_mat
 	_flash_mat.albedo_color = Color(1.0, 0.8, 0.55, 0.2)
 	var tw := create_tween().set_ignore_time_scale(true)
 	tw.tween_interval(0.05)
 	tw.tween_property(_flash_mat, "albedo_color:a", 0.0, 0.12)
+	tw.tween_callback(_flash_over)
 
 
 func _die(info: Dictionary) -> void:
@@ -1365,3 +1366,11 @@ func _update_bar() -> void:
 		img.fill(Color(0, 0, 0, 0.6))
 		img.fill_rect(Rect2i(1, 1, int(62.0 * maxf(0.0, hp) / max_hp), 4), Color("a8321f"))
 		(_bar.texture as ImageTexture).update(img)
+
+
+## The layer of the flash is taken off again: left on, it was drawn over him, unseen,
+## for as long as he lived.
+func _flash_over() -> void:
+	for m in _model.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).material_overlay = null
+	ClearFigures.redraw(_model)

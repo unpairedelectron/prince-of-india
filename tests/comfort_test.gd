@@ -152,6 +152,16 @@ func _ready() -> void:
 	check("the commander's name stays on the screen", box.end.x <= vs.x and box.position.x > vs.x * 0.5, str(box))
 	check("and the pause button clear of his bar", not lv.hud._pause_btn.get_global_rect().intersects(lv.hud._boss_bar.get_global_rect()))
 	Game.set_setting("big_words", false)
+	# --- clear figures
+	var edged := func(m: Node) -> int:
+		return m.find_children("*", "MeshInstance3D", true, false).filter(func(x): return x.material_overlay != null).size()
+	var none: int = edged.call(lv.hero._model)
+	Game.set_setting("clear_figures", true)
+	var his: int = edged.call(lv.hero._model)
+	var foes := get_tree().get_nodes_in_group("foe3d")
+	var theirs: int = edged.call(foes[0]._model) if not foes.is_empty() else -1
+	Game.set_setting("clear_figures", false)
+	check("clear figures: an edge round Pratap and his enemy, and gone again", none == 0 and his > 0 and theirs != 0 and edged.call(lv.hero._model) == 0, "%d %d %d" % [none, his, theirs])
 	lv.cinematic(false)
 	lv.hud.caption("THE COURTYARD", "The sun is up. The garrison makes its stand.", 3.0)
 	lv.hud.toast("HE IS SPENT.  Give him the FINAL BLOW", 3.0)

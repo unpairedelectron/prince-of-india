@@ -60,6 +60,7 @@ func _ready() -> void:
 	hero._model.scale = Vector3.ONE * 0.93
 	dress_hero()
 	PaintedLook.apply(hero._model)
+	ClearFigures.mark(hero._model, ClearFigures.HERO)
 	hero.cloak = PaintedLook.cloak_of(hero._model)
 	hero.global_position = cp_pos
 	hero.rotation.y = -PI * 0.5
@@ -741,6 +742,7 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 				_spear_told = true
 				hud.toast("A spear outreaches the sword.  HOLD ATTACK: cut the shaft.", 3.2))
 	PaintedLook.apply(f._model)
+	ClearFigures.mark(f._model, ClearFigures.FOE)
 	for mi in f._model.find_children("*_rideskirt*", "MeshInstance3D", true, false):
 		(mi as Node3D).visible = false
 	if arch != "captain":            # several at once: only Bahlol gets every fold of his coat
