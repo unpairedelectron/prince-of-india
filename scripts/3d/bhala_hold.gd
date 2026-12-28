@@ -269,7 +269,7 @@ static var _shapes := {}
 
 ## A thrust has no edge that could draw a stroke: a line of light runs out along
 ## the shaft and past the point.
-func streak(at: Vector3, dx: float, tilt: float, long: float, wide: float, lit: bool, secs := 0.16) -> void:
+func streak(at: Vector3, dx: float, tilt: float, long: float, wide: float, lit: Variant, secs := 0.16) -> void:
 	if _streaks.is_empty():
 		for i in 4:
 			var n := MeshInstance3D.new()
@@ -306,11 +306,12 @@ func streak(at: Vector3, dx: float, tilt: float, long: float, wide: float, lit: 
 ## One metre long from the origin along +X, painted as the strokes are: a dark
 ## rim, the colour and a bright heart, thin where it began, fullest near the
 ## point, with two loose hairs of the brush beside it.
-static func _dart(lit: bool) -> ArrayMesh:
+## `lit`: false for bare steel, true for the storm, or the name of an Element.
+static func _dart(lit: Variant) -> ArrayMesh:
 	if _shapes.has(lit):
 		return _shapes[lit]
-	var k: Dictionary = Element.KINDS.gale
-	var coats := [[k.tail, 1.0], [k.glow, 0.74], [k.core, 0.34]] if lit else [[Color(0.40, 0.47, 0.56, 0.45), 1.0], [Color(0.88, 0.92, 0.97, 0.85), 0.70], [Color(1, 1, 1), 0.36]]
+	var k: Dictionary = Element.KINDS[lit if lit is String else "gale"]
+	var coats := [[k.tail, 1.0], [k.glow, 0.74], [k.core, 0.34]] if lit is String or lit else [[Color(0.40, 0.47, 0.56, 0.45), 1.0], [Color(0.88, 0.92, 0.97, 0.85), 0.70], [Color(1, 1, 1), 0.36]]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for c in coats.size():

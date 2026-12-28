@@ -21,6 +21,14 @@ var shooter: Node3D
 var life := 6.0
 var friendly := false          ## loosed by the hero's own side: passes him by
 var overhead := false          ## falls from above: a raised shield stops it whichever way he faces
+var by_hand := false           ## the Rana's own shot: a shield may stop it, and he feels it land
+var heavy := false             ## from a full bow
+var over := false              ## not to be caught on a shield
+var through := false           ## goes on through one man to the next
+var power := false             ## one of his heart powers
+var collides := true
+var sharing: Variant = null    ## a list for several arrows together: no man takes more than two of them
+var _tail: MeshInstance3D
 var _done := false
 var _hit: Array = []           ## chakram: foes already cut
 var _back := false
@@ -51,6 +59,45 @@ func _ready() -> void:
 		"chakram": _mesh = _chakram_mesh()
 	add_child(_mesh)
 	_orient()
+
+
+## A line of light behind it: "" for a plain one, else the name of an Element.
+func shine(what: String, long := 2.4) -> void:
+	_long = long
+	_what = what
+	if _tail == null:
+		_tail = MeshInstance3D.new()
+		_tail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _glow == null:
+			_glow = StandardMaterial3D.new()
+			_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_glow.vertex_color_use_as_albedo = true
+			_glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_glow.disable_fog = true
+		_tail.material_override = _glow
+		add_child(_tail)
+	_tail.mesh = BhalaHold._dart(what if what != "" else false)
+	_draw_out()
+
+
+var _long := 0.0
+var _what := ""
+
+## Painted in the picture's plane, its length along the flight, its layers
+## towards the camera; it grows out of the bow with the arrow, never behind it.
+func _draw_out() -> void:
+	var near := 1.0 if vel.x >= 0.0 else -1.0
+	var long := clampf(_t * vel.length(), 0.3, _long)
+	_tail.transform = Transform3D(Basis(Vector3(0, 0, -long), Vector3(0, (0.055 if _what == "" else 0.085) * _long / 2.4, 0), Vector3(near, 0, 0)), Vector3(0, 0, long - 0.3))
+
+
+static var _glow: StandardMaterial3D
+
+
+func _dim() -> void:
+	if _tail:
+		_tail.visible = false
 
 
 static func _mat(c: Color, metal := 0.0, rough := 0.6, emit := 0.0) -> StandardMaterial3D:
@@ -155,6 +202,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_t += delta
 	life -= delta
+	if _tail and _tail.visible:
+		_draw_out()
 	if life <= 0.0:
 		queue_free()
 		return
@@ -165,6 +214,10 @@ func _physics_process(delta: float) -> void:
 	vel *= 1.0 - drag * delta
 	var from := global_position
 	var to := from + vel * delta
+	if not collides:
+		global_position = to
+		_orient()
+		return
 	var q := PhysicsRayQueryParameters3D.create(from, to, (WORLD | FOES) if friendly else (WORLD | HERO | FOES))
 	var ex: Array[RID] = []
 	if is_instance_valid(shooter) and shooter is CollisionObject3D:
@@ -212,15 +265,38 @@ func _on_contact(r: Dictionary) -> void:
 		if not c.alive():
 			global_position = pos + dir * 0.05
 			return
-		c.take_hit({"damage": damage, "heavy": kind != "arrow", "dir": Vector3(dir.x, 0, dir.z).normalized(),
-			"source": shooter if kind != "chakram" else shooter, "projectile": kind})
+		if sharing != null:
+			if sharing.count(c) >= 2:
+				_hit.append(c)
+				global_position = pos + dir * 0.05
+				return
+			sharing.append(c)
+		var blow := {"damage": damage, "heavy": kind != "arrow" or heavy, "dir": Vector3(dir.x, 0, dir.z).normalized(),
+			"source": shooter, "projectile": kind}
+		if by_hand:
+			blow["by_hand"] = true
+		if over:
+			blow["over"] = true
+		if power:
+			blow["power"] = true
+		var res: String = c.take_hit(blow)
+		if by_hand and is_instance_valid(shooter) and shooter.bow:
+			shooter.bow.home(c, res, self)
+			if res == "guarded":
+				_glance(pos, r.normal, false)
+				return
 		Combat3D.impact(pos, -dir)
 		Audio.sfx("hit", 0.1, -6.0)
-		if kind == "chakram":
+		if kind == "chakram" or through:
 			_hit.append(c)
 			global_position = pos + dir * 0.05
 			return
 		_stop_in(c, pos)
+		return
+	if by_hand and (c as Node).is_in_group("choppable"):
+		c.chop(pos, dir, heavy)
+		_dim()
+		queue_free()
 		return
 	# world: stone, earth, wood
 	if kind == "chakram":
@@ -245,6 +321,7 @@ const IN_FIGHTER := 0.5         ## seconds in a man who goes on fighting
 ## down with him. Whoever goes on fighting does not carry it about: it drops out
 ## of him after a moment, and he never has more than one.
 func _stop_in(body: Node, pos: Vector3) -> void:
+	_dim()
 	if kind != "arrow":
 		queue_free()
 		return
@@ -380,6 +457,7 @@ func _in_shield(man: Hero3D) -> void:
 
 ## Knocked aside by a shield: tumbles away and falls.
 func _glance(pos: Vector3, normal: Vector3, parried: bool) -> void:
+	_dim()
 	Combat3D.sparks(pos, normal, 14 if parried else 8, parried)
 	var side := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
 	vel = (normal * 4.0 + side * 3.0 + Vector3.UP * (5.0 if parried else 2.5))

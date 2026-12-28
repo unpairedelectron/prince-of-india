@@ -572,6 +572,9 @@ func _volley(b: float) -> void:
 
 ## Nothing is left sticking in the air over the river.
 func _watch_arrows() -> void:
+	for p in lv.get_children():                    # his own too, when he has the bow
+		if p is Projectile3D and not p in _shafts:
+			_shafts.append(p)
 	for s in _shafts:
 		if is_instance_valid(s) and not s.is_queued_for_deletion() and (s.global_position.y < water_at(s.global_position.x) + 0.05 or (s._done and s.get_parent() == lv)):
 			if s.global_position.y < water_at(s.global_position.x) + 0.05:

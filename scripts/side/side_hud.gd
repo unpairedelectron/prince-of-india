@@ -316,10 +316,11 @@ func _show_buttons(on: bool) -> void:
 ## The button shows what he would take into his hands.
 func _name_swap() -> void:
 	if _btn.has("swap") and hero:
-		_btn["swap"].glyph = "talwar" if hero.held == "bhala" else "bhala"
+		_btn["swap"].glyph = hero.next_weapon()
 		_btn["swap"].queue_redraw()
 	if _btn.has("attack") and hero:
-		_btn["attack"].glyph = "bhala" if hero.with_bhala() else "attack"
+		_btn["attack"].glyph = "bow" if hero.with_bow() else "bhala" if hero.with_bhala() else "attack"
+		_btn["attack"].stock = Vector2i(hero.bow.left, HeroBow.QUIVER) if hero.with_bow() else Vector2i.ZERO
 		_btn["attack"].queue_redraw()
 
 
@@ -341,6 +342,8 @@ func free_to_speak() -> bool:
 func bind(h: Hero3D) -> void:
 	hero = h
 	h.took.connect(func(_w): _name_swap())
+	if h.bow:
+		h.bow.changed.connect(_name_swap)
 	_name_swap()
 	_show_buttons(true)
 	h.health_changed.connect(func(c, m): _hp.max_value = m; _hp.value = c)
@@ -453,7 +456,7 @@ func form(which: String) -> void:
 		_root.add_child(_form)
 	_form_n.text = StormForms.of(which).n
 	_form_name.text = StormForms.of(which).name
-	_form_name.add_theme_color_override("font_color", Color(0.50, 0.96, 0.82) if StormForms.FORMS.has(which) else Color(1.0, 0.74, 0.30))
+	_form_name.add_theme_color_override("font_color", tint(which))
 	_form.position = Vector2(6, 104)
 	_form.modulate.a = 0.0
 	if _form_tw:
@@ -463,6 +466,10 @@ func form(which: String) -> void:
 	_form_tw.parallel().tween_property(_form, "position:x", 30.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_form_tw.tween_interval(1.0)
 	_form_tw.tween_property(_form, "modulate:a", 0.0, 0.45)
+
+
+static func tint(form_key: String) -> Color:
+	return Color(0.74, 0.83, 1.0) if StarForms.FORMS.has(form_key) else Color(0.50, 0.96, 0.82) if StormForms.FORMS.has(form_key) else Color(1.0, 0.74, 0.30)
 
 
 var _great: Label
@@ -773,6 +780,8 @@ func _pause() -> void:
 	var pages := [["Sword forms", "THE FORMS OF THE SUN", SunForms.FORMS]]
 	if hero and hero.spear:
 		pages.append(["Spear forms", "THE FORMS OF THE STORM", StormForms.FORMS])
+	if hero and hero.bow:
+		pages.append(["Bow forms", "THE FORMS OF THE STARS", StarForms.FORMS])
 	for page in pages:
 		v.add_child(UiKit.button(page[0], func():
 			c.visible = false
@@ -788,8 +797,8 @@ func _pause() -> void:
 			fv.add_child(UiKit.label(page[1], 28, Game.C_GOLD))
 			for k in page[2]:
 				var one: Dictionary = page[2][k]
-				var shut: bool = one.has("chapter") and not k in hero.storm
-				fv.add_child(UiKit.label("%s  ·  %s" % [one.n, one.name], 19, Color("9a8f7c") if shut else (Color(0.50, 0.96, 0.82) if one.has("chapter") else Color(1.0, 0.74, 0.30)), HORIZONTAL_ALIGNMENT_LEFT))
+				var shut: bool = one.has("chapter") and not k in hero.storm and not (hero.bow and k in hero.bow.stars)
+				fv.add_child(UiKit.label("%s  ·  %s" % [one.n, one.name], 19, Color("9a8f7c") if shut else tint(k), HORIZONTAL_ALIGNMENT_LEFT))
 				var how := UiKit.label("Opens in chapter %d" % one.chapter if shut else one.how, 16, Color("9a8f7c") if shut else Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
 				how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				how.custom_minimum_size.x = 860

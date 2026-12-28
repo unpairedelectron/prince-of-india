@@ -9,6 +9,7 @@ var n := 7
 var warn := 0.85
 var damage := 7.0
 var ours := false
+var power := false            ## his own heart power: no guard helps against it
 var by: Node3D
 var _t := 0.0
 var _left := 0
@@ -136,3 +137,6 @@ func _loose() -> void:
 	p.gravity = 0.0
 	p.overhead = true
 	p.friendly = ours
+	p.power = power
+	if power:
+		p.shine("star")

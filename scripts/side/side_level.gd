@@ -69,14 +69,19 @@ func _ready() -> void:
 	hero.slipped.connect(func(): slowmo(0.35, 0.4))
 	if StormForms.bhala_open(level_id):
 		hero.give_bhala(StormForms.open(level_id))
+		if StarForms.bow_open(level_id):
+			hero.give_bow(StarForms.open(level_id))
 	hero.formed.connect(func(which: String):
-		if which in ["sunset", "ruin"]:
-			hud.great(StormForms.of(which).name, Color(1.0, 0.66, 0.24) if which == "sunset" else Color(0.50, 0.96, 0.82), 48.0)    # above their heads: the camera is close
+		if which in ["sunset", "ruin", "pole"]:
+			hud.great(StormForms.of(which).name, hud.tint(which), 48.0)    # above their heads: the camera is close
 		else:
 			hud.form(which))
 	hero.drawn.connect(func(at: Vector3, secs: float, whole: bool): hud.drawn(at, secs, whole))
 	hero.sunset_began.connect(func(f: Foe3D):
-		cam.close_in(f.global_position.x, 2.8, 5.2)
+		if hero.with_bow():                  # the two of them, with the flight of the arrow between
+			cam.close_in(f.global_position.x + signf(hero.global_position.x - f.global_position.x) * 2.0, 3.0, 7.0)
+		else:
+			cam.close_in(f.global_position.x, 2.8, 5.2)
 		hud.quiet_words()
 		hud.clear_view(3.4))
 	hud.bind(hero)

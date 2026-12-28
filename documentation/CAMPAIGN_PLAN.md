@@ -270,5 +270,17 @@ not in the middle of a blow. The choice is saved. The sword loses nothing; nobod
   Destruction (heart button, commander under a tenth); 3 Falling Hail (ATTACK in a jump); 4 Whirlwind (fourth blow, all round); 5 Piercing Gale (heart, towards); 6 Sky Spear (heart, in a
   jump); 7 Eye of the Storm (heart, at rest). A form that is not open yet is the ordinary move, never a dead button. List: Pause > Spear forms.
 - **Put away by itself:** on horseback, on the ladder, at the bow, in scenes at peace, while he picks up a captured arm.
-- **Not built:** the bow as a weapon of his own. It needs aiming on a phone screen and enemies that answer to it; the ford in chapter 6 has the only archery.
 - Code: `bhala_hold.gd` (his hands on the shaft), `storm_forms.gd` (list, what is open), `hero3d.gd` (blows). Test: `bhala_test`.
+
+## The bow, a third weapon (1.5.0)
+Asked for after the bhala was tried on a phone and liked. From chapter 3 on the weapon button goes round: sword, spear, bow. The choice is saved, nobody has to use it.
+- **No aiming with the thumb:** he shoots at the nearest man before him (up to 10.5 m), or at one who is upon him from behind. Tap ATTACK: a quick arrow, which a raised shield stops. Hold
+  it (0.55 s) until the bow is full: it strikes like a heavy blow, three times as hard. While he draws he can only walk and has no guard; dodge or block breaks the draw off.
+- **Ten arrows**, shown as marks round the attack button. One comes back every second while he does not shoot. With none left the button strikes with the bow itself, so it is never dead.
+- **Block** still uses the dhal: the bow goes into the other hand for so long.
+- **Commanders** meet an arrow like a cut: light ones on the shield, and they learn from repeated ones. Running away and shooting does not win a duel (0 of 5 in the bot runs), nor does hammering (0 of 5).
+- **Forms, one or more in each chapter:** 3 Shooting Star (ATTACK out of a roll), Rain of Stars (heart, at rest) and the last form, the Pole Star (heart, commander under a tenth); 4 Falling
+  Stars (ATTACK in a jump); 5 Stars in a Row (a full bow goes through one man to the next); 6 the Comet (heart, towards); 7 Crown of Stars (heart, in a jump). Before a form is open the move is
+  an ordinary shot or the rain. List: Pause > Bow forms. Heart with the stick away from the enemy is still the shield of the sun.
+- **Put away by itself:** on horseback, on the ladder, at the ford (that scene has its own bow), in scenes at peace, while he picks up a captured arm.
+- Code: `hero_bow.gd` (shots, quiver, powers), `star_forms.gd` (list), `bow_hold.gd` (his arms). Test: `hero_bow_test`.

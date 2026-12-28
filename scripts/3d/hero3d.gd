@@ -181,6 +181,11 @@ func arm() -> void:
 		var a: Dictionary = WarPrizes.ARMS[id]
 		for mi in _model.find_children("*" + a.mesh + "*", "MeshInstance3D", true, false):
 			(mi as Node3D).visible = tag[a.slot] == a.mesh
+			if a.slot == "shield":
+				if tag.shield == a.mesh:
+					mi.set_meta("his_shield", true)
+				else:
+					mi.remove_meta("his_shield")
 	_blade = Combat3D.blade_of(_model, tag.sword)
 	_last_blade = []
 	_empty_handed = false
@@ -188,16 +193,22 @@ func arm() -> void:
 		spear.show_it(with_bhala())
 		if with_bhala():
 			_blade.mesh.visible = false
+	if bow:
+		bow.show_it(with_bow())
+		if with_bow():
+			_blade.mesh.visible = false
+			bow.guard(state == S.BLOCK)
 	outfit()
 
 
-# ------------------------------------------------------------------ sword or spear
+# ------------------------------------------------------------------ sword, spear or bow
 
-signal took(what: String)           ## "talwar" or "bhala"
+signal took(what: String)           ## "talwar", "bhala" or "bow"
 var held := "talwar"
 var spear: BhalaHold                ## null: he has none with him
 var storm: Array = []               ## which of StormForms.FORMS are open to him
-var _empty_handed := false          ## at the ladder, at the bow
+var bow: HeroBow                    ## null: he has none with him
+var _empty_handed := false          ## at the ladder, at the bow of the ford
 var _swap_t := 0.0
 var _swap_due := 0.0
 
@@ -212,6 +223,29 @@ func give_bhala(forms: Array) -> void:
 		arm()
 
 
+## And the bow, from the third chapter on.
+func give_bow(forms: Array) -> void:
+	if bow == null and _swordsman and spear:
+		bow = HeroBow.give(self)
+	if bow == null:
+		return
+	bow.stars = forms
+	if Game.progress.get("hand", "") == "bow":
+		held = "bow"
+		arm()
+
+
+func with_bow() -> bool:
+	return bow != null and held == "bow" and mount == null and not at_peace and not _empty_handed
+
+
+## What the button would put into his hands.
+func next_weapon() -> String:
+	if held == "talwar" and spear:
+		return "bhala"
+	return "bow" if held == "bhala" and bow else "talwar"
+
+
 func with_bhala() -> bool:
 	return spear != null and held == "bhala" and mount == null and not at_peace and not _empty_handed
 
@@ -222,11 +256,11 @@ func _knows(form: String) -> bool:
 
 
 func _light() -> String:
-	return "gale" if with_bhala() else "sun"
+	return "star" if with_bow() else "gale" if with_bhala() else "sun"
 
 
 func _glint() -> Color:
-	return Color(0.55, 1.0, 0.88) if with_bhala() else Color(1.0, 0.82, 0.45)
+	return Color(0.72, 0.82, 1.0) if with_bow() else Color(0.55, 1.0, 0.88) if with_bhala() else Color(1.0, 0.82, 0.45)
 
 
 ## The other one into his hands; the choice is kept. Quick, and not in the
@@ -235,15 +269,15 @@ func swap() -> void:
 	if spear == null or mount != null or at_peace or _empty_handed or _swap_t > 0.0:
 		return
 	_swap_t = 0.35
-	take("talwar" if held == "bhala" else "bhala")
+	take(next_weapon())
 	Game.progress["hand"] = held
 	Game.save_game()
-	Audio.sfx("parry", 0.05, -13.0, 0.8 if held == "bhala" else 1.3)
+	Audio.sfx("parry", 0.05, -13.0, {"bhala": 0.8, "bow": 1.0}.get(held, 1.3))
 	Combat3D.flash(global_position + Vector3(forward().x * 0.4, 1.3, 0.2), _glint(), 0.9, 0.0, 0.15)
 
 
 func take(what: String) -> void:
-	held = what if spear else "talwar"
+	held = what if (what == "bhala" and spear) or (what == "bow" and bow) else "talwar"
 	arm()
 	took.emit(held)
 
@@ -253,6 +287,8 @@ func empty_hands() -> void:
 	_empty_handed = true
 	if spear:
 		spear.show_it(false)
+	if bow:
+		bow.show_it(false)
 
 
 ## What he wears makes itself felt. Can be called again in the middle of a fight.
@@ -392,14 +428,14 @@ func _physics_process(delta: float) -> void:
 		_trail.outer = 0.66 if with_bhala() else 0.0
 		_trail.take_up(_light() if kindled > 0.0 else "")
 		# only while the blade cuts: raising it paints nothing
-		_trail.on = on and (_cut == SUNSET or _cut.is_empty() or (_t > _cut.hit - 0.10 and _t < maxf(_cut.cancel, _cut.hit + 0.28))) and not _cut.has("thrust") and (spear == null or is_nan(spear.drive))
+		_trail.on = on and (_cut == SUNSET or _cut.is_empty() or (_t > _cut.hit - 0.10 and _t < maxf(_cut.cancel, _cut.hit + 0.28))) and not _cut.has("thrust") and (spear == null or is_nan(spear.drive)) and not with_bow()
 
 
 # ------------------------------------------------------------------ riding
 
 func mount_on(horse: Node3D) -> void:
 	mount = horse
-	if held == "bhala":                   # from the saddle it is the sword, unless the chapter gives him a spear
+	if held != "talwar":                  # from the saddle it is the sword, unless the chapter gives him a spear
 		arm()
 	velocity = Vector3.ZERO
 	if _ride == null:
@@ -447,7 +483,7 @@ func _dress(riding: bool) -> void:
 
 func dismount(at: Vector3) -> void:
 	mount = null
-	if held == "bhala":
+	if held != "talwar":
 		arm()
 	if _ride:
 		_ride.active = false
@@ -515,6 +551,8 @@ func _go(s: S) -> void:
 		spear.level = false
 		spear.plunge = false
 		spear.drive = NAN
+	if with_bow():
+		bow.went(s)
 
 
 func _brake(delta: float, k: float) -> void:
@@ -594,7 +632,13 @@ func _st_move(delta: float) -> void:
 			f.finish(self)
 			veer = minf(MAX_VEER, veer + 15.0 * _sun_k)
 			veer_changed.emit(veer, MAX_VEER)
-			_start_attack(2)
+			if with_bow():
+				butt()
+			else:
+				_start_attack(2)
+		elif with_bow():
+			if is_on_floor():
+				_start_attack(0)
 		else:
 			_start_attack(0)
 	elif _pressed("special") and veer >= MAX_VEER:
@@ -702,7 +746,28 @@ func _begin_turn(how: String) -> void:
 	_turning = how
 
 
+## No arrow left, or no time for one: with the bow itself.
+func butt() -> void:
+	_buf = ""
+	_combo = 3                            # nothing follows from it
+	_go(S.ATTACK)
+	bow.hold.aside = true
+	_cut = HeroBow.BUTT
+	_snap_to_nearest_foe()
+	_act(_cut.clip, 0.07, 1.0, _cut.from)
+	Audio.sfx("swing", 0.1, -5.0, 0.8)
+
+
 func _wheel() -> void:
+	if with_bow():
+		if bow.left <= 0:
+			butt()
+			return
+		if "b_fall" in bow.stars:
+			formed.emit("b_fall")
+		_use_stamina(10.0 * _tire_k)
+		bow.start("fall")
+		return
 	_buf = ""
 	_combo = 1
 	wheels += 1
@@ -723,6 +788,13 @@ func _wheel() -> void:
 
 
 func _passing_cut() -> void:
+	if with_bow():
+		if bow.left > 0:
+			formed.emit("b_step")
+			_use_stamina(8.0 * _tire_k)
+		bow.start("over" if answer_t > 0.0 else "step")
+		answer_t = 0.0
+		return
 	_buf = ""
 	_combo = 1
 	var dawn := answer_t > 0.0
@@ -755,6 +827,10 @@ func _slip_by() -> void:
 
 
 func _start_attack(i: int) -> void:
+	if with_bow():
+		bow.start("over" if answer_t > 0.0 else "")
+		answer_t = 0.0
+		return
 	if answer_t > 0.0 and i < 2 and mount == null and is_on_floor():
 		_passing_cut()
 		return
@@ -866,6 +942,9 @@ func _clip_len() -> float:
 
 
 func _st_attack(delta: float) -> void:
+	if _cut.has("bow"):
+		bow.step(delta)
+		return
 	# a short step in behind the blade, never through the man in front
 	var f := _nearest_foe(3.5)
 	var room := f == null or absf(f.global_position.x - global_position.x) > (2.05 if _cut.has("thrust") else Foe3D.SPACE + 0.05) or is_nan(lane)
@@ -1226,6 +1305,9 @@ func _start_special(stick := 0.0) -> void:
 	if _swordsman and not is_nan(lane):
 		var which := _choose_power(stick)
 		_spend(which)
+		if with_bow() and which != "ward":
+			bow.power("comet" if which == "rush" and "b_comet" in bow.stars else "rain")
+			return
 		if which == "rush":
 			formed.emit("s_gale" if _knows("s_gale") else "ray")
 		elif which == "cry" and _knows("s_eye"):
@@ -1385,6 +1467,9 @@ var _down := false
 
 
 func _stoop() -> void:
+	if with_bow():
+		bow.power("crown" if "b_crown" in bow.stars else "rain")
+		return
 	formed.emit("s_sky" if _knows("s_sky") else "falcon")
 	_go(S.SPECIAL)
 	_cut = STOOP
@@ -1482,6 +1567,9 @@ func ending() -> Foe3D:
 
 
 func _sunset(f: Foe3D) -> void:
+	if with_bow():
+		bow.pole(f)
+		return
 	if with_bhala():
 		_ruin(f)
 		return
@@ -1658,14 +1746,21 @@ func _ruin(f: Foe3D) -> void:
 		f._act("kneel", 0.22, 1.5)
 	await _beat(0.22)
 	spear.drive = 0.0
+	fell_at_last(f, dx, "gale")
+
+
+## Nothing happens for a breath; then the man falls, and the duel is over.
+func fell_at_last(f: Foe3D, dx: float, what: String) -> void:
+	var chest := Vector3(0, 1.25, 0.15)
 	Engine.time_scale = 0.3
 	await _beat(0.62)
 	Engine.time_scale = 1.0
 	if is_instance_valid(f) and f.alive():
 		var away := signf(f.global_position.x - global_position.x)
-		GroundCrack.at(get_parent(), f.global_position, 4.0)
-		Combat3D.flash(f.global_position + chest, Color(0.6, 1.0, 0.9), 3.4, 0.0, 0.3)
-		Element.arc("gale", f.global_position + Vector3(0, 0.3, 0.1), Element.lie(dx, 84.0), 3.0, 350.0, 0.5, 1.2)
+		if what == "gale":
+			GroundCrack.at(get_parent(), f.global_position, 4.0)
+		Combat3D.flash(f.global_position + chest, _glint(), 3.4, 0.0, 0.3)
+		Element.arc(what, f.global_position + Vector3(0, 0.3, 0.1), Element.lie(dx, 84.0), 3.0, 350.0, 0.5, 1.2)
 		Audio.sfx("heavy", 0.0, 2.0, 0.7)
 		Combat3D.rumble(11.0, 130)
 		f._ending = false
@@ -1678,11 +1773,11 @@ func _ruin(f: Foe3D) -> void:
 	_go(S.MOVE)
 
 
-func _ruin_hit(f: Foe3D, dx: float, up: float) -> void:
+func _ruin_hit(f: Foe3D, dx: float, up: float, what := "gale") -> void:
 	var at := f.global_position + Vector3(-dx * 0.2, 1.25 + up, 0.2)
 	f.flash_hit()
 	Combat3D.impact(at, Vector3(dx, 0, 0))
-	Element.spray("gale", at, Vector3(dx, 0.3, 0), 10, 1.2)
+	Element.spray(what, at, Vector3(dx, 0.3, 0), 10, 1.2)
 	Audio.sfx("hit", 0.1, 0.0)
 	Combat3D.rumble(5.0, 30)
 	f._act("knock" if f._anim.has_animation("knock") else "hithead", 0.07, 0.8, 0.0)
@@ -1788,6 +1883,9 @@ func _st_cry(delta: float) -> void:
 func _st_special(delta: float) -> void:
 	if _cut == SUNSET:
 		_brake(delta, 60.0)
+		return
+	if _cut.has("bow"):
+		bow.power_step(delta)
 		return
 	if _cut == CRY:
 		_st_cry(delta)

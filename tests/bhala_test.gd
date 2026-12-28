@@ -115,7 +115,11 @@ func _ready() -> void:
 	check("not in the middle of a thrust", h.held == "bhala")
 	await frames(40)
 	await frames(20)
-	check("but as soon as it is over", h.held == "talwar" and sword.visible)
+	check("but as soon as it is over: the bow, from this chapter on", h.held == "bow" and not sword.visible and not h.spear.spear.visible)
+	await frames(30)
+	await tap("swap")
+	await frames(4)
+	check("and round to the sword again", h.held == "talwar" and sword.visible)
 	await hold("bhala")
 
 	# --- how he holds it

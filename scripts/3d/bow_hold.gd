@@ -10,6 +10,8 @@ const REACH := 0.96          ## how straight the bow arm gets
 
 var draw := 0.0              ## 0: carried at his side, 1: string at the cheek
 var pitch := 0.06            ## up or down toward the mark, in radians
+var aside := false            ## he needs his left arm: the bow is in the other hand meanwhile
+var over_head := 0.0        ## up at the sky: his face goes with it
 var bow: Node3D
 var _goal := 0.0
 var _rate := 3.0
@@ -80,6 +82,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		_turn(sk, _b.Spine1, -0.30 * up)
 		_turn(sk, _b.Neck, 0.55 * up)
 		_turn(sk, _b.Head, 0.45 * up)
+		if over_head > 0.0:
+			for n in ["Neck", "Head"]:
+				var g := sk.get_bone_global_pose(_b[n])
+				g.basis = Basis(Vector3.RIGHT, -0.30 * over_head * up) * g.basis
+				sk.set_bone_global_pose(_b[n], g)
 		var aim := Vector3(0, sin(pitch), cos(pitch))
 		var ls := sk.get_bone_global_pose(_b.LeftArm).origin
 		var arm := ls.distance_to(sk.get_bone_global_pose(_b.LeftForeArm).origin) + sk.get_bone_global_pose(_b.LeftForeArm).origin.distance_to(sk.get_bone_global_pose(_b.LeftHand).origin)
@@ -91,6 +98,13 @@ func _process_modification_with_delta(delta: float) -> void:
 		_reach(sk, _b.LeftArm, _b.LeftForeArm, _b.LeftHand, out, Vector3(0.5, -1.0, 0.0), up)
 		var miss := _palm(sk, "Left") - from           # his palm, not his wrist, belongs on that line
 		_reach(sk, _b.LeftArm, _b.LeftForeArm, _b.LeftHand, sk.get_bone_global_pose(_b.LeftHand).origin - (miss - aim * miss.dot(aim)), Vector3(0.5, -1.0, 0.0), up)
+	if aside:
+		var hand := _palm(sk, "Right")
+		var along := (sk.get_bone_global_pose(_b.RightHand).origin - sk.get_bone_global_pose(_b.RightForeArm).origin).normalized()
+		bow.transform = Transform3D(Basis(_frame(along, along.cross(Vector3.RIGHT))), hand)
+		_close(sk, "Right", 1.0)
+		_arrow.visible = false
+		return
 	var grip := _palm(sk, "Left")
 	# carried, the stave lies across his fist; bent, it stands up toward the mark
 	var fore := (sk.get_bone_global_pose(_b.LeftHand).origin - sk.get_bone_global_pose(_b.LeftForeArm).origin).normalized()

@@ -7,6 +7,7 @@ var radius := 56.0
 var glyph := "attack"
 var caption := ""
 var charge := -1.0               ## 0..1: a ring that fills, for what must first be earned; below 0 there is none
+var stock := Vector2i.ZERO      ## so many left of so many: a ring of marks; none when zero
 var _was_pressed := false
 ## Asset-pack icon per glyph: [icon name, rotation]. "block" and "dodge" keep
 ## procedural glyphs: the pack's shield icon carries a cross emblem that does not
@@ -43,6 +44,9 @@ func _draw() -> void:
 	draw_arc(Vector2.ZERO, radius - 2, 0, TAU, 40, Color(Game.C_GOLD, 0.9 * a + (0.1 if on else 0.0)), 3.0)
 	var c := Color(1, 0.93, 0.8, minf(1.0, a + 0.25 + (0.2 if on else 0.0)))
 	var s := radius * 0.42
+	for i in stock.y:                # arrows: one mark for each, the gone ones dim
+		var from := PI * 0.5 + TAU * (i + 0.12) / stock.y
+		draw_arc(Vector2.ZERO, radius - 9, from, from + TAU * 0.76 / stock.y, 6, Color(0.80, 0.88, 1.0, c.a) if i < stock.x else Color(0.80, 0.88, 1.0, 0.16), 5.0, true)
 	if ICONS.has(glyph):
 		var ic := MewarAssets.icon(ICONS[glyph][0])
 		if ic:
@@ -79,6 +83,17 @@ func _draw() -> void:
 			draw_line(Vector2(-s, s), Vector2(s * 0.45, -s * 0.45), c, 4.5, true)
 			draw_colored_polygon(PackedVector2Array([Vector2(s * 1.15, -s * 1.15), Vector2(s * 0.76, -s * 0.30), Vector2(s * 0.40, -s * 0.40), Vector2(s * 0.30, -s * 0.76)]), c)
 			draw_circle(Vector2(s * 0.30, -s * 0.30), s * 0.17, Color(0.78, 0.22, 0.14, c.a), true, -1.0, true)
+		"bow":
+			var bend := PackedVector2Array()
+			for i in 13:                       # two limbs that turn back at the tips
+				var f := i / 6.0 - 1.0
+				bend.append(Vector2(s * 0.62 - f * f * s * 1.05 + pow(absf(f), 6.0) * s * 0.42, f * s * 1.12).rotated(-PI * 0.25))
+			draw_polyline(bend, c, 5.0, true)
+			var nock := Vector2(-s * 0.55, 0).rotated(-PI * 0.25)
+			draw_line(bend[0], nock, Color(c, c.a * 0.8), 1.5, true)
+			draw_line(bend[12], nock, Color(c, c.a * 0.8), 1.5, true)
+			draw_line(nock, Vector2(s * 1.15, 0).rotated(-PI * 0.25), c, 3.0, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(s * 1.5, 0).rotated(-PI * 0.25), Vector2(s * 1.05, s * 0.22).rotated(-PI * 0.25), Vector2(s * 1.05, -s * 0.22).rotated(-PI * 0.25)]), c)
 		"talwar":
 			var arc := PackedVector2Array()
 			for i in 9:

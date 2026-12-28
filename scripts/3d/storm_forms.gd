@@ -33,9 +33,12 @@ static func open(level_id: String) -> Array:
 	return FORMS.keys().filter(func(k): return FORMS[k].chapter <= far)
 
 
-## A form of either weapon.
+## A form of any of his weapons.
 static func of(which: String) -> Dictionary:
-	return FORMS[which] if FORMS.has(which) else SunForms.FORMS[which]
+	for all in [FORMS, StarForms.FORMS]:
+		if all.has(which):
+			return all[which]
+	return SunForms.FORMS[which]
 
 
 ## What has to be said once: the bhala itself ("bhala"), then the newest of the
@@ -49,14 +52,22 @@ static func news(level_id: String) -> String:
 	for k in open(level_id):
 		if not k in told and k != "ruin":
 			return k
+	if StarForms.bow_open(level_id):
+		if not "bow" in told:
+			return "bow"
+		for k in StarForms.open(level_id):
+			if not k in told and k != "pole":
+				return k
 	return ""
 
 
 static func say(which: String) -> String:
 	if which == "bhala":
 		return "You have the BHALA.  %s to change weapon" % ("Touch the SPEAR" if Game.touch_controls_enabled() else "Press Q")
-	var f: Dictionary = FORMS[which]
-	return "With the bhala:  %s.   %s" % [f.name, String(f.how).get_slice(":", 0)]
+	if which == "bow":
+		return "You have the BOW.  %s twice from the sword" % ("Touch the weapon button" if Game.touch_controls_enabled() else "Press Q")
+	var f: Dictionary = of(which)
+	return "With the %s:  %s.   %s" % ["bow" if StarForms.FORMS.has(which) else "bhala", f.name, String(f.how).get_slice(":", 0)]
 
 
 static func mark(which: String) -> void:

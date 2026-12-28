@@ -1056,14 +1056,15 @@ func take_hit(info: Dictionary) -> String:
 		return "killed"
 	var heavy: bool = info.get("heavy", false)
 	var power: bool = info.has("power")    # one of the Rana's own: nothing he has learnt helps against it
-	var by_blade: bool = info.get("source") is Hero3D and not info.has("projectile") and (info.source as Hero3D).mount == null
+	var arrow: bool = info.has("by_hand")  # the Rana's own shot is met like a cut of his
+	var by_blade: bool = info.get("source") is Hero3D and (arrow or not info.has("projectile")) and (info.source as Hero3D).mount == null
 	if tricks and by_blade and state == S.TRICK and tricks.baited(info):
 		return "guarded"
 	if info.has("over"):                   # from above, or before he knows it: no shield is there
 		by_blade = false
 	if power:
 		by_blade = false
-		if lance:
+		if lance and not info.has("projectile"):
 			snap_spear(info.get("dir", Vector3.ZERO))
 	var ready := state in [S.CHASE, S.IDLE, S.GUARD] or (archetype == "captain" and state == S.RECOVER and not _open)
 	var boss := archetype == "captain"
@@ -1092,9 +1093,9 @@ func take_hit(info: Dictionary) -> String:
 		_answer = 0.3
 		ward()
 		return "guarded"
-	if lance and by_blade and heavy:
+	if lance and by_blade and heavy and not arrow:
 		snap_spear(info.get("dir", Vector3.ZERO))
-	elif lance and by_blade and state in [S.TELEGRAPH, S.ATTACK]:
+	elif lance and by_blade and not arrow and state in [S.TELEGRAPH, S.ATTACK]:
 		return "guarded"                   # the shaft is in the way, and the point is still coming
 	if by_blade and not heavy and ready and (boss or _pressure < _guards()):
 		_pressure += 1

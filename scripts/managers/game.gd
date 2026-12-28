@@ -84,8 +84,8 @@ const FRESH := {
 	"arms_won": [],          # taken from commanders (WarPrizes)
 	"sword": "talwar",
 	"shield": "dhal",
-	"hand": "talwar",        # what he fights with: "talwar" or "bhala"
-	"forms_told": [],        # forms of the bhala he has been told of (StormForms)
+	"hand": "talwar",        # what he fights with: "talwar", "bhala" or "bow"
+	"forms_told": [],        # forms of the bhala and the bow he has been told of (StormForms)
 	"gear": {},              # place -> the piece he wears there (Gear)
 	"gear_seen": [],         # rewards he has been shown
 	"gold": 0,

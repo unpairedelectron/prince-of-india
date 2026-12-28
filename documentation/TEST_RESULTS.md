@@ -1,5 +1,24 @@
 # Test results
 
+## 1.5.0 (code 37), 28 Dec 2026: the bow
+All on Linux, headless or software rendering. **Not tried on any phone yet.**
+- All 46 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `hero_bow_test`, 42 checks. `bhala_test` was changed on purpose: the
+  weapon button now goes sword, spear, bow, so after the spear comes the bow.
+- **Chapters and scenes once more with the bow in his hand from the start:** Dewair, Kumbhalgarh, Udaipur, Chavand, Amar Singh, the ford, the hills, the messenger chase, the raft and
+  others: all passed. That was before the last tuning (draw 0.60 to 0.55 s, full arrow 33 to 37) and before Amar Singh's shield came off his arm; not repeated since.
+  For the hills and the raft the bow was forced open; in the game it opens with chapter 3.
+- **Tries per commander with the bow** (final values, chapters 3 to 7, gear from rewards, help refused), bot, mean; 13 stands for not beaten in 12 tries:
+
+| Difficulty, player | Fights each | 3 | 4 | 5 | 6 | 7 | In 3 tries or fewer |
+|---|---|---|---|---|---|---|---|
+| **Normal, average** | 6 | 1.2 | 1.0 | 1.0 | 2.3 | 1.2 | **96%** |
+| Normal, beginner | 3 | 2.0 | 1.3 | 8.0 | 11.3 | 2.7 | 53% |
+| Hard, average | 2 | 1.5 | 3.0 | 2.0 | 5.5 | 1.0 | 70% |
+
+- **For a beginner the bow is clearly harder than sword or spear** (83 % each in the same check), above all at Udaipur and Chavand. It is a choice, not a must.
+- **Running away and shooting:** 0 of 5 commanders beaten. **Only tapping ATTACK:** 0 of 4 (the fifth ran into the time limit of the check and is not counted).
+- The bot uses neither the forms nor the change of weapon. **A bot is not a person.**
+
 ## 1.4.0 (code 36), 28 Dec 2026: the bhala, arrows that no longer stay
 All on Linux, headless or software rendering. **Not tried on any phone yet.**
 - All 45 test files, none failed (`physics3d` reports its four known picture errors, 13 of 13 checks pass). New: `bhala_test` 33 checks, `arrows_test` 6.

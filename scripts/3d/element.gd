@@ -16,6 +16,7 @@ const KINDS := {
 	"mist": {"name": "THE LAKE MIST", "kind": 4, "core": Color(0.94, 0.96, 1.0), "glow": Color(0.50, 0.62, 0.84), "tail": Color(0.26, 0.26, 0.56), "sound": 1.05},
 	"storm": {"name": "THE LIGHTNING", "kind": 5, "core": Color(0.94, 0.97, 1.0), "glow": Color(0.38, 0.52, 1.0), "tail": Color(0.24, 0.12, 0.74), "sound": 1.25},
 	"gale": {"name": "THE STORM", "kind": 1, "core": Color(0.92, 1.0, 0.97), "glow": Color(0.10, 0.74, 0.62), "tail": Color(0.02, 0.32, 0.34), "sound": 1.2},
+	"star": {"name": "THE STARS", "kind": 6, "core": Color(1.0, 0.99, 0.90), "glow": Color(0.76, 0.83, 1.0), "tail": Color(0.34, 0.42, 0.72), "sound": 1.3},
 	"night": {"name": "THE ECLIPSE", "kind": 4, "core": Color(0.60, 0.42, 1.0), "glow": Color(0.20, 0.05, 0.62), "tail": Color(0.07, 0.0, 0.30), "sound": 0.75},
 }
 ## Steel with nothing in it; the second for a blow no shield stops.

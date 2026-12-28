@@ -297,18 +297,29 @@ func _take_on(c: Warrior, f: Foe3D, hx: float) -> void:
 ## The hero's own blade reaches into a fight beside him: whoever is losing it
 ## there does not get up.
 func cut_by(hero: Hero3D, reach: float, dmg: float, heavy: bool) -> bool:
+	var best := before(hero, reach + 0.3)
+	if best == null:
+		return false
+	strike(best, hero, dmg, heavy)
+	return true
+
+
+## The nearest enemy so far before the hero who is in a fight beside him.
+func before(hero: Hero3D, reach: float) -> Warrior:
 	var best: Warrior = null
 	var ahead := signf(hero.forward().x)
 	for w in _loose:
 		if not is_instance_valid(w) or w.side == "mewar" or w.fallen or w.clash == null or w.clash._phase == Clash.B.MEET or w.foot.y < -2.8:
 			continue
 		var d: float = (w.foot.x - hero.global_position.x) * ahead
-		if d > 0.1 and d < reach + 0.3 and (best == null or d < (best.foot.x - hero.global_position.x) * ahead):
+		if d > 0.1 and d < reach and (best == null or d < (best.foot.x - hero.global_position.x) * ahead):
 			best = w
-	if best == null:
-		return false
-	best.clash.struck(best, dmg, heavy, ahead)
-	return true
+	return best
+
+
+func strike(w: Warrior, hero: Hero3D, dmg: float, heavy: bool) -> void:
+	if not w.fallen and w.clash:
+		w.clash.struck(w, dmg, heavy, signf(hero.forward().x))
 
 
 func _stage_pairs(hx: float) -> void:
