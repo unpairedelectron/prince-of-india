@@ -96,6 +96,7 @@ const FRESH := {
 	"gear": {},              # place -> the piece he wears there (Gear)
 	"gear_seen": [],         # rewards he has been shown
 	"gold": 0,
+	"gold_found": {},        # chapter -> what its small men have brought so far (Gear.HELD)
 	"paid": {},              # chapter -> [won, sun, sun, sun]: what has brought its gold (Gear.settle)
 	"bought": [],            # gear from the armoury
 	"skills": [],            # what masters have taught him about his arms (ArmSkills)

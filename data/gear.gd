@@ -29,10 +29,10 @@ const ALL := {
 	"quilted": {"place": "mail", "name": "Desert Quilt", "line": "8% less damage taken", "price": 150, "taken": 0.92},
 	"weighted": {"place": "ring", "name": "Thunder Wheel", "line": "The chakram strikes 40% harder", "price": 200, "chakram": 1.4},
 	"longbreath": {"place": "sash", "name": "Sash of the Long Breath", "line": "Cuts tire him 15% less", "price": 250, "tire": 0.85},
-	"flask": {"place": "flask", "name": "Last Well Flask", "line": "Badly hurt by a commander, he drinks once: 25 health", "price": 300, "drink": 25.0},
-	"drum": {"place": "drum", "name": "Heart of the Nagara", "line": "Courage fills 20% faster", "price": 350, "sun": 1.2},
-	"folded": {"place": "blade", "name": "Blade of Seven Folds", "line": "22% more damage", "price": 450, "cut": 1.22},
-	"riveted": {"place": "mail", "name": "Iron-Rain Mail", "line": "20% less damage taken", "price": 500, "taken": 0.80},
+	"flask": {"place": "flask", "name": "Last Well Flask", "line": "Badly hurt by a commander, he drinks once: 25 health", "price": 350, "drink": 25.0},
+	"drum": {"place": "drum", "name": "Heart of the Nagara", "line": "Courage fills 20% faster", "price": 400, "sun": 1.2},
+	"folded": {"place": "blade", "name": "Blade of Seven Folds", "line": "22% more damage", "price": 600, "cut": 1.22},
+	"riveted": {"place": "mail", "name": "Iron-Rain Mail", "line": "20% less damage taken", "price": 650, "taken": 0.80},
 }
 ## What the pieces change, in the words of the reward page: [key, words, more is better].
 const EFFECTS := [["cut", "Damage of his cuts", true], ["taken", "Damage he takes", false], ["block", "What a block costs", false],
@@ -123,10 +123,29 @@ static func worth(id: String) -> float:
 # ------------------------------------------------------------------ gold
 
 ## What men and deeds are worth. A fight in the ring or a duel fought again pays
-## nothing: neither can be worked for gold.
-const PAY := {"minion": 2, "soldier": 5, "archer": 5, "spear": 5, "brute": 15, "second": 20, "boss": 40}
-const PAY_CHAPTER := 150         ## for a chapter won, once
-const PAY_SUN := 50              ## for each of its suns, once
+## nothing: neither can be worked for gold. How the numbers were found, and what
+## they lead to: documentation/GOLD.md. gold_test holds them to it.
+const PAY := {"minion": 1, "soldier": 2, "archer": 2, "spear": 2, "brute": 5, "second": 10, "boss": 25}
+## What the small men of a chapter carry in all, however often it is marched
+## through: a little more than was counted in one careful march.
+const HELD := {"haldighati": 70, "hills": 50, "dewair": 60, "kumbhalgarh": 55, "udaipur": 85, "chavand": 85, "heir": 75}
+const PAY_CHAPTER := 60          ## for a chapter won, once
+const PAY_SUN := 20              ## for each of its suns, once
+
+
+static func left_in(chapter: String) -> int:
+	var found: Variant = Game.progress.get("gold_found", {})
+	return maxi(0, int(HELD.get(chapter, 0)) - (int(found.get(chapter, 0)) if found is Dictionary else 0))
+
+
+static func note_found(chapter: String, n: int) -> void:
+	if n <= 0:
+		return
+	var found: Variant = Game.progress.get("gold_found", {})
+	if not found is Dictionary:
+		found = {}
+	found[chapter] = int(found.get(chapter, 0)) + n
+	Game.progress["gold_found"] = found
 
 
 static func gold() -> int:

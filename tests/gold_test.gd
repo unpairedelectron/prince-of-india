@@ -89,26 +89,26 @@ func _ready() -> void:
 	Game.progress.side_done["haldighati"] = true
 	Game.progress.suns["haldighati"] = [true, true, false]
 	Gear.settle()
-	check("a chapter 150, a sun 50", Gear.gold() == 250, str(Gear.gold()))
+	check("a chapter 60, a sun 20", Gear.gold() == 100, str(Gear.gold()))
 	Gear.settle()
 	Gear.settle()
-	check("and never twice", Gear.gold() == 250)
+	check("and never twice", Gear.gold() == 100)
 	Game.save_game()
 	restart()
-	check("not even after the app was closed", Gear.gold() == 250)
+	check("not even after the app was closed", Gear.gold() == 100)
 	Game.progress.suns["haldighati"] = [true, true, true]
 	Gear.settle()
-	check("the sun won later brings its own", Gear.gold() == 300)
+	check("the sun won later brings its own", Gear.gold() == 120)
 
 	# --- an old save
 	var f := FileAccess.open(Game.SAVE_PATH, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"version": 1, "settings": {}, "progress": {"side_done": {"haldighati": true, "hills": true, "dewair": true}, "coins": 4321}}))
 	f.close()
 	restart()
-	check("an old save is paid for its chapters, once", Gear.gold() == 600, str(Gear.gold()))
+	check("an old save is paid for its chapters, once", Gear.gold() == 240, str(Gear.gold()))
 	Game.save_game()
 	restart()
-	check("and stays so", Gear.gold() == 600)
+	check("and stays so", Gear.gold() == 240)
 	check("the old coins are another thing", Game.progress.coins == 4321)
 	Game.progress["gold"] = -50.0
 	Game.save_game()
@@ -127,24 +127,35 @@ func _ready() -> void:
 	Gear.wear("nightrain")
 	check("the reward takes the coat's place", is_equal_approx(Gear.sum("taken"), 0.85))
 	fresh(["hills", "haldighati"])
-	Game.progress["gold"] = 1000
-	check("nothing weaker than what he has is sold", not Gear.buy("quilted") and Gear.gold() == 1000)
+	Game.progress["gold"] = 1300
+	check("nothing weaker than what he has is sold", not Gear.buy("quilted") and Gear.gold() == 1300)
 	check("what is better is, and he puts it on", Gear.buy("folded") and Gear.wears("folded") and is_equal_approx(Gear.sum("cut"), 1.22))
 	check("the game suggests what helps and what he can pay", Gear.advice() == "riveted")
 	Game.progress["gold"] = 260
 	check("with less, something for less", Gear.advice() == "longbreath", Gear.advice())
 	Game.progress["gold"] = 20
 	check("and nothing if there is nothing", Gear.advice() == "")
-	check("whatever costs gold can be earned by playing the story", Gear.ALL.values().reduce(func(n, g): return n + int(g.get("price", 0)), 0) <= 7 * (Gear.PAY_CHAPTER + 3 * Gear.PAY_SUN + Gear.PAY.boss))
+	# --- the reckoning of documentation/GOLD.md
+	var all_costs: int = (Gear.ALL.values() + ArmSkills.ALL.values()).reduce(func(n, g): return n + int(g.get("price", 0)), 0)
+	var held: int = Gear.HELD.values().reduce(func(n, g): return n + g, 0)
+	var officers := 7 * int(Gear.PAY.boss)
+	for c in Champions.ALL.values():
+		officers += c.size() * int(Gear.PAY.second)
+	var first := held + officers + 7 * (Gear.PAY_CHAPTER + 3 * Gear.PAY_SUN)
+	print("GOLD all costs %d, a perfect first march brings %d, each later one %d" % [all_costs, first, officers])
+	check("every chapter holds its gold", Gear.HELD.keys() == MewarCampaign.STOPS.map(func(s): return s.id).filter(func(i): return Gear.HELD.has(i)) and Gear.HELD.size() == 7)
+	check("a first march with every sun buys a quarter to a third", first >= all_costs / 4 and first <= all_costs / 3, "%d of %d" % [first, all_costs])
+	check("a later one brings less than the cheapest pair", officers > 0 and officers < 350, str(officers))
+	check("the first chapter, won with one sun, buys something", 64 + 35 + Gear.PAY_CHAPTER + Gear.PAY_SUN >= 150)
 
 	# --- the page on the map
 	fresh(["haldighati"])
-	Game.progress["gold"] = 300
+	Game.progress["gold"] = 350
 	Game.progress["gear_seen"] = ["sandstorm"]
 	var m := CampaignMap.new()
 	add_child(m)
 	await frames(3)
-	check("the map shows the gold", "300" in m._shop.text, m._shop.text)
+	check("the map shows the gold", "350" in m._shop.text, m._shop.text)
 	m._shop.pressed.emit()
 	await frames(2)
 	var page: ArmouryPage = m.find_child("ArmouryPage", true, false)
@@ -153,7 +164,7 @@ func _ready() -> void:
 	check("what he cannot pay cannot be pressed", row.call("riveted").disabled and row.call("mistlight").disabled and not row.call("flask").disabled)
 	row.call("flask").pressed.emit()
 	await frames(2)
-	check("one tap only asks", not Gear.owned("flask") and Gear.gold() == 300)
+	check("one tap only asks", not Gear.owned("flask") and Gear.gold() == 350)
 	row.call("flask").pressed.emit()
 	await frames(2)
 	check("the second buys", Gear.wears("flask") and Gear.gold() == 0)
@@ -173,25 +184,39 @@ func _ready() -> void:
 	await fell("minion")
 	await fell("soldier")
 	await fell("brute")
-	check("2, 5 and 15 for small, trained and great", lv._purse - had == 22, str(lv._purse - had))
+	check("1, 2 and 5 for small, trained and great", lv._purse - had == 8, str(lv._purse - had))
 	check("the gold is seen for a moment", lv.hud._gold.modulate.a > 0.5 and lv.hud._gold._n.text == str(lv._purse))
 	check("not his before he is on record", Gear.gold() == 0)
 	lv.cp_pos.x += 1.0
 	await frames(3)
 	var mine := Gear.gold()
-	check("at the checkpoint it is", mine == had + 22 and lv._purse == 0, str(mine))
+	check("at the checkpoint it is", mine == had + 8 and lv._purse == 0, str(mine))
 	restart()
 	check("on disk", Gear.gold() == mine)
 	await fell("soldier")
 	lv.hero.mount = null if lv.hero.mount == null else lv.hero.mount
 	await lose()
 	await frames(60)
+	Gear.note_found("haldighati", Gear.left_in("haldighati") - 3)
+	lv._found = 0
+	lv._purse = 0
+	await fell("soldier")
+	await fell("soldier")
+	check("a chapter holds only so much", lv._purse == 3 and lv._found == 3, "%d" % lv._purse)
+	await fell("brute")
+	check("then its men carry nothing", lv._purse == 3)
+	lv._purse = 0
+	lv._found = 0
+	Gear.note_found("nowhere", 5)
+	check("a place without gold has none", Gear.left_in("nowhere") == 0)
+	Game.progress["gold_found"] = "x"
+	check("a damaged note is no error", Gear.left_in("haldighati") == Gear.HELD.haldighati)
 	check("men who come back take their gold with them", lv._purse == 0 and Gear.gold() == mine, "%d %d" % [lv._purse, Gear.gold()])
 
 	# --- the commander, the help, the flask
 	fresh(["haldighati"])
 	Gear.settle()
-	Game.progress["gold"] = 460
+	Game.progress["gold"] = 610
 	Game.progress["paid"] = {"haldighati": [true, true, true, true]}
 	await open("hills", "duel")
 	var b: Foe3D = await ready_boss()
@@ -243,12 +268,12 @@ func _ready() -> void:
 	lv._purse = 0
 	b.turning = 0.0
 	b.take_hit({"damage": 9999.0, "dir": Vector3(1, 0, 0)})
-	check("the commander is worth 40", lv._spoils == Gear.PAY.boss)
+	check("the commander is worth 25", lv._spoils == Gear.PAY.boss)
 	lv.complete("WON", "x")
-	check("won: his 40 and the chapter's 150, no sun for falls", Gear.gold() == 190 + 50 * MewarCampaign.suns("hills").count(true), "%d %s" % [Gear.gold(), MewarCampaign.suns("hills")])
+	check("won: his 25 and the chapter's 60, no sun for falls", Gear.gold() == 85 + 20 * MewarCampaign.suns("hills").count(true), "%d %s" % [Gear.gold(), MewarCampaign.suns("hills")])
 	check("the last page says what it brought", "+%d" % Gear.gold() in lv._brought(), lv._brought())
 	restart()
-	check("on disk", Gear.gold() == 190 + 50 * MewarCampaign.suns("hills").count(true))
+	check("on disk", Gear.gold() == 85 + 20 * MewarCampaign.suns("hills").count(true))
 
 	# --- what can be had over and over pays nothing
 	fresh(["haldighati"])

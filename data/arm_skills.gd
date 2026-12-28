@@ -14,12 +14,12 @@ extends RefCounted
 const ALL := {
 	"talwar": {"name": "Old Companion", "line": "After a blow turned aside, his next cut strikes 40% harder", "price": 200},
 	"khan_tegha": {"name": "Gathering Storm", "line": "Each cut of a row strikes 8% harder than the one before it", "price": 250},
-	"salar_shamshir": {"name": "Second Fang", "line": "The passing cut out of a dodge bites twice: half as hard the second time", "price": 250},
-	"khan_gurz": {"name": "Thunder on the Shield", "line": "A great blow wears a commander's guard down even when he catches it", "price": 300},
-	"sardar_tabar": {"name": "The Last Harvest", "line": "Against anyone below a third of his health, blows strike 25% harder", "price": 350},
+	"salar_shamshir": {"name": "Second Fang", "line": "The passing cut out of a dodge bites twice: half as hard the second time", "price": 300},
+	"khan_gurz": {"name": "Thunder on the Shield", "line": "A great blow wears a commander's guard down even when he catches it", "price": 350},
+	"sardar_tabar": {"name": "The Last Harvest", "line": "Against anyone below a third of his health, blows strike 25% harder", "price": 450},
 	"dhal": {"name": "Sentinel's Breath", "line": "A blow turned aside gives him 25 stamina back", "price": 200},
-	"kiladar_dhal": {"name": "Sun in Their Eyes", "line": "A blow turned aside dazzles: small fry near him reel, and a commander's guard suffers", "price": 300},
-	"faujdar_dhal": {"name": "Unbroken Wall", "line": "Every eight seconds one caught blow costs him nothing", "price": 350},
+	"kiladar_dhal": {"name": "Sun in Their Eyes", "line": "A blow turned aside dazzles: small fry near him reel, and a commander's guard suffers", "price": 350},
+	"faujdar_dhal": {"name": "Unbroken Wall", "line": "Every eight seconds one caught blow costs him nothing", "price": 500},
 }
 const COMPANION := 1.4
 const COMPANION_FOR := 2.0       ## seconds

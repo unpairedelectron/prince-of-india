@@ -159,6 +159,7 @@ func _place() -> String:
 # ------------------------------------------------------------------ gold
 
 var _pays := true
+var _found := 0                  ## of the purse, what small men brought: a chapter holds only so much of that
 var _purse := 0                  ## from men beaten since he was last put on record
 var _spoils := 0                 ## from their commander: he does not come back
 var _brings := 0                 ## what this march has brought, for the last page
@@ -178,6 +179,18 @@ func _earn(n: int) -> void:
 	hud.gold(Gear.gold() + _purse + _spoils)
 
 
+## A small man has fallen. Each chapter holds a fixed sum of such gold, whether it
+## is found in one march or in ten; once it is found, only officers and the
+## commander still carry any.
+func _find(arch: String) -> void:
+	if hero.state == Hero3D.S.DEAD or _done:
+		return
+	var n := mini(int(Gear.PAY.get(arch, 0)), Gear.left_in(level_id) - _found)
+	if n > 0:
+		_found += n
+		_earn(n)
+
+
 ## What is in the purse becomes his where he is put on record, in the same
 ## writing to disk: men beaten after that are there again if he falls or the app
 ## is closed, and so is their gold. Never lost, never had twice.
@@ -191,6 +204,8 @@ func _bank(now := false) -> void:
 	_purse = 0
 	_spoils = 0
 	_brings += n
+	Gear.note_found(level_id, _found)
+	_found = 0
 	Game.progress["gold"] = Gear.gold() + n
 	Game.save_game()
 
@@ -719,7 +734,7 @@ func foe(arch: String, x: float, y: float, facing := -1.0, name := "") -> Foe3D:
 		_give_tricks(f)
 		f.reach = 2.1
 	elif _pays:
-		f.defeated.connect(func(_f): _earn(int(Gear.PAY.get(arch, 5))))
+		f.defeated.connect(func(_f): _find(arch))
 	if arch == "spear" and not _spear_told:
 		f.levels_spear.connect(func():
 			if not _spear_told and f.alive():
@@ -1168,6 +1183,7 @@ func on_death() -> void:
 		for g in get_tree().get_nodes_in_group("ground_hold"):
 			g.again()
 		_fill_quiver()
+		_found = 0
 		_purse = 0                       # they are all back, and their gold with them
 		_drunk = false
 		_aided = false

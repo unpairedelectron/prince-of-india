@@ -17,8 +17,8 @@ This page is for the owner to decide on. Prices and names are proposals. Not leg
 |---|---|---|---|---|
 | `spear_and_bow` | The Spear and the Bow | The bhala from chapter 2, the bow from chapter 3, with all their forms, once and for good | Yes: another way to fight, and slightly stronger than the sword (Attack +4 with either, Stamina +6 or Force +6) | Rs 199 |
 | `royal_wardrobe` | The Royal Wardrobe | Four more robes for Pratap, two for Amar Singh | No, looks only | Rs 149 |
-| `armourers_chest` | The Armourer's Chest | All seven pieces of the gold armoury at once | Yes: exactly the pieces sold for 2,200 gold | Rs 249 |
-| `masters_teachings` | The Master's Teachings | The skills of all eight blades and shields at once (`data/arm_skills.gd`) | Yes: exactly the skills sold for 2,200 gold | Rs 199 |
+| `armourers_chest` | The Armourer's Chest | All seven pieces of the gold armoury at once | Yes: exactly the pieces sold for 2,600 gold | Rs 249 |
+| `masters_teachings` | The Master's Teachings | The skills of all eight blades and shields at once (`data/arm_skills.gd`) | Yes: exactly the skills sold for 2,600 gold | Rs 199 |
 | `golden_strokes` | Strokes of Gold | A second colour for the sword strokes and sun forms, a gold frame on the map | No, looks only | Rs 99 |
 
 **The Spear and the Bow** are sold together: the bow uses the spear's grip and streaks in the code, one button goes round all three weapons, and one price is easier to understand than two.
@@ -28,12 +28,12 @@ true, a player without the pack gets neither, no message about them, and the arm
 them before, or give them promo codes from the Play Console.
 
 **The Armourer's Chest** holds nothing of its own. One run through the story
-brings about 2,600 to 3,300 gold (reckoned from measured chapters, not from one played-through story); the armoury costs 2,200 in all. The page must say so where it is sold: "Everything in it
+brings about 1,450 gold (reckoned in `GOLD.md` from seven measured chapters, not from one played-through story); the armoury costs 2,600 in all. The page must say so where it is sold: "Everything in it
 can also be bought with gold you earn." Gold already spent on a piece is given back when the chest is bought, so nobody pays twice.
 
 **The Master's Teachings** (proposed 28 Dec 2026, on the owner's idea that skills could be sold). Each talwar and each dhal has one skill. They are **built, and sold for
-gold only**: 200 to 350 each, 2,200 for all eight, on the page of his arms. With the armoury that is 4,400 gold, more than one run through the story brings, so there is
-something to choose and to come back for. The pack would hold nothing that gold does not buy, and the page must say so. A skill for a piece he has not won yet
+gold only**: 200 to 500 each, 2,600 for all eight, on the page of his arms. With the armoury that is 5,200 gold, and one run through the story buys a bit more than a
+quarter of it (`GOLD.md`), so there is something to choose, to come back for, and to buy. The pack would hold nothing that gold does not buy, and the page must say so. A skill for a piece he has not won yet
 stays asleep until he wins it. Gold already spent on a skill is given back. **Not built:** the pack, its button, its price.
 
 Not to be sold: gold itself, extra tries, healing in a fight, the help after three falls, chapters, or any of the seven

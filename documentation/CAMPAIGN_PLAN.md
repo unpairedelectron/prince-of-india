@@ -229,10 +229,11 @@ All of it GAMEPLAY - FICTIONAL, names too. One list, `data/gear.gd` (class `Gear
 - **One piece for each place on him; nothing adds up.** A commander's first defeat leaves a piece, his as long as the chapter is won
   (so it is not stored, cannot be lost, and old saves have it). `RewardCard` shows it with before and after.
 - Captured arms change only what is seen in his hands.
-- **Gold:** small soldier 2, trained 5, great 15, commander 40; chapter 150 and each sun 50, once. Not in the ring, not in a duel fought again.
+- **Gold** (new numbers after 1.8.4, reckoned in `GOLD.md`): small soldier 1, trained 2, great 5, officer 10, commander 25; chapter 60 and each sun 20, once.
+  The small men of a chapter hold a fixed sum in all, however often it is played. Not in the ring, not in a duel fought again.
 - What men bring goes into a purse (`SideLevel._purse`) and becomes his where he is put on record (`Halfway`), in the same write to disk.
   After a fall, or when the app was closed, the men since then are there again and so is their gold.
-- **Armoury** on the map (`ArmouryPage`): seven pieces, 2,200 gold in all. What is weaker than something he has is not sold.
+- **Armoury** on the map (`ArmouryPage`): seven pieces, 2,600 gold in all. What is weaker than something he has is not sold.
 - Great blows still go through every shield and must be dodged.
 - **After three falls** to one commander `HelpCard` offers free help for that fight (40 health, once in each try, when he is badly hurt) and
   one thing he can pay for. It costs no sun. Refused, it asks again after three more.
@@ -316,7 +317,7 @@ Asked for after the bhala was tried on a phone and liked. From chapter 3 on the 
 ## Before the commander (1.8.0)
 Asked for because the commanders came too early. All of it is **GAMEPLAY - FICTIONAL**: the men have ranks, no names, and no source is claimed for them.
 - **Mini-bosses** (`data/champions.gd`, `champion.gd`): thirteen, one in Haldighati, two in every other chapter. Each has a bar, a coat, a trick and cuts of his own; the road is shut
-  until he falls; his men come at two thirds and at one third of his strength. He pays 20 gold (a commander 40).
+  until he falls; his men come at two thirds and at one third of his strength. He pays 10 gold (a commander 25).
 - **The restriction:** the last one of each chapter stands before the commander, whose fight cannot begin while he stands.
 - **The wounds:** only the worst are bound after him (to 62 of 100); the rest goes with the hero into the commander's fight. After a fall both are whole, as always.
 - **Ground to take** (`ground_hold.gd`), known from Amar Singh's battle: now also in Haldighati (2), the hills, Dewair, Kumbhalgarh, Udaipur and Chavand.
