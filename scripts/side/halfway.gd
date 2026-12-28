@@ -6,10 +6,10 @@ extends RefCounted
 ##   x     the checkpoint in it
 ##   hp    his health as he reached it, so that closing the game heals nobody
 ##   fell  how often he was struck down so far
-##   lives how often he may still come back to a checkpoint
+##   lives how often he may still fight the commander
+##   before in the duel: the record he goes back to when all three are gone
 ##   kept  what the level counts for its deed
-## It goes when the chapter is finished, begun again from the beginning,
-## or lost with the last life.
+## It goes when the chapter is finished or begun again from the beginning.
 
 ## The acts of each chapter in their order: what is noted never goes back.
 const ORDER := {

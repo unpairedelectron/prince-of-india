@@ -269,7 +269,7 @@ func _prize(id: String, is_won: bool) -> Control:
 	row.add_theme_constant_override("separation", 12)
 	row.add_child(_picture(id, 78))
 	var a: Dictionary = WarPrizes.ARMS[id]
-	var l := _para(("Still to be taken: " if is_won else "To be won: ") + "%s.\n%s." % [a.name, WarPrizes.in_short(id).replace("   ", ", ")], 17, Color("ffe2a6"))
+	var l := _para(("Still to be taken: " if is_won else "To be won: ") + "%s.\n%s." % [WarPrizes.full_name(id), WarPrizes.in_short(id).replace("   ", ", ")], 17, Color("ffe2a6"))
 	l.custom_minimum_size.x = PANEL_W - 46 - 90
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(l)

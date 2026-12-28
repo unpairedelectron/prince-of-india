@@ -58,6 +58,7 @@ func _ready() -> void:
 
 func _fight(b: Foe3D) -> void:
 	var h := lv.hero
+	lv.lives = 9                         # three falls and still a fight: what the third one ends is for lives_test
 	var dmg := b.damage
 	var tele := b.telegraph
 	for round_ in 3:

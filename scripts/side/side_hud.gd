@@ -106,6 +106,16 @@ func _ready() -> void:
 	_toast.add_theme_constant_override("outline_size", 8)
 	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_root.add_child(_toast)
+	_speech = UiKit.label("", 25, Color("ffe9c4"))
+	_speech.add_theme_font_override("font", UiKit.BODY)
+	_speech.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_speech.custom_minimum_size.x = SPEECH
+	_speech.size.x = SPEECH
+	_speech.add_theme_constant_override("outline_size", 9)
+	_speech.add_theme_color_override("font_outline_color", Color(0.07, 0.02, 0.02, 0.9))
+	_speech.add_theme_constant_override("line_spacing", -4)
+	_speech.modulate.a = 0.0
+	_root.add_child(_speech)
 	_boss_box = VBoxContainer.new()
 	_boss_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_boss_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN     # longer words go inward, never off the edge
@@ -228,7 +238,7 @@ func _under(l: Label) -> RID:
 ## Bigger letters, for whoever wants them.
 func _word_size() -> void:
 	var k := 1.28 if Game.settings.get("big_words", false) else 1.0
-	for w in [[_obj, 24], [_toast, 32], [_boss_label, 22], [_boss_style, 19], [_prompt, 40], [_cap_title, 40], [_cap_body, 23]]:
+	for w in [[_obj, 24], [_toast, 32], [_boss_label, 22], [_boss_style, 19], [_prompt, 40], [_cap_title, 40], [_cap_body, 23], [_speech, 25]]:
 		(w[0] as Label).add_theme_font_size_override("font_size", int(w[1] * k))
 
 
@@ -490,6 +500,38 @@ func toast(t: String, dur := 2.0) -> void:
 	_toast.modulate.a = 1.0
 
 
+const SPEECH := 460.0            ## so wide are a commander's words
+var _speech: Label
+var _speaker: Node3D
+var _speech_t := 0.0
+
+## What a commander says, over his head for as long as it takes to read.
+func speak(who: Node3D, words: String) -> void:
+	_speech.text = "\u201c%s\u201d" % words
+	_speech.reset_size()
+	_speech.size.x = SPEECH
+	_speaker = who
+	_speech_t = clampf(1.4 + words.length() * 0.035, 2.0, 3.6)
+	_keep_speech(0.0)
+
+
+func _keep_speech(delta: float) -> void:
+	_speech_t -= delta
+	var cam := get_viewport().get_camera_3d()
+	if _speech_t <= 0.0 or _cine or _ended or cam == null or not is_instance_valid(_speaker) or not _speaker.is_inside_tree():
+		_speech_t = 0.0
+		_speech.modulate.a = 0.0
+		return
+	_speech.modulate.a = clampf(_speech_t / 0.35, 0.0, 1.0)
+	var k := _root.size / Vector2(get_viewport().get_visible_rect().size)
+	var at := cam.unproject_position(_speaker.global_position + Vector3(0, 2.25, 0)) * k
+	var tall := _speech.get_combined_minimum_size().y
+	var top := maxf(175.0, _clear_line())      # never into the lines above
+	if _toast.modulate.a > 0.05 and _toast.text != "":
+		top = maxf(top, _toast.position.y + _toast.get_combined_minimum_size().y + 4.0)
+	_speech.position = Vector2(clampf(at.x - SPEECH * 0.5, 16.0, _root.size.x - SPEECH - 16.0), clampf(at.y - tall, top, maxf(top, _root.size.y * 0.62)))
+
+
 ## Where a line may stand: clear of the title above it.
 func _clear_line() -> float:
 	var low := _root.size.y * 0.5 - 262.0
@@ -726,7 +768,7 @@ func _move_caption() -> void:
 		_cap_tw.tween_callback(func(): _place_caption(); _show_caption(0.25, left - 0.4))
 
 
-func end_card(t: String, body: String, suns: Array = [], on_word := "", again := Callable(), again_word := "Stand again", again_first := false) -> void:
+func end_card(t: String, body: String, suns: Array = [], on_word := "", again := Callable(), again_word := "Stand again", again_first := false, start_word := "") -> void:
 	_ended = true
 	cinematic(true)
 	var p := PanelContainer.new()
@@ -758,6 +800,9 @@ func end_card(t: String, body: String, suns: Array = [], on_word := "", again :=
 	row.add_child(anew)
 	if again_first:
 		row.move_child(anew, 0)
+	if start_word != "":
+		row.add_child(UiKit.button(start_word, func(): get_tree().reload_current_scene()))
+		row.move_child(row.get_child(-1), 1)
 	(anew if again_first else on).grab_focus.call_deferred()
 	v.add_child(row)
 	var c := CenterContainer.new()
@@ -930,6 +975,7 @@ func _process(delta: float) -> void:
 	if riding and is_instance_valid(hero) and hero.mount is Chetak and (hero.mount as Chetak).can_rein != _reins:
 		_reins = not _reins
 		_show_buttons(true)
+	_keep_speech(delta)
 	_obj_t = maxf(0.0, _obj_t - delta)
 	_obj.modulate.a = clampf(_obj_t / 0.6, 0.0, 1.0)
 	if _toast_t > 0.0:

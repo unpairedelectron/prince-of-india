@@ -35,8 +35,8 @@ func _ready() -> void:
 	p.add_child(v)
 	v.add_child(UiKit.label("A hard fight", 38, Color("fff0cc")))
 	var often := "once" if _lv._lost == 1 else "twice" if _lv._lost == 2 else "%d times" % _lv._lost
-	if _lv.counts_lives() and _lv.lives == 0:
-		v.add_child(_para("This is the last life. Fall again, and the chapter begins from its first step.", 20, Game.C_SAFFRON))
+	if _lv.counts_lives() and _lv.lives == 1:
+		v.add_child(_para("This is the last life. Fall again, and this fight is lost.", 20, Game.C_SAFFRON))
 	v.add_child(_para("%s has struck him down %s. Do you want help? When Pratap is badly hurt, his wound is bound once in every try: %d health. It is free, and it costs no sun." % [_who.display_name, often, int(SideLevel.AID)]
 		if _lv.level_id != "heir" else "%s has struck him down %s. Do you want help? When Amar Singh is badly hurt, his wound is bound once in every try: %d health. It is free, and it costs no sun." % [_who.display_name, often, int(SideLevel.AID)]))
 	var id := Gear.advice()

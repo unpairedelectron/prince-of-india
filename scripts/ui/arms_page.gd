@@ -68,7 +68,7 @@ func _ready() -> void:
 	_card.custom_minimum_size = Vector2(TALE, 440)
 	_card.add_theme_constant_override("separation", 2)
 	p.add_child(_card)
-	v.add_child(UiKit.label("What the arms do, and where they were won: GAMEPLAY - FICTIONAL", 14, Color(Game.C_GOLD, 0.85)))
+	v.add_child(UiKit.label("The names of the arms, what they do, and where they were won: GAMEPLAY - FICTIONAL", 14, Color(Game.C_GOLD, 0.85)))
 	_shown = WarPrizes.carried("sword")
 	_fill()
 	done.grab_focus.call_deferred()
@@ -203,7 +203,14 @@ func _row(id: String) -> Button:
 	words.size_flags_horizontal = SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation", -5)
 	words.mouse_filter = MOUSE_FILTER_IGNORE
-	words.add_child(UiKit.label(a.name, 20, Color("fff0cc") if on else Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
+	var called := HBoxContainer.new()
+	called.add_theme_constant_override("separation", 9)
+	called.mouse_filter = MOUSE_FILTER_IGNORE
+	called.add_child(UiKit.label(a.name, 21, Color("fff0cc") if on else Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT))
+	var kind := UiKit.label(a.kind, 15, Color("e3c98c"), HORIZONTAL_ALIGNMENT_LEFT)
+	kind.size_flags_vertical = SIZE_SHRINK_CENTER
+	called.add_child(kind)
+	words.add_child(called)
 	words.add_child(UiKit.label(WarPrizes.in_short(id), 15, Color(0.9, 0.85, 0.75, 0.9), HORIZONTAL_ALIGNMENT_LEFT))
 	row.add_child(words)
 	var state := UiKit.label(stands, 16, Color("9fe08a") if on else Color(0.8, 0.74, 0.64), HORIZONTAL_ALIGNMENT_RIGHT)
@@ -257,7 +264,8 @@ func _tell(id: String) -> void:
 	var words := VBoxContainer.new()
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.add_theme_constant_override("separation", 2)
-	words.add_child(UiKit.label(a.name, 30, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
+	words.add_child(UiKit.label(a.name, 32, Color("fff0cc"), HORIZONTAL_ALIGNMENT_LEFT))
+	words.add_child(UiKit.label("%s   \u00b7   \u201c%s\u201d" % [a.kind, a.means], 17, Color("e3c98c"), HORIZONTAL_ALIGNMENT_LEFT))
 	words.add_child(_para(a.tale, 18, Color("f3e3c0"), TALE - 122))
 	top.add_child(words)
 	_card.add_child(top)

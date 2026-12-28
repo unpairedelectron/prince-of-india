@@ -121,6 +121,7 @@ var weight := 1.0            ## captain: what catching his blow costs, times thi
 var sticks := 0.0            ## and if his great blow finds only air, he is held fast for this long
 var element := ""            ## captain: what his blade turns to (Element.KINDS); shown when he is losing
 var tricks: BossTricks       ## captain: what nobody expects of him
+var mind: FoeMind                ## a commander who learns how he is fought
 var living: LivingBody           ## breath, gaze, face
 var second := false          ## a commander's man (Champion), not a commander: no last form for him
 var quiet := false           ## 2.5D: no name label over the head (the HUD shows it)
@@ -620,7 +621,9 @@ func _physics_process(delta: float) -> void:
 			_brake(delta, 14.0)
 			_face(to, delta)
 			if _t > _answer:
-				if dist < reach + 0.4 and hold_off <= 0.0:
+				if mind and mind.comes_back(dist):
+					pass
+				elif dist < reach + 0.4 and hold_off <= 0.0:
 					_wind_up("backcut", true)      # and answers
 				else:
 					state = S.CHASE
@@ -770,6 +773,8 @@ func _choose_attack() -> void:
 				table = own[0] if hp > max_hp * 0.5 else own[1]
 			_chain = (table[_pattern % table.size()] as Array).duplicate()
 			_pattern += 1
+			if mind:
+				_chain = mind.shape(_chain)
 			_wind_up(_chain.pop_front())
 		"spear":
 			_wind_up("thrust")
@@ -989,6 +994,8 @@ func rally() -> void:
 	posture_changed.emit(posture)
 	if tricks:
 		tricks.afresh()
+	if mind:
+		mind.after_fall()
 	if archetype == "captain":
 		_go(S.CHASE)
 		_cool = 1.2
@@ -1112,6 +1119,10 @@ func take_hit(info: Dictionary) -> String:
 			snap_spear(info.get("dir", Vector3.ZERO))
 	var ready := state in [S.CHASE, S.IDLE, S.GUARD] or (archetype == "captain" and state == S.RECOVER and not _open)
 	var boss := archetype == "captain"
+	if mind and by_blade and mind.holds():   # he knew it was coming
+		velocity.x += info.get("dir", Vector3.ZERO).x * 1.2
+		dhal.jolt(0.9) if dhal and dhal.there() else ward()
+		return "guarded"
 	if boss and by_blade and _seen >= 2 and not broken:
 		# the same cuts, one after another, beat his guard once. Not twice: until
 		# he is parried or made to miss he swings through them, and turns even

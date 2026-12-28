@@ -30,7 +30,7 @@ var _spear_told := false
 var _won_before := false
 var new_robes: Array = []        ## what the suns of this chapter have opened
 var fell := 0                    ## how often the hero was struck down
-const LIVES := 3                 ## so often he comes back to a checkpoint; the next fall begins the chapter again
+const LIVES := 3                 ## so often he may fight a commander; on the road nobody counts
 var lives := LIVES
 var duel: DuelAgain              ## set when only the duel is fought again
 var whole := true                ## played from its beginning, not from a test shortcut
@@ -102,7 +102,6 @@ func _ready() -> void:
 		_bring_back()
 		whole = true
 		_noted = _place()
-	hud.show_lives(lives if counts_lives() else -1)
 
 
 func _exit_tree() -> void:
@@ -280,14 +279,22 @@ func _tell_forms(delta: float) -> void:
 ## closing the game does not undo it. He begins again whole, as after any fall.
 func _note() -> void:
 	var fallen := hero.state == Hero3D.S.DEAD
+	_show_lives(fallen)
 	if fallen and not _down and not duel and not _done and _noted != "" and not Halfway.of(level_id).is_empty():
 		var r := Halfway.of(level_id)
-		if counts_lives() and lives <= 0:
-			Halfway.clear(level_id)
-		else:
+		if counts_lives() and lives <= 1:              # the third fight is lost: back before him
+			r = r.get("before", {})
+			r["lives"] = LIVES
+			r["lost"] = _lost
+			r["help"] = _help
+		elif counts_lives():
+			r.lives = lives - 1
+		if r.has("act"):
 			r.fell = fell + 1
-			r.lives = lives - int(counts_lives())
 			r.hp = hero.MAX_HP
+			Halfway.put(level_id, r)
+		else:
+			Halfway.clear(level_id)
 		Game.save_game()
 	_down = fallen
 	if duel or _done or level_id == "" or hero.state == Hero3D.S.DEAD:
@@ -300,13 +307,19 @@ func _note() -> void:
 	var also := {}
 	for k in kept():
 		also[k] = get_indexed(k)
-	Halfway.put(level_id, {"act": act(), "x": cp_pos.x, "hp": hero.hp, "fell": fell, "lives": lives, "kept": also, "lost": _lost, "help": _help})
+	var now := {"act": act(), "x": cp_pos.x, "hp": hero.hp, "fell": fell, "lives": lives, "kept": also, "lost": _lost, "help": _help}
+	if act() == "duel":              # where he goes back to if the commander beats him three times
+		var was := Halfway.of(level_id)
+		var before: Variant = was.get("before", {}) if was.get("act", "") == "duel" else was
+		if before is Dictionary and before.has("act"):
+			now["before"] = before
+	Halfway.put(level_id, now)
 	Game.save_game()
 
 
 func _bring_back() -> void:
 	fell = int(back_in.get("fell", 0))
-	lives = clampi(int(back_in.get("lives", LIVES)), 0, LIVES)
+	lives = clampi(int(back_in.get("lives", LIVES)), 1, LIVES) if back_in.act == "duel" else LIVES
 	_lost = int(back_in.get("lost", 0))
 	_help = back_in.get("help", false) == true
 	for k in kept():
@@ -746,6 +759,19 @@ func _give_tricks(f: Foe3D) -> void:
 		told.append(kind)
 		Game.progress["tricks_told"] = told
 		hud.toast(BossTricks.SAID[kind], 3.4))
+	var mind := FoeMind.give(f, style)
+	mind.said.connect(func(words: String, kind: String):
+		hud.speak(f, words)
+		var told: Array = Game.progress.get("tricks_told", [])
+		if FoeMind.HOW.has(kind) and not ("read_" + kind) in told:      # the way out, said once for each
+			told.append("read_" + kind)
+			Game.progress["tricks_told"] = told
+			get_tree().create_timer(hud._speech_t + 0.1, false).timeout.connect(func():
+				if is_instance_valid(f) and f.alive() and hero.state != Hero3D.S.DEAD:
+					hud.toast(FoeMind.HOW[kind], 3.2)))
+	mind.surprised.connect(func():
+		hud.toast("YOU SURPRISED HIM", 1.6)
+		Audio.sfx("guard_break", 0.05, -9.0, 1.3))
 
 
 var standards := 0               ## of theirs, brought down
@@ -1040,19 +1066,50 @@ func bind_wounds(most := 1.0) -> void:
 	hero.stamina_changed.emit(hero.stamina, hero.MAX_ST)
 
 
-## Three lives for a chapter, on Normal and Hard. Not in the ring, not in a duel
-## fought again, and not on Easy: that is there for the story.
+## Three lives for the fight with the commander, on Normal and Hard. On the road
+## he comes back to his checkpoint as often as he falls. Not in the ring, not in a
+## duel fought again, and not on Easy: that is there for the story.
 func counts_lives() -> bool:
-	return _pays and Game.settings.get("difficulty", "normal") != "easy"
+	if not _pays or duel or act() != "duel" or Game.settings.get("difficulty", "normal") == "easy":
+		return false
+	var b: Variant = get("boss")
+	return not is_instance_valid(b) or b.alive()
 
 
-## No life left: the chapter begins again from its first step.
+var _hearts := -1
+var _tell_lives := false
+
+## The hearts are there for as long as they count, and once it is said.
+func _show_lives(fallen: bool) -> void:
+	if _done:
+		return
+	var n := lives if counts_lives() else -1
+	if n != _hearts:
+		_tell_lives = _hearts < 0 and n == LIVES
+		_hearts = n
+		hud.show_lives(n)
+	if _tell_lives and not fallen and hero.input_enabled and hero.state == Hero3D.S.MOVE and hud.free_to_speak():
+		_tell_lives = false
+		hud.toast("THREE LIVES for this fight", 2.0)
+
+
+## Beaten three times. Back to the last checkpoint before the commander, or to the
+## first step of the chapter: the player's choice. Either way with three new lives.
 func _spent() -> void:
 	_done = true
 	Audio.stop_all_loops()
 	hud.quiet_words()
 	hud.last_page = ""
-	hud.end_card("The last life is spent", "%s has come back three times. The chapter begins again from its first step.\n\nWhat he has won stays his: gold, arms and robes. On Easy (Settings) there is no limit to his lives." % ("Pratap" if level_id != "heir" else "Amar Singh"), [], "To the map", Callable(), "Begin the chapter again", true)
+	hud.show_lives(0)
+	var who := "Pratap" if level_id != "heir" else "Amar Singh"
+	var b: Variant = get("boss")
+	var him: String = b.display_name if is_instance_valid(b) else "The commander"
+	var stays := "\n\nWhat he has won stays his: gold, arms and robes. On Easy (Settings) there is no limit to his lives."
+	if Halfway.of(level_id).is_empty():
+		hud.end_card("The fight is lost", "%s has beaten %s three times. The chapter begins again from its first step, with three new lives for this fight." % [him, who] + stays, [], "To the map", Callable(), "Begin the chapter again", true)
+		return
+	hud.end_card("The fight is lost", "%s has beaten %s three times. Go back to the last checkpoint before him, or begin the chapter again. Either way three new lives wait for this fight." % [him, who] + stays,
+		[], "To the map", func(): Halfway.open(MewarCampaign.stop_of(level_id)), "Last checkpoint", true, "Begin the chapter again")
 
 
 ## Ten arrows for a fight: a full quiver at a checkpoint, before a duel, and for every try.
@@ -1090,10 +1147,10 @@ func _say_open() -> void:
 ## Override to change what a death does (default: back to the last checkpoint).
 func on_death() -> void:
 	if counts_lives():
+		lives -= 1
 		if lives <= 0:
 			_spent()
 			return
-		lives -= 1
 	var tw := create_tween()
 	tw.tween_property(hud.fade, "color:a", 1.0, 0.4)
 	tw.tween_callback(func():
@@ -1120,11 +1177,12 @@ func on_death() -> void:
 func _say_lives() -> void:
 	if not counts_lives():
 		return
+	_hearts = lives
 	hud.show_lives(lives)
-	if lives > 0:
-		hud.caption("%s LEFT" % ("ONE LIFE" if lives == 1 else "TWO LIVES"), "", 1.6)
+	if lives > 1:
+		hud.caption("%s LIVES LEFT" % ("TWO" if lives == 2 else str(lives)), "", 1.6)
 	else:
-		hud.caption("THE LAST LIFE", "Fall again, and the chapter begins from its first step.", 2.6)
+		hud.caption("THE LAST LIFE", "Fall again, and this fight is lost.", 2.6)
 
 
 const WORKS := ["BLOCK just as his blow falls. Then strike.", "His great blow cannot be blocked. DODGE it, then strike.",
@@ -1141,7 +1199,7 @@ func _say_what_works() -> void:
 	hud.toast(WORKS[_lost % WORKS.size()], 3.4)
 	_lost += 1
 	_remember_help()
-	if not _help and (_lost % 3 == 0 or (counts_lives() and lives == 0)):
+	if not _help and (_lost % 3 == 0 or (counts_lives() and lives == 1)):
 		HelpCard.ask(self, b)
 
 
@@ -1177,7 +1235,7 @@ func claim(id: String, from: Foe3D, lying: WarPrize = null) -> void:
 	var prize := lying if lying else WarPrize.drop(self, from, id, Vector3(x, from.global_position.y, 0.35))
 	await wait(0.7)
 	var arm: Dictionary = WarPrizes.ARMS[id]
-	hud.toast(String(arm.name).to_upper(), 3.0)
+	hud.toast(WarPrizes.full_name(id).to_upper(), 3.0)
 	hud.prompt(arm.ask)
 	var t := 0.0
 	while t < 7.0 and absf(hero.global_position.x - x) > 0.7:
@@ -1196,7 +1254,7 @@ func claim(id: String, from: Foe3D, lying: WarPrize = null) -> void:
 	await wait(0.35)
 	hero._act("guard", 0.35)
 	await wait(0.4)
-	hud.caption(String(arm.name).to_upper(), WarPrizes.in_short(id) + "\nAnd %d steps of practice, to be placed on the map.   GAMEPLAY - FICTIONAL" % WarPrizes.STEPS_EACH, 2.6)
+	hud.caption(String(arm.name).to_upper(), "%s, \u201c%s\u201d.   " % [arm.kind, arm.means] + WarPrizes.in_short(id) + "\nAnd %d steps of practice, to be placed on the map.   GAMEPLAY - FICTIONAL" % WarPrizes.STEPS_EACH, 2.6)
 	if arm.slot == "sword" or not hero._shielded():
 		hero._act("cleave" if arm.slot == "sword" else "block", 0.3, 0.6)
 	else:

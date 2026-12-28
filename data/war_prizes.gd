@@ -11,37 +11,39 @@ extends RefCounted
 ##   steps of PRACTICE, to be put where he likes, and moved as often as he likes.
 ## - The spear and the bow keep up: they are as good as the best blade he has won.
 
+## name: a name of its own, old words and invented for this game; means: what the
+## word means; kind: what it is.
 ## mesh: part of the model that shows it. line: a few words; tale: for ArmsPage.
 ## attack, force, defence, guard, stamina: points, see POINTS.
 const ARMS := {
-	"talwar": {"slot": "sword", "name": "The First Talwar", "line": "The sword he rode out with", "mesh": "_weapon_",
+	"talwar": {"slot": "sword", "name": "Sangini", "kind": "The First Talwar", "means": "the companion", "line": "The sword he rode out with", "mesh": "_weapon_",
 		"tale": "The first talwar he rode out with: a curved, single-edged blade, keen to the point and light in the turn. Every other blade is measured against it."},
-	"khan_tegha": {"slot": "sword", "name": "The Broad Tegha", "line": "Taken from Bahlol Khan at Haldighati", "mesh": "_tegha_",
+	"khan_tegha": {"slot": "sword", "name": "Toofan", "kind": "The Broad Tegha", "means": "the storm", "line": "Taken from Bahlol Khan at Haldighati", "mesh": "_tegha_",
 		"tale": "Won from Bahlol Khan at Haldighati. A wide blade with its weight far forward: it bites deeper than the first talwar, and is felt through a raised guard.",
 		"attack": 4, "force": 6, "from": "_weapon_", "ask": "Take up his sword"},
-	"salar_shamshir": {"slot": "sword", "name": "The Crescent Shamshir", "line": "Taken from the Qafila-Salar in the hills", "mesh": "_shamshir_",
+	"salar_shamshir": {"slot": "sword", "name": "Naagin", "kind": "The Crescent Shamshir", "means": "the serpent", "line": "Taken from the Qafila-Salar in the hills", "mesh": "_shamshir_",
 		"tale": "Won from the Qafila-Salar in the hills. Slender and deeply curved, it draws through a cut and hardly pulls at the arm. With this one he can fight long.",
 		"attack": 5, "force": 6, "stamina": 8, "from": "_weapon_", "ask": "Take up his sword"},
-	"khan_gurz": {"slot": "sword", "name": "The Flanged Gurz", "line": "Taken from Abdullah Khan at Kumbhalgarh", "mesh": "_gurz_",
+	"khan_gurz": {"slot": "sword", "name": "Vajraghat", "kind": "The Flanged Gurz", "means": "the thunderstroke", "line": "Taken from Abdullah Khan at Kumbhalgarh", "mesh": "_gurz_",
 		"tale": "Won from Abdullah Khan at Kumbhalgarh. A mace with a flanged iron head, made to be felt through armour. No guard stands up to it for long.",
 		"attack": 8, "force": 16, "stamina": 8, "head": true, "from": "_weapon_", "ask": "Take up his mace"},
-	"sardar_tabar": {"slot": "sword", "name": "The Long Tabar", "line": "Taken from the Harawal-Sardar at Chavand", "mesh": "_tabar_",
+	"sardar_tabar": {"slot": "sword", "name": "Pralay", "kind": "The Long Tabar", "means": "the end of all things", "line": "Taken from the Harawal-Sardar at Chavand", "mesh": "_tabar_",
 		"tale": "Won from the Harawal-Sardar at Chavand. An axe on a long shaft that swings with its own weight. The hardest hitter of them all.",
 		"attack": 12, "force": 18, "stamina": 10, "head": true, "from": "_weapon_", "ask": "Take up his axe"},
-	"dhal": {"slot": "shield", "name": "The First Dhal", "line": "The shield he rode out with", "mesh": "_shield_",
+	"dhal": {"slot": "shield", "name": "Prahari", "kind": "The First Dhal", "means": "the sentinel", "line": "The shield he rode out with", "mesh": "_shield_",
 		"tale": "The first dhal he rode out with: round, domed and bossed, close on the forearm. Every other shield is measured against it."},
-	"kiladar_dhal": {"slot": "shield", "name": "The Gilded Dhal", "line": "Taken from the Kiladar of Dewair", "mesh": "_gilt_",
+	"kiladar_dhal": {"slot": "shield", "name": "Suryamukh", "kind": "The Gilded Dhal", "means": "the face of the sun", "line": "Taken from the Kiladar of Dewair", "mesh": "_gilt_",
 		"tale": "Won from the Kiladar of Dewair. A blow slides off its deep gilded dome, so that he can stand behind it longer.",
 		"defence": 2, "guard": 10, "from": "_shield_", "ask": "Take up his shield"},
-	"faujdar_dhal": {"slot": "shield", "name": "The Bright Steel Dhal", "line": "Taken from the Faujdar at Udaipur", "mesh": "_steel_",
+	"faujdar_dhal": {"slot": "shield", "name": "Abhedya", "kind": "The Bright Steel Dhal", "means": "that which nothing pierces", "line": "Taken from the Faujdar at Udaipur", "mesh": "_steel_",
 		"tale": "Won from the Faujdar at Udaipur. Broad, polished steel between him and harm, and so well hung that the arm behind it stays fresh.",
 		"defence": 6, "guard": 12, "stamina": 5, "from": "_shield_", "ask": "Take up his shield"},
 }
 ## For both hands. Their points come on top of those of the best blade he has won.
 const LONG := {
-	"bhala": {"slot": "long", "name": "The Bhala", "line": "The long spear", "attack": 4, "stamina": 6,
+	"bhala": {"slot": "long", "name": "Bijli", "kind": "The Bhala", "means": "lightning", "line": "The long spear", "attack": 4, "stamina": 6,
 		"tale": "The long spear. He reaches a man before that man reaches him, and at its full length it is strongest. Close in, it is weaker than a sword."},
-	"bow": {"slot": "long", "name": "The Bow", "line": "Ten arrows for a fight", "attack": 4, "force": 6,
+	"bow": {"slot": "long", "name": "Baaz", "kind": "The Bow", "means": "the falcon", "line": "Ten arrows for a fight", "attack": 4, "force": 6,
 		"tale": "Ten arrows for a fight, and no more. Keep them for the moment when his guard is down: then they go deepest."},
 }
 ## One point is one part in a hundred. [key, name, what it does]
@@ -90,6 +92,12 @@ static func win(id: String) -> void:
 
 static func picture(id: String) -> Texture2D:
 	return load("res://assets/ui/arms/%s.webp" % id)
+
+
+## "Toofan, the Broad Tegha"
+static func full_name(id: String) -> String:
+	var k: String = about(id).kind
+	return "%s, %s" % [about(id).name, k.left(1).to_lower() + k.substr(1)]
 
 
 static func about(id: String) -> Dictionary:

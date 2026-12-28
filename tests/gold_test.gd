@@ -196,6 +196,7 @@ func _ready() -> void:
 	await open("hills", "duel")
 	var b: Foe3D = await ready_boss()
 	b.set_physics_process(true)
+	lv.lives = 9                                     # more falls than three, as on Easy
 	for i in 2:
 		await lose()
 		await frames(40)
@@ -204,7 +205,7 @@ func _ready() -> void:
 	await until(func(): return get_tree().paused, 300)
 	var card: HelpCard = lv.get_children().filter(func(c): return c is HelpCard).front()
 	check("after the third help is offered, and the fight waits", card != null and get_tree().paused)
-	check("with one thing he can pay", card != null and card._buy != null and "Folded Blade" in card._buy.text)
+	check("with one thing he can pay", card != null and card._buy != null and "Seven Folds" in card._buy.text)
 	if card:
 		card._buy.pressed.emit()
 		check("bought there, it is on him at once", Gear.wears("folded") and is_equal_approx(lv.hero._cut_k, 1.22) and Gear.gold() == 10)
@@ -214,7 +215,6 @@ func _ready() -> void:
 	lv.hero.hp = 25.0
 	await frames(3)
 	check("then nothing is given", lv.hero.hp <= 25.0)
-	lv.lives = 9                                     # more falls than three, as on Easy
 	for i in 3:
 		await lose()
 		await frames(40)

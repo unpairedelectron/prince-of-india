@@ -327,10 +327,42 @@ Asked for because the commanders came too early. All of it is **GAMEPLAY - FICTI
 - **Bodies** (`living_body.gd`): laid over every clip: gaze, breath, lean, the jolt of a blow; clips of the named men run in curves instead of straight pieces.
 - **Faces** (`tools/character_pipeline/face_shapes.py`): eight shapes on twelve models. Common soldiers have no moving faces, to keep the picture fast.
 
-## Three lives (1.8.3)
-Asked for by the owner: who can come back to a checkpoint for ever has nothing to lose.
-- On Normal and Hard he comes back to a checkpoint three times in a chapter. The next fall ends it: the chapter begins again from its first step. What is won stays: gold on record, arms, robes.
-- Hearts under his bars, "TWO LIVES LEFT" as he gets up, and a page at the end. On Easy nobody counts. Not in the ring, not in a duel fought again. A lost chase or raft is no fall, as before.
-- Lives are on disk from the moment he falls (`Halfway`, `lives`): closing the game gives none back. Records from before 1.8.3 begin with three.
-- On the last life the free help (`HelpCard`) is offered in the duel, also before the third fall to that commander.
+## A commander who learns (1.8.4)
+Asked for by the owner. Code: `scripts/3d/foe_mind.gd`; test: `mind_test`. Only the seven commanders have it, not their guards, not the ring. GAMEPLAY - FICTIONAL, every word of theirs too.
+- **What he watches:** how the hero opens (plain cuts, the great cut, out of a jump, the spear at its length, the bow) and how he meets a blow (rolls away, turns it, stands behind the shield).
+- **When he knows it:** 4 of the last 5 openings the same on Normal (5 of 6 on Easy, 3 of 4 on Hard); 3 of the last 4 defences. He then steps back and **says so in words over his head**; only after
+  that does he use it. The first time for each habit the game adds the way out.
+- **What he does:** cuts, great cut, jump: gone before it lands, then back with a blow that can be seen. Spear and bow: in behind his shield. Rolling and turning: he holds his blade back. Shield:
+  every other string is the great red blow. At least 3.4 s between two answers (Easy 6.0, Hard 2.6), never out of an open guard, and the great powers go through.
+- **How to beat it:** two other openings in a row. He loses the thread, "YOU SURPRISED HIM", his guard suffers, and he learns nothing new for 7 s. Cuts out of a dodge and the powers cannot be learnt.
+- **After a fall** he has a word for it and must see the habit again, though not from the beginning.
+- Ten lines for each commander, soldiers' talk, nothing on faith or people.
+
+## The names of the arms (1.8.4)
+Old words, given for this game (GAMEPLAY - FICTIONAL; no source names Pratap's arms so). The page shows name, kind and meaning.
+
+| Name | What it is | Meaning |
+|---|---|---|
+| Sangini | the First Talwar | the companion |
+| Toofan | the Broad Tegha | the storm |
+| Naagin | the Crescent Shamshir | the serpent |
+| Vajraghat | the Flanged Gurz | the thunderstroke |
+| Pralay | the Long Tabar | the end of all things |
+| Prahari | the First Dhal | the sentinel |
+| Suryamukh | the Gilded Dhal | the face of the sun |
+| Abhedya | the Bright Steel Dhal | that which nothing pierces |
+| Bijli | the Bhala | lightning |
+| Baaz | the Bow | the falcon |
+
+In the gold armoury seven plain names changed: Desert Quilt, Thunder Wheel, Sash of the Long Breath, Last Well Flask, Heart of the Nagara, Blade of Seven Folds, Iron-Rain Mail. The pieces themselves are the same.
+
+## Three lives against a commander (1.8.4)
+Asked for by the owner. In 1.8.3 the three lives were for the whole chapter; now they are for the fight that matters.
+- **On the road** nobody counts: he falls, and is back at his last checkpoint, as often as it takes. That goes for the guard before a commander and all other fights, too.
+- **The commander** (Normal and Hard): three fights. The hearts appear under his bars as it begins, with "THREE LIVES for this fight", then "TWO LIVES LEFT" and "THE LAST LIFE".
+- **After the third** a page lets the player choose: the last checkpoint before the commander (the last stretch of road again), or the chapter from its first step. Three new lives either way. What
+  is won stays: gold on record, arms, robes.
+- On Easy nobody counts. Not in the ring, not in a duel fought again.
+- On disk from the moment he falls (`Halfway`: `lives`, and `before`, the checkpoint he goes back to): closing the game gives none back.
+- On the last life the free help (`HelpCard`) is offered.
 - Code: `side_level.gd` (`LIVES`, `counts_lives`, `_spent`), `HudBar.Lives`. Test: `lives_test`.

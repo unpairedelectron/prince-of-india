@@ -50,9 +50,9 @@ const DIFFICULTY := {
 	"easy": {"label": "Easy", "damage": 0.3, "windup": 1.4, "foe_health": 0.55, "hazard": 0.6, "tokens": 0, "gap": 1.3, "heal": 1.5,
 		"text": "For the story. Enemies hit softer, wind up slower, and commanders have less strength. Lives without limit."},
 	"normal": {"label": "Normal", "damage": 1.0, "windup": 1.0, "foe_health": 1.0, "hazard": 1.0, "tokens": 0, "gap": 0.9, "heal": 1.0,
-		"text": "The intended challenge. Three lives in each chapter."},
+		"text": "The intended challenge. Three lives against each commander."},
 	"hard": {"label": "Hard", "damage": 1.3, "windup": 0.9, "foe_health": 1.1, "hazard": 1.3, "tokens": 0, "gap": 0.75, "heal": 0.8,
-		"text": "For masters. Enemies hit harder and attack with barely a pause. Three lives in each chapter."},
+		"text": "For masters. Enemies hit harder and attack with barely a pause. Three lives against each commander."},
 }
 
 
