@@ -151,16 +151,16 @@ class _ChapterCard extends Button:
 		var c := Color(0.07, 0.03, 0.08)
 		draw_polygon([Vector2(0, size.y * 0.32), Vector2(size.x, size.y * 0.32), size, Vector2(0, size.y)], [Color(c, 0), Color(c, 0), Color(c, 0.92), Color(c, 0.92)])
 		var f := UiKit.HEAD
-		draw_string(f, Vector2(14, size.y - 51), "%d.  %s" % [i + 1, s.name], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("fff0cc"))
-		draw_string(UiKit.BODY, Vector2(14, size.y - 31), s.when, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("ffc27a"))
+		draw_string(f, Vector2(14, size.y - 51), "%d.  %s" % [i + 1, tr(s.name)], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("fff0cc"))
+		draw_string(UiKit.BODY, Vector2(14, size.y - 31), tr(s.when), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("ffc27a"))
 		var px := 16                     # the whole line, never cut off
-		while px > 11 and UiKit.BODY.get_string_size(s.line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x - 22:
+		while px > 11 and UiKit.BODY.get_string_size(tr(s.line), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x - 22:
 			px -= 1
-		draw_string(UiKit.BODY, Vector2(14, size.y - 11), s.line, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("fff0d2"))
-		var word := "Won" if MewarCampaign.won(s.id) else ("Next" if next else "")
+		draw_string(UiKit.BODY, Vector2(14, size.y - 11), tr(s.line), HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("fff0d2"))
+		var word := tr("Won" if MewarCampaign.won(s.id) else ("Next" if next else ""))
 		if word != "":
 			var w := UiKit.BODY.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-			draw_rect(Rect2(size.x - w - 26, 0, w + 26, 28), Color("a8281a") if word == "Won" else Color("b8701c"))
+			draw_rect(Rect2(size.x - w - 26, 0, w + 26, 28), Color("a8281a") if not next else Color("b8701c"))
 			draw_string(UiKit.BODY, Vector2(size.x - w - 13, 20), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("fff0cc"))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(Game.C_GOLD, 1.0 if lit else 0.45), false, 3.0 if lit else 1.0)
 
@@ -220,6 +220,16 @@ func _ready() -> void:
 	_menu.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_menu.offset_right = -64.0 - edge.right
 	_menu.offset_left = _menu.offset_right - 360.0
+	var lang := UiKit.button(Hindi.NAMES[Hindi.other()], func(): Hindi.choose(Hindi.other()), 0)
+	lang.name = "Language"
+	lang.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED     # each language in its own letters
+	lang.custom_minimum_size = Vector2(130, 48)
+	lang.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	lang.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	lang.offset_top = 20.0
+	lang.offset_right = -64.0 - edge.right
+	add_child(lang)
+	Game.settings_changed.connect(_name_language)
 	var note := UiKit.label(("Test build " if OS.is_debug_build() else "") + str(ProjectSettings.get_setting("application/config/version")), 14, Color(0.9, 0.85, 0.75, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
 	note.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	note.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -332,10 +342,10 @@ class _Row extends Button:
 		var x := 26.0 + 8.0 * _lit
 		var f := UiKit.HEAD
 		if main:
-			draw_string(f, Vector2(x, 54), _words, HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("fff4dc"))
-			draw_string(UiKit.BODY, Vector2(x + 2, 84), _under, HORIZONTAL_ALIGNMENT_LEFT, w - x - 8, 20, Color("ffe2a6"))
+			draw_string(f, Vector2(x, 54), tr(_words), HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color("fff4dc"))
+			draw_string(UiKit.BODY, Vector2(x + 2, 84), tr(_under), HORIZONTAL_ALIGNMENT_LEFT, w - x - 8, 20, Color("ffe2a6"))
 		else:
-			draw_string(f, Vector2(x, h * 0.5 + 9), _words, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("f3e3c0").lerp(Color.WHITE, _lit))
+			draw_string(f, Vector2(x, h * 0.5 + 9), tr(_words), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("f3e3c0").lerp(Color.WHITE, _lit))
 
 
 func _modal(content: Control) -> void:
@@ -592,6 +602,10 @@ func _on_armoury() -> void:
 	_modal(a)
 
 
+func _name_language() -> void:
+	(get_node("Language") as Button).text = Hindi.NAMES[Hindi.other()]
+
+
 func _on_settings() -> void:
 	var s := SettingsPanel.new()
 	s.closed.connect(_close_overlay)
@@ -634,6 +648,7 @@ func _on_licences() -> void:
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)
 	var list := VBoxContainer.new()
+	list.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	sc.add_child(list)
 	for part in Licences.texts():
 		list.add_child(UiKit.label(part[0], 22, Game.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT))

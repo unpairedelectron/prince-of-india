@@ -54,3 +54,22 @@ a connection.
 eight phone screenshots `documentation/store/screens/`. The screenshots are taken from the game; icon and wide picture are
 cinematic art made with Kling AI (`documentation/store/realistic_art.md`).
 **Video:** the 46 second trailer, uploaded to YouTube by the owner (public or unlisted, no ads, no age limit), its link pasted in the listing.
+
+## Hindi listing (draft, to be read by a native speaker)
+
+**Languages in the game:** English and Hindi, changed in the menu.
+
+**Short description** (max 80):
+तलवारों के द्वंद्व और घोड़े पर युद्ध: मेवाड़ के महाराणा प्रताप की गाथा।
+
+**Full description:**
+
+हल्दीघाटी, 18 जून 1576। मेवाड़ के महाराणा प्रताप एक साम्राज्य की सेना के सामने निकलते हैं।
+
+अजेय उनके युद्ध और वापसी के वर्षों की गाथा है: हल्दीघाटी के पीले दर्रे से उनकी आख़िरी राजधानी चावंड तक,
+और फिर उनके पुत्र अमर सिंह का पहला युद्ध। कुल सात अध्याय।
+
+हर सेनापति अपने ढंग से और अपने शस्त्र से लड़ता है। सही पल पर ढाल उठाएँ, वार मोड़ें, पैंतरा लें।
+
+पूरा खेल हिंदी और अंग्रेज़ी में है। इतिहास कोश बताता है कि क्या इतिहास से प्रेरित है, क्या परंपरागत कथा है
+और क्या खेल के लिए कल्पित है।

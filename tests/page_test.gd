@@ -8,6 +8,11 @@ var _bad := 0
 var shape := ""
 
 
+## hindi_test looks at the same pages in the other language.
+func lang() -> String:
+	return "en"
+
+
 func check(what: String, ok: bool, more := "") -> void:
 	_ok += int(ok)
 	_bad += int(not ok)
@@ -33,7 +38,7 @@ func whole(what: String, page: Node) -> void:
 			continue
 		var r := c.get_global_rect()
 		if c is Label:             # its words, not its box
-			var w: float = minf(r.size.x, c.get_theme_font("font").get_multiline_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, c.get_theme_font_size("font_size")).x)
+			var w: float = minf(r.size.x, c.get_theme_font("font").get_multiline_string_size(c.atr(c.text), HORIZONTAL_ALIGNMENT_LEFT, -1, c.get_theme_font_size("font_size")).x)
 			var x := r.position.x + (0.0 if c.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT else (r.size.x - w) * (0.5 if c.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else 1.0))
 			r = Rect2(x, r.position.y, w, r.size.y)
 		if not view.encloses(r):
@@ -46,6 +51,8 @@ func _ready() -> void:
 	var keep: Dictionary = Game.settings.duplicate(true)
 	Game.settings.touch_controls = "on"
 	Game.with_pad = true
+	Game.settings.language = lang()
+	Hindi.apply(lang())
 	for s: String in SHAPES:
 		shape = s
 		get_window().size = SHAPES[s]
@@ -56,8 +63,13 @@ func _ready() -> void:
 		await _map()
 		await _fight()
 	Game.settings = keep
+	_more()
 	print("%s pages: %d of %d" % ["PASS" if _bad == 0 else "FAIL", _ok, _ok + _bad])
 	get_tree().quit(1 if _bad else 0)
+
+
+func _more() -> void:
+	pass
 
 
 func _menu() -> void:

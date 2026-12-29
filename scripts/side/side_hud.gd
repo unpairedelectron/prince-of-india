@@ -192,7 +192,7 @@ func _ready() -> void:
 			var under := _under(l)                      # wiped first: with no words there is no shadow either
 			if l.text != "":
 				var f := l.get_theme_font("font")
-				var wide := minf(f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x, l.size.x + 40.0)
+				var wide := minf(f.get_string_size(l.tr(l.text), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x, l.size.x + 40.0)
 				RenderingServer.canvas_item_add_texture_rect(under, Rect2(l.size.x * 0.5 - wide * 0.5 - 60.0, -14.0, wide + 120.0, l.size.y + 28.0), _shade.get_rid()))
 	_pause_btn = UiKit.button("II", func(): _pause())
 	_pause_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)

@@ -505,12 +505,12 @@ class _Marks extends Control:
 			_banner(p, false, 1.0 - up * 2.0 if mine else 1.0, i)
 		var f := UiKit.HEAD
 		var fs := 25 if on or is_next else 22
-		var w := f.get_string_size(s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var w := f.get_string_size(tr(s.name), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var q := p + (Vector2(-w - 27, 9) if s.get("side", 1) < 0 else Vector2(27, 9))
 		if q.x < 12.0:                               # a narrow screen: under its mark instead of cut off
 			q = Vector2(12.0, p.y + 40.0)
-		draw_string_outline(f, q, s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 9, Color(INK, 0.85))
-		draw_string(f, q, s.name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("fff4d8") if on or is_next or mine else Color("ead9b8"))
+		draw_string_outline(f, q, tr(s.name), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 9, Color(INK, 0.85))
+		draw_string(f, q, tr(s.name), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("fff4d8") if on or is_next or mine else Color("ead9b8"))
 
 		if mine and s.has("deed"):
 			var got := MewarCampaign.suns(s.id)

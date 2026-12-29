@@ -11,7 +11,20 @@ func _ready() -> void:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 16)
 	add_child(page)
-	page.add_child(UiKit.label("Settings", 34, Game.C_GOLD))
+	var head := HBoxContainer.new()
+	page.add_child(head)
+	var title := UiKit.label("Settings", 34, Game.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	for l: String in Hindi.NAMES:
+		var b := UiKit.button(Hindi.NAMES[l], func(): Hindi.choose(l), 140)
+		b.name = "Lang_" + l
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		b.custom_minimum_size.y = 44
+		b.toggle_mode = true
+		b.button_pressed = Hindi.now() == l
+		head.add_child(b)
+	Game.settings_changed.connect(_mark_language)
 	var sides := HBoxContainer.new()             # two columns: one was taller than a phone
 	sides.add_theme_constant_override("separation", 44)
 	page.add_child(sides)
@@ -111,6 +124,11 @@ func _slider(text: String, key: String, lo: float, hi: float) -> Control:
 	s.value_changed.connect(func(val): Game.set_setting(key, val))
 	h.add_child(s)
 	return h
+
+
+func _mark_language() -> void:
+	for l: String in Hindi.NAMES:
+		(find_child("Lang_" + l, true, false) as Button).set_pressed_no_signal(Hindi.now() == l)
 
 
 func _close() -> void:

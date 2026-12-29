@@ -41,6 +41,7 @@ var settings := {
 	"shake": 1.0,               # of the picture on heavy blows: 1, 0.4 or 0 (then no ink flashes either)
 	"guard_help": false,        # the dhal comes up by itself
 	"big_words": false,
+	"language": "",             # en / hi; "" until one is chosen: that of the phone (Hindi)
 	"clear_figures": false,     # a bright edge round Pratap and round his enemies (ClearFigures)
 	"pad": {},                  # action -> button of the controller (PadMap)
 	"places": {},               # button -> [x, y] from the lower right corner (the pad: lower left) (ButtonPlaces)
@@ -130,6 +131,7 @@ func _ready() -> void:
 	if OS.has_feature("mobile"):
 		settings.effects = "low"      # phones start on Low; High is a choice in Settings
 	load_game()
+	Hindi.apply(Hindi.now())
 	PadMap.apply()
 	if CrashGuard.safe_mode():
 		settings.effects = "low"
@@ -507,6 +509,10 @@ func _change(path: String) -> void:
 	var now := next.instantiate()
 	tree.root.add_child(now)
 	tree.current_scene = now
+
+
+func _exit_tree() -> void:
+	Hindi.leave()
 
 
 func _notification(what: int) -> void:

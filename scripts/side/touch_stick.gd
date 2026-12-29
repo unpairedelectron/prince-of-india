@@ -179,5 +179,5 @@ func _draw() -> void:
 	if reins and gait != "":
 		var f := ThemeDB.fallback_font
 		var fs := int(radius * 0.17)
-		var w := f.get_string_size(gait, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		draw_string(f, k + Vector2(-w * 0.5, fs * 0.36), gait, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, c)
+		var w := f.get_string_size(tr(gait), HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
+		draw_string(f, k + Vector2(-w * 0.5, fs * 0.36), tr(gait), HORIZONTAL_ALIGNMENT_CENTER, -1, fs, c)

@@ -1,6 +1,15 @@
 # Test results
 
 
+## 1.10.0 (code 51), 29 Dec 2026: Hindi and English in one game
+
+- A button in the menu and two in Settings change the language at once; the choice is kept. The first start follows the phone: Hindi if the phone is in Hindi, else English. Nothing is downloaded.
+- `scripts/managers/hindi.gd` translates each line as it is drawn, from `data/hindi.json`; the game itself keeps working with the English lines. Letters: Mukta and Rozha One (OFL).
+- `hindi_test`: 118 checks. In Hindi every page fits in three screen shapes, nothing on the pages stays English but the licences, names and numbers stand in their place, and the typefaces hold every letter.
+- The other tests were also run with the game forced into Hindi (61 files): all passed. What stayed English there is the old game that cannot be reached, the licences, test rooms and gamepad signs.
+- **Not done:** no native speaker has read the Hindi. It has not been seen on a phone.
+
+
 ## 1.9.5 (code 50), 28 Dec 2026: footwork, ledges, controller, horses, gates, the Arena
 
 **Footwork, ledges, controller (28 Dec 2026). Not tried on a phone, not tried with a real controller.**

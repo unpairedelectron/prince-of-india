@@ -80,8 +80,8 @@ func _draw() -> void:
 			if caption != "":
 				var f0 := ThemeDB.fallback_font
 				var fs0 := int(radius * 0.26)
-				var w0 := f0.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs0).x
-				draw_string(f0, Vector2(-w0 * 0.5, radius * 0.62), caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs0, c)
+				var w0 := f0.get_string_size(tr(caption), HORIZONTAL_ALIGNMENT_CENTER, -1, fs0).x
+				draw_string(f0, Vector2(-w0 * 0.5, radius * 0.62), tr(caption), HORIZONTAL_ALIGNMENT_CENTER, -1, fs0, c)
 			return
 	match glyph:
 		"left":
@@ -150,7 +150,7 @@ func _draw() -> void:
 			draw_line(Vector2(0, -s * 0.6), Vector2(0, -s * 1.15), gold, 6.0, true)
 			draw_circle(Vector2(0, -s * 1.2), s * 0.17, gold, true, -1.0, true)
 			var fw := int(maxf(19.0, radius * 0.30))
-			var say := caption if caption != "" else "FINAL BLOW"
+			var say := tr(caption if caption != "" else "FINAL BLOW")
 			var wide := UiKit.BODY.get_string_size(say, HORIZONTAL_ALIGNMENT_CENTER, -1, fw).x
 			var foot := Vector2(-wide * 0.5, radius + fw)
 			draw_string_outline(UiKit.BODY, foot, say, HORIZONTAL_ALIGNMENT_CENTER, -1, fw, 8, Color(0, 0, 0, 0.85))
@@ -165,8 +165,8 @@ func _draw() -> void:
 	if caption != "":
 		var f := ThemeDB.fallback_font
 		var fs := int(radius * (0.26 if glyph in ["dodge", "talwar"] else 0.32))
-		var w := f.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
-		draw_string(f, Vector2(-w * 0.5, radius * 0.72 if glyph in ["dodge", "talwar"] else fs * 0.35), caption, HORIZONTAL_ALIGNMENT_CENTER, -1, fs, c)
+		var w := f.get_string_size(tr(caption), HORIZONTAL_ALIGNMENT_CENTER, -1, fs).x
+		draw_string(f, Vector2(-w * 0.5, radius * 0.72 if glyph in ["dodge", "talwar"] else fs * 0.35), tr(caption), HORIZONTAL_ALIGNMENT_CENTER, -1, fs, c)
 
 
 ## The spear or the bow about the middle; the arms page draws them too.
