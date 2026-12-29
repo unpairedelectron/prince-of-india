@@ -72,7 +72,7 @@ Preset "Android" makes the same bundle signed, if the key is given by `GODOT_AND
 - Phones other than the S24 Ultra, above all a cheap one with 3-4 GB of memory.
 - An academic check of the points marked in `HISTORICAL_REFERENCES.md`.
 - The small test APK (not the bundle) still downloads chapters 2 to 7 from the GitHub release `extras`. Keep its files while anyone uses such an APK.
-- **YOU:** the Hindi (1,449 lines, about 12,800 words, `data/hindi.json`) was written by the developer's assistant and has not been read by a native speaker. Have it read before the public release; `documentation/hindi_review.csv` has both languages side by side. The history lines matter most.
+- **YOU:** the Hindi (1,449 lines, about 12,800 words, `data/hindi.json`) was written by the developer's assistant and has not been read by a native speaker. Have it read before the public release; `documentation/hindi/hindi_review.csv` has both languages side by side. The history lines matter most.
 - The licences stay in English, on purpose.
 - **YOU: Kling's terms** (Paid Service and User Policy, on kling.ai): may pictures from the paid plan be sold in a game, must their name or mark stay, and what holds after the plan ends? Not readable from the build machine. Keep a copy of the terms and the receipt of the plan.
 - The privacy text also stands in the game (Credits > Privacy), as Google asks. Change both together.
