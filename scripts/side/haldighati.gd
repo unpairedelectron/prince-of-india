@@ -927,6 +927,7 @@ func _debug_skip(to: String) -> void:
 		if t[0] < ARENA.x + (5.0 if to == "duel" else 7.0):
 			t[2] = true
 	_pending.clear()                 # the ride's foes would otherwise spawn behind the arena wall
+	hud.come_up(0.7, 0.9)            # nobody sees him set down elsewhere
 	await wait(0.5)
 	chetak.target_speed = 0.0
 	chetak.dismount(Vector3(ARENA.x + 3.0, 0.3, 0))

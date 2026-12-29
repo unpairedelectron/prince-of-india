@@ -932,10 +932,17 @@ func _process(delta: float) -> void:
 	_score(hx, delta)
 	_advance(hx)
 	if sky and cam:
-		# horizon at the picture's foot; stays centred behind the camera's view
-		_sky_card.global_position = Vector3(cam.global_position.x, cam.global_position.y + 265.0, cam.global_position.z - 850.0)
+		_hang_sky()
 		sky.set_shader_parameter("scroll", 0.06 + cam.global_position.x * 0.00022)
 	tick(delta)
+
+
+## Horizon at the picture's foot. It turns with the lens: in a close look from the side
+## the sky would otherwise end in the middle of the picture.
+func _hang_sky() -> void:
+	var back := cam.global_transform.basis.z
+	var yaw := atan2(back.x, back.z)
+	_sky_card.global_transform = Transform3D(Basis(Vector3.UP, yaw), cam.global_position + Vector3(-sin(yaw) * 850.0, 265.0, -cos(yaw) * 850.0))
 
 
 # ------------------------------------------------------------------ the army takes ground
@@ -1234,6 +1241,8 @@ func on_respawn() -> void:
 # ------------------------------------------------------------------ cinematics
 
 func cinematic(on: bool) -> void:
+	if _entering and not on:             # the scene before it ends late: the commander still has the picture
+		return
 	hero.input_enabled = not on
 	hud.cinematic(on)
 
@@ -1368,7 +1377,7 @@ func _entrance(f: Foe3D) -> void:
 	if hud._toast.text.begins_with("THREE LIVES") and hud._toast.modulate.a > 0.05:
 		_tell_lives = true                 # it was only just begun: afterwards, then
 	hud.quiet_toast()
-	cam.open_on(f, Vector3(to * 1.05, 1.62, 2.3), Vector3(to * 0.12, 1.50, 0), ENTRANCE + (0.4 if far else 0.0), back)
+	cam.open_on(f, Vector3(to * (1.3 if level_id == "hills" else 1.6), 1.60, 1.85), Vector3(to * 0.12, 1.50, 0), ENTRANCE + (0.4 if far else 0.0), back)
 	hud.cinematic(true)                     # his name goes to the foot of the picture, off his face
 	hero.input_enabled = false
 	hero._iframes = maxf(hero._iframes, ENTRANCE + ENTRANCE_BACK)

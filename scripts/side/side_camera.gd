@@ -87,6 +87,8 @@ func _process(delta: float) -> void:
 	var want_x := target.global_position.x + facing * lead
 	if focus and is_instance_valid(focus):
 		want_x = (target.global_position.x + focus.global_position.x) * 0.5
+	if absf(want_x - _x) > 45.0:                 # he stands somewhere else altogether: a cut, not a flight over the land
+		_x = want_x
 	_x = lerpf(_x, want_x, minf(1.0, 3.0 * delta))
 	# after a rush he may be at the edge of the picture: catch up with him quickly
 	var half := (distance + _extra) * tan(deg_to_rad(fov * 0.5)) * get_viewport().get_visible_rect().size.aspect() * 0.62

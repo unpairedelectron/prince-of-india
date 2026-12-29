@@ -1,6 +1,18 @@
 # Test results
 
 
+## 1.10.1 (code 52), 29 Dec 2026: the last look, start to end
+
+Every chapter was looked at in pictures from its first step to its last, in Hindi, with the pause, settings, help, defeat, victory and reward cards. Put right:
+
+- **The commanders' entrances.** The sky ended in a straight edge at the side of the picture (Haldighati, the Hills, Kumbhalgarh, Udaipur), and helmets hid the faces the scene is there to show. The sky now turns with the lens, and the lens stands further to the front.
+- **Dewair.** The arrival scene ended late and gave the controls back while the picture was still on the commander.
+- **A long jump of the hero** (a duel begun from the map) is now a cut from black; before, the picture flew over the land.
+- **The Hindi, all 1,449 lines read again:** about thirty corrected (one named the wrong sword at the waterfall, one could be read as Pratap's own envoys going to Akbar, "On" in Settings read "forward"), and the spelling of two titles made one.
+- "Restart level" in the pause now says "Restart chapter", as everywhere else.
+- **Not done:** not seen on a phone; no native speaker has read the Hindi.
+
+
 ## 1.10.0 (code 51), 29 Dec 2026: Hindi and English in one game
 
 - A button in the menu and two in Settings change the language at once; the choice is kept. The first start follows the phone: Hindi if the phone is in Hindi, else English. Nothing is downloaded.

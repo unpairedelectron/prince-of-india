@@ -222,7 +222,19 @@ func _ready() -> void:
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(fade)
-	create_tween().tween_property(fade, "color:a", 0.0, 1.2)
+	come_up(0.0, 1.2)
+
+
+var _up: Tween
+
+## The picture comes up out of black: after `after` seconds, within `secs`.
+func come_up(after: float, secs: float) -> void:
+	if _up:
+		_up.kill()
+	fade.color.a = 1.0
+	_up = create_tween()
+	_up.tween_interval(after)
+	_up.tween_property(fade, "color:a", 0.0, secs)
 
 
 ## What is drawn beneath a label's own letters.
@@ -974,7 +986,7 @@ func _pause() -> void:
 				_resume = close
 				c.visible = true))
 			_root.add_child(fc)))
-	v.add_child(UiKit.button("Restart level", func():
+	v.add_child(UiKit.button("Restart chapter", func():
 		get_tree().paused = false
 		Game.again()))
 	v.add_child(UiKit.button("Main menu", func():

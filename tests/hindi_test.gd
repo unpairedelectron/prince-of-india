@@ -37,7 +37,7 @@ func _more() -> void:
 					no_letter[c] = true
 	check("each number and name has its place in the Hindi line", bad.is_empty(), str(bad))
 	check("the typefaces hold every letter", no_letter.is_empty(), str(no_letter.keys()))
-	for p in [["Defeat the Captain of the Wall.", "दीवार के सरदार को हराएँ।"], ["Chapter 3", "अध्याय 3"], ["THE KILADAR", "किलेदार"], ["Attack +5   Stamina +8", "प्रहार +5   दम +8"], ["1:07", "1:07"],
+	for p in [["Defeat the Captain of the Wall.", "दीवार के सरदार को हराएँ।"], ["Chapter 3", "अध्याय 3"], ["THE KILADAR", "क़िलेदार"], ["Attack +5   Stamina +8", "प्रहार +5   दम +8"], ["1:07", "1:07"],
 			["The curved sword.\n\nGold:  +40.  He has 125.", "The curved sword.\n\nसोना:  +40।  उनके पास 125 है।"],
 			["It took him 1:07, and he was struck once.\n\nNo duel here was faster.", "उन्हें 1:07 लगे, और उन पर एक वार लगा।\n\nयहाँ इससे तेज़ द्वंद्व कोई नहीं हुआ।"]]:
 		check("'%s'" % p[0], h.say(p[0]) == p[1], h.say(p[0]))

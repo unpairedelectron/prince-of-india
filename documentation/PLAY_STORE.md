@@ -1,5 +1,5 @@
 # Google Play release guide - AJEYA
-For 1.10.0 (code 51). **YOU** marks what needs your Google account, your key or your decision.
+For 1.10.1 (code 52). **YOU** marks what needs your Google account, your key or your decision.
 
 ## Where it stands
 | Item | State |
