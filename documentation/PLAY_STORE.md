@@ -1,5 +1,5 @@
 # Google Play release guide - AJEYA
-For 1.9.4 (code 49). **YOU** marks what needs your Google account, your key or your decision.
+For 1.9.5 (code 50). **YOU** marks what needs your Google account, your key or your decision.
 
 ## Where it stands
 | Item | State |
@@ -72,4 +72,6 @@ Preset "Android" makes the same bundle signed, if the key is given by `GODOT_AND
 - Phones other than the S24 Ultra, above all a cheap one with 3-4 GB of memory.
 - An academic check of the points marked in `HISTORICAL_REFERENCES.md`.
 - The small test APK (not the bundle) still downloads chapters 2 to 7 from the GitHub release `extras`. Keep its files while anyone uses such an APK.
-- English only.
+- English only. For players in India, Hindi matters most; about 17,000 words, to be read by a native speaker before it goes out.
+- **YOU: Kling's terms** (Paid Service and User Policy, on kling.ai): may pictures from the paid plan be sold in a game, must their name or mark stay, and what holds after the plan ends? Not readable from the build machine. Keep a copy of the terms and the receipt of the plan.
+- The privacy text also stands in the game (Credits > Privacy), as Google asks. Change both together.

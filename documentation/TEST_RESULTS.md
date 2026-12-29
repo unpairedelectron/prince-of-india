@@ -1,7 +1,7 @@
 # Test results
 
 
-## 1.9.4 (code 49), 28 Dec 2026: footwork, ledges, controller, horses, gates, the Arena
+## 1.9.5 (code 50), 28 Dec 2026: footwork, ledges, controller, horses, gates, the Arena
 
 **Footwork, ledges, controller (28 Dec 2026). Not tried on a phone, not tried with a real controller.**
 - **Pratap's legs.** Before, he hung in the air in one pose and stopped dead out of a run. Now he pushes off, tucks and reaches for the ground, his knees give when he lands, and he plants a foot and skids to a stop
@@ -22,6 +22,7 @@
 - **Cost against 1.8.4,** same machine without a graphics chip, the same six places: 133/130, 134/130, 147/145, 136/136, 243/245, 139/141 ms: no difference that means anything. Udaipur is the slowest here because of edge smoothing in software (289 ms with, 92 without). Not measured on a phone.
 - **1.9.3.** On the map the Arena button lay over Chavand (chapter 6) on every phone shape: the buttons stand in two rows now, and `page_test` checks that none lies on a place. "The Aravalli Hills" is no longer cut on a tablet.
   Udaipur: the picture of the city ended in a sliced tower at both ends of the shore; the palace is whole now, with its reflection. Looked at in all shapes named, not on a phone.
+- **1.9.5.** Credits > Privacy: Google asks for the privacy text inside the game too, and it was missing. `page_test` now 108 checks. Store screenshot 3 taken again (the palace whole).
 - **1.9.4: his walk** (camp, closing scenes, a light push of the stick, behind the shield). The recorded walk goes 1.27 m/s and he went 2.2, so his feet slid: at the worst step 1.02 m/s, now 0.28. His stride opens by up to a third and the clip follows his pace. Soldiers and enemies: the clip follows their pace (no longer stride). `footwork_test` (18 checks) measures it.
   Found on the way: after a frame of a tenth of a second or more the springs of his knees and body overshot, and he knelt for a moment; they are reckoned in small steps now.
 - **Duel bots, 1.9.4** (42 duels, Normal, chapter rewards): the average player won 21 of 21 within three tries, the beginner 19 of 21. Because of those two, 78 more duels a version at Kumbhalgarh with the beginner: within three tries 70 of 78 now, 74 of 78 before the change, the second half 40 of 42 against 38 of 42: chance. So "all within three" in earlier notes was luck for the beginner; about one in twelve of his duels there takes a fourth or fifth try.

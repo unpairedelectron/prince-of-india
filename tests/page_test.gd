@@ -65,7 +65,7 @@ func _menu() -> void:
 	var m: Control = load("res://scenes/menus/main_menu.tscn").instantiate()
 	add_child(m)
 	await frames(5)
-	for page: String in ["_on_chapters", "_on_gallery", "_on_settings", "_on_credits", "_on_licences"]:
+	for page: String in ["_on_chapters", "_on_gallery", "_on_settings", "_on_credits", "_on_licences", "_on_privacy"]:
 		m.call(page)
 		await whole(page.trim_prefix("_on_"), m._overlay)
 	m.queue_free()

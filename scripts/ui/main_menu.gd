@@ -645,6 +645,30 @@ func _on_licences() -> void:
 	_modal(p)
 
 
+## Google asks for this inside the game too. It must say the same as documentation/store/privacy_policy.md.
+const PRIVACY := [
+	"This game collects no personal information, and we receive none.",
+	"What stays on this device: your settings, your progress, and a short technical log of the last sessions (version, phone model, what the game was doing) that helps to find the cause of a crash. The log is sent to nobody. Uninstalling the game deletes all of it.",
+	"It downloads nothing, sends nothing, and does not ask to use the internet. No ads, no analytics, no accounts, no purchases.",
+	"If you installed it from Google Play, Google handles the installation and may give us crash statistics that do not name you, under Google's own privacy policy.",
+	"The game knowingly collects nothing from anyone, including children. The full policy is on the game's page in the store.",
+]
+
+func _on_privacy() -> void:
+	var p := PanelContainer.new()
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	p.add_child(v)
+	v.add_child(UiKit.label("Privacy", 32, Game.C_GOLD))
+	for line: String in PRIVACY:
+		var l := UiKit.label(line, 20, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 860
+		v.add_child(l)
+	v.add_child(UiKit.button("Back", _on_credits))
+	_modal(p)
+
+
 func _on_credits() -> void:
 	var p := PanelContainer.new()
 	var v := VBoxContainer.new()
@@ -664,6 +688,7 @@ func _on_credits() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	row.add_child(UiKit.button("Licences", _on_licences, 260))
+	row.add_child(UiKit.button("Privacy", _on_privacy, 260))
 	row.add_child(UiKit.button("Close", _close_overlay, 260))
 	v.add_child(row)
 	_modal(p)
