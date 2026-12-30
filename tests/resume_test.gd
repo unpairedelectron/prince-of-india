@@ -63,6 +63,8 @@ func spot(id: String, act: String, x: float, kept: Dictionary) -> void:
 	Halfway.next = id
 	var lv: SideLevel = load(MewarCampaign.stop_of(id).scene).instantiate()
 	add_child(lv)
+	var called: Array[String] = []                # the officers who come on, by name
+	lv.child_entered_tree.connect(func(n: Node): if n is Foe3D and n.archetype == "captain": _note.call_deferred(called, n))
 	var name_ := "%s, %s at %.0f" % [id, act, x]
 	check(name_ + ": his falls and the count for the deed", lv.fell == 2 and lv.whole and kept.keys().all(func(k): return lv.get_indexed(k) == kept[k]), str(kept.keys().map(func(k): return lv.get_indexed(k))))
 	check(name_ + ": closing the game heals nobody", absf(lv.hero.hp - 71.0) < 0.5 or act in ["duel"], str(lv.hero.hp))
@@ -80,11 +82,26 @@ func spot(id: String, act: String, x: float, kept: Dictionary) -> void:
 	check(name_ + ": on his feet", lv.hero.state != Hero3D.S.DEAD and lv.hero.global_position.y > -4.0, "y %.1f" % lv.hero.global_position.y)
 	var now := Halfway.of(id)
 	check(name_ + ": the record never goes back", not now.is_empty() and int(now.fell) == 2 and Halfway.ORDER[id].find(now.act) >= Halfway.ORDER[id].find(act), str(now))
+	# whoever he had beaten on the way here stays beaten, also when he is on foot again
+	if lv.get("ride") is SpearRide:
+		lv.ride._fall()
+		await frames(300)
+	var again := []
+	for w in Champions.of(id):
+		if x > w.ground.y or Halfway.ORDER[id].find(act) >= Halfway.ORDER[id].find("duel"):
+			again.append(w.name)
+	var men := get_tree().get_nodes_in_group("champion").filter(func(c): return c.lv == lv and c.who.name in again)
+	check(name_ + ": the officers he has beaten stay beaten", men.all(func(c): return c.done and not c.on) and called.all(func(n): return n not in again), str(called.slice(0, 4)) + " %d" % called.size())
 	check(name_ + ": an act it knows", lv.act() == "" or lv.act() in Halfway.ORDER[id], lv.act())
 	lv.queue_free()
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	await frames(3)
+
+
+func _note(to: Array[String], f: Variant) -> void:
+	if is_instance_valid(f):
+		to.append(f.display_name)
 
 
 ## Played, not set: the first checkpoint is written, a fall too, and the end takes it away.

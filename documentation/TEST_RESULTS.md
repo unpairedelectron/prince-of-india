@@ -1,6 +1,15 @@
 # Test results
 
 
+## 1.10.2 (code 53), 30 Dec 2026: beaten officers stay beaten
+
+- **A crash report from a phone (moto g34 5G, 1.10.1), last chapter.** The message was cut off: about 37 of its 90 lines came, not the end and not Android's reason. By the count of lines the game closed some four minutes after the last one we have, about where Sultan Khan is fought.
+- **Fault found there and mended.** Whoever went on from a place well beyond an officer he had beaten ("Continue" after closing the game, or "Last checkpoint" after three lost lives) had that officer begin again from afar, be sent away and begin again, for as long as he was on foot: about 30 new men a second (1,043 counted in one run of the last chapter). It also took the checkpoint back to that officer. In every chapter; since the officers came in 1.8.0.
+  This is **very probably** what closed the game; without the end of the report it is not proved.
+- `resume_test` now asks at every place to go on from whether the officers stay beaten: 20 places failed before, none now (552 checks).
+- **The crash report** puts Android's reason and the last moments first, names chapter and act, and is short enough for one message.
+
+
 ## 1.10.1 (code 52), 29 Dec 2026: the last look, start to end
 
 Every chapter was looked at in pictures from its first step to its last, in Hindi, with the pause, settings, help, defeat, victory and reward cards. Put right:

@@ -13,7 +13,6 @@ extends Node
 const LOCK := "user://session.lock"
 const CRUMBS := "user://breadcrumbs.txt"
 const KEEP := 120
-const REPORT_LINES := 90
 
 var previous_crashed := false
 var previous_crumbs := ""
@@ -71,6 +70,9 @@ func _heartbeat() -> void:
 	var hero := get_tree().get_first_node_in_group("hero3d") as Node3D
 	if hero:
 		line += ", x %.0f, foes %d" % [hero.global_position.x, get_tree().get_nodes_in_group("foe3d").size()]
+		var lv := get_tree().current_scene
+		if lv and "level_id" in lv:          # not by its class: this script starts before all others
+			line += ", %s %s" % [lv.get("level_id"), lv.get("_phase")]
 	if _music_pos > 0.0:
 		line += ", music %.1f" % _music_pos
 	crumb(line)
@@ -116,20 +118,49 @@ func _notification(what: int) -> void:
 			_lock(true)
 
 
-## Text a player can paste to the developer.
+## Text a player can paste to the developer. A message may cut it anywhere (30 Dec
+## 2026: the end was gone, and with it the reason), so what matters comes first:
+## why Android closed it, the last moments, and only then what went before.
 func report() -> String:
 	var s := "AJEYA crash report\n"
 	s += "device: %s / %s / %s\n" % [OS.get_name(), OS.get_model_name(), RenderingServer.get_video_adapter_name()]
-	s += "version: %s\n\n-- last session --\n" % ProjectSettings.get_setting("application/config/version", "?")
-	var lines := previous_crumbs.split("\n")
-	s += "\n".join(lines.slice(maxi(0, lines.size() - REPORT_LINES)))
-	for f in ["exit_info.txt", "java_crash.txt"]:
-		if FileAccess.file_exists("user://" + f):
-			s += "\n-- %s --\n%s" % [f.get_basename(), FileAccess.get_file_as_string("user://" + f).left(7000)]
+	s += "version: %s\n" % ProjectSettings.get_setting("application/config/version", "?")
+	var why := _file_text("exit_info.txt")
+	if why != "":
+		s += "\n-- why --\n" + "\n".join(Array(why.split("\n")).filter(func(l): return l.begins_with("reason=")).slice(0, 2)) + "\n"
+	s += "\n-- the end --\n" + brief(previous_crumbs)
+	for f in ["java_crash.txt", "exit_info.txt"]:
+		var t := _file_text(f)
+		if t != "":
+			s += "\n-- %s --\n%s" % [f.get_basename(), t.left(5000)]
 	var log_tail := _last_log_tail()
 	if log_tail != "":
 		s += "\n-- log --\n" + log_tail
 	return s
+
+
+## The last twelve lines as they are, newest first; of what was before them only what
+## happened, and the pulse of the game once a minute.
+static func brief(crumbs: String) -> String:
+	var lines := Array(crumbs.split("\n", false))
+	lines.reverse()
+	var out := lines.slice(0, 12)
+	var pulse := 0
+	for l: String in lines.slice(12):
+		if " alive " in l:
+			pulse += 1
+			if pulse % 12 != 0:
+				continue
+		elif "music looped" in l or " tap " in l:
+			continue
+		out.append(l)
+		if out.size() >= 45:
+			break
+	return "\n".join(out) + "\n"
+
+
+func _file_text(f: String) -> String:
+	return FileAccess.get_file_as_string("user://" + f) if FileAccess.file_exists("user://" + f) else ""
 
 
 func _last_log_tail() -> String:

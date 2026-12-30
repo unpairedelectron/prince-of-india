@@ -81,8 +81,7 @@ func _physics_process(_d: float) -> void:
 		_placed = true
 		# begun beyond him: a test shortcut, or the game taken up again at the duel
 		var near := x > g.y and x < g.y + FAR
-		if near or (x > g.x + 0.5 and lv.back_in.is_empty()) or lv.back_in.get("act", "") == "duel" \
-				or (not lv.back_in.is_empty() and absf(x - (g.y - OUT)) < 0.8):      # put on record when he was down
+		if near or (x > g.x + 0.5 and lv.back_in.is_empty()) or _behind_him():
 			_pass()
 			return
 	if on:
@@ -91,8 +90,21 @@ func _physics_process(_d: float) -> void:
 		pass
 	elif x > g.y + 1.0 and x < g.y + FAR:
 		_pass()
-	elif x > g.x + NAMES_FAR and h.mount == null and h.input_enabled and h.is_physics_processing() and h.is_on_floor() and h.state != Hero3D.S.DEAD:
+	elif x > g.x + NAMES_FAR and x < g.y and h.mount == null and h.input_enabled and h.is_physics_processing() and h.is_on_floor() and h.state != Hero3D.S.DEAD:
 		_begin()
+
+
+## The hero comes back to a place he had reached only over this man (Halfway): he
+## stays beaten, however far on that place is. 1.10.1 let him begin again from any
+## distance, was told at once that the hero is not there, and began again: thirty
+## new men a second, until the phone closed the game.
+func _behind_him() -> bool:
+	if lv.back_in.is_empty():
+		return false
+	var g: Vector2 = who.ground
+	var o: Array = Halfway.ORDER.get(lv.level_id, [])
+	var was := float(lv.back_in.get("x", -INF))
+	return o.find(lv.back_in.get("act", "")) >= o.find("duel") or was > g.y or absf(was - (g.y - OUT)) < 0.8
 
 
 ## He is out of the story: whatever waited for him goes on.
