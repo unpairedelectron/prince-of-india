@@ -5,9 +5,10 @@
 
 - **A crash report from a phone (moto g34 5G, 1.10.1), last chapter.** The message was cut off: about 37 of its 90 lines came, not the end and not Android's reason. By the count of lines the game closed some four minutes after the last one we have, about where Sultan Khan is fought.
 - **Fault found there and mended.** Whoever went on from a place well beyond an officer he had beaten ("Continue" after closing the game, or "Last checkpoint" after three lost lives) had that officer begin again from afar, be sent away and begin again, for as long as he was on foot: about 30 new men a second (1,043 counted in one run of the last chapter). It also took the checkpoint back to that officer. In every chapter; since the officers came in 1.8.0.
-  This is **very probably** what closed the game; without the end of the report it is not proved.
-- `resume_test` now asks at every place to go on from whether the officers stay beaten: 20 places failed before, none now (552 checks).
+  This is the **likeliest cause found, not a proved one**: the end of the report is missing, it needs the player to have gone on from a checkpoint in that way, and on the computer the fault slowed the game but did not close it.
+- `resume_test` now asks at every place to go on from whether the officers stay beaten: 20 places failed before, none now (559 checks).
 - **The crash report** puts Android's reason and the last moments first, names chapter and act, and is short enough for one message.
+- Suite: 65 test files, clean but for the known messages of `physics3d`. 14 runs of a wild player through all seven chapters (7 on the test engine, 7 on the release engine): no crash; one engine message, mended (mounting with an undrawn bow). The finished APK opens all seven chapters without an error. Not played on a phone.
 
 
 ## 1.10.1 (code 52), 29 Dec 2026: the last look, start to end
