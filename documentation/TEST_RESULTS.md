@@ -8,7 +8,7 @@
   This is the **likeliest cause found, not a proved one**: the end of the report is missing, it needs the player to have gone on from a checkpoint in that way, and on the computer the fault slowed the game but did not close it.
 - `resume_test` now asks at every place to go on from whether the officers stay beaten: 20 places failed before, none now (559 checks).
 - **The crash report** puts Android's reason and the last moments first, names chapter and act, and is short enough for one message.
-- Suite: 65 test files, clean but for the known messages of `physics3d`. 14 runs of a wild player through all seven chapters (7 on the test engine, 7 on the release engine): no crash; one engine message, mended (mounting with an undrawn bow). The finished APK opens all seven chapters without an error. Not played on a phone.
+- Suite: 65 test files, clean but for the known messages of `physics3d`. 14 runs of a wild player through all seven chapters (7 on the test engine, 7 on the release engine): no crash; one engine message, mended (mounting with an undrawn bow). The finished APK opens all seven chapters without an error. Played on the phone by the lead of the project on 30 Dec 2026: works well, no crash. One good run; the cause of the crash in 1.10.1 stays unproved.
 
 
 ## 1.10.1 (code 52), 29 Dec 2026: the last look, start to end
