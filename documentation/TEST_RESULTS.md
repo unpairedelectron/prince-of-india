@@ -12,8 +12,9 @@
 - **The lake at Udaipur:** the wood on the far shore has no seam any more and lies mirrored in the water; the shields along the boats are dark dhals with a brass rim.
 - **On the ladder** the coat no longer comes through the cape.
 - **Store:** eight new screenshots of the game as it looks now, taken from the running game.
-- 14 runs of a wild player through all seven chapters (7 on the test engine, 7 on the release engine): no crash, no script error.
-- Looked at in pictures: first minutes of all seven chapters at 854x480 (English) and 1024x768 (Hindi).
+- 28 runs of a wild player through all seven chapters (14 on the test engine, 14 on the release engine; the last 14 on the final code): no crash, no script error.
+- The finished APK opens all seven chapters without an error.
+- Looked at in pictures: first minutes of all seven chapters at 854x480 (English) and 1024x768 (Hindi); eight later acts at 854x480.
 - Suite: 65 test files, clean but for the known messages of `physics3d`; the same with the game forced into Hindi (61 files, before the last change to the lake). Duel bots, Normal: the average player won 18 of 18 within three tries, the beginner 16 of 18.
 - **Not done:** 1.11.0 has not been on a phone; no native speaker has read the Hindi.
 
