@@ -31,6 +31,11 @@ void vertex() {
 	VERTEX.y += (wave * mix(0.0, 0.13, stream) + VERTEX.x * near_side * stream * 0.9) * k;
 	VERTEX.z -= abs(wave) * k * mix(0.03, 0.07, stream);
 	VERTEX.x += wave * k * 0.03;
+	// it hangs against the skirt of the coat: sorted a hand's breadth nearer, so the skirt does not come through in specks
+	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	POSITION = PROJECTION_MATRIX * v;
+	vec4 n = PROJECTION_MATRIX * (v + vec4(0.0, 0.0, 0.09 * k, 0.0));
+	POSITION.z = n.z / n.w * POSITION.w;
 }
 
 void fragment() {

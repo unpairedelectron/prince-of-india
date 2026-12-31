@@ -9,7 +9,10 @@ config/quit_on_go_back=false
 config/description="2.5D sword-fighting game about Indian legends. Seven chapters: Maharana Pratap from Haldighati (1576) to Chavand, and his son Amar Singh at Dewair (1606)."
 run/main_scene="res://scenes/menus/main_menu.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
-boot_splash/bg_color=Color(0.12, 0.08, 0.06, 1)
+boot_splash/bg_color=Color(0.050980393, 0.03137255, 0.07058824, 1)
+boot_splash/image="res://assets/ui/store/splash.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
 config/icon="res://assets/ui/store/icon_512.png"
 
 [ajeya]

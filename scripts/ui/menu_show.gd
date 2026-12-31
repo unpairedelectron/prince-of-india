@@ -63,8 +63,23 @@ func _ready() -> void:
 					turn(k)
 					return)
 		_flags.add_child(f)
+	if _met:
+		_words()
+		Poster.fetch(SLIDES[1][0])
+		return
+	# the first thing of all that anybody sees of the game: him, close; then the live scene
+	_met = true
+	at = FIRST
+	_hold = HOLD
+	_now = Poster.new(SLIDES[FIRST][0])
+	_now.stand = 0.46
+	_pics.add_child(_now)
 	_words()
-	Poster.fetch(SLIDES[1][0])
+	_live.call_deferred(false)
+
+
+const FIRST := 9
+static var _met := false
 
 
 func _process(delta: float) -> void:
@@ -72,7 +87,7 @@ func _process(delta: float) -> void:
 	_caption.position = Vector2(left, size.y - 158.0)
 	_hold -= delta
 	if _hold <= 0.0:
-		var next := _after(at)
+		var next := _after(at) if _seen else 0
 		if SLIDES[next][0] == "" or Poster.fetched(SLIDES[next][0]):
 			turn(next)
 
@@ -85,7 +100,10 @@ func _after(k: int) -> int:
 	return k
 
 
+var _seen := _met                 ## the live scene has had its turn
+
 func turn(k: int) -> void:
+	_seen = true
 	if k == at:
 		_hold = HOLD
 		return

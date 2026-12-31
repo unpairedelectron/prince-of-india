@@ -40,7 +40,7 @@ void fragment() {
 		float broad = texture(lime_tex, g.yx * 0.047 + 0.3).g;
 		float worn = texture(lime_tex, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * g * 0.93).g;
 		vec3 mean = vec3(0.729, 0.682, 0.663);      // of the picture
-		c *= 0.96 * pow(p / mean, vec3(2.2)) * pow(broad / mean.g, 3.6) * pow(worn / mean.g, 1.7);
+		c *= 0.96 * max(pow(p / mean, vec3(1.8)) * pow(broad / mean.g, 3.2) * pow(worn / mean.g, 1.3), vec3(0.62));
 	} else if (stone > 0.01) {
 		vec3 t = texture(tex, UV).rgb;
 		t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, sat * (1.0 - 0.35 * photo));   // sandstone, not mustard

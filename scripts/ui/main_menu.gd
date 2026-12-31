@@ -185,6 +185,8 @@ class _ChapterCard extends Button:
 func _ready() -> void:
 	theme = UiKit.theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	if get_tree().current_scene == self or get_tree().current_scene == null:
+		Game.greet()
 	_show = MenuShow.new()
 	add_child(_show)
 	var title := VBoxContainer.new()

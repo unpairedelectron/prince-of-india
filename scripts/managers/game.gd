@@ -512,6 +512,51 @@ func _change(path: String) -> void:
 	var now := next.instantiate()
 	tree.root.add_child(now)
 	tree.current_scene = now
+	_out_of_dark()
+
+
+var _dark: CanvasLayer
+
+## No page jumps out at him: each comes up out of the dark in a third of a second.
+func _out_of_dark(card: Texture2D = null, slow := 0.32) -> void:
+	if _dark:
+		_dark.queue_free()
+	_dark = CanvasLayer.new()
+	_dark.layer = 110
+	var c := ColorRect.new()
+	c.color = Color(0.051, 0.0314, 0.0706)
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dark.add_child(c)
+	var t: TextureRect = null
+	if card:                             # the opening card, as the engine showed it
+		t = TextureRect.new()
+		t.texture = card
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		t.set_anchors_preset(Control.PRESET_FULL_RECT)
+		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(t)
+	add_child(_dark)
+	var mine := _dark
+	var tw := c.create_tween().set_ignore_time_scale(true)          # goes with it, should another page come first
+	tw.tween_interval(0.55 if card else 0.1)
+	if t:                                # first the card into the dark, or its edges would show
+		tw.tween_property(t, "modulate:a", 0.0, 0.35)
+	tw.tween_property(c, "modulate:a", 0.0, slow)
+	tw.tween_callback(func():
+		mine.queue_free()
+		if _dark == mine:
+			_dark = null)
+
+
+var _greeted := false
+
+## The menu as the first thing of all: the opening card gives way to it.
+func greet() -> void:
+	if not _greeted:
+		_greeted = true
+		_out_of_dark(load("res://assets/ui/store/splash.png"), 0.9)
 
 
 func _exit_tree() -> void:
