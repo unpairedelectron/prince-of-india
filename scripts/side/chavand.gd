@@ -406,7 +406,7 @@ func _country() -> void:
 		if not _built(bx, bz):
 			_put(["fern0", "fern1", "fern2", "shrub0", "grass1", "grass2", "rock2", "rock4", "grass0"][i % 9], bx, bz, Vector3.ONE * randf_range(0.5, 1.1), 0.1)
 	x = -40.0
-	while x < 700.0:                 # near the lens: ferns and grass along the foot of the picture, and now and then a trunk
+	while x < 700.0:                 # near the lens: ferns and grass along the foot of the picture (a tree there hid the rider)
 		var fz := randf_range(5.0, 5.9)
 		var what: String = ["fern%d" % (randi() % 3), "grass%d" % (randi() % 4), "fern%d" % (randi() % 3)].pick_random()
 		var fs := randf_range(0.9, 1.5) * (0.62 if what.begins_with("shrub") else 1.0)
@@ -416,8 +416,6 @@ func _country() -> void:
 			fz += 0.5
 		_front.add(what, Vector3(x, ground_y(road, x, fz) - 0.15, fz), Vector3.ONE * fs, randf() * TAU)
 		x += randf_range(1.8, 5.4)
-	for tx in [17.0, 79.0, 113.0, 151.0, 194.0, 229.0, 268.0, 309.0, 372.0]:
-		_front.add("teak%d" % (randi() % 3), Vector3(tx, ground_y(road, tx, 5.6) - 0.3, 5.6), Vector3.ONE * randf_range(0.95, 1.15), randf() * TAU)
 	for m in 9:
 		var mx := -20.0 + m * 48.0
 		_mist(mx, randf_range(-10.0, -6.5), Vector2(randf_range(38, 52), randf_range(2.6, 4.2)), 0.30)

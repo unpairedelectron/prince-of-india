@@ -8,9 +8,13 @@
 - **Weak phones.** Settings > Picture and Settings > Detail; "Automatic" now drops the costly things one by one, the soft leaf rims first (they cost 5 to 8 per cent).
 - **Small screens (854x480), first minute of all seven chapters, English and Hindi.** Put right: the hint about the reins ran under the pause button; the name of a form lay on the gold; "Three lives" stood over the commander's title.
 - **Strokes from the saddle** had a tail and a kink, because raising the sword and the speed of the horse were painted too. Only the cut is painted now.
+- **Chavand, night ride:** a dark tree near the lens hid the rider for a moment, on a 4:3 screen the whole picture. Gone; a script looked for the like in all seven chapters and found no other.
 - **On the ladder** the coat no longer comes through the cape.
 - **Store:** eight new screenshots of the game as it looks now, taken from the running game.
-@@RUNS@@
+- 14 runs of a wild player through all seven chapters (7 on the test engine, 7 on the release engine): no crash, no script error.
+- Looked at in pictures: first minutes of all seven chapters at 854x480 (English) and 1024x768 (Hindi).
+- @@SUITE@@
+- **Not done:** 1.11.0 has not been on a phone; no native speaker has read the Hindi.
 
 
 ## 1.10.2 (code 53), 30 Dec 2026: beaten officers stay beaten
