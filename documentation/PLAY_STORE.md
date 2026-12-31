@@ -1,5 +1,5 @@
 # Google Play release guide - AJEYA
-For 1.11.0 (code 54). **YOU** marks what needs your Google account, your key or your decision.
+For 1.11.1 (code 55). **YOU** marks what needs your Google account, your key or your decision.
 
 ## Where it stands
 | Item | State |
@@ -10,7 +10,7 @@ For 1.11.0 (code 54). **YOU** marks what needs your Google account, your key or 
 | Back, calls, app switching | Back pauses a fight; leaving the game pauses it |
 | Weaker phones | Settings > Picture and Detail; "Automatic" drops the costly things step by step when a phone cannot keep up |
 | Listing, icon, wide picture, screenshots, privacy text | `documentation/store/` and `assets/ui/store/` |
-| Tried on phones | The owner's Galaxy S24 Ultra; a moto g34 5G closed 1.10.1 once, and 1.10.2 was then played without a crash (30 Dec 2026). 1.11.0: not yet |
+| Tried on phones | The owner's Galaxy S24 Ultra; a moto g34 5G closed 1.10.1 once, and 1.10.2 was then played without a crash (30 Dec 2026). 1.11.0 works on the owner's phone (31 Dec 2026). 1.11.1 differs from it only in the privacy page |
 | Key, Play account, closed test | **YOU**, below |
 
 ## 1. YOU: the Play account

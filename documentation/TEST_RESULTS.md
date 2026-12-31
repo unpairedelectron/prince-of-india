@@ -1,6 +1,11 @@
 # Test results
 
 
+## 1.11.1 (code 55), 31 Dec 2026: the build for the closed test
+- The game's privacy page names the public policy, the publisher and the contact address. Nothing else in the game changed.
+- Suite: 65 test files, clean but for the known messages of `physics3d`.
+- 1.11.0 was played on the owner's phone and works, as the owner reports.
+
 ## 1.11.0 (code 54), 31 Dec 2026: the first look
 
 - **The first look.** The first start opens on a full picture of Pratap, not on an empty screen; own boot picture. Haze between near and far, worn stone, stained fort walls, soft rims on leaves (the pale halo is gone from the plant pictures), rounder and lighter sword strokes, framed pages, larger words over the buttons.
@@ -16,7 +21,7 @@
 - The finished APK opens all seven chapters without an error.
 - Looked at in pictures: first minutes of all seven chapters at 854x480 (English) and 1024x768 (Hindi); eight later acts at 854x480.
 - Suite: 65 test files, clean but for the known messages of `physics3d`; the same with the game forced into Hindi (61 files, before the last change to the lake). Duel bots, Normal: the average player won 18 of 18 within three tries, the beginner 16 of 18.
-- **Not done:** 1.11.0 has not been on a phone; no native speaker has read the Hindi.
+- **Not done:** no native speaker has read the Hindi.
 
 
 ## 1.10.2 (code 53), 30 Dec 2026: beaten officers stay beaten
