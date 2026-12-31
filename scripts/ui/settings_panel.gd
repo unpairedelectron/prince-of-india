@@ -44,14 +44,15 @@ func _ready() -> void:
 	v.custom_minimum_size.x = 500
 	sides.add_child(v)
 	var keys := Game.DIFFICULTY.keys()
-	var note := UiKit.label(Game.difficulty().text, 16, Color(0.85, 0.8, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
+	var note := UiKit.label(Game.difficulty().text, 18, Color(0.85, 0.8, 0.7), HORIZONTAL_ALIGNMENT_LEFT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_choice("Difficulty", keys.map(func(k): return Game.DIFFICULTY[k].label), keys, "difficulty", func(_x): note.text = Game.difficulty().text))
 	v.add_child(note)
-	v.add_child(UiKit.label("Enemy speed changes from the next fight or level.", 14, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_LEFT))
+	v.add_child(UiKit.label("Enemy speed changes from the next fight or level.", 17, Color(0.75, 0.7, 0.62), HORIZONTAL_ALIGNMENT_LEFT))
 	v.add_child(_choice("Guard help", ["Off", "On: the dhal comes up by itself"], [false, true], "guard_help"))
 	v.add_child(_choice("Clear figures", ["Off", "On: an edge round the fighters"], [false, true], "clear_figures"))
-	v.add_child(_choice("Smooth edges", ["On (cleaner picture)", "Off (faster)"], ["high", "low"], "effects"))
+	var looks := Picture.LOOKS.keys()
+	v.add_child(_choice("Detail", looks.map(func(w): return Picture.LOOKS[w]), looks, "effects"))
 	var ways := Picture.CHOICES.keys()
 	v.add_child(_choice("Picture", ways.map(func(w): return Picture.CHOICES[w]), ways, "picture", func(w): Game.picture.choose(w)))
 	var shut := UiKit.button("Close", _close)

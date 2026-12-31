@@ -107,18 +107,35 @@ func _on_chapters() -> void:
 		grid.add_child(card)
 		if first == null or i == next:
 			first = card
-	var names := PackedStringArray()
-	for c in PLANNED:
-		names.append("%s (%s)" % [c[0], c[1]])
-	var l := UiKit.label("Coming later: " + ";  ".join(names), 15, Color(0.9, 0.85, 0.75, 0.75))
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(l)
+	grid.add_child(_Later.new())
 	var back := UiKit.button("Back", _close_overlay, 220)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(back)
 	_modal(p)
 	if first:
 		first.grab_focus.call_deferred()
+
+
+## What is planned after these: words on dark cloth, nothing to press.
+class _Later extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(286, 172)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var a := Color("2a1a30")
+		var b := Color("0c0714")
+		draw_polygon([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)], [a, a, b, b])
+		HudBar.sun(self, Vector2(size.x - 34, 30), 15.0, Color(Game.C_GOLD, 0.35))
+		draw_string(UiKit.HEAD, Vector2(14, 34), tr("Coming later"), HORIZONTAL_ALIGNMENT_LEFT, -1, 23, Color("ffc27a"))
+		for k in PLANNED.size():
+			var y := 62.0 + k * 40.0
+			draw_string(UiKit.BODY, Vector2(14, y), tr(PLANNED[k][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("fff0cc"))
+			var px := 15
+			while px > 11 and UiKit.BODY.get_string_size(tr(PLANNED[k][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x - 24:
+				px -= 1
+			draw_string(UiKit.BODY, Vector2(14, y + 17), tr(PLANNED[k][1]), HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("d9c7a4"))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(Game.C_GOLD, 0.3), false, 1.0)
 
 
 ## A chapter as a picture with its number and name.
@@ -130,7 +147,7 @@ class _ChapterCard extends Button:
 	func _init(which := 0, is_next := false) -> void:
 		i = which
 		next = is_next
-		custom_minimum_size = Vector2(286, 158)
+		custom_minimum_size = Vector2(286, 172)
 		tooltip_text = MewarCampaign.STOPS[i].name
 		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 			add_theme_stylebox_override(st, StyleBoxEmpty.new())
@@ -151,9 +168,9 @@ class _ChapterCard extends Button:
 		var c := Color(0.07, 0.03, 0.08)
 		draw_polygon([Vector2(0, size.y * 0.32), Vector2(size.x, size.y * 0.32), size, Vector2(0, size.y)], [Color(c, 0), Color(c, 0), Color(c, 0.92), Color(c, 0.92)])
 		var f := UiKit.HEAD
-		draw_string(f, Vector2(14, size.y - 51), "%d.  %s" % [i + 1, tr(s.name)], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("fff0cc"))
-		draw_string(UiKit.BODY, Vector2(14, size.y - 31), tr(s.when), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("ffc27a"))
-		var px := 16                     # the whole line, never cut off
+		draw_string(f, Vector2(14, size.y - 55), "%d.  %s" % [i + 1, tr(s.name)], HORIZONTAL_ALIGNMENT_LEFT, -1, 25, Color("fff0cc"))
+		draw_string(UiKit.BODY, Vector2(14, size.y - 33), tr(s.when), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("ffc27a"))
+		var px := 18                     # the whole line, never cut off
 		while px > 11 and UiKit.BODY.get_string_size(tr(s.line), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > size.x - 22:
 			px -= 1
 		draw_string(UiKit.BODY, Vector2(14, size.y - 11), tr(s.line), HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color("fff0d2"))
@@ -359,6 +376,12 @@ func _modal(content: Control) -> void:
 	c.add_child(content)
 	add_child(dim)
 	_overlay = dim
+	dim.modulate.a = 0.0                 # it comes forward, it does not jump out
+	content.scale = Vector2.ONE * 0.97
+	var tw := dim.create_tween().set_parallel(true)
+	tw.tween_property(dim, "modulate:a", 1.0, 0.14)
+	tw.tween_property(content, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	content.resized.connect(func(): content.pivot_offset = content.size * 0.5)
 
 
 ## Back closes what is open; with nothing open it leaves the game.
@@ -539,7 +562,7 @@ func _crash_notice() -> void:
 	v.add_theme_constant_override("separation", 12)
 	p.add_child(v)
 	v.add_child(UiKit.label("Sorry - the game closed unexpectedly last time", 26, Game.C_GOLD))
-	v.add_child(UiKit.label("Visual effects are now on Low (safe mode). If it happens again, please tap\n\"Copy crash report\" and paste it to the developer - it says where it went wrong.", 18))
+	v.add_child(UiKit.label("The picture is a plain one this time, to be safe. If it happens again, please tap\n\"Copy crash report\" and paste it to the developer - it says where it went wrong.", 18))
 	var note := UiKit.label("", 16, Game.C_SAFFRON)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -614,24 +637,24 @@ func _on_settings() -> void:
 
 func _on_gallery() -> void:
 	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(900, 560)
+	p.custom_minimum_size = Vector2(1060, 640)
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	v.add_child(UiKit.label("Historical Codex", 32, Game.C_GOLD))
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(860, 420)
+	sc.custom_minimum_size = Vector2(1010, 500)
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(sc)
 	var list := VBoxContainer.new()
-	list.custom_minimum_size.x = 830
+	list.custom_minimum_size.x = 980
 	list.add_theme_constant_override("separation", 14)
 	sc.add_child(list)
 	for e in GALLERY:
 		list.add_child(UiKit.label(e[0], 24, Game.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT))
-		list.add_child(UiKit.label("[" + e[1] + "]", 14, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
-		var b := UiKit.label(e[2], 19, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
+		list.add_child(UiKit.label("[" + e[1] + "]", 16, Game.C_SAFFRON, HORIZONTAL_ALIGNMENT_LEFT))
+		var b := UiKit.label(e[2], 22, Color("f3e3c0"), HORIZONTAL_ALIGNMENT_LEFT)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size.x = 820
+		b.custom_minimum_size.x = 970
 		list.add_child(b)
 	v.add_child(UiKit.button("Close", _close_overlay))
 	_modal(p)

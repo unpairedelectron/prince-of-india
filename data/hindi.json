@@ -1447,5 +1447,9 @@
 "MOUNT": "सवार हों",
 "DISMOUNT": "उतरें",
 "HELP": "मदद",
-"his wound is bound": "उनका घाव बाँध दिया गया"
+"his wound is bound": "उनका घाव बाँध दिया गया",
+"Detail": "बारीकी",
+"Rich": "भरपूर",
+"Plain (faster)": "सादी (तेज़)",
+"The picture is a plain one this time, to be safe. If it happens again, please tap\n\"Copy crash report\" and paste it to the developer - it says where it went wrong.": "इस बार सावधानी के लिए चित्र सादा रखा गया है। यदि ऐसा फिर हो, तो\n\"क्रैश रिपोर्ट कॉपी करें\" दबाएँ और उसे डेवलपर को भेजें - उसमें लिखा है कि गड़बड़ कहाँ हुई।"
 }

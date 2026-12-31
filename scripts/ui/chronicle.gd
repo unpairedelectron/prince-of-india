@@ -72,7 +72,7 @@ func _ready() -> void:
 		var part := VBoxContainer.new()
 		part.add_theme_constant_override("separation", -3)
 		part.mouse_filter = MOUSE_FILTER_IGNORE
-		part.add_child(UiKit.label(p[0], 13, Color(Game.C_GOLD, 0.8), HORIZONTAL_ALIGNMENT_LEFT))
+		part.add_child(UiKit.label(p[0], 14, Color(Game.C_GOLD, 0.8), HORIZONTAL_ALIGNMENT_LEFT))
 		var l := UiKit.label(p[1], 23, Color("f6ead0"), HORIZONTAL_ALIGNMENT_LEFT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		part.add_child(l)

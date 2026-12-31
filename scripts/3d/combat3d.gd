@@ -20,7 +20,7 @@ static func _mat_spark() -> StandardMaterial3D:
 		_spark_mat.vertex_color_use_as_albedo = true
 		_spark_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		_spark_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var g := Gradient.new()                       # round embers, not squares
+		var g := Gradient.new()                       # soft at the edge, not squares
 		g.offsets = [0.0, 0.5, 1.0]
 		g.colors = [Color.WHITE, Color.WHITE, Color(1, 1, 1, 0)]
 		var t := GradientTexture2D.new()
@@ -32,6 +32,19 @@ static func _mat_spark() -> StandardMaterial3D:
 		t.fill_to = Vector2(1.0, 0.5)
 		_spark_mat.albedo_texture = t
 	return _spark_mat
+
+
+static var _streak_mat: StandardMaterial3D
+
+## Glowing splinters of steel: each a short line of light along its own way.
+static func _mat_streak() -> StandardMaterial3D:
+	if _streak_mat == null:
+		_streak_mat = _mat_spark().duplicate()
+		_streak_mat.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		_streak_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_streak_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_streak_mat.disable_fog = true
+	return _streak_mat
 
 
 static func _mat_smoke() -> StandardMaterial3D:
@@ -87,6 +100,9 @@ static func _burst(key: String, pos: Vector3, amount: int, life: float, mesh_siz
 		q.size = Vector2(mesh_size, mesh_size)
 		q.material = mat
 		p.mesh = q
+		if mat == _streak_mat and mat != null:          # seen from the side, as everything here is
+			q.size = Vector2(mesh_size * 0.75, mesh_size * 6.0)
+			p.particle_flag_align_y = true
 		p.amount = amount
 		p.one_shot = true
 		p.explosiveness = 0.95
@@ -132,8 +148,8 @@ static func _ramp(a: Color, b: Color) -> Gradient:
 
 ## Steel on steel: bright sparks thrown along `dir`.
 static func sparks(pos: Vector3, dir := Vector3.UP, amount := 22, strong := false) -> void:
-	_burst("spark_s" if strong else "spark", pos, amount, 0.35 if not strong else 0.5, 0.035 if not strong else 0.05, _mat_spark(),
-		_ramp(Color(1.0, 0.95, 0.7, 1), Color(1.0, 0.45, 0.1, 0)), Vector2(3.0, 7.5 if not strong else 10.0), dir, 70.0)
+	_burst("spark_s" if strong else "spark", pos, amount, 0.35 if not strong else 0.5, 0.035 if not strong else 0.05, _mat_streak(),
+		_ramp(Color(1.0, 0.92, 0.66, 1), Color(1.0, 0.38, 0.06, 0)), Vector2(3.0, 7.5 if not strong else 10.0), dir, 70.0)
 	flash(pos, Color(1.0, 0.8, 0.45), 1.5 if strong else 0.8, 0.0, 0.14)
 
 

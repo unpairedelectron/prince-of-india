@@ -36,7 +36,9 @@ var settings := {
 	"touch_controls": "auto",   # auto / on / off
 	"difficulty": "normal",     # easy / normal / hard
 	"picture": "auto",          # how finely the 3D picture is drawn (Picture)
-	"effects": "high",          # high (lights, bloom) / low (older phones)
+	"effects": "auto",          # auto / high / low: how much is drawn on the men and round them (Picture)
+	"picture_step": 0,          # where "Automatic" had settled
+	"look_v": 0,                # 2: this file knows the automatic look
 	"vibration": true,
 	"shake": 1.0,               # of the picture on heavy blows: 1, 0.4 or 0 (then no ink flashes either)
 	"guard_help": false,        # the dhal comes up by itself
@@ -128,13 +130,13 @@ func _ready() -> void:
 	for id in Campaigns.LEVELS:
 		MISSIONS[id] = Campaigns.scene_of(id)
 	_setup_input()
-	if OS.has_feature("mobile"):
-		settings.effects = "low"      # phones start on Low; High is a choice in Settings
+	settings.big_words = UiKit.small_screen()          # until somebody chooses
 	load_game()
+	if int(settings.look_v) < 2:          # before 1.11 every phone began on "low" and kept it: nobody chose that
+		settings.effects = "auto"
+		settings.look_v = 2
 	Hindi.apply(Hindi.now())
 	PadMap.apply()
-	if CrashGuard.safe_mode():
-		settings.effects = "low"
 	picture = Picture.new()
 	add_child(picture)
 
@@ -231,9 +233,10 @@ func touch_controls_enabled() -> bool:
 	return DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
 
 
-## "Smooth edges": multisampling. Off by default on phones.
+## Outlines, points and richness of the picture, as chosen or as the phone can.
 func apply_smoothing() -> void:
-	get_viewport().msaa_3d = Viewport.MSAA_4X if settings.get("effects", "high") == "high" else Viewport.MSAA_DISABLED
+	if picture:
+		picture.apply()
 
 
 func set_setting(key: String, value) -> void:

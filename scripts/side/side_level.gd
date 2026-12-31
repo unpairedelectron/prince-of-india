@@ -26,6 +26,8 @@ var subtitle := ""
 var hero_id := "pratap"
 var sun: DirectionalLight3D
 var env: Environment
+var fog := 0.0055                ## how hazy the place is (DepthLook makes the picture of it)
+var motes := Color(1.0, 0.82, 0.50, 0.55)      ## what hangs in the air; alpha 0: nothing
 var _spear_told := false
 var _won_before := false
 var new_robes: Array = []        ## what the suns of this chapter have opened
@@ -40,7 +42,7 @@ var back_in := {}                ## the record he goes on from (Halfway), if he 
 func _ready() -> void:
 	Hero3D.lane = 0.0
 	Engine.time_scale = 1.0
-	PaintedLook.live = false
+	PaintedLook.want(false)
 	Scenery.reset()
 	FortKit.photo = false
 	hud = SideHud.new()
@@ -94,6 +96,7 @@ func _ready() -> void:
 	cam = SideCamera.new()
 	cam.target = hero
 	add_child(cam)
+	DepthLook.over(self)
 	if not back_in.is_empty():
 		set_start(back_in.act)
 		_bring_back()
@@ -108,7 +111,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Audio.near_river(0.0)
 	Hero3D.lane = NAN
-	PaintedLook.live = false
+	PaintedLook.want(false)
 	Scenery.reset()
 	Engine.time_scale = 1.0
 
@@ -378,7 +381,7 @@ func build_environment(haze := Color("e2ad80"), painting: Texture2D = preload("r
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	env.fog_enabled = true
 	env.fog_light_color = haze
-	env.fog_density = 0.0055
+	fog = 0.0055
 	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -415,7 +418,7 @@ func photographed(plants: Dictionary, earth := "res://assets/env/photo/ground") 
 	Scenery.photo = true
 	Scenery.grows = plants
 	FortKit.photo = true
-	PaintedLook.live = Game.settings.get("effects", "high") == "high"
+	PaintedLook.want(true)
 
 
 ## Stone flags from the photograph, `size` metres of them.
@@ -426,6 +429,7 @@ func flags_mat(size: Vector2, c: Color) -> StandardMaterial3D:
 	m.normal_texture = load("res://assets/env/photo2/paving_n.jpg")
 	m.albedo_color = c
 	m.uv1_scale = Vector3(size.x / 4.2, size.y / 4.2, 1)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC      # seen flat along the ground
 	m.roughness = 1.0
 	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	return m

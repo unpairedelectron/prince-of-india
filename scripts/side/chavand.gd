@@ -95,6 +95,7 @@ var _dusk := 0.0
 
 func build() -> void:
 	level_id = "chavand"
+	motes = Color(0.78, 1.0, 0.40, 0.75)      # fireflies
 	hero_id = "pratap"
 	captain_model = "harawal"
 	photographed(Scenery.AUTUMN)
@@ -211,7 +212,7 @@ func _daylight(k: float) -> void:
 	var haze := Color("304976").lerp(Color("7a8dac"), grey).lerp(Color("ecc49c"), gold)
 	env.background_color = haze
 	env.fog_light_color = haze
-	env.fog_density = lerpf(0.0070, 0.0050, k)
+	fog = lerpf(0.0070, 0.0050, k)
 	env.ambient_light_color = Color("6a87c0").lerp(Color("93a5cc"), grey).lerp(Color("b2aebf"), gold)
 	env.ambient_light_energy = lerpf(lerpf(1.28, 1.12, grey), 0.80, gold)
 	if k < 0.5:                      # the moon, over his shoulder
@@ -245,7 +246,7 @@ func _years_after() -> void:
 	var haze := Color("ecd2a2")
 	env.background_color = haze
 	env.fog_light_color = haze
-	env.fog_density = 0.0036
+	fog = 0.0036
 	env.ambient_light_color = Color("aab4cc")
 	env.ambient_light_energy = 0.84
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.72, -0.52, -0.46))

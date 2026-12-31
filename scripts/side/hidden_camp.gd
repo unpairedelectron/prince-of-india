@@ -177,7 +177,7 @@ func _night() -> void:
 	var haze := Color("26395e")
 	lv.env.background_color = haze
 	lv.env.fog_light_color = haze
-	lv.env.fog_density = 0.0066
+	lv.fog = 0.0066
 	lv.env.ambient_light_color = Color("6a87c0")
 	lv.env.ambient_light_energy = 1.12
 	lv.sun.look_at_from_position(Vector3.ZERO, Vector3(0.66, -0.64, -0.16))

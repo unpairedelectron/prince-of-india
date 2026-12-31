@@ -34,8 +34,8 @@ func _ready() -> void:
 	near_shade = 0.3
 	photo = true
 	Scenery.photo = true
-	var live := PaintedLook.live
-	PaintedLook.live = Game.settings.get("effects", "high") == "high"
+	var live := PaintedLook.wanted
+	PaintedLook.want(true)
 	build_environment(Color("f0c792"), load("res://assets/env/photo/sky.jpg"))
 	ground(_profile)
 	_dress()
@@ -66,7 +66,7 @@ func _ready() -> void:
 	board = ArenaBoard.new()
 	board.arena = self
 	add_child(board)
-	PaintedLook.live = live
+	PaintedLook.want(live)
 	Game.apply_smoothing()
 	Audio.play_music("duel")
 	_look(0.0)

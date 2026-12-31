@@ -96,7 +96,7 @@ static func part(piece: String) -> ArrayMesh:
 				var shade := col[i].r if col.size() > i else 1.0
 				var k: Color = look[0] * shade
 				if dye == "dark" and nn[i].y > 0.9 and piece in PAVED:
-					k = Color(0.15, 0.13, 0.112)      # dust and mortar between the slabs, not a black gap
+					k = Color(0.20, 0.17, 0.145)      # dust and mortar between the slabs, not a black gap
 				st.set_color(Color(k.r, k.g, k.b, look[1]))
 				st.set_uv(uv[i] if uv.size() > i else Vector2.ZERO)
 				st.set_normal(nn[i])

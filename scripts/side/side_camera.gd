@@ -59,6 +59,12 @@ func open_on(who: Node3D, at: Vector3, aim: Vector3, hold := 1.3, pull := 2.8) -
 	_first_t = 0.0
 
 
+## On foot the men are what counts: nearer than the chapters ask for. The wide
+## pictures (elephants, the gate, the ride, the raft) stay as wide as they are.
+static func near_to(d: float) -> float:
+	return d * lerpf(lerpf(0.96, 0.86, smoothstep(6.6, 8.4, d)), 1.0, smoothstep(9.0, 13.0, d))
+
+
 func shake(amount: float) -> void:
 	_shake = maxf(_shake, amount)
 	if amount >= 5.0:
@@ -91,7 +97,7 @@ func _process(delta: float) -> void:
 		_x = want_x
 	_x = lerpf(_x, want_x, minf(1.0, 3.0 * delta))
 	# after a rush he may be at the edge of the picture: catch up with him quickly
-	var half := (distance + _extra) * tan(deg_to_rad(fov * 0.5)) * get_viewport().get_visible_rect().size.aspect() * 0.62
+	var half := (near_to(distance) + _extra) * tan(deg_to_rad(fov * 0.5)) * get_viewport().get_visible_rect().size.aspect() * 0.62
 	var tx := target.global_position.x
 	_x = lerpf(_x, clampf(_x, tx - half, tx + half), minf(1.0, 14.0 * delta))
 	# the ends of a place give way before he is out of the picture
@@ -108,7 +114,7 @@ func _process(delta: float) -> void:
 			near += 1
 	_extra = lerpf(_extra, clampf((near - 2) * 0.8, 0.0, 3.0), minf(1.0, 1.5 * delta))
 	_kick = move_toward(_kick, 0.0, 1.6 * delta)
-	var d := distance + _extra - _kick
+	var d := near_to(distance) + _extra - _kick
 	var foot := _ground_line(delta)
 	var y := foot + height + _extra * 0.25
 	var pos := Vector3(_x, y, target.global_position.z + d)

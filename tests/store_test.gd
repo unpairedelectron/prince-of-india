@@ -124,7 +124,10 @@ func _ready() -> void:
 	# the picture
 	var pic: Picture = Game.picture
 	pic.set_process(false)
+	Game.set_setting("effects", "auto")
 	pic.choose("auto")
+	check("every phone begins with everything", pic.rich() and get_viewport().msaa_3d == Viewport.MSAA_4X)
+	check("a small phone begins with the plain picture, a big one with everything", Picture.first_step(2800000000, 8) == 4 and Picture.first_step(5800000000, 8) == 1 and Picture.first_step(11500000000, 8) == 0 and Picture.first_step(-1, 8) == 0)
 	var run := func(fps: float, sec: float) -> void:
 		pic._t = 0.0                 # each stretch by itself
 		pic._n = 0
@@ -133,14 +136,23 @@ func _ready() -> void:
 	run.call(60.0, 20.0)
 	check("a phone that keeps up keeps the full picture", pic.step == 0)
 	run.call(30.0, 3.2)
-	check("a slow one gets a lighter picture", pic.step == 1 and is_equal_approx(get_viewport().scaling_3d_scale, 0.85))
+	check("a slow one gets a lighter picture", pic.step == 1 and get_viewport().msaa_3d == Viewport.MSAA_2X)
 	run.call(40.0, 3.2)
-	check("which goes on while it helps", pic.step == 2)
+	check("which goes on while it helps", pic.step == 2 and is_equal_approx(get_viewport().scaling_3d_scale, 0.85))
 	run.call(41.0, 3.2)
-	check("a step that brings nothing is taken back", pic.step == 1 and pic.settled)
+	check("one step that brings nothing: the next is tried", pic.step == 3 and not pic.settled)
+	run.call(41.0, 3.2)
+	check("two that bring nothing are taken back", pic.step == 1 and pic.settled)
 	run.call(20.0, 20.0)
 	check("and then it stays as it is", pic.step == 1)
 	pic.choose("auto")
+	for f in [18.0, 21.0, 24.0, 28.0, 33.0]:
+		run.call(f, 3.2)
+	check("a weak phone ends with the plain and light picture", pic.step == 5 and not pic.rich() and get_viewport().msaa_3d == Viewport.MSAA_DISABLED and is_equal_approx(get_viewport().scaling_3d_scale, 0.58))
+	var coat: ShaderMaterial = lv.hero._model.find_children("*", "MeshInstance3D", true, false).map(func(m): return m.get_surface_override_material(0) if m.get_surface_override_material_count() > 0 else null).filter(func(m): return m and m.get_shader_parameter("live") != null)[0]
+	check("everybody who is dressed already changes with it", coat.get_shader_parameter("live") == 0.0)
+	pic.choose("auto")
+	check("and back", coat.get_shader_parameter("live") == 1.0)
 	pic.watch(5.0)
 	check("one long stop says nothing", pic._n == 0 and pic.step == 0)
 	for k in {"sharp": 1.0, "medium": 0.85, "light": 0.58}:

@@ -182,7 +182,7 @@ func _daylight(k: float) -> void:
 	var haze := Color("efd3a8").lerp(Color("e79f7c"), set_).lerp(Color("5f4c7e"), eve)
 	env.background_color = haze
 	env.fog_light_color = haze
-	env.fog_density = lerpf(0.0040, 0.0052, set_)
+	fog = lerpf(0.0040, 0.0052, set_)
 	env.ambient_light_color = Color("aab0c8").lerp(Color("949cc6"), set_).lerp(Color("6c74b4"), eve)
 	env.ambient_light_energy = lerpf(lerpf(0.78, 0.82, set_), 0.94, eve)
 	sun.look_at_from_position(Vector3.ZERO, Vector3(0.80, lerpf(-0.46, -0.26, set_), -0.40))

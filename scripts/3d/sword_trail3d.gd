@@ -20,6 +20,8 @@ var element := ""                ## "" = plain; else one of Element.KINDS
 var _samples: Array = []         ## [hilt, along the blade, its length, age, weight], newest last
 var _im := ImmediateMesh.new()
 var _made := {}
+var _light: ImmediateMesh        ## the light round it (not with low effects)
+var _shine: ShaderMaterial
 
 
 func _ready() -> void:
@@ -28,6 +30,15 @@ func _ready() -> void:
 	mesh = _im
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	process_priority = 100               # after the animation of this frame
+	if Game.picture.rich():
+		_light = ImmediateMesh.new()
+		_shine = ShaderMaterial.new()
+		_shine.shader = preload("res://shaders/stroke_light.gdshader")
+		var halo := MeshInstance3D.new()
+		halo.mesh = _light
+		halo.material_override = _shine
+		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(halo)
 	_wear()
 
 
@@ -43,6 +54,10 @@ func _wear() -> void:
 	if not _made.has(id):
 		_made[id] = Element.material(id, true)
 	material_override = _made[id]
+	if _shine:
+		var g: Variant = (_made[id] as ShaderMaterial).get_shader_parameter("glow")
+		_shine.set_shader_parameter("glow", Color(1.0, 0.80, 0.52) if element == "" or g == null else g)
+		_shine.set_shader_parameter("power", 0.42 if element == "" else 0.62)
 
 
 func _process(delta: float) -> void:
@@ -79,6 +94,8 @@ func _wears_other() -> bool:
 ## between are taken along the turn, not along a straight line.
 func _rebuild(life: float) -> void:
 	_im.clear_surfaces()
+	if _light:
+		_light.clear_surfaces()
 	var n := _samples.size()
 	if n < 3:
 		return
@@ -93,6 +110,8 @@ func _rebuild(life: float) -> void:
 		out = 0.20 if element != "" else 0.02
 		low = outer
 	_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	if _light:
+		_light.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in n - 1:
 		var p: Array = _samples[maxi(i - 1, 0)]
 		var a: Array = _samples[i]
@@ -111,4 +130,14 @@ func _rebuild(life: float) -> void:
 			_im.surface_set_color(w)
 			_im.surface_set_uv(Vector2(age, 1.0))
 			_im.surface_add_vertex(hilt + dir * long * (1.0 + out * (1.0 - 0.5 * age)))
+			if _light:
+				var wide := 0.42 * (1.0 - 0.4 * age)
+				_light.surface_set_color(w)
+				_light.surface_set_uv(Vector2(age, 0.0))
+				_light.surface_add_vertex(hilt + dir * (long * lerpf(low, 0.8, age) - wide))
+				_light.surface_set_color(w)
+				_light.surface_set_uv(Vector2(age, 1.0))
+				_light.surface_add_vertex(hilt + dir * (long * (1.0 + out * (1.0 - 0.5 * age)) + wide))
 	_im.surface_end()
+	if _light:
+		_light.surface_end()

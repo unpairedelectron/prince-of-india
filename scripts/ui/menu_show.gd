@@ -145,8 +145,11 @@ class _Veil extends Control:
 		var c := Color(0.07, 0.03, 0.08)
 		var w := size.x
 		var h := size.y
-		draw_polygon([Vector2(w * 0.46, 0), Vector2(w * 0.80, 0), Vector2(w * 0.80, h), Vector2(w * 0.46, h)], [Color(c, 0.0), Color(c, 0.78), Color(c, 0.78), Color(c, 0.0)])
-		draw_rect(Rect2(w * 0.80, 0, w * 0.2, h), Color(c, 0.78))
+		var a := w - 440.0                 # the words are as wide on every screen; on a narrow one they stand over the picture
+		var b := maxf(w * 0.80, a + 60.0)
+		draw_polygon([Vector2(minf(w * 0.46, a - 190.0), 0), Vector2(a, 0), Vector2(a, h), Vector2(minf(w * 0.46, a - 190.0), h)], [Color(c, 0.0), Color(c, 0.70), Color(c, 0.70), Color(c, 0.0)])
+		draw_polygon([Vector2(a, 0), Vector2(b, 0), Vector2(b, h), Vector2(a, h)], [Color(c, 0.70), Color(c, 0.80), Color(c, 0.80), Color(c, 0.70)])
+		draw_rect(Rect2(b, 0, w - b, h), Color(c, 0.80))
 		draw_polygon([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * 0.36), Vector2(0, h * 0.36)], [Color(c, 0.55), Color(c, 0.2), Color(c, 0.0), Color(c, 0.0)])
 		draw_polygon([Vector2(0, h * 0.60), Vector2(w, h * 0.60), Vector2(w, h), Vector2(0, h)], [Color(c, 0.0), Color(c, 0.0), Color(c, 0.5), Color(c, 0.85)])
 

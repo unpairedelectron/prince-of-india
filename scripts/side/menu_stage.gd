@@ -17,8 +17,8 @@ func _ready() -> void:
 	near_shade = 0.3
 	photo = true                          # the land of the first chapter: all of it is in the package
 	Scenery.photo = true
-	var live := PaintedLook.live
-	PaintedLook.live = Game.settings.get("effects", "high") == "high"
+	var live := PaintedLook.wanted
+	PaintedLook.want(true)
 	build_environment(Color("f0c792"), load("res://assets/env/photo/sky.jpg"))
 	ground(_profile)
 	_dress()
@@ -42,7 +42,7 @@ func _ready() -> void:
 	add_child(c)
 	c.current = true
 	_lens = c
-	PaintedLook.live = live
+	PaintedLook.want(live)
 	Game.apply_smoothing()
 	_process(0.0)
 

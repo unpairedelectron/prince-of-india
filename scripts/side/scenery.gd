@@ -7,6 +7,7 @@ extends Node3D
 
 const CHUNK := 48.0
 const DIR := "res://assets/env/props/"
+const CLEAR := 0.70              ## what is left of the painted distance once the air is before it (DepthLook)
 
 static var _meshes := {}      ## prop name -> Array of [Mesh, Transform3D, kind]
 static var _mats := {}
@@ -302,7 +303,7 @@ func strip(tex: Texture2D, x: float, y: float, z: float, width: float, haze: flo
 	m.shader = preload("res://shaders/backdrop.gdshader")
 	m.set_shader_parameter("tex", tex)
 	m.set_shader_parameter("haze", haze_col)
-	m.set_shader_parameter("haze_amount", haze)
+	m.set_shader_parameter("haze_amount", 1.0 - (1.0 - haze) * CLEAR)
 	m.set_shader_parameter("mist", mist)
 	m.set_shader_parameter("mist_height", mist_h)
 	m.set_shader_parameter("flip", flip)

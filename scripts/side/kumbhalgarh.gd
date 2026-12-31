@@ -98,6 +98,7 @@ var _told_fast := false
 
 func build() -> void:
 	level_id = "kumbhalgarh"
+	motes = Color(1.0, 0.72, 0.34, 0.5)
 	hero_id = "pratap"
 	captain_model = "abdulla"
 	photographed(Scenery.AUTUMN)
@@ -180,7 +181,7 @@ func _daylight(k: float) -> void:
 	var haze := Color("2b426c").lerp(Color("7088ae"), grey).lerp(Color("eec09a"), gold)
 	env.background_color = haze
 	env.fog_light_color = haze
-	env.fog_density = lerpf(0.0062, 0.0040, k)
+	fog = lerpf(0.0062, 0.0040, k)
 	env.ambient_light_color = Color("6f8cc4").lerp(Color("93a5cc"), grey).lerp(Color("b6aebd"), gold)
 	env.ambient_light_energy = lerpf(lerpf(1.02, 1.08, grey), 0.80, gold)
 	if k < 0.5:                      # the moon, from the left

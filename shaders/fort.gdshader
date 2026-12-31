@@ -5,7 +5,7 @@ shader_type spatial;
 // and patched), 0.04 = cloth (creased, weathered), 0 = plain.
 render_mode diffuse_lambert, specular_disabled, cull_disabled;
 
-uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D nrm : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D lime_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D cotton : filter_linear_mipmap, repeat_enable, hint_default_white;
@@ -13,11 +13,15 @@ uniform float photo = 0.0;       // photographed wall and plaster in place of th
 uniform vec3 tint : source_color = vec3(1.0);
 uniform float sat = 0.72;        // by moonlight stone has little colour
 varying float high;
+varying vec3 place;
+varying float flat_up;          // 1 on what one walks on
 varying float deep;             // how far behind the line on which they fight
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	high = w.y;
+	place = w;
+	flat_up = smoothstep(0.85, 0.97, normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y);
 	deep = -w.z;
 }
 
@@ -28,7 +32,16 @@ void fragment() {
 	// each kind of surface reads only the pictures it needs: a street of white walls fills the screen
 	vec3 c = COLOR.rgb;
 	vec3 bump = vec3(0.5, 0.5, 1.0);
-	if (stone > 0.01) {
+	float paved = photo * stone * step(0.5, flat_up);
+	if (paved > 0.5) {
+		// worn slabs underfoot: the grain lies in the ground, not along the picture of a wall
+		vec2 g = place.xz;
+		vec3 p = texture(lime_tex, g * 0.31).rgb;
+		float broad = texture(lime_tex, g.yx * 0.047 + 0.3).g;
+		float worn = texture(lime_tex, mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * g * 0.93).g;
+		vec3 mean = vec3(0.729, 0.682, 0.663);      // of the picture
+		c *= 0.96 * pow(p / mean, vec3(2.2)) * pow(broad / mean.g, 3.6) * pow(worn / mean.g, 1.7);
+	} else if (stone > 0.01) {
 		vec3 t = texture(tex, UV).rgb;
 		t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, sat * (1.0 - 0.35 * photo));   // sandstone, not mustard
 		t *= mix(t * 2.1 + 0.75, (t * 1.1 + 1.45) * vec3(0.93, 1.0, 1.02), photo);                 // the joints read from a distance
@@ -55,8 +68,11 @@ void fragment() {
 	// the walls stand back from the men in front of them: less contrast, less light
 	float air = smoothstep(1.6, 7.0, deep);
 	c = mix(c, vec3(dot(c, vec3(0.32, 0.50, 0.18))) * vec3(0.98, 0.95, 0.93), 0.30 * air) * (1.0 - (0.24 - 0.17 * lime) * air);      // white walls stay white
+	// feet have polished them: looked at along the ground they take a little of the sky
+	float graze = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	c = mix(c, c * 1.12 + vec3(0.020, 0.019, 0.020), paved * smoothstep(0.55, 0.95, graze));
 	ALBEDO = c * tint;
 	NORMAL_MAP = bump;
-	NORMAL_MAP_DEPTH = 0.9 * stone * (1.0 - 0.45 * air);
+	NORMAL_MAP_DEPTH = 0.9 * stone * (1.0 - paved) * (1.0 - 0.45 * air);
 	ROUGHNESS = 1.0;
 }

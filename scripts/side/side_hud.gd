@@ -200,13 +200,7 @@ func _ready() -> void:
 	_pause_btn.custom_minimum_size = Vector2(52, 52)
 	_root.add_child(_pause_btn)
 	for k in ["normal", "hover", "pressed", "focus"]:
-		var round_box := _pause_btn.get_theme_stylebox(k).duplicate() as StyleBox
-		if round_box is StyleBoxFlat:
-			(round_box as StyleBoxFlat).set_corner_radius_all(26)
-			(round_box as StyleBoxFlat).anti_aliasing = true
-			round_box.content_margin_left = 6.0
-			round_box.content_margin_right = 6.0
-			_pause_btn.add_theme_stylebox_override(k, round_box)
+		_pause_btn.add_theme_stylebox_override(k, UiKit.round_box(k, 26))
 	if Game.touch_controls_enabled():
 		_build_touch()
 	Game.settings_changed.connect(_relayout)
@@ -252,8 +246,8 @@ func _under(l: Label) -> RID:
 
 ## Bigger letters, for whoever wants them.
 func _word_size() -> void:
-	var k := 1.28 if Game.settings.get("big_words", false) else 1.0
-	for w in [[_obj, 24], [_toast, 32], [_boss_label, 22], [_boss_style, 19], [_prompt, 40], [_cap_title, 40], [_cap_body, 23], [_speech, 25]]:
+	var k := 1.22 if UiKit.big_words() else 1.0
+	for w in [[_obj, 25], [_toast, 33], [_boss_label, 24], [_boss_style, 21], [_prompt, 42], [_cap_title, 42], [_cap_body, 25], [_speech, 27]]:
 		(w[0] as Label).add_theme_font_size_override("font_size", int(w[1] * k))
 
 
@@ -599,7 +593,7 @@ func form(which: String) -> void:
 		_form = VBoxContainer.new()
 		_form.add_theme_constant_override("separation", -6)
 		_form.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_form_n = UiKit.label("", 17, Color("f3dfb0"), HORIZONTAL_ALIGNMENT_LEFT)
+		_form_n = UiKit.label("", 21, Color("f3dfb0"), HORIZONTAL_ALIGNMENT_LEFT)
 		_form_name = UiKit.label("", 34, Color(1.0, 0.74, 0.30), HORIZONTAL_ALIGNMENT_LEFT)
 		_form_name.add_theme_font_override("font", preload("res://assets/ui/fonts/rozha_one.woff2"))
 		for l: Label in [_form_n, _form_name]:
@@ -859,6 +853,10 @@ func end_card(t: String, body: String, suns: Array = [], on_word := "", again :=
 		row.add_child(UiKit.button(start_word, func(): Game.again()))
 		row.move_child(row.get_child(-1), 1)
 	(anew if again_first else on).grab_focus.call_deferred()
+	var ahead: NextCard = NextCard.after(str(get_parent().get("level_id"))) if not suns.is_empty() and on_word == "" and last_page == "" else null
+	if ahead:
+		v.add_child(ahead)
+		on.text = "To the map"
 	v.add_child(row)
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -866,6 +864,11 @@ func end_card(t: String, body: String, suns: Array = [], on_word := "", again :=
 	c.modulate.a = 0.0
 	_root.add_child(c)
 	create_tween().tween_property(c, "modulate:a", 1.0, 1.0)
+	if ahead:
+		await get_tree().process_frame
+		if is_instance_valid(p) and p.get_combined_minimum_size().y > get_viewport().get_visible_rect().size.y - 8.0:      # much has been won: then the map tells it
+			ahead.queue_free()
+			on.text = "March on"
 
 
 ## The suns have opened a new robe: worn at a touch.

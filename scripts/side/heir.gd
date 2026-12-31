@@ -129,7 +129,7 @@ func _evening(k: float) -> void:
 	var haze := Color("e9b98a").lerp(Color("a5705a"), k)          # dust in the last light, not a purple mist: the trees stay trees
 	env.background_color = haze
 	env.fog_light_color = haze
-	env.fog_density = lerpf(0.0046, 0.0064, k)
+	fog = lerpf(0.0046, 0.0064, k)
 	env.ambient_light_color = Color("98a0c2").lerp(Color("7f7db4"), k)
 	env.ambient_light_energy = lerpf(0.58, 0.72, k)
 	sun.light_color = Color("ffd9a8").lerp(Color("ff9a66"), k)

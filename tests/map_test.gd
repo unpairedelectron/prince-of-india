@@ -52,6 +52,16 @@ func _ready() -> void:
 		var has_scene: bool = m.places[i].scene != ""
 		honest = honest and buttons(m).size() == int(has_scene) and (not has_scene or ResourceLoader.exists(m.places[i].scene))
 	check("only finished chapters offer a button", honest)
+	# after a win: the way on to the next chapter, on the card itself
+	var ways := []
+	for st in MewarCampaign.STOPS:
+		Game.progress.side_done[st.id] = true
+		var on := NextCard.after(st.id)
+		ways.append(on.stop.id if on else "")
+		if on:
+			on.free()
+	check("each win shows the next chapter, the last one none %s" % [ways], ways == MewarCampaign.STOPS.slice(1).map(func(q): return q.id) + [""])
+	Game.progress.side_done = {}
 	m.choose(0)
 	check("a new chapter opens with its story page", m._box.get_node_or_null("Next") == null and m._box.get_node_or_null("Ride") != null)
 	m._pins[2].pressed.emit()

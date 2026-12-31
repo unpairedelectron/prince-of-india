@@ -72,6 +72,7 @@ var _titled := 0.0                   ## his name is on the screen: the camera st
 
 func build() -> void:
 	level_id = "hills"
+	motes = Color(0, 0, 0, 0)            # rain
 	hero_id = "pratap"
 	captain_model = "salar"
 	photographed(Scenery.FOREST, "res://assets/env/photo2/earth")
@@ -171,7 +172,7 @@ func _daylight(k: float) -> void:
 	var haze := Color("879a9d").lerp(Color("d9dcc2"), smoothstep(0.35, 1.0, k))
 	env.background_color = haze
 	env.fog_light_color = haze
-	env.fog_density = lerpf(0.0092, 0.0055, k)
+	fog = lerpf(0.0092, 0.0055, k)
 	env.ambient_light_color = Color("8ea3ae").lerp(Color("aebbc0"), k)
 	env.ambient_light_energy = lerpf(1.02, 0.86, k)
 	sun.light_color = Color("d6e2e4").lerp(Color("ffe3b0"), smoothstep(0.2, 1.0, k))
@@ -297,7 +298,7 @@ func _country() -> void:
 		while gx < c.y:
 			for gz in [-1.35, -0.75, 0.62, 1.15]:
 				var s := randf_range(1.05, 1.35)
-				_put("grasstall", gx + randf_range(-0.3, 0.3), gz + randf_range(-0.25, 0.25), Vector3(s, s * randf_range(1.35, 1.7) * (0.82 if gz > 0.0 else 1.0), s))
+				_put("grasstall", gx + randf_range(-0.3, 0.3), gz + randf_range(-0.25, 0.25), Vector3(s, s * randf_range(1.35, 1.7) * (0.40 if gz > 0.0 else 1.0), s))      # before him no higher than his belt: the watchers do not see him, you do
 			gx += 0.42
 	x = -40.0
 	while x < 382.0:                                   # wet rock: shoulders on the hill, walls along the road and the ravine

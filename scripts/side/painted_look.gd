@@ -11,6 +11,24 @@ static var _cloak: Shader = preload("res://shaders/cloak.gdshader")
 static var _surf: Texture2D = preload("res://assets/3d/surface/men.png")
 static var _cache := {}
 static var live := false           ## rim light, reflections and relief: set by a level before it dresses anybody
+static var wanted := false         ## the place is made for it (photographed land); whether it is on depends on the phone (Picture)
+
+
+## Set by a level before it dresses anybody.
+static func want(yes: bool) -> void:
+	wanted = yes
+	live = yes and Game.picture.rich()
+
+
+## On or off for everybody who is dressed already: the phone cannot keep up, or it was chosen.
+static func turn(on: bool, tree: SceneTree) -> void:
+	live = on
+	for m in _cache.values():
+		m.set_shader_parameter("live", 1.0 if on else 0.0)
+	for mi in tree.root.find_children("*_cloak", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+		if m:
+			m.set_shader_parameter("live", 1.0 if on else 0.0)
 
 
 static func apply(root: Node, _outline_width := 0.0, _outline := false) -> void:

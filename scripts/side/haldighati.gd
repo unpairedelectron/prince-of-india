@@ -49,10 +49,10 @@ func build() -> void:
 	level_id = "haldighati"
 	hero_id = "pratap"
 	photo = true
-	PaintedLook.live = Game.settings.get("effects", "high") == "high"      # weaker phones keep the plain cloth and steel
+	PaintedLook.want(true)
 	Scenery.photo = true
 	build_environment(Color("e3b98c"), load("res://assets/env/photo/sky.jpg"))
-	env.fog_density = 0.0052
+	fog = 0.0052
 	near_shade = 0.52
 	ground_tint = Color(0.94, 0.90, 0.78)          # the turmeric earth that gives the pass its name
 	# a low sun does the work; the open sky fills the shade with a little blue
