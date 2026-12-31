@@ -478,6 +478,7 @@ func _physics_process(delta: float) -> void:
 		var on := state in [S.ATTACK, S.HEAVY, S.SPECIAL]
 		_trail.outer = 0.66 if with_bhala() else 0.0
 		_trail.take_up(_light() if kindled > 0.0 else "")
+		_trail.carried = false
 		# only while the blade cuts: raising it paints nothing
 		_trail.on = on and (_cut == SUNSET or _cut.is_empty() or (_t > _cut.hit - 0.10 and _t < maxf(_cut.cancel, _cut.hit + 0.28))) and not _cut.has("thrust") and (spear == null or is_nan(spear.drive)) and not with_bow()
 
@@ -592,7 +593,8 @@ func _ride_step(delta: float) -> void:
 			# he leans out of the saddle behind the cut
 			_ride.lean = move_toward(_ride.lean, 1.0 if state in [S.ATTACK, S.HEAVY] and _t < _cut.cancel else 0.0, 7.0 * delta)
 	if _trail:
-		_trail.on = state in [S.ATTACK, S.HEAVY]
+		_trail.carried = true
+		_trail.on = state in [S.ATTACK, S.HEAVY] and _t > 0.12 and _t < 0.40      # RidePose.CUT_KEYS: from the top to the end of the cut
 
 
 func _go(s: S) -> void:

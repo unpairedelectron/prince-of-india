@@ -1,6 +1,18 @@
 # Test results
 
 
+## 1.11.0 (code 54), 31 Dec 2026: the first look
+
+- **The first look.** The first start opens on a full picture of Pratap, not on an empty screen; own boot picture. Haze between near and far, worn stone, stained fort walls, soft rims on leaves (the pale halo is gone from the plant pictures), rounder and lighter sword strokes, framed pages, larger words over the buttons.
+- **A reason to come back.** The Arena has a duel of the day: a new pair every day, harder at the weekend, no gold for it (gold stays hard to find). Seven days won, not necessarily in a row, give the robe "Seven mornings". The page says nothing about online duels but "coming soon".
+- **Weak phones.** Settings > Picture and Settings > Detail; "Automatic" now drops the costly things one by one, the soft leaf rims first (they cost 5 to 8 per cent).
+- **Small screens (854x480), first minute of all seven chapters, English and Hindi.** Put right: the hint about the reins ran under the pause button; the name of a form lay on the gold; "Three lives" stood over the commander's title.
+- **Strokes from the saddle** had a tail and a kink, because raising the sword and the speed of the horse were painted too. Only the cut is painted now.
+- **On the ladder** the coat no longer comes through the cape.
+- **Store:** eight new screenshots of the game as it looks now, taken from the running game.
+@@RUNS@@
+
+
 ## 1.10.2 (code 53), 30 Dec 2026: beaten officers stay beaten
 
 - **A crash report from a phone (moto g34 5G, 1.10.1), last chapter.** The message was cut off: about 37 of its 90 lines came, not the end and not Android's reason. By the count of lines the game closed some four minutes after the last one we have, about where Sultan Khan is fought.

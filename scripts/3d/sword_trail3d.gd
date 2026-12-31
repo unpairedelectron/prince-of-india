@@ -11,13 +11,16 @@ const STEPS := 6
 const SLOW := 5.0                ## a point of the blade slower than this (m/s) paints nothing
 const FAST := 13.0
 const LEAP := 1.3                ## moved further than this at once: a new stroke
+const CORNER := 0.1              ## (cosine) a sharper turn than this between two frames ends the stroke
 
 var source := Callable()         ## gives [hilt, tip] in the world
 var on := false                  ## the blade is cutting
 var plain := "steel"             ## the stroke of a blade with nothing in it (Element.PLAIN)
 var outer := 0.0                 ## a spear cuts with its head: only what lies beyond this part of the line is drawn
+var carried := false             ## in the saddle: how fast the horse goes says nothing about the blade
+var _was := Vector3.INF
 var element := ""                ## "" = plain; else one of Element.KINDS
-var _samples: Array = []         ## [hilt, along the blade, its length, age, weight], newest last
+var _samples: Array = []         ## [hilt, along the blade, its length, age, weight, the tip's step], newest last
 var _im := ImmediateMesh.new()
 var _made := {}
 var _light: ImmediateMesh        ## the light round it (not with low effects)
@@ -70,17 +73,27 @@ func _process(delta: float) -> void:
 		var b: Array = source.call()
 		var along: Vector3 = b[1] - b[0]
 		var w := 1.0
+		var push := Vector3.ZERO
 		if not _samples.is_empty():
 			var last: Array = _samples[-1]
-			var way: float = (b[1] as Vector3).distance_to(last[0] + last[1] * last[2])
+			var step: Vector3 = b[1] - (last[0] + last[1] * last[2])
+			if carried and _was.is_finite():
+				step -= (get_parent() as Node3D).global_position - _was
+			var way := step.length()
 			if (b[0] as Vector3).distance_to(last[0]) > LEAP:
 				_samples.clear()
 			w = smoothstep(SLOW, FAST, way / delta)
+			# back the way it came, or round a corner: that is another stroke, not a bend in this one
+			var before: Vector3 = last[5]
+			if w > 0.02 and before.length() > SLOW * delta and before.normalized().dot(step.normalized()) < CORNER:
+				last[4] = 0.0
+			push = step
 		else:
 			w = 0.0
 		if element == "" and _wears_other():
 			_wear()
-		_samples.append([b[0], along.normalized(), along.length(), 0.0, w])
+		_samples.append([b[0], along.normalized(), along.length(), 0.0, w, push])
+		_was = (get_parent() as Node3D).global_position
 	while not _samples.is_empty() and _samples[0][3] > life:
 		_samples.pop_front()
 	_rebuild(life)

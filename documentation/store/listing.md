@@ -32,7 +32,8 @@ When a commander has almost nothing left, one last form ends it.
 SEVEN CHAPTERS
 Six tell the story of Pratap. In the seventh his son Amar Singh takes up the shield at Dewair in 1606.
 A painted map of Mewar shows what has been won back. Three suns to earn in every chapter, captured
-swords and shields to carry, and an endless ring for those who want more.
+swords and shields to carry, and an endless ring for those who want more. In the arena a new duel waits every
+day: win it on seven days, and a new robe is yours.
 
 STRONGER WITH EVERY VICTORY
 Every commander you beat leaves a reward that helps against the next one. Gold from playing buys more in the

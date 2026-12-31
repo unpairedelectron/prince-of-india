@@ -8,9 +8,9 @@ For 1.10.2 (code 53). **YOU** marks what needs your Google account, your key or 
 | Bundle | `.aab`, arm64 and armv7, filed as a game; **all seven chapters inside**; permission: vibration only |
 | For sale | Nothing. The billing plugin is not in the build. Gold in the game comes from playing only. A design for later: `BILLING_DESIGN.md` |
 | Back, calls, app switching | Back pauses a fight; leaving the game pauses it |
-| Weaker phones | Settings > Picture; "Automatic" lowers the 3D picture when a phone cannot keep up |
+| Weaker phones | Settings > Picture and Detail; "Automatic" drops the costly things step by step when a phone cannot keep up |
 | Listing, icon, wide picture, screenshots, privacy text | `documentation/store/` and `assets/ui/store/` |
-| Tried on phones | One: the owner's Galaxy S24 Ultra |
+| Tried on phones | The owner's Galaxy S24 Ultra; a moto g34 5G closed 1.10.1 once, and 1.10.2 was then played without a crash (30 Dec 2026). 1.11.0: not yet |
 | Key, Play account, closed test | **YOU**, below |
 
 ## 1. YOU: the Play account
