@@ -81,6 +81,11 @@ func _ready() -> void:
 	_ring = UiKit.button("Arena", _arena, 150)
 	_ring.name = "ArenaButton"
 	add_child(_ring)
+	if DayDuel.waits():                      # a new duel is up today
+		var spot := SunRow.Medal.new(9.0, true)
+		spot.name = "NewDay"
+		spot.position = Vector2(150 - 13, -8)
+		_ring.add_child(spot)
 	_shop_words()
 	resized.connect(_layout)
 	_layout()
@@ -356,13 +361,13 @@ func _robe_button(id: String) -> Button:
 		_robes(), 0)
 	b.name = "Robe_" + id
 	b.disabled = not is_open
-	b.custom_minimum_size.y = 88
+	b.custom_minimum_size.y = 74
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
 	row.offset_left = 8
 	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pic := _picture("", 80)
+	var pic := _picture("", 66)
 	pic.texture = Robes.picture(id)
 	if not is_open:
 		pic.modulate = Color(0.42, 0.40, 0.42)
@@ -378,7 +383,7 @@ func _robe_button(id: String) -> Button:
 		need.add_theme_constant_override("separation", 4)
 		need.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		need.add_child(SunRow.Medal.new(9.0, false))
-		need.add_child(UiKit.label("%d suns.  You have %d" % [r.suns, MewarCampaign.suns_in_all()], 15, Color(Game.C_GOLD, 0.95), HORIZONTAL_ALIGNMENT_LEFT))
+		need.add_child(UiKit.label("%d duels of the day.  You have %d" % [r.days, DayDuel.wins()] if r.has("days") else "%d suns.  You have %d" % [r.suns, MewarCampaign.suns_in_all()], 15, Color(Game.C_GOLD, 0.95), HORIZONTAL_ALIGNMENT_LEFT))
 		words.add_child(need)
 	row.add_child(words)
 	b.add_child(row)

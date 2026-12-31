@@ -59,6 +59,7 @@ func flush() -> void:
 	m.shader = preload("res://shaders/photo_card.gdshader")
 	m.set_shader_parameter("tex", load(atlas + ".webp"))
 	m.set_shader_parameter("tint", tint)
+	LeafEdge.give(m, preload("res://shaders/photo_card_edge.gdshader"))
 	for key in _queue:
 		var list: Array = _queue[key]
 		list.sort_custom(func(a, b): return a[0].origin.z > b[0].origin.z)

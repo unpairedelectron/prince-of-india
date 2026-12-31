@@ -29,8 +29,9 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 5)
 	mid.add_child(v)
-	v.add_child(UiKit.label("The Arena", 40, Color("fff0cc")))
+	v.add_child(UiKit.label("The Arena", 34, Color("fff0cc")))
 	v.add_child(UiKit.label("Everybody is equally strong here: no gear, no skills, no gold.   GAMEPLAY - FICTIONAL: these men never met like this.", 16))
+	_day(v)
 	_mine = _row(v, "You fight as", func(i): Arena.mine = DuelMen.ORDER[i])
 	_his = _row(v, "Against the computer", func(i): Arena.his = DuelMen.ORDER[i])
 	_say = UiKit.label("", 18, Color(Game.C_GOLD))
@@ -64,7 +65,6 @@ func _ready() -> void:
 		soon.disabled = true
 		soon.focus_mode = FOCUS_NONE
 		foot.add_child(soon)
-		v.add_child(UiKit.label("Duels against other players are being prepared. Until then, train against the computer.", 16, Color(Game.C_GOLD)))
 	else:
 		var find := UiKit.button("Find an opponent", func():
 			var s := ArenaSeek.new()
@@ -86,6 +86,32 @@ func _ready() -> void:
 		last.add_child(_strike)
 	_mark()
 	go.grab_focus.call_deferred()
+
+
+## Today's duel, above everything else: one touch and he is in it.
+func _day(v: VBoxContainer) -> void:
+	var p := DayDuel.pair(DayDuel.today())
+	var on := DayDuel.waits()
+	var b := UiKit.button("", DayDuel.open)
+	b.name = "Day"
+	b.custom_minimum_size = Vector2(900, 54)
+	b.size_flags_horizontal = SIZE_SHRINK_CENTER
+	b.disabled = not on
+	var row := HBoxContainer.new()
+	row.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	row.add_child(SunRow.Medal.new(15.0, not on))
+	row.add_child(UiKit.label("Duel of the day", 24, Color("ffcf5e")))
+	if on:
+		row.add_child(UiKit.label("%s  against  %s" % [tr(DuelMen.MEN[p[0]].name), tr(DuelMen.MEN[p[1]].name)], 20, Color("fff0cc")))
+	else:
+		row.add_child(UiKit.label("Won. Tomorrow two others meet.", 20, Color("f3e3c0")))
+	var n := DayDuel.wins()
+	row.add_child(UiKit.label("%d of %d days" % [n, DayDuel.DAYS] if n < DayDuel.DAYS else "Days won: %d" % n, 18, Color(Game.C_GOLD)))
+	b.add_child(row)
+	v.add_child(b)
 
 
 func _row(v: VBoxContainer, words: String, choose: Callable) -> Array[Button]:

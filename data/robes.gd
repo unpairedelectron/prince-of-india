@@ -7,7 +7,7 @@ extends RefCounted
 ## in its own hue. A robe dyes those parts once, when he is dressed; drawing him
 ## costs the same as before.
 
-## suns: how many of the campaign's suns open it. The rest: linear colours for
+## suns: how many of the campaign's suns open it (days: how many duels of the day). The rest: linear colours for
 ## the coat, turban, sash and cloak, or none to leave a part as it is.
 const ROBES := {
 	"blue": {"name": "Haldighati blue", "line": "The coat he rode out in", "suns": 0},
@@ -19,6 +19,8 @@ const ROBES := {
 		"coat": Color(0.200, 0.014, 0.042), "turban": Color(0.80, 0.72, 0.56), "sash": Color(0.66, 0.42, 0.11), "cloak": Color(0.100, 0.020, 0.060)},
 	"sun": {"name": "Night and sun", "line": "Black and gold, for eighteen suns", "suns": 18,
 		"coat": Color(0.022, 0.017, 0.030), "turban": Color(0.78, 0.50, 0.10), "sash": Color(0.70, 0.44, 0.10), "cloak": Color(0.66, 0.285, 0.025)},
+	"ivory": {"name": "Seven mornings", "line": "Ivory and vermilion, for seven days won", "suns": 0, "days": 7,
+		"coat": Color(0.56, 0.485, 0.36), "turban": Color(0.66, 0.085, 0.020), "sash": Color(0.50, 0.050, 0.020), "cloak": Color(0.40, 0.028, 0.018)},
 }
 ## The Regalia of the Sun (Gear): all in gold, worn in the ring only.
 const REGALIA := {"coat": Color(0.62, 0.36, 0.050), "turban": Color(0.90, 0.62, 0.16), "sash": Color(0.42, 0.030, 0.030), "cloak": Color(0.80, 0.42, 0.045)}
@@ -29,6 +31,8 @@ static var _dyed := {}
 
 
 static func open(id: String) -> bool:
+	if ROBES.has(id) and ROBES[id].has("days"):
+		return DayDuel.wins() >= int(ROBES[id].days)
 	return ROBES.has(id) and MewarCampaign.suns_in_all() >= int(ROBES[id].suns)
 
 

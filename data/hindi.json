@@ -1451,5 +1451,16 @@
 "Detail": "बारीकी",
 "Rich": "भरपूर",
 "Plain (faster)": "सादी (तेज़)",
-"The picture is a plain one this time, to be safe. If it happens again, please tap\n\"Copy crash report\" and paste it to the developer - it says where it went wrong.": "इस बार सावधानी के लिए चित्र सादा रखा गया है। यदि ऐसा फिर हो, तो\n\"क्रैश रिपोर्ट कॉपी करें\" दबाएँ और उसे डेवलपर को भेजें - उसमें लिखा है कि गड़बड़ कहाँ हुई।"
+"The picture is a plain one this time, to be safe. If it happens again, please tap\n\"Copy crash report\" and paste it to the developer - it says where it went wrong.": "इस बार सावधानी के लिए चित्र सादा रखा गया है। यदि ऐसा फिर हो, तो\n\"क्रैश रिपोर्ट कॉपी करें\" दबाएँ और उसे डेवलपर को भेजें - उसमें लिखा है कि गड़बड़ कहाँ हुई।",
+"Duel of the day": "आज का द्वंद्व",
+"%s  against  %s": "{1}  बनाम  {2}",
+"Won. Tomorrow two others meet.": "जीत लिया। कल दो और आमने-सामने होंगे।",
+"%d of %d days": "{2} में से {1} दिन",
+"Days won: %d": "जीते हुए दिन: {1}",
+"The duel of the day is still open. Try again as often as you like.": "आज का द्वंद्व अभी बाकी है। जितनी बार चाहें, फिर कोशिश करें।",
+"THE DUEL OF THE DAY IS YOURS.  Days won: %d.  Tomorrow two others meet.": "आज का द्वंद्व आपका है।  जीते हुए दिन: {1}।  कल दो और आमने-सामने होंगे।",
+"SEVEN DAYS WON.  A new robe is yours: Seven mornings.  It hangs with the others, on the map.": "सात दिन जीत लिए।  नया वस्त्र आपका है: सात सुबहें।  वह बाकी वस्त्रों के साथ नक्शे पर मिलेगा।",
+"Seven mornings": "सात सुबहें",
+"Ivory and vermilion, for seven days won": "हाथीदाँत और सिंदूरी, सात जीते दिनों के लिए",
+"%d duels of the day.  You have %d": "आज के {1} द्वंद्व।  आपके पास {2}"
 }

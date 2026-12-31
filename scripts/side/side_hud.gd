@@ -427,7 +427,7 @@ func point_at_swap(seconds: float) -> void:
 
 ## No words of the story on the screen at the moment.
 func free_to_speak() -> bool:
-	return not _cine and not _ended and _toast.modulate.a < 0.05 and (_caption == null or _caption.modulate.a < 0.05)
+	return not _cine and not _ended and _toast.modulate.a < 0.05 and (_caption == null or _caption.modulate.a < 0.05) and (_cap_tw == null or not _cap_tw.is_running())
 
 
 func bind(h: Hero3D) -> void:

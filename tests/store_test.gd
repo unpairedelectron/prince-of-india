@@ -145,6 +145,15 @@ func _ready() -> void:
 	check("two that bring nothing are taken back", pic.step == 1 and pic.settled)
 	run.call(20.0, 20.0)
 	check("and then it stays as it is", pic.step == 1)
+	var leaf := Scenery.material("leaf")
+	check("leaves have a soft rim while the phone keeps up", leaf.next_pass != null and leaf.next_pass.get_shader_parameter("tex") == leaf.get_shader_parameter("tex"))
+	var had: int = pic.step
+	pic.step = Picture.RICH - 1
+	pic.apply()
+	check("it is the first thing to go", leaf.next_pass == null and pic.rich())
+	pic.step = had
+	pic.apply()
+	check("and it comes back", leaf.next_pass != null)
 	pic.choose("auto")
 	for f in [18.0, 21.0, 24.0, 28.0, 33.0]:
 		run.call(f, 3.2)

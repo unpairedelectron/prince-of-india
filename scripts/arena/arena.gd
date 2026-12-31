@@ -11,6 +11,7 @@ const TICK := 1.0 / 60.0
 static var mine := "pratap"
 static var his := "bahlol"
 static var level := 1
+static var day := -1             ## the day whose duel this is (DayDuel), or none
 static var net: ArenaNet         ## the line to the server, while he duels another player
 
 var core: DuelCore
@@ -74,6 +75,7 @@ func _ready() -> void:
 
 static func open(a: String, b: String, how: int) -> void:
 	hang_up()
+	day = -1
 	mine = a
 	his = b
 	level = how
@@ -83,6 +85,7 @@ static func open(a: String, b: String, how: int) -> void:
 ## Found: into the ring with him.
 static func meet(n: ArenaNet) -> void:
 	net = n
+	day = -1
 	mine = DuelMen.ORDER[n.man]
 	Game.goto(SCENE)
 

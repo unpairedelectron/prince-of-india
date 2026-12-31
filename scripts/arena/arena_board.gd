@@ -297,7 +297,16 @@ func finish(who: int) -> void:
 	if who == arena.me + 1:
 		Audio.sfx("victory", 0.0, -2.0)
 	var again := func(): Game.goto(Arena.SCENE)
-	_open(title, "%d : %d in rounds.  A duel in the arena brings no gold and costs none." % [arena.core.s[C.G.WON_A + arena.me], arena.core.s[C.G.WON_B - arena.me]], [
+	var text := "%d : %d in rounds.  A duel in the arena brings no gold and costs none." % [arena.core.s[C.G.WON_A + arena.me], arena.core.s[C.G.WON_B - arena.me]]
+	if Arena.day >= 0:
+		if who != arena.me + 1:
+			text = "The duel of the day is still open. Try again as often as you like."
+		elif DayDuel.won(Arena.day):
+			text = "THE DUEL OF THE DAY IS YOURS.  Days won: %d.  Tomorrow two others meet." % DayDuel.wins()
+			if DayDuel.wins() == DayDuel.DAYS:
+				text = "SEVEN DAYS WON.  A new robe is yours: Seven mornings.  It hangs with the others, on the map."
+			Arena.day = -1               # what is won is won: from here on it is any duel
+	_open(title, text, [
 		["Fight again", again, "Again"], ["Back to the map", leave, "Leave"]])
 
 

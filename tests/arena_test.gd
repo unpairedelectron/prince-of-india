@@ -95,6 +95,19 @@ func _ready() -> void:
 	var over := a.board._page
 	check("the last page says who has won", over != null and over.find_child("Again", true, false) != null)
 	check("and he presses into nothing after it", a.board.press() == 0)
+	check("a duel for its own sake counts for no day", DayDuel.wins() == 0)
+	# the duel of the day
+	var pairs := {}
+	for d in 16:
+		pairs[str(DayDuel.pair(20000 + d).slice(0, 2))] = true
+	check("sixteen days, sixteen pairs", pairs.size() == 16)
+	check("a new day every midnight", absf(DayDuel.today() - Time.get_unix_time_from_system() / 86400.0) < 2.0)
+	Arena.day = DayDuel.today()
+	a.board.finish(2 - a.me)
+	check("lost: the day stays open", DayDuel.waits() and Arena.day >= 0 and DayDuel.wins() == 0)
+	a.board.finish(a.me + 1)
+	check("won: the day counts, once", not DayDuel.waits() and DayDuel.wins() == 1 and Arena.day == -1 and not DayDuel.won())
+	check("a calendar turned back brings nothing", not DayDuel.won(DayDuel.today() - 1) and DayDuel.waits(DayDuel.today() + 1))
 	check("no gold, no suns, nothing on record", Gear.gold() == 77 and not Game.progress.has("arena"))
 	a.queue_free()
 	await frames(3)

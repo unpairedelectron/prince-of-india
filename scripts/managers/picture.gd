@@ -54,6 +54,7 @@ func apply() -> void:
 		"low": n = 0
 		_: n = SMOOTH[step] if rich() else 0
 	vp.msaa_3d = {4: Viewport.MSAA_4X, 2: Viewport.MSAA_2X}.get(n, Viewport.MSAA_DISABLED)
+	LeafEdge.turn(soft_leaves())
 	if PaintedLook.live != rich() and PaintedLook.wanted:
 		PaintedLook.turn(rich(), get_tree())
 
@@ -64,6 +65,11 @@ func rich() -> bool:
 		"high": return true
 		"low": return false
 	return step < RICH and not CrashGuard.safe_mode()
+
+
+## The soft rim of every leaf is a second drawing of all plants: it goes one step sooner.
+func soft_leaves() -> bool:
+	return rich() and (step < RICH - 1 or Game.settings.get("effects", "auto") == "high")
 
 
 func choose(key: String) -> void:

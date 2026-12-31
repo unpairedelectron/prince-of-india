@@ -108,6 +108,8 @@ static func material(kind: String, tint := Color.WHITE) -> ShaderMaterial:
 			elif kind == "cliff":              # wet grey rock, moss on the ledges
 				m.set_shader_parameter("dust", moss)
 	m.set_shader_parameter("tint", tint)
+	if kind in ["foliage", "leaf", "fern", "cane"]:
+		LeafEdge.give(m, preload("res://shaders/foliage_edge.gdshader"))
 	_mats[key] = m
 	return m
 
@@ -206,6 +208,7 @@ static func light(c: Color) -> void:
 	card_tint = c
 	for m in _lit:
 		m.set_shader_parameter("tint", c)
+		(m.get_meta("edge") as ShaderMaterial).set_shader_parameter("tint", c)
 
 
 func _card(prop: String, p: Vector3, size: float) -> bool:

@@ -105,6 +105,8 @@ const FRESH := {
 	"arena_key": "",         # his number in the arena against other players (ArenaNet.secret); "" until he looks for one
 	"arena_rank": 0,         # his strength there, as the server last said it
 	"arena_duels": 0,
+	"day_duel": 0,           # the last day whose duel he has won (DayDuel)
+	"day_wins": 0,           # and how many days he has
 	"paid": {},              # chapter -> [won, sun, sun, sun]: what has brought its gold (Gear.settle)
 	"bought": [],            # gear from the armoury
 	"skills": [],            # what masters have taught him about his arms (ArmSkills)
