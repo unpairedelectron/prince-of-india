@@ -49,7 +49,7 @@ Free. No ads, nothing to buy, no sign-up. All seven chapters are inside and play
 a connection.
 
 **Category:** Action. **Tags:** Action, Fighting, Single player, Offline, Stylised.
-**Contact email:** (YOU: a support address)
+**Contact email:** samfischer14aug@gmail.com
 
 **Pictures:** icon `assets/ui/store/icon_512.png`, wide picture `assets/ui/store/feature_graphic_1024x500.png`,
 eight phone screenshots `documentation/store/screens/`. The screenshots are taken from the game; icon and wide picture are
