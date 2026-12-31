@@ -34,7 +34,9 @@ void vertex() {
 	// it hangs against the skirt of the coat: sorted a hand's breadth nearer, so the skirt does not come through in specks
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	POSITION = PROJECTION_MATRIX * v;
-	vec4 n = PROJECTION_MATRIX * (v + vec4(0.0, 0.0, 0.09 * k, 0.0));
+	// (looked at from behind, on a ladder, nothing else is in front of it: well over the coat)
+	float behind = smoothstep(0.3, 0.9, normalize((MODELVIEW_MATRIX * vec4(0.0, 0.0, -1.0, 0.0)).xyz).z);
+	vec4 n = PROJECTION_MATRIX * (v + vec4(0.0, 0.0, mix(0.09, 0.40, behind) * k, 0.0));
 	POSITION.z = n.z / n.w * POSITION.w;
 }
 

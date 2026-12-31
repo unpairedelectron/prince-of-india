@@ -529,6 +529,15 @@ var _toast_at := 0
 
 func toast(t: String, dur := 2.0) -> void:
 	_toast.text = t
+	# a long line on a narrow screen takes two rows: it ended under the pause button
+	var room := _root.size.x - 330.0
+	var f := _toast.get_theme_font("font")
+	var wide := f.get_string_size(tr(t), HORIZONTAL_ALIGNMENT_LEFT, -1, _toast.get_theme_font_size("font_size")).x + 24.0
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide > room else TextServer.AUTOWRAP_OFF
+	wide = minf(maxf(wide, 700.0), room)
+	_toast.custom_minimum_size.x = wide
+	_toast.size = Vector2(wide, 0)
+	_toast.position.x = (_root.size.x - wide) * 0.5
 	_toast_t = dur
 	_toast_at = Time.get_ticks_msec()
 	_toast.position.y = _clear_line()          # at its place from the first moment, not sliding out from behind the title
@@ -604,13 +613,13 @@ func form(which: String) -> void:
 	_form_n.text = StormForms.of(which).n
 	_form_name.text = StormForms.of(which).name
 	_form_name.add_theme_color_override("font_color", tint(which))
-	_form.position = Vector2(6, 104)
+	_form.position = Vector2(_gold.position.x - 28.0, 118)
 	_form.modulate.a = 0.0
 	if _form_tw:
 		_form_tw.kill()
 	_form_tw = create_tween().set_ignore_time_scale(true)
 	_form_tw.tween_property(_form, "modulate:a", 1.0, 0.12)
-	_form_tw.parallel().tween_property(_form, "position:x", 30.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_form_tw.parallel().tween_property(_form, "position:x", _gold.position.x - 4.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_form_tw.tween_interval(1.0)
 	_form_tw.tween_property(_form, "modulate:a", 0.0, 0.45)
 

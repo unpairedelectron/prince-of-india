@@ -46,6 +46,15 @@ void fragment() {
 		t = mix(vec3(dot(t, vec3(0.3, 0.55, 0.15))), t, sat * (1.0 - 0.35 * photo));   // sandstone, not mustard
 		t *= mix(t * 2.1 + 0.75, (t * 1.1 + 1.45) * vec3(0.93, 1.0, 1.02), photo);                 // the joints read from a distance
 		c *= mix(vec3(1.0), t, stone);
+		if (photo > 0.5) {
+			// four hundred monsoons: laid over the wall as a whole, so that no course of stones looks like the next
+			vec2 g = vec2(place.x + place.z * 0.7, place.y);
+			float old = texture(lime_tex, g * 0.043 + 0.17, 3.0).g / 0.682;
+			float run = texture(lime_tex, g * vec2(0.23, 0.021), 2.0).g / 0.682;
+			float age = clamp(pow(old, 5.0) * pow(run, 3.6), 0.55, 1.35);
+			c *= mix(1.0, age, stone);
+			c = mix(c, c * vec3(0.86, 1.02, 0.84), stone * smoothstep(0.95, 0.60, age));      // moss where the wet stands
+		}
 		bump = texture(nrm, UV).rgb;
 	} else if (wood > 0.01) {
 		c *= mix(1.0, 0.55 + 1.3 * texture(tex, UV * vec2(2.3, 0.11)).g, wood);
