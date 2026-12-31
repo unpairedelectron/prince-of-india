@@ -37,10 +37,10 @@ Then upload that file. Play signs the app itself afterwards (Play App Signing).
 
 ## 5. YOU: in the Play Console
 1. Create the app: name, English, Game, **Free**.
-2. App content: privacy policy address (put `documentation/store/privacy_policy.md`, filled in, on a public
-   page), ads **no**, login **no**, audience 13 and over, content rating and data safety as below.
-3. Store listing from `documentation/store/listing.md` with the pictures named there.
-4. Testing > Closed testing: upload the bundle, add 12 or more testers by email. After 14 days: apply for production.
+2. App content: privacy policy address https://www.globalainews.in/ajeya/privacy-policy/ (its text: `documentation/store/privacy_policy.md`), ads **no**, login **no**, audience 13 and over, content rating and data safety as below.
+3. Developer page: icon and header in `documentation/store/developer_page/`.
+4. Store listing from `documentation/store/listing.md` with the pictures named there.
+5. Testing > Closed testing: upload the bundle, add 12 or more testers by email. After 14 days: apply for production.
 
 ## Data safety answers
 **First release, online duels "coming soon":** data collected **none**, shared **none**, no internet permission; privacy policy `store/privacy_policy.md`;

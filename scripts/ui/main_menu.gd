@@ -691,7 +691,8 @@ const PRIVACY := [
 	"What stays on this device: your settings, your progress, and a short technical log of the last sessions (version, phone model, what the game was doing) that helps to find the cause of a crash. The log is sent to nobody. Uninstalling the game deletes all of it.",
 	"It downloads nothing, sends nothing, and does not ask to use the internet. No ads, no analytics, no accounts, no purchases.",
 	"If you installed it from Google Play, Google handles the installation and may give us crash statistics that do not name you, under Google's own privacy policy.",
-	"The game knowingly collects nothing from anyone, including children. The full policy is on the game's page in the store.",
+	"The game is meant for players of 13 and over, and collects nothing from anyone, including children.",
+	"The full policy: www.globalainews.in/ajeya/privacy-policy\nPublisher: Lightning Robot. Write to us: samfischer14aug@gmail.com",
 ]
 
 func _on_privacy() -> void:

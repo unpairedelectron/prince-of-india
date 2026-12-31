@@ -1,0 +1,17 @@
+<body style="margin:0"><svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512"><defs>
+<radialGradient id="b" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#8e1f1c"/><stop offset=".6" stop-color="#4a0d12"/><stop offset="1" stop-color="#1c060b"/></radialGradient>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".45" stop-color="#eab143"/><stop offset="1" stop-color="#a5661a"/></linearGradient>
+<linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1016"/><stop offset="1" stop-color="#12060a"/></linearGradient>
+<linearGradient id="z" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd257"/></linearGradient>
+<filter id="s" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000" flood-opacity=".55"/></filter>
+<filter id="w" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" result="k"/><feMerge><feMergeNode in="k"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="512" height="512" fill="url(#b)"/>
+<g fill="#eab143" opacity=".20" id="r"></g>
+<g filter="url(#s)" fill="url(#g)">
+<rect x="94" y="232" width="34" height="92" rx="14"/><rect x="384" y="232" width="34" height="92" rx="14"/>
+<path d="M150 158 H362 Q396 158 396 192 V332 Q396 366 362 366 H336 L306 400 H206 L176 366 H150 Q116 366 116 332 V192 Q116 158 150 158Z"/></g>
+<path d="M158 188 H354 Q368 188 368 202 V324 Q368 338 354 338 H158 Q144 338 144 324 V202 Q144 188 158 188Z" fill="url(#d)"/>
+<g filter="url(#w)" fill="#ffd257"><path d="M168 244 L220 256 Q216 284 192 284 Q168 280 168 244Z"/><path d="M344 244 L292 256 Q296 284 320 284 Q344 280 344 244Z"/></g>
+<g stroke="#eab143" stroke-width="7" stroke-linecap="round"><path d="M226 312V324M246 312V324M266 312V324M286 312V324"/></g>
+<g filter="url(#s)"><path d="M292 62 L212 178 H252 L226 268 L312 142 H268 Z" fill="url(#z)" stroke="#4a0d12" stroke-width="9" stroke-linejoin="round" paint-order="stroke"/></g>
+</svg><script>let r=document.getElementById('r'),h='';for(let i=0;i<16;i++)h+=`<path d="M244 -120 L256 60 L268 -120Z" transform="rotate(${i*22.5} 256 262)"/>`;r.innerHTML=h</script></body>
