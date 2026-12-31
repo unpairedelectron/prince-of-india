@@ -9,11 +9,12 @@
 - **Small screens (854x480), first minute of all seven chapters, English and Hindi.** Put right: the hint about the reins ran under the pause button; the name of a form lay on the gold; "Three lives" stood over the commander's title.
 - **Strokes from the saddle** had a tail and a kink, because raising the sword and the speed of the horse were painted too. Only the cut is painted now.
 - **Chavand, night ride:** a dark tree near the lens hid the rider for a moment, on a 4:3 screen the whole picture. Gone; a script looked for the like in all seven chapters and found no other.
+- **The lake at Udaipur:** the wood on the far shore has no seam any more and lies mirrored in the water; the shields along the boats are dark dhals with a brass rim.
 - **On the ladder** the coat no longer comes through the cape.
 - **Store:** eight new screenshots of the game as it looks now, taken from the running game.
 - 14 runs of a wild player through all seven chapters (7 on the test engine, 7 on the release engine): no crash, no script error.
 - Looked at in pictures: first minutes of all seven chapters at 854x480 (English) and 1024x768 (Hindi).
-- @@SUITE@@
+- Suite: 65 test files, clean but for the known messages of `physics3d`; the same with the game forced into Hindi (61 files, before the last change to the lake). Duel bots, Normal: the average player won 18 of 18 within three tries, the beginner 16 of 18.
 - **Not done:** 1.11.0 has not been on a phone; no native speaker has read the Hindi.
 
 

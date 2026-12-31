@@ -266,6 +266,12 @@ func _the_lake() -> void:
 	var beyond := scenery.row(wood, TOWN.x + TOWN.y * 2.0 + 22.0, TOWN.x + TOWN.y * 2.0 + 195.0, -127.0, 58.0, func(_x): return -1.6, 0.24, 0.20, -39, Color("eed6b0"), 0.16)
 	(beyond[0].material_override as ShaderMaterial).set_shader_parameter("ends", 0.16)
 	beyond[0].position.x += 5.0
+	for middle: MeshInstance3D in [shore[1], beyond[1]]:                                  # it stands before the joints of the two beside it
+		middle.scale = Vector3(1.28, 1.05, 1.0)
+		middle.position.z += 0.4
+		var m := middle.material_override as ShaderMaterial
+		m.set_shader_parameter("ends", 0.11)
+		m.render_priority += 1
 	for s in shore + beyond:
 		s.reparent(_shore, false)
 		_strips.append([s.material_override, Color("eed6b0"), Color("e3a184"), Color("5c4c7e")])
@@ -294,6 +300,8 @@ func _the_lake() -> void:
 	_lake.set_shader_parameter("town", town)
 	_lake.set_shader_parameter("town_z", -128.0)
 	_lake.set_shader_parameter("town_at", Vector4(TOWN.x, TOWN.y, -1.0, TOWN.y * town.get_height() / town.get_width()))
+	_lake.set_shader_parameter("wood", wood)
+	_lake.set_shader_parameter("wood_at", Vector4(TOWN.x - 196.0, TOWN.x + TOWN.y * 2.0 + 22.0, 58.0, 58.0 * wood.get_height() / wood.get_width()))
 	_lake.set_shader_parameter("quay", Vector2(GHAT_X, 3.0))
 	_lake.render_priority = -30
 	mi.material_override = _lake

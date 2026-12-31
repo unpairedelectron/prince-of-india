@@ -8,6 +8,8 @@ uniform sampler2D ripple : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D town : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 town_at = vec4(0.0, 100.0, 0.0, 20.0);   // left edge, width, foot, height
 uniform float town_z = -60.0;
+uniform sampler2D wood : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 wood_at = vec4(1e6, 1e6, 58.0, 20.0);     // the woods to either side of the town: where each begins, a card's width, its height
 uniform vec3 town_tint : source_color = vec3(1.0);
 uniform vec3 deep : source_color = vec3(0.05, 0.12, 0.14);
 uniform vec3 low : source_color = vec3(0.98, 0.84, 0.62);     // the sky near the hills
@@ -49,6 +51,16 @@ void fragment() {
 		if (along > -0.17 && along < 2.17 && uv.y > 0.0 && uv.y < 0.985) {
 			vec4 t = texture(town, uv);
 			c = mix(c, t.rgb * town_tint, t.a * 0.86 * smoothstep(-0.17, -0.12, along) * smoothstep(2.17, 2.12, along));
+		}
+		float into = h.x - slide - (along < 1.0 ? wood_at.x : wood_at.y);
+		float whole = wood_at.z * 3.0;
+		float tall = 1.0 - (h.y + 1.6) / wood_at.w;
+		if (into > 0.0 && into < whole && tall > 0.0 && tall < 0.985) {
+			float k = into / wood_at.z;
+			float u = fract(k);
+			vec4 t = textureLod(wood, vec2(mod(floor(k), 2.0) > 0.5 ? 1.0 - u : u, tall), 1.5);
+			float thin = along < 1.0 ? smoothstep(whole, whole - 12.0, into) : smoothstep(0.0, 12.0, into);
+			c = mix(c, mix(t.rgb * town_tint, haze, 0.22), t.a * 0.80 * thin);
 		}
 	}
 	float f = 0.10 + 0.90 * pow(1.0 - clamp(dot(-v, n), 0.0, 1.0), 3.0);
